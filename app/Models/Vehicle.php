@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Vehicle extends Model
+{
+    protected $fillable = [
+        'plate_number',
+        'vehicle_type',
+        'classification_model',
+        'assigned_to',
+        'specifications',
+        'status',
+        'qr_code_path',
+    ];
+
+    public function registrations(): HasMany
+    {
+        return $this->hasMany(Registration::class);
+    }
+
+    public function insurances(): HasMany
+    {
+        return $this->hasMany(Insurance::class);
+    }
+
+    public function maintenances(): HasMany
+    {
+        return $this->hasMany(Maintenance::class);
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return storage_public_url($this->image_path);
+    }
+
+    public function getQrCodeUrlAttribute(): ?string
+    {
+        return storage_public_url($this->qr_code_path);
+    }
+}

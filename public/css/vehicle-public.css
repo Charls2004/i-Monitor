@@ -1,0 +1,5 @@
+body { margin:0; font-family:Arial,sans-serif; background:#F5F7FA; color:#1A1A1A; }
+.container { max-width:760px; margin:20px auto; background:#fff; border-radius:12px; padding:18px; }
+.logo { width:80px; display:block; margin:0 auto 10px; transition:transform .3s ease; }
+.logo:hover { transform:scale(1.08); }
+h2, h3 { color:#0B3C6D; }

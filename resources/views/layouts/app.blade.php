@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title') - i-Monitor</title>
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .logout-btn-yes {
+            background-color: #1e293b;
+            transition: all 0.25s ease;
+        }
+        .logout-btn-yes:hover {
+            background-color: #000;
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .logout-btn-no {
+            background-color: #ffe6eb;
+            color: #ff1a43;
+            transition: all 0.25s ease;
+        }
+        .logout-btn-no:hover {
+            background-color: #ffd1da;
+            transform: translateY(-1px);
+        }
+
+        .logout-icon-warn {
+            animation: logoutPulse 2s infinite ease-in-out;
+        }
+        @keyframes logoutPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .nav-sub-item {
+            padding-left: 2.75rem !important;
+        }
+
+        /* ========== RESPONSIVE SIDEBAR ========== */
+        /* On screens smaller than lg (1024px): sidebar becomes a fixed drawer */
+        @media (max-width: 1023px) {
+            #sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100%;
+                z-index: 50;
+                transform: translateX(-100%);
+                transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            #sidebar.sidebar-open {
+                transform: translateX(0);
+            }
+            /* Hide sidebar from flex flow on mobile so content takes full width */
+            #sidebar-spacer {
+                display: none;
+            }
+        }
+        @media (min-width: 1024px) {
+            #sidebar {
+                position: relative;
+                transform: translateX(0) !important;
+            }
+            #sidebar-overlay {
+                display: none !important;
+            }
+            #sidebar-spacer {
+                display: none;
+            }
+        }
+
+        /* Overlay backdrop */
+        #sidebar-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 40;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(2px);
+        }
+        #sidebar-overlay.overlay-visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ========== SIDEBAR LAYOUT (logo + pinned footer, no overlap) ========== */
+        #sidebar {
+            height: 100%;
+            min-height: 0;
+        }
+        @media (max-width: 1023px) {
+            #sidebar {
+                height: 100vh;
+                height: 100dvh;
+            }
+        }
+        #sidebar .sidebar-logo {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.25rem 1rem;
+            border-bottom: 1px solid #1e293b;
+            background: linear-gradient(180deg, #0f172a 0%, #0c1222 100%);
+        }
+        #sidebar .logo-showcase {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 4.5rem;
+            height: 4.5rem;
+            border-radius: 1rem;
+            padding: 0.35rem;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 50%, #1e40af 100%);
+            box-shadow:
+                0 4px 14px rgba(37, 99, 235, 0.45),
+                0 0 0 1px rgba(96, 165, 250, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        #sidebar .logo-showcase::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 1rem;
+            background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        #sidebar .logo-showcase img {
+            position: relative;
+            z-index: 1;
+            width: 3.25rem;
+            height: 3.25rem;
+            object-fit: contain;
+            border-radius: 0.65rem;
+            background: #fff;
+            padding: 0.35rem;
+        }
+        #sidebar .sidebar-nav {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+        #sidebar .sidebar-footer {
+            flex-shrink: 0;
+            margin-top: auto;
+            background-color: #0f172a;
+            border-top: 1px solid #1e293b;
+            padding: 0.875rem;
+            z-index: 2;
+        }
+
+        /* ========== MODERN LOGOUT MODAL STYLES ========== */
+        #logoutModal {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background-color: rgba(0, 0, 0, 0.6) !important;
+            backdrop-filter: blur(8px) !important;
+            z-index: 99999 !important;
+        }
+        #logoutModal.hidden {
+            display: none !important;
+        }
+        .modal-card {
+            position: relative !important;
+            z-index: 10 !important;
+            background: #ffffff;
+            border-radius: 2rem;
+            max-width: 28rem;
+            width: 90%;
+            padding: 2rem 1.5rem;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            transition: all 0.2s ease;
+        }
+        .modal-card h3 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 0.75rem;
+        }
+        .modal-card p {
+            font-size: 1rem;
+            color: #475569;
+            margin-bottom: 2rem;
+        }
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+        .btn-cancel {
+            background-color: #f1f5f9;
+            color: #1e293b;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+            font-size: 0.95rem;
+        }
+        .btn-cancel:hover {
+            background-color: #e2e8f0;
+            transform: translateY(-1px);
+        }
+        .btn-confirm {
+            background-color: #dc2626;
+            color: white;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+            font-size: 0.95rem;
+        }
+        .btn-confirm:hover {
+            background-color: #b91c1c;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+        }
+        .modal-scale-in {
+            animation: modalPopIn 0.2s cubic-bezier(0.34, 1.2, 0.64, 1);
+        }
+        @keyframes modalPopIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
+
+    @yield('page_css')
+</head>
+
+<body class="bg-gray-50 text-gray-900 antialiased h-screen overflow-hidden">
+
+<!-- =========================================================
+    LOGOUT MODAL (centered + background blur)
+    ========================================================= -->
+<div id="logoutModal" class="hidden">
+    <div class="absolute inset-0" onclick="closeCenteredLogoutModal()"></div>
+    <div id="logoutModalPanel" class="modal-card modal-scale-in">
+        <h3>Logout Confirmation</h3>
+        <p>Are you sure you want to do logout?</p>
+        <div class="button-group">
+            <button onclick="closeCenteredLogoutModal()" class="btn-cancel">Cancel</button>
+            <button id="confirmLogoutBtn" class="btn-confirm">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
+    @csrf
+</form>
+
+<!-- SIDEBAR OVERLAY (mobile/tablet) -->
+<div id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- MAIN WRAPPER -->
+<div id="main-wrapper" class="flex h-screen overflow-hidden transition-all duration-500">
+
+    <!-- SIDEBAR (role‑based, with LARGER ICONS) -->
+    <aside id="sidebar" class="w-64 bg-slate-900 text-white flex-shrink-0 flex flex-col min-h-0 h-full transition-all duration-300 ease-in-out">
+
+        <!-- LOGO -->
+        <div class="sidebar-logo">
+            <div class="logo-showcase">
+                <img src="{{ asset('images/logo.png') }}" alt="i-Monitor">
+            </div>
+        </div>
+
+        <!-- NAVIGATION -->
+        <nav class="sidebar-nav px-3 py-4 space-y-0.5">
+            @php
+                $role = auth()->user()->role;
+                $navLink = fn (bool $active) => 'flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors '
+                    . ($active ? 'bg-slate-800 text-blue-400' : 'text-slate-300 hover:bg-slate-800 hover:text-white');
+                $navIcon = 'h-5 w-5 flex-shrink-0';
+            @endphp
+
+            <a href="{{ route('dashboard') }}" class="{{ $navLink(request()->routeIs('dashboard')) }}">
+                <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                </svg>
+                Dashboard
+            </a>
+
+            @if($role === 'admin')
+            <a href="{{ route('users.index') }}" class="{{ $navLink(request()->routeIs('users.*')) }}">
+                <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+                Users
+            </a>
+            @endif
+
+            <a href="{{ route('vehicles.index') }}" class="{{ $navLink(request()->routeIs('vehicles.*')) }}">
+                <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11h14l-1.5-5H6.5L5 11zm0 0H3m16 0h2"/>
+                </svg>
+                Vehicles
+            </a>
+
+            @if($role === 'admin' || $role === 'staff1')
+            <a href="{{ route('registrations.index') }}" class="{{ $navLink(request()->routeIs('registrations.*')) }}">
+                <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                Registrations
+            </a>
+            @endif
+
+            @if($role === 'admin' || $role === 'staff1')
+            <a href="{{ route('insurances.index') }}" class="{{ $navLink(request()->routeIs('insurances.*')) }}">
+                <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+                Insurances
+            </a>
+            @endif
+
+            @if($role === 'admin' || $role === 'staff1')
+            <a href="{{ route('scanner.index') }}" class="{{ $navLink(request()->routeIs('scanner.*')) }}">
+                <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                </svg>
+                Scan QR Code
+            </a>
+            @endif
+
+            @if($role === 'admin' || $role === 'staff2')
+            <a href="{{ route('maintenance.index') }}" class="{{ $navLink(request()->routeIs('maintenance.*')) }}">
+                <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                Maintenance
+            </a>
+            @endif
+
+            <a href="{{ route('reports.index') }}" class="{{ $navLink(request()->routeIs('reports.*')) }}">
+                <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                Reports
+            </a>
+        </nav>
+
+        <!-- USER PROFILE (pinned bottom) -->
+        <div class="sidebar-footer space-y-3">
+            <div class="flex items-center gap-3 min-w-0 rounded-lg bg-slate-800/60 px-2 py-2">
+                <div class="w-9 h-9 flex-shrink-0 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white text-sm font-bold shadow-md ring-2 ring-blue-400/30">
+                    {{ substr(auth()->user()->name, 0, 1) }}
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-medium text-white truncate">{{ auth()->user()->name }}</p>
+                    <p class="text-xs text-slate-400 truncate">
+                        @if(auth()->user()->role === 'admin') Administrator
+                        @elseif(auth()->user()->role === 'staff1') Staff · Registration
+                        @elseif(auth()->user()->role === 'staff2') Staff · Maintenance
+                        @endif
+                    </p>
+                </div>
+            </div>
+
+            <button type="button" id="logoutSidebarBtn" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 border border-slate-600 rounded-lg text-sm font-semibold text-slate-200 bg-slate-800 hover:bg-red-950/40 hover:text-red-300 hover:border-red-500/40 transition-all duration-200 group cursor-pointer">
+                <svg class="h-5 w-5 flex-shrink-0 text-slate-400 group-hover:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                </svg>
+                Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 flex flex-col h-screen overflow-hidden">
+        <header class="bg-white shadow-sm h-16 flex items-center justify-between px-6 z-10">
+            <div class="flex items-center">
+                <button id="mobileMenuBtn"
+                        class="lg:hidden mr-3 flex-shrink-0 p-2 -ml-1 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+                        aria-label="Open navigation menu">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <h1 class="text-sm sm:text-base lg:text-xl font-semibold text-gray-800 truncate">
+                    <span class="hidden sm:inline">Vehicle Transaction and Maintenance Tracking</span>
+                    <span class="sm:hidden">i-Monitor</span>
+                </h1>
+            </div>
+            <div class="text-sm text-gray-500 font-medium hidden sm:block">GSO Carmen</div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto bg-gray-50 p-6">
+            <div class="max-w-7xl mx-auto space-y-6">
+                @yield('content')
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    // ===================== SIDEBAR TOGGLE =====================
+    const sidebar        = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+
+    function openSidebar() {
+        sidebar.classList.add('sidebar-open');
+        sidebarOverlay.classList.add('overlay-visible');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeSidebar() {
+        sidebar.classList.remove('sidebar-open');
+        sidebarOverlay.classList.remove('overlay-visible');
+        document.body.style.overflow = '';
+    }
+
+    // ===================== LOGOUT MODAL =====================
+    const modal = document.getElementById('logoutModal');
+    const modalPanel = document.getElementById('logoutModalPanel');
+
+    function openCenteredLogoutModal() {
+        if (!modal || !modalPanel) return;
+        modal.classList.remove('hidden');
+        modalPanel.classList.remove('modal-scale-in');
+        void modalPanel.offsetWidth;
+        modalPanel.classList.add('modal-scale-in');
+        document.body.classList.add('overflow-hidden');
+    }
+
+    function closeCenteredLogoutModal() {
+        if (!modal) return;
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    // Perform logout by submitting the hidden form
+    function performLogout() {
+        document.getElementById('logout-form').submit();
+    }
+
+    // ===================== EVENT LISTENERS =====================
+    document.addEventListener('DOMContentLoaded', function() {
+
+        // Hamburger button
+        const menuBtn = document.getElementById('mobileMenuBtn');
+        if (menuBtn) {
+            menuBtn.addEventListener('click', openSidebar);
+        }
+
+        // Close sidebar when any nav link is clicked (mobile UX)
+        sidebar.querySelectorAll('a').forEach(function(link) {
+            link.addEventListener('click', function() {
+                if (window.innerWidth < 1024) closeSidebar();
+            });
+        });
+
+        // Sidebar logout button opens modal (and closes drawer first on mobile)
+        const logoutBtn = document.getElementById('logoutSidebarBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                if (window.innerWidth < 1024) closeSidebar();
+                openCenteredLogoutModal();
+            });
+        }
+
+        // Confirm button: call performLogout and close modal
+        const confirmBtn = document.getElementById('confirmLogoutBtn');
+        if (confirmBtn) {
+            confirmBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                confirmBtn.disabled = true;
+                confirmBtn.innerHTML = 'Logging out...';
+                performLogout();
+            });
+        }
+
+        // Escape key closes sidebar or logout modal
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                if (modal && !modal.classList.contains('hidden')) {
+                    closeCenteredLogoutModal();
+                } else {
+                    closeSidebar();
+                }
+            }
+        });
+
+        // On resize to desktop, always reset sidebar state
+        window.addEventListener('resize', function() {
+            if (window.innerWidth >= 1024) {
+                closeSidebar();
+                document.body.style.overflow = '';
+            }
+        });
+    });
+</script>
+
+@yield('scripts')
+
+</body>
+</html>

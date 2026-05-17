@@ -1,0 +1,71 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InsuranceController;
+use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\VehicleController;
+
+Route::redirect('/', '/login');
+Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->name('vehicle.profile');
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [LoginController::class, 'show'])->name('login.form');
+    Route::post('/login', [LoginController::class, 'login'])->name('login.attempt');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::middleware('role:admin')->group(function (): void {
+        Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
+        Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
+        Route::put('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
+        Route::delete('/users/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
+    });
+
+    Route::middleware('role:admin,staff1')->group(function (): void {
+        Route::get('/scanner', [VehicleController::class, 'scanner'])->name('scanner.index');
+        Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
+        Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
+        Route::get('/vehicles/{vehicle}/edit', [VehicleController::class, 'edit'])->name('vehicles.edit');
+        Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
+        Route::delete('/vehicles/{vehicle}', [VehicleController::class, 'destroy'])->name('vehicles.destroy');
+
+        Route::get('/registrations', [RegistrationController::class, 'index'])->name('registrations.index');
+        Route::post('/registrations', [RegistrationController::class, 'store'])->name('registrations.store');
+        Route::get('/registrations/{registration}/edit', [RegistrationController::class, 'edit'])->name('registrations.edit');
+        Route::put('/registrations/{registration}', [RegistrationController::class, 'update'])->name('registrations.update');
+        Route::delete('/registrations/{registration}', [RegistrationController::class, 'destroy'])->name('registrations.destroy');
+
+        Route::get('/insurances', [InsuranceController::class, 'index'])->name('insurances.index');
+        Route::post('/insurances', [InsuranceController::class, 'store'])->name('insurances.store');
+        Route::get('/insurances/{insurance}/edit', [InsuranceController::class, 'edit'])->name('insurances.edit');
+        Route::put('/insurances/{insurance}', [InsuranceController::class, 'update'])->name('insurances.update');
+        Route::delete('/insurances/{insurance}', [InsuranceController::class, 'destroy'])->name('insurances.destroy');
+
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    });
+
+    Route::middleware('role:admin,staff2')->group(function (): void {
+        Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
+        Route::post('/maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');
+        Route::get('/maintenance/{maintenance}/edit', [MaintenanceController::class, 'edit'])->name('maintenance.edit');
+        Route::put('/maintenance/{maintenance}', [MaintenanceController::class, 'update'])->name('maintenance.update');
+        Route::delete('/maintenance/{maintenance}', [MaintenanceController::class, 'destroy'])->name('maintenance.destroy');
+        Route::get('/maintenance/{maintenance}/export', [MaintenanceController::class, 'export'])->name('maintenance.export');
+        Route::post('/maintenance/{maintenance}/mark-paid', [MaintenanceController::class, 'markPaid'])->name('maintenance.mark-paid');
+    });
+
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/preview/{type}', [ReportController::class, 'preview'])->name('reports.preview');
+    Route::get('/reports/{type}', [ReportController::class, 'export'])->name('reports.export');
+
+    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+});
