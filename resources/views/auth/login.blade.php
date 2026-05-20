@@ -4,6 +4,8 @@
 @section('css_file', asset('css/login.css'))
 @section('body_class', 'auth-page-login')
 @section('wrapper_class', 'auth-wrapper--split')
+@section('hide_card_branding', true)
+@section('auth_subtitle', 'Sign in with your account to access the system.')
 
 @section('head_extras')
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,10 +34,10 @@
             </ul>
         </div>
         <svg class="auth-wave-divider auth-wave-divider--vertical" viewBox="0 0 160 1080" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0,0 C35,110 75,55 105,200 C135,345 55,390 95,530 C135,670 45,760 85,900 C115,1000 20,1045 160,1080 L160,1080 L0,1080 Z" fill="currentColor"/>
+            <path d="M160,0 L160,1080 L0,1080 C20,1020 110,960 80,860 C40,720 130,620 90,480 C50,340 130,290 100,180 C70,55 30,110 0,0 Z" fill="currentColor"/>
         </svg>
         <svg class="auth-wave-divider auth-wave-divider--horizontal" viewBox="0 0 1080 120" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0,0 C90,40 180,95 300,55 C420,15 500,105 620,75 C740,45 860,20 980,60 C1040,78 1060,90 1080,100 L1080,120 L0,120 Z" fill="currentColor"/>
+            <path d="M0,120 L1080,120 L1080,0 C980,60 860,20 740,45 620,75 500,105 380,55 260,95 140,40 0,0 Z" fill="currentColor"/>
         </svg>
     </aside>
 @endsection

@@ -14,12 +14,14 @@
         <div class="auth-panel">
         @endif
             <div class="auth-card">
-            <div class="logo-container">
-                <img src="{{ asset('images/logo.png') }}" alt="i-Monitor Logo" class="logo-image">
-            </div>
+            @if (! View::hasSection('hide_card_branding'))
+                <div class="logo-container">
+                    <img src="{{ asset('images/logo.png') }}" alt="i-Monitor Logo" class="logo-image">
+                </div>
 
-            <h1>i-Monitor</h1>
-            <p class="subtitle">Vehicle Transaction and Maintenance Tracking System</p>
+                <h1>i-Monitor</h1>
+            @endif
+            <p class="subtitle">@yield('auth_subtitle', 'Vehicle Transaction and Maintenance Tracking System')</p>
 
             @if (session('success'))
                 <div class="alert-success">{{ session('success') }}</div>

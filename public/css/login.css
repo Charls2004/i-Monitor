@@ -2,8 +2,8 @@
     --primary: #0B3C6D;
     --primary-dark: #072a4d;
     --secondary: #0F6E8C;
-    --accent-green: #4CAF50;
-    --accent-green-hover: #3f9742;
+    --accent-green: #2f6b8f;
+    --accent-green-hover: #285f80;
     --background: #F5F7FA;
     --surface: #ffffff;
     --text: #1A1A1A;
@@ -263,7 +263,8 @@ body.auth-page-login {
     right: -1px;
     width: clamp(72px, 8vw, 120px);
     height: 100%;
-    filter: drop-shadow(4px 0 12px rgba(11, 60, 109, 0.08));
+    color: var(--surface);
+    filter: drop-shadow(-4px 0 12px rgba(11, 60, 109, 0.06));
 }
 
 .auth-wave-divider--horizontal {
@@ -292,34 +293,14 @@ body.auth-page-login {
     animation: fadeIn 0.55s ease;
 }
 
-.auth-wrapper--split .logo-container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    margin-bottom: 0.25rem;
-}
-
-.auth-wrapper--split .logo-image {
-    width: 92px;
-    height: 92px;
-    object-fit: contain;
-    display: block;
-    margin: 0 auto;
-}
-
-.auth-wrapper--split h1 {
-    margin: 0.75rem 0 0.35rem;
-    text-align: left;
-    font-size: 1.65rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--primary);
+body.auth-page-login .auth-wrapper--split .logo-container,
+body.auth-page-login .auth-wrapper--split .auth-card > h1 {
+    display: none;
 }
 
 .auth-wrapper--split .subtitle {
     margin: 0 0 1.75rem;
-    text-align: left;
+    text-align: center;
     font-size: 0.9rem;
     color: var(--text-muted);
     line-height: 1.45;
@@ -373,23 +354,23 @@ body.auth-page-login {
 
 .auth-form button {
     margin-top: 0.5rem;
-    background: var(--accent-green);
+    background: var(--primary);
     color: #fff;
     border: 0;
     border-radius: 10px;
     padding: 0.8rem 1rem;
     font-family: inherit;
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
     transition: background 0.25s ease, transform 0.15s ease, box-shadow 0.25s ease;
-    box-shadow: 0 4px 14px rgba(76, 175, 80, 0.35);
+    box-shadow: 0 3px 10px rgba(11, 60, 109, 0.2);
 }
 
 .auth-form button:hover {
-    background: var(--accent-green-hover);
+    background: var(--primary-dark);
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(76, 175, 80, 0.4);
+    box-shadow: 0 5px 14px rgba(11, 60, 109, 0.26);
 }
 
 .auth-form button:active {
@@ -489,6 +470,7 @@ body.auth-page-login {
         left: 0;
         width: 100%;
         height: 52px;
+        color: var(--surface);
         filter: drop-shadow(0 -4px 12px rgba(11, 60, 109, 0.06));
     }
 
