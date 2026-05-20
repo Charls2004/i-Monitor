@@ -7,11 +7,18 @@
         <h2 class="text-2xl font-bold text-gray-900">Edit Vehicle: {{ $vehicle->plate_number }}</h2>
         <p class="text-sm text-gray-500 mt-1">Update vehicle status, assignment, and documents.</p>
     </div>
-    <a href="{{ route('vehicles.index') }}" class="text-sm font-medium text-blue-600 hover:text-blue-900">Back to Directory</a>
+    <a href="{{ route('vehicles.index') }}" class="maint-btn-action">← Back to Directory</a>
 </div>
 
-<div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden max-w-3xl">
-    <form method="POST" action="{{ route('vehicles.update', $vehicle) }}" enctype="multipart/form-data" class="p-6 space-y-6">
+<div class="maint-panel-card max-w-3xl">
+    <div class="maint-panel-card__header">
+        <div>
+            <h3>Edit Vehicle</h3>
+            <p>{{ $vehicle->plate_number }}</p>
+        </div>
+    </div>
+    <form method="POST" action="{{ route('vehicles.update', $vehicle) }}" enctype="multipart/form-data">
+        <div class="maint-panel-card__body space-y-4">
         @csrf
         @method('PUT')
         
@@ -82,10 +89,9 @@
             </div>
         </div>
 
-        <div class="pt-4 flex justify-end">
-            <button type="submit" class="inline-flex justify-center py-2 px-6 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                Save Changes
-            </button>
+        </div>
+        <div class="maint-modal__footer">
+            <button type="submit" class="maint-btn-confirm">Save Changes</button>
         </div>
     </form>
 </div>

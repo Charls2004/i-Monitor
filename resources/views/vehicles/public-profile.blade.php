@@ -3,25 +3,86 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vehicle Profile</title>
-    <link rel="stylesheet" href="{{ asset('css/vehicle-public.css') }}">
+    <title>{{ $vehicle->plate_number }} — i-Monitor</title>
+    <link rel="stylesheet" href="{{ asset('css/imonitor-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/vehicle-profile.css') }}">
+    <style>
+        body.public-vehicle-profile {
+            margin: 0;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, sans-serif;
+            background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+            color: #1e293b;
+        }
+        .public-profile-wrap {
+            max-width: 40rem;
+            margin: 0 auto;
+            padding: 1.5rem 1rem 2rem;
+        }
+        .public-profile-brand {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        .public-profile-brand img {
+            height: 3rem;
+            width: auto;
+        }
+    </style>
 </head>
-<body>
-    <div class="container">
-        <img src="{{ asset('images/logo.png') }}" alt="Logo" class="logo">
-        <h2>Vehicle Profile - {{ $vehicle->plate_number }}</h2>
-        <p>Type: {{ $vehicle->vehicle_type }}</p>
-        <p>Model: {{ $vehicle->classification_model }}</p>
-        <p>Assigned: {{ $vehicle->assigned_to }}</p>
-        <p>Status: {{ $vehicle->status }}</p>
-        <h3>OR/CR and Registration History</h3>
-        @foreach($vehicle->registrations as $r)
-            <p>OR: {{ $r->or_number }} | CR: {{ $r->cr_number }} | {{ $r->issue_date }} - {{ $r->expiry_date }}</p>
-        @endforeach
-        <h3>Insurance History</h3>
-        @foreach($vehicle->insurances as $i)
-            <p>{{ $i->provider }} | {{ $i->policy_number }} | {{ $i->issue_date }} - {{ $i->expiry_date }}</p>
-        @endforeach
+<body class="public-vehicle-profile">
+    <div class="public-profile-wrap">
+        <div class="public-profile-brand">
+            <img src="{{ asset('images/logo.png') }}" alt="i-Monitor">
+        </div>
+
+        <div class="maint-panel-card">
+            <div class="maint-panel-card__header">
+                <div>
+                    <h3>Vehicle Profile</h3>
+                    <p>GSO Carmen · Public record</p>
+                </div>
+            </div>
+            <div class="maint-panel-card__body">
+                <h1 class="vehicle-profile__plate">{{ $vehicle->plate_number }}</h1>
+                <p class="vehicle-profile__meta">
+                    {{ ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }} · {{ $vehicle->classification_model }}<br>
+                    Assigned to <strong>{{ $vehicle->assigned_to }}</strong>
+                </p>
+                <div class="vehicle-profile__badges">
+                    <span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--success' : 'maint-badge--danger' }}">
+                        {{ ucfirst($vehicle->status) }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        @if($vehicle->registrations->isNotEmpty())
+        <div class="maint-table-card" style="margin-top: 1rem;">
+            <div class="maint-table-card__header"><h3>Registration</h3></div>
+            <div class="maint-panel-card__body" style="padding-top: 0;">
+                @foreach($vehicle->registrations->sortByDesc('expiry_date') as $r)
+                    <p class="text-sm text-gray-700 mb-2">
+                        <strong>OR</strong> {{ $r->or_number }} · <strong>CR</strong> {{ $r->cr_number }}<br>
+                        <span class="text-xs text-gray-500">{{ $r->issue_date }} — {{ $r->expiry_date }}</span>
+                    </p>
+                @endforeach
+            </div>
+        </div>
+        @endif
+
+        @if($vehicle->insurances->isNotEmpty())
+        <div class="maint-table-card" style="margin-top: 1rem;">
+            <div class="maint-table-card__header"><h3>Insurance</h3></div>
+            <div class="maint-panel-card__body" style="padding-top: 0;">
+                @foreach($vehicle->insurances->sortByDesc('expiry_date') as $i)
+                    <p class="text-sm text-gray-700 mb-2">
+                        <strong>{{ $i->provider }}</strong> · {{ $i->policy_number }}<br>
+                        <span class="text-xs text-gray-500">{{ $i->issue_date }} — {{ $i->expiry_date }}</span>
+                    </p>
+                @endforeach
+            </div>
+        </div>
+        @endif
     </div>
 </body>
 </html>

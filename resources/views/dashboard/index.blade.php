@@ -9,50 +9,46 @@
 
 <!-- Stats Overview -->
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-    <div class="bg-white rounded-lg border border-gray-200 p-5 shadow-sm">
-        <div class="text-sm font-medium text-gray-500 truncate">Total Vehicles</div>
-        <div class="mt-1 text-3xl font-semibold text-gray-900">{{ $totalVehicles }}</div>
+    <div class="maint-stat-card">
+        <div class="maint-stat-card__label">Total Vehicles</div>
+        <div class="maint-stat-card__value">{{ $totalVehicles }}</div>
     </div>
-
-    <div class="bg-white rounded-lg border border-gray-200 p-5 shadow-sm">
-        <div class="text-sm font-medium text-gray-500 truncate">Serviceable</div>
-        <div class="mt-1 text-3xl font-semibold text-green-600">{{ $serviceableVehicles }}</div>
+    <div class="maint-stat-card">
+        <div class="maint-stat-card__label">Serviceable</div>
+        <div class="maint-stat-card__value text-green-600">{{ $serviceableVehicles }}</div>
     </div>
-
-    <div class="bg-white rounded-lg border border-gray-200 p-5 shadow-sm">
-        <div class="text-sm font-medium text-gray-500 truncate">Unserviceable</div>
-        <div class="mt-1 text-3xl font-semibold text-red-600">{{ $unserviceableVehicles }}</div>
+    <div class="maint-stat-card">
+        <div class="maint-stat-card__label">Unserviceable</div>
+        <div class="maint-stat-card__value text-red-600">{{ $unserviceableVehicles }}</div>
     </div>
-
-    <div class="bg-white rounded-lg border border-gray-200 p-5 shadow-sm">
-        <div class="text-sm font-medium text-gray-500 truncate">Total Expenses</div>
-        <div class="mt-1 text-xl font-semibold text-gray-900 mt-2">₱{{ number_format($totalExpenses, 2) }}</div>
+    <div class="maint-stat-card">
+        <div class="maint-stat-card__label">Total Expenses</div>
+        <div class="maint-stat-card__value text-lg">₱{{ number_format($totalExpenses, 2) }}</div>
     </div>
-
     @if(auth()->user()->hasAnyRole(['admin', 'staff1']))
-    <div class="bg-white rounded-lg border border-gray-200 p-5 shadow-sm col-span-2 lg:col-span-1">
-        <div class="text-sm font-medium text-gray-500 truncate">Unread Alerts</div>
-        <div class="mt-1 text-3xl font-semibold {{ $unreadNotifications > 0 ? 'text-orange-500' : 'text-gray-900' }}">{{ $unreadNotifications }}</div>
+    <div class="maint-stat-card col-span-2 lg:col-span-1">
+        <div class="maint-stat-card__label">Unread Alerts</div>
+        <div class="maint-stat-card__value {{ $unreadNotifications > 0 ? 'text-orange-500' : '' }}">{{ $unreadNotifications }}</div>
     </div>
     @endif
 </div>
 
 @if(auth()->user()->hasAnyRole(['admin', 'staff2']))
 <!-- Pending Maintenance (Staff 2 / Admin) -->
-<div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden mb-8">
-    <div class="p-5 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
-        <h3 class="font-medium text-gray-900 text-lg">Maintenance For Repair</h3>
-        <span class="text-xs font-medium bg-orange-50 text-orange-800 border border-orange-200 py-1 px-2 rounded-full">{{ $pendingMaintenances->count() }} For Repair</span>
+<div class="maint-table-card mb-8">
+    <div class="maint-table-card__header">
+        <h3>Maintenance For Repair</h3>
+        <span class="maint-badge maint-badge--repair">{{ $pendingMaintenances->count() }} For Repair</span>
     </div>
     
     <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200" style="min-width:560px;">
-            <thead class="bg-gray-50">
+            <thead>
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date & Details</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Details</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Status</th>
+                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Action</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
@@ -65,10 +61,10 @@
                             <div class="text-sm text-gray-900 line-clamp-1" title="{{ $maintenance->description }}">{{ Str::limit($maintenance->description, 40) }}</div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-md bg-orange-50 text-orange-800 border border-orange-200">For Repair</span>
+                            <span class="maint-badge maint-badge--repair">For Repair</span>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <a href="{{ route('maintenance.index') }}" class="text-slate-700 hover:text-slate-900 text-xs font-semibold">Record payment →</a>
+                        <td class="px-6 py-4 whitespace-nowrap text-right">
+                            <a href="{{ route('maintenance.index') }}" class="maint-btn-action">Record payment</a>
                         </td>
                     </tr>
                 @endforeach
@@ -82,20 +78,20 @@
 @endif
 
 <!-- Fleet Status Table -->
-<div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden">
-    <div class="p-5 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
-        <h3 class="font-medium text-gray-900 text-lg">Comprehensive Fleet Status</h3>
-        <span class="text-xs font-medium bg-blue-100 text-blue-800 py-1 px-2 rounded-full">All Vehicles</span>
+<div class="maint-table-card">
+    <div class="maint-table-card__header">
+        <h3>Comprehensive Fleet Status</h3>
+        <span class="maint-badge maint-badge--info">All Vehicles</span>
     </div>
     
     <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200" style="min-width:600px;">
-            <thead class="bg-gray-50">
+            <thead>
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Latest Registration (LTO)</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Latest Insurance</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Status</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Latest Registration (LTO)</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Latest Insurance</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
@@ -153,7 +149,7 @@
                             </div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ $vehicle->status === 'serviceable' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                            <span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--success' : 'maint-badge--danger' }}">
                                 {{ ucfirst($vehicle->status) }}
                             </span>
                         </td>

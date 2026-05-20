@@ -14,7 +14,7 @@
                 <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </div>
         </div>
-        <button type="submit" class="ml-2 px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700">Search</button>
+        <button type="submit" class="maint-search-btn ml-2 px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white">Search</button>
         @if($search ?? false)
             <a href="{{ route('registrations.index') }}" class="ml-2 px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Clear</a>
         @endif
@@ -22,105 +22,130 @@
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <!-- Form Section -->
     <div class="lg:col-span-1">
-        <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden">
-            <div class="p-4 border-b border-gray-200 bg-gray-50">
-                <h3 class="font-medium text-gray-900">Record New Registration</h3>
-            </div>
-            <form method="POST" action="{{ route('registrations.store') }}" enctype="multipart/form-data" class="p-4 space-y-4">
-                @csrf
+        <div class="maint-form-card">
+            <div class="maint-form-card__header">
+                <div class="maint-form-card__icon" aria-hidden="true">
+                    <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Vehicle</label>
-                    <div class="mt-1 relative">
-                        <input type="text" id="vehicleSearch" onkeyup="filterVehicles()" placeholder="Search plate..." class="block w-full rounded-t-md border-gray-300 border-b-0 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
-                        <select name="vehicle_id" id="vehicleSelect" required class="block w-full rounded-b-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border h-32" size="5">
+                    <h3>Record New Registration</h3>
+                    <p>Register OR/CR details and upload LTO documents.</p>
+                </div>
+            </div>
+            <form method="POST" action="{{ route('registrations.store') }}" enctype="multipart/form-data" class="maint-record-form">
+                @csrf
+
+                <div class="maint-field">
+                    <label class="maint-field__label">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 11h14l-1.5-5H6.5L5 11z"/></svg>
+                        Vehicle
+                    </label>
+                    <div class="maint-field__box maint-field__box--vehicle">
+                        <input type="text" id="vehicleSearch" onkeyup="filterVehicles()" placeholder="Search plate...">
+                        <select name="vehicle_id" id="vehicleSelect" required size="5">
                             @foreach($vehicles as $vehicle)
                                 <option value="{{ $vehicle->id }}">{{ $vehicle->plate_number }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <p class="mt-1 text-[10px] text-gray-400 italic">Type to filter the list above.</p>
-                </div>
-                
-                <div>
-                    <label class="block text-sm font-medium text-gray-700">OR Number</label>
-                    <input type="text" name="or_number" placeholder="Official Receipt No." required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
-                </div>
-                
-                <div>
-                    <label class="block text-sm font-medium text-gray-700">CR Number</label>
-                    <input type="text" name="cr_number" placeholder="Certificate of Registration No." required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                    <p class="maint-field__hint">Type above to filter the list.</p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">Issue Date</label>
-                        <input type="date" name="issue_date" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">Expiry Date</label>
-                        <input type="date" name="expiry_date" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
-                    </div>
-                </div>
-                
-                <div>
-                    <label class="block text-sm font-medium text-gray-700">Amount (PHP)</label>
-                    <input type="number" step="0.01" name="amount" placeholder="0.00" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
-                </div>
-
-                <div class="border-t border-gray-200 pt-4 space-y-3">
-                    <h4 class="text-sm font-semibold text-gray-800">Upload Registration Documents</h4>
-                    <p class="text-xs text-gray-500 -mt-2">Optional. Upload OR and/or CR images or PDFs (max 5MB each). Replaces the previous file of the same type for this vehicle.</p>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1">OR Document (image or PDF)</label>
-                        <input type="file" name="or_document" accept="image/*,.pdf" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1">CR Document (image or PDF)</label>
-                        <input type="file" name="cr_document" accept="image/*,.pdf" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                <div class="maint-field">
+                    <label class="maint-field__label">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
+                        OR Number
+                    </label>
+                    <div class="maint-field__box">
+                        <input type="text" name="or_number" placeholder="Official Receipt No." required>
                     </div>
                 </div>
 
-                <div class="pt-2">
-                    <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                        Save Registration
-                    </button>
+                <div class="maint-field">
+                    <label class="maint-field__label">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        CR Number
+                    </label>
+                    <div class="maint-field__box">
+                        <input type="text" name="cr_number" placeholder="Certificate of Registration No." required>
+                    </div>
                 </div>
+
+                <div class="maint-field-row-2">
+                    <div class="maint-field">
+                        <label class="maint-field__label">Issue Date</label>
+                        <div class="maint-field__box">
+                            <input type="date" name="issue_date" required>
+                        </div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label">Expiry Date</label>
+                        <div class="maint-field__box">
+                            <input type="date" name="expiry_date" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="maint-field">
+                    <label class="maint-field__label">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Amount (PHP)
+                    </label>
+                    <div class="maint-field__box">
+                        <input type="number" step="0.01" name="amount" placeholder="0.00" required>
+                    </div>
+                </div>
+
+                <div class="maint-form-section">
+                    <p class="maint-form-section__title">Upload Registration Documents</p>
+                    <p class="maint-form-section__hint">Optional. Max 5MB each. Replaces the previous file of the same type.</p>
+                    <div class="maint-field mb-3">
+                        <label class="maint-field__label text-xs">OR Document</label>
+                        <div class="maint-file-zone">
+                            <input type="file" name="or_document" accept="image/*,.pdf">
+                        </div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label text-xs">CR Document</label>
+                        <div class="maint-file-zone">
+                            <input type="file" name="cr_document" accept="image/*,.pdf">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="maint-btn-submit">Save Registration</button>
             </form>
         </div>
     </div>
 
-    <!-- Table Section -->
     <div class="lg:col-span-2">
-        <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden">
+        <div class="maint-table-card">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
+                    <thead>
                         <tr>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle Plate</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Documents (OR/CR)</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Validity</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-                            <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle Plate</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Documents (OR/CR)</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Validity</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Amount</th>
+                            <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
                         @foreach($registrations as $row)
-                            <tr class="hover:bg-gray-50 transition-colors">
+                            <tr class="hover:bg-gray-50/80 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="text-sm font-bold text-gray-900">{{ $row->vehicle->plate_number }}</div>
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="text-sm text-gray-900"><span class="font-semibold text-gray-500">OR:</span> {{ $row->or_number }}</div>
                                     <div class="text-xs text-gray-900 mt-1"><span class="font-semibold text-gray-500">CR:</span> {{ $row->cr_number }}</div>
-                                    @php
-                                        $regDocs = $row->vehicle->documents->whereIn('document_type', ['or_document', 'cr_document']);
-                                    @endphp
+                                    @php $regDocs = $row->vehicle->documents->whereIn('document_type', ['or_document', 'cr_document']); @endphp
                                     @if ($regDocs->isNotEmpty())
                                         <div class="flex flex-wrap gap-2 mt-2">
                                             @foreach ($regDocs as $doc)
-                                                <a href="{{ $doc->file_url }}" target="_blank" rel="noopener" class="text-xs font-medium text-blue-600 hover:text-blue-800 underline">{{ $doc->label }}</a>
+                                                <a href="{{ $doc->file_url }}" target="_blank" rel="noopener" class="maint-btn-action text-xs py-0.5">{{ $doc->label }}</a>
                                             @endforeach
                                         </div>
                                     @endif
@@ -129,27 +154,25 @@
                                     <div class="text-sm text-gray-900">Issued: {{ \Carbon\Carbon::parse($row->issue_date)->format('M d, Y') }}</div>
                                     @php
                                         $days = \Carbon\Carbon::parse($row->expiry_date)->diffInDays(now(), false);
-                                        $expColor = 'text-gray-500';
-                                        if ($days > 0) $expColor = 'text-red-600 font-bold';
-                                        elseif ($days > -30) $expColor = 'text-orange-500 font-bold';
                                     @endphp
-                                    <div class="text-xs {{ $expColor }}">Expires: {{ \Carbon\Carbon::parse($row->expiry_date)->format('M d, Y') }}</div>
+                                    <div class="text-xs mt-1">
+                                        @if($days > 0)
+                                            <span class="maint-badge maint-badge--danger">Expired {{ \Carbon\Carbon::parse($row->expiry_date)->format('M d, Y') }}</span>
+                                        @elseif($days > -30)
+                                            <span class="maint-badge maint-badge--repair">Expires {{ \Carbon\Carbon::parse($row->expiry_date)->format('M d, Y') }}</span>
+                                        @else
+                                            <span class="text-gray-500">Expires: {{ \Carbon\Carbon::parse($row->expiry_date)->format('M d, Y') }}</span>
+                                        @endif
+                                    </div>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
-                                    ₱{{ number_format($row->amount, 2) }}
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                    <a href="{{ route('registrations.edit', $row) }}" class="text-indigo-600 hover:text-indigo-900">Edit</a>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">₱{{ number_format($row->amount, 2) }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right">
+                                    <a href="{{ route('registrations.edit', $row) }}" class="maint-btn-action">Edit</a>
                                 </td>
                             </tr>
                         @endforeach
-                        
                         @if($registrations->isEmpty())
-                            <tr>
-                                <td colspan="4" class="px-6 py-8 text-center text-gray-500 text-sm">
-                                    No registration records found.
-                                </td>
-                            </tr>
+                            <tr><td colspan="5" class="px-6 py-10 text-center text-gray-500 text-sm">No registration records found.</td></tr>
                         @endif
                     </tbody>
                 </table>
@@ -166,14 +189,9 @@
         const filter = input.value.toUpperCase();
         const select = document.getElementById('vehicleSelect');
         const options = select.getElementsByTagName('option');
-
         for (let i = 0; i < options.length; i++) {
             const txtValue = options[i].textContent || options[i].innerText;
-            if (txtValue.toUpperCase().indexOf(filter) > -1) {
-                options[i].style.display = "";
-            } else {
-                options[i].style.display = "none";
-            }
+            options[i].style.display = txtValue.toUpperCase().indexOf(filter) > -1 ? '' : 'none';
         }
     }
 </script>

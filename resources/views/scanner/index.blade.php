@@ -2,19 +2,26 @@
 @section('title', 'Scan QR Code')
 
 @section('content')
-<div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden max-w-2xl mx-auto">
-    <div class="p-6 border-b border-gray-200">
-        <h2 class="text-xl font-semibold text-gray-800">Scan Vehicle QR Code</h2>
-        <p class="text-sm text-gray-500 mt-1">Point your camera at the QR code to view the vehicle profile.</p>
+<div class="mb-6">
+    <h2 class="text-2xl font-bold text-gray-900">Scan QR Code</h2>
+    <p class="text-sm text-gray-500 mt-1">Point your camera at a vehicle QR code to open its profile.</p>
+</div>
+
+<div class="maint-panel-card max-w-2xl mx-auto">
+    <div class="maint-panel-card__header">
+        <div class="maint-form-card__icon" aria-hidden="true">
+            <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+        </div>
+        <div>
+            <h3>QR Scanner</h3>
+            <p>Allow camera access when prompted.</p>
+        </div>
     </div>
-    
-    <div class="p-6 flex flex-col items-center">
-        <div id="reader" width="600px" class="w-full max-w-md mx-auto rounded overflow-hidden shadow-sm"></div>
+    <div class="maint-panel-card__body flex flex-col items-center">
+        <div id="reader" class="w-full max-w-md mx-auto rounded-lg overflow-hidden border border-gray-200 shadow-sm"></div>
         <div id="result" class="mt-4 text-center hidden">
-            <p class="text-sm text-gray-600 mb-2">QR Code detected. Redirecting...</p>
-            <a id="result-link" href="#" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                Go to Profile Manually
-            </a>
+            <p class="text-sm text-gray-600 mb-2">QR code detected. Redirecting…</p>
+            <a id="result-link" href="#" class="maint-btn-inline">Go to profile manually</a>
         </div>
     </div>
 </div>
@@ -24,33 +31,16 @@
 <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        function onScanSuccess(decodedText, decodedResult) {
-            // Stop scanning and redirect
+        function onScanSuccess(decodedText) {
             html5QrcodeScanner.clear().then(_ => {
-                const resultDiv = document.getElementById('result');
-                const resultLink = document.getElementById('result-link');
-                
-                resultDiv.classList.remove('hidden');
-                resultLink.href = decodedText;
-                
-                // Assuming the decodedText is a valid URL to the vehicle profile
+                document.getElementById('result').classList.remove('hidden');
+                document.getElementById('result-link').href = decodedText;
                 window.location.href = decodedText;
-            }).catch(error => {
-                console.error("Failed to clear html5QrcodeScanner. ", error);
-            });
+            }).catch(error => console.error(error));
         }
 
-        function onScanFailure(error) {
-            // handle scan failure, usually better to ignore and keep scanning.
-            // console.warn(`Code scan error = ${error}`);
-        }
-
-        let html5QrcodeScanner = new Html5QrcodeScanner(
-            "reader",
-            { fps: 10, qrbox: {width: 250, height: 250} },
-            /* verbose= */ false);
-        
-        html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+        const html5QrcodeScanner = new Html5QrcodeScanner('reader', { fps: 10, qrbox: { width: 250, height: 250 } }, false);
+        html5QrcodeScanner.render(onScanSuccess, () => {});
     });
 </script>
 @endsection

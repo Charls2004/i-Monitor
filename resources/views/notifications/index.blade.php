@@ -7,10 +7,14 @@
     <p class="text-sm text-gray-500 mt-1">System alerts, vehicle document expirations, and important messages.</p>
 </div>
 
-<div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden">
+<div class="maint-table-card">
+    <div class="maint-table-card__header">
+        <h3>Alerts &amp; Messages</h3>
+        <span class="maint-badge maint-badge--info">{{ $notifications->where('is_read', false)->count() }} unread</span>
+    </div>
     <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
+            <thead>
                 <tr>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Notification</th>
@@ -23,14 +27,9 @@
                     <tr class="hover:bg-gray-50 transition-colors {{ !$notification->is_read ? 'bg-blue-50/50' : '' }}">
                         <td class="px-6 py-4 whitespace-nowrap">
                             @if($notification->is_read)
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                                    Read
-                                </span>
+                                <span class="maint-badge maint-badge--info">Read</span>
                             @else
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                    <span class="w-2 h-2 mr-1.5 bg-blue-500 rounded-full"></span>
-                                    Unread
-                                </span>
+                                <span class="maint-badge maint-badge--repair">Unread</span>
                             @endif
                         </td>
                         <td class="px-6 py-4">
@@ -44,7 +43,7 @@
                             @if(!$notification->is_read)
                                 <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
                                     @csrf
-                                    <button type="submit" class="text-blue-600 hover:text-blue-900 font-semibold focus:outline-none">Mark as Read</button>
+                                    <button type="submit" class="maint-btn-action">Mark as Read</button>
                                 </form>
                             @else
                                 <span class="text-gray-400 italic">Dismissed</span>

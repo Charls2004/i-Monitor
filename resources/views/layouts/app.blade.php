@@ -259,10 +259,11 @@
         }
     </style>
 
+    <link rel="stylesheet" href="{{ asset('css/imonitor-theme.css') }}">
     @yield('page_css')
 </head>
 
-<body class="bg-gray-50 text-gray-900 antialiased h-screen overflow-hidden">
+<body class="@yield('body_class', 'bg-gray-50') text-gray-900 antialiased h-screen overflow-hidden">
 
 <!-- =========================================================
     LOGOUT MODAL (centered + background blur)
@@ -407,6 +408,8 @@
 
     <!-- MAIN CONTENT AREA -->
     <div class="flex-1 flex flex-col h-screen overflow-hidden">
+        @hasSection('hide_app_header')
+        @else
         <header class="bg-white shadow-sm h-16 flex items-center justify-between px-6 z-10">
             <div class="flex items-center">
                 <button id="mobileMenuBtn"
@@ -423,8 +426,9 @@
             </div>
             <div class="text-sm text-gray-500 font-medium hidden sm:block">GSO Carmen</div>
         </header>
+        @endif
 
-        <main class="flex-1 overflow-y-auto bg-gray-50 p-6">
+        <main class="flex-1 overflow-y-auto @yield('main_class', 'bg-gray-50') @yield('main_padding', 'p-6')">
             <div class="max-w-7xl mx-auto space-y-6">
                 @yield('content')
             </div>

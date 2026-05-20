@@ -1,28 +1,206 @@
 @extends('layouts.app')
 @section('title', 'Vehicle Profile')
-@section('page_css', asset('css/vehicle-profile.css'))
+@section('hide_app_header', true)
+@section('body_class', 'im-profile-page')
+@section('main_class', 'bg-transparent')
+@section('main_padding', 'p-4 md:p-6')
+
+@section('page_css')
+<link rel="stylesheet" href="{{ asset('css/vehicle-profile.css') }}">
+@endsection
+
 @section('content')
-<section class="profile-card">
-    <h3>Vehicle Profile: {{ $vehicle->plate_number }}</h3>
-    <p><strong>Type:</strong> {{ $vehicle->vehicle_type }}</p>
-    <p><strong>Model:</strong> {{ $vehicle->classification_model }}</p>
-    <p><strong>Assigned:</strong> {{ $vehicle->assigned_to }}</p>
-    <p><strong>Specifications:</strong> {{ $vehicle->specifications }}</p>
-    <p><strong>Status:</strong> {{ $vehicle->status }}</p>
-    @if($vehicle->qr_code_url)
-        <img src="{{ $vehicle->qr_code_url }}" class="qr-large" alt="Vehicle QR">
-    @endif
-</section>
+<div class="vehicle-profile">
+    <div class="vehicle-profile__toolbar">
+        @php
+            $profileBackUrl = auth()->user()->role === 'staff2' ? route('maintenance.index') : route('vehicles.index');
+            $profileBackLabel = auth()->user()->role === 'staff2' ? 'Back to Maintenance' : 'Back to Vehicles';
+        @endphp
+        <a href="{{ $profileBackUrl }}" class="maint-btn-action">← {{ $profileBackLabel }}</a>
+        @if(auth()->user()->hasAnyRole(['admin', 'staff1']))
+            <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-btn-inline">Edit Vehicle</a>
+        @endif
+    </div>
 
-<section class="history-card">
-    <h4>Registration History</h4>
-    @foreach($vehicle->registrations as $item)
-        <p>OR: {{ $item->or_number }}, CR: {{ $item->cr_number }}, Expiry: {{ $item->expiry_date }}</p>
-    @endforeach
+    <div class="maint-panel-card vehicle-profile__hero">
+        <div class="maint-panel-card__header" style="border-radius: 0.75rem 0.75rem 0 0;">
+            <div class="maint-form-card__icon" aria-hidden="true">
+                <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 11h14l-1.5-5H6.5L5 11z"/></svg>
+            </div>
+            <div>
+                <h3>Vehicle Profile</h3>
+                <p>Complete record for this fleet unit</p>
+            </div>
+        </div>
+        <div class="maint-panel-card__body">
+            <div class="vehicle-profile__hero" style="margin-bottom: 0;">
+                @if($vehicle->image_url)
+                    <img src="{{ $vehicle->image_url }}" alt="{{ $vehicle->plate_number }}" class="vehicle-profile__photo">
+                @else
+                    <div class="vehicle-profile__photo vehicle-profile__photo--placeholder">
+                        <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                    </div>
+                @endif
 
-    <h4>Insurance History</h4>
-    @foreach($vehicle->insurances as $item)
-        <p>Provider: {{ $item->provider }}, Policy: {{ $item->policy_number }}, Expiry: {{ $item->expiry_date }}</p>
-    @endforeach
-</section>
+                <div>
+                    <h1 class="vehicle-profile__plate">{{ $vehicle->plate_number }}</h1>
+                    <p class="vehicle-profile__meta">
+                        {{ ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }} · {{ $vehicle->classification_model }}<br>
+                        Assigned to <strong>{{ $vehicle->assigned_to }}</strong>
+                    </p>
+                    <div class="vehicle-profile__badges">
+                        <span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--success' : 'maint-badge--danger' }}">
+                            {{ ucfirst($vehicle->status) }}
+                        </span>
+                        <span class="maint-badge maint-badge--info">{{ $vehicle->registrations->count() }} registrations</span>
+                        <span class="maint-badge maint-badge--info">{{ $vehicle->insurances->count() }} policies</span>
+                        <span class="maint-badge maint-badge--info">{{ $vehicle->maintenances->count() }} maintenance</span>
+                    </div>
+                    @if($vehicle->specifications)
+                        <p class="vehicle-profile__spec mt-3"><strong>Specifications:</strong> {{ $vehicle->specifications }}</p>
+                    @endif
+                </div>
+
+                @if($vehicle->qr_code_url)
+                    <div class="vehicle-profile__qr">
+                        <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->plate_number }}">
+                        <p class="vehicle-profile__qr-label">Scan profile</p>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+
+    <div class="vehicle-profile__grid">
+        <div class="maint-table-card">
+            <div class="maint-table-card__header">
+                <h3>Registration History</h3>
+            </div>
+            <div class="overflow-x-auto">
+                @if($vehicle->registrations->isEmpty())
+                    <p class="vehicle-profile__empty">No registration records yet.</p>
+                @else
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium uppercase">OR / CR</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium uppercase">Validity</th>
+                                <th class="px-4 py-2 text-right text-xs font-medium uppercase">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach($vehicle->registrations->sortByDesc('expiry_date') as $item)
+                                @php $days = \Carbon\Carbon::parse($item->expiry_date)->diffInDays(now(), false); @endphp
+                                <tr class="hover:bg-gray-50/80">
+                                    <td class="px-4 py-3 text-sm">
+                                        <div class="font-medium text-gray-900">OR {{ $item->or_number }}</div>
+                                        <div class="text-xs text-gray-500">CR {{ $item->cr_number }}</div>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <div class="text-gray-700">{{ \Carbon\Carbon::parse($item->issue_date)->format('M d, Y') }}</div>
+                                        <div class="text-xs mt-0.5">
+                                            @if($days > 0)
+                                                <span class="maint-badge maint-badge--danger">Expired</span>
+                                            @elseif($days > -30)
+                                                <span class="maint-badge maint-badge--repair">Due soon</span>
+                                            @else
+                                                <span class="text-gray-500">Until {{ \Carbon\Carbon::parse($item->expiry_date)->format('M d, Y') }}</span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-right font-medium">₱{{ number_format($item->amount, 2) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </div>
+        </div>
+
+        <div class="maint-table-card">
+            <div class="maint-table-card__header">
+                <h3>Insurance History</h3>
+            </div>
+            <div class="overflow-x-auto">
+                @if($vehicle->insurances->isEmpty())
+                    <p class="vehicle-profile__empty">No insurance records yet.</p>
+                @else
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium uppercase">Policy</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium uppercase">Validity</th>
+                                <th class="px-4 py-2 text-right text-xs font-medium uppercase">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach($vehicle->insurances->sortByDesc('expiry_date') as $item)
+                                @php $days = \Carbon\Carbon::parse($item->expiry_date)->diffInDays(now(), false); @endphp
+                                <tr class="hover:bg-gray-50/80">
+                                    <td class="px-4 py-3 text-sm">
+                                        <div class="font-medium text-gray-900">{{ $item->provider }}</div>
+                                        <div class="text-xs text-gray-500">{{ $item->policy_number }}</div>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <div class="text-gray-700">{{ \Carbon\Carbon::parse($item->issue_date)->format('M d, Y') }}</div>
+                                        <div class="text-xs mt-0.5">
+                                            @if($days > 0)
+                                                <span class="maint-badge maint-badge--danger">Expired</span>
+                                            @elseif($days > -30)
+                                                <span class="maint-badge maint-badge--repair">Due soon</span>
+                                            @else
+                                                <span class="text-gray-500">Until {{ \Carbon\Carbon::parse($item->expiry_date)->format('M d, Y') }}</span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-right font-medium">₱{{ number_format($item->amount, 2) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </div>
+        </div>
+
+        <div class="maint-table-card vehicle-profile__grid--full">
+            <div class="maint-table-card__header">
+                <h3>Maintenance History</h3>
+            </div>
+            <div class="overflow-x-auto">
+                @if($vehicle->maintenances->isEmpty())
+                    <p class="vehicle-profile__empty">No maintenance records yet.</p>
+                @else
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium uppercase">Date</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium uppercase">Description</th>
+                                <th class="px-4 py-2 text-center text-xs font-medium uppercase">Status</th>
+                                <th class="px-4 py-2 text-right text-xs font-medium uppercase">Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach($vehicle->maintenances->sortByDesc('maintenance_date') as $item)
+                                <tr class="hover:bg-gray-50/80">
+                                    <td class="px-4 py-3 text-sm whitespace-nowrap">{{ $item->maintenance_date }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-900">{{ Str::limit($item->description, 50) }}</td>
+                                    <td class="px-4 py-3 text-center">
+                                        @if($item->is_paid)
+                                            <span class="maint-badge maint-badge--paid">Paid</span>
+                                        @else
+                                            <span class="maint-badge maint-badge--repair">For Repair</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-right font-medium">
+                                        {{ $item->is_paid ? '₱'.number_format($item->total_cost, 2) : '—' }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </div>
+        </div>
+    </div>
+</div>
 @endsection

@@ -172,7 +172,7 @@ class VehicleController extends Controller
 
     public function show(Vehicle $vehicle)
     {
-        $vehicle->load(['registrations', 'insurances', 'maintenances.parts']);
+        $vehicle->load(['registrations', 'insurances', 'maintenances.parts', 'documents']);
         $this->vehicleQrService->ensureFor($vehicle);
         if (auth()->check()) {
             return view('vehicles.show', compact('vehicle'));

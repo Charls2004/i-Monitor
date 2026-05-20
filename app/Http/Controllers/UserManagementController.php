@@ -35,6 +35,11 @@ class UserManagementController extends Controller
         return back()->with('success', 'User created successfully.');
     }
 
+    public function edit(User $user)
+    {
+        return view('users.edit', compact('user'));
+    }
+
     public function update(Request $request, User $user)
     {
         $validated = $request->validate([
@@ -52,7 +57,7 @@ class UserManagementController extends Controller
         }
         $user->save();
 
-        return back()->with('success', 'User updated successfully.');
+        return redirect()->route('users.index')->with('success', 'User updated successfully.');
     }
 
     public function destroy(User $user)

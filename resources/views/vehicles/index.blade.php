@@ -3,43 +3,6 @@
 
 @section('page_css')
 <style>
-    #addVehicleModal {
-        position: fixed;
-        inset: 0;
-        z-index: 99999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background-color: rgba(0, 0, 0, 0.6);
-        backdrop-filter: blur(8px);
-        padding: 1rem;
-    }
-    #addVehicleModal.hidden {
-        display: none;
-    }
-    .add-vehicle-panel {
-        background: #fff;
-        border-radius: 1rem;
-        width: 100%;
-        max-width: 32rem;
-        max-height: 90vh;
-        overflow-y: auto;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-        animation: modalPopIn 0.2s cubic-bezier(0.34, 1.2, 0.64, 1);
-    }
-    .add-vehicle-panel header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 1rem 1.25rem;
-        border-bottom: 1px solid #e5e7eb;
-        background: #f9fafb;
-        border-radius: 1rem 1rem 0 0;
-        position: sticky;
-        top: 0;
-        z-index: 1;
-    }
-
     .vehicle-actions-cell {
         vertical-align: middle;
     }
@@ -155,20 +118,24 @@
                 <a href="{{ route('vehicles.index') }}" class="inline-flex items-center justify-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Clear</a>
             @endif
 
-            <button type="submit" class="inline-flex items-center justify-center px-3 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700">Search</button>
+            <button type="submit" class="maint-search-btn inline-flex items-center justify-center px-3 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white">Search</button>
         </form>
 
-        <button type="button" id="openAddVehicleModal" class="inline-flex items-center justify-center gap-2 px-4 py-2 border border-transparent shadow-sm text-sm font-semibold rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap">
+        <button type="button" id="openAddVehicleModal" class="maint-btn-inline whitespace-nowrap">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
             Add New Vehicle
         </button>
     </div>
 </div>
 
-<div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden">
+<div class="maint-table-card">
+    <div class="maint-table-card__header">
+        <h3>Fleet Vehicles</h3>
+        <span class="maint-badge maint-badge--info">{{ $vehicles->count() }} listed</span>
+    </div>
     <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
+            <thead>
                 <tr>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
@@ -192,7 +159,7 @@
                             </div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ $vehicle->status === 'serviceable' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                            <span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--success' : 'maint-badge--danger' }}">
                                 {{ ucfirst($vehicle->status) }}
                             </span>
                         </td>
@@ -220,8 +187,8 @@
                                         </button>
                                     </form>
                                 @endif
-                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="vehicle-actions__link vehicle-actions__link--edit">Edit</a>
-                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="vehicle-actions__link vehicle-actions__link--profile">Profile</a>
+                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-btn-action">Edit</a>
+                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-btn-excel">Profile</a>
                             </div>
                         </td>
                     </tr>
@@ -238,57 +205,67 @@
     </div>
 </div>
 
-<div id="addVehicleModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="addVehicleTitle">
-    <div class="absolute inset-0" id="addVehicleBackdrop"></div>
-    <div class="add-vehicle-panel relative z-10">
-        <header>
-            <h3 id="addVehicleTitle" class="font-semibold text-gray-900">Add New Vehicle</h3>
-            <button type="button" id="closeAddVehicleModal" class="text-gray-400 hover:text-gray-600 p-1 rounded-md" aria-label="Close">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
-        </header>
-        <form method="POST" action="{{ route('vehicles.store') }}" enctype="multipart/form-data" class="p-4 space-y-4">
+<div id="addVehicleModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="addVehicleTitle">
+    <div class="maint-modal__backdrop" id="addVehicleBackdrop"></div>
+    <div class="maint-modal__panel" style="max-width: 36rem;">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div>
+                    <h3 id="addVehicleTitle" class="maint-modal__title">Add New Vehicle</h3>
+                    <p class="maint-modal__subtitle">Register a vehicle and optional documents.</p>
+                </div>
+                <button type="button" id="closeAddVehicleModal" class="maint-modal__close" aria-label="Close">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <form method="POST" action="{{ route('vehicles.store') }}" enctype="multipart/form-data">
+            <div class="maint-modal__body" style="max-height: 60vh; overflow-y: auto;">
             @csrf
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Plate Number</label>
-                <input type="text" name="plate_number" value="{{ old('plate_number') }}" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+            <div class="maint-field">
+                <label class="maint-field__label">Plate Number</label>
+                <div class="maint-field__box"><input type="text" name="plate_number" value="{{ old('plate_number') }}" required></div>
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Vehicle Type</label>
-                <select name="vehicle_type" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+            <div class="maint-field">
+                <label class="maint-field__label">Vehicle Type</label>
+                <div class="maint-field__box maint-field__box--plain">
+                <select name="vehicle_type" required>
                     <option value="motorcycle" {{ old('vehicle_type') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
                     <option value="four_wheels" {{ old('vehicle_type') === 'four_wheels' ? 'selected' : '' }}>Four Wheels</option>
                     <option value="floater" {{ old('vehicle_type') === 'floater' ? 'selected' : '' }}>Floater</option>
                 </select>
+                </div>
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Classification / Model</label>
-                <input type="text" name="classification_model" value="{{ old('classification_model') }}" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+            <div class="maint-field">
+                <label class="maint-field__label">Classification / Model</label>
+                <div class="maint-field__box"><input type="text" name="classification_model" value="{{ old('classification_model') }}" required></div>
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Assigned To</label>
-                <input type="text" name="assigned_to" value="{{ old('assigned_to') }}" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+            <div class="maint-field">
+                <label class="maint-field__label">Assigned To</label>
+                <div class="maint-field__box"><input type="text" name="assigned_to" value="{{ old('assigned_to') }}" required></div>
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Status</label>
-                <select name="status" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+            <div class="maint-field">
+                <label class="maint-field__label">Status</label>
+                <div class="maint-field__box maint-field__box--plain">
+                <select name="status" required>
                     <option value="serviceable" {{ old('status', 'serviceable') === 'serviceable' ? 'selected' : '' }}>Serviceable</option>
                     <option value="unserviceable" {{ old('status') === 'unserviceable' ? 'selected' : '' }}>Unserviceable</option>
                 </select>
+                </div>
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Specifications</label>
-                <textarea name="specifications" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">{{ old('specifications') }}</textarea>
+            <div class="maint-field">
+                <label class="maint-field__label">Specifications</label>
+                <div class="maint-field__box"><textarea name="specifications" rows="2">{{ old('specifications') }}</textarea></div>
             </div>
 
-            <div id="registrationInsuranceDates" class="border-t border-gray-200 pt-4 space-y-4">
-                <h4 class="text-sm font-semibold text-gray-800">Registration &amp; Insurance Due Dates</h4>
-                <p class="text-xs text-gray-500 -mt-2">Optional. Used for renewal reminders. Complete OR/CR and policy details later on the Registrations and Insurances pages.</p>
+            <div id="registrationInsuranceDates" class="maint-form-section">
+                <p class="maint-form-section__title">Registration &amp; Insurance Due Dates</p>
+                <p class="maint-form-section__hint">Optional. Used for renewal reminders.</p>
 
                 <div id="registrationDateFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -313,29 +290,14 @@
                 </div>
             </div>
 
-            <div class="border-t border-gray-200 pt-4">
-                <h4 class="text-sm font-semibold text-gray-800 mb-3">Upload Documents</h4>
+            <div class="maint-form-section">
+                <p class="maint-form-section__title">Upload Documents</p>
                 <div class="space-y-3">
-                    <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1">Vehicle Image</label>
-                        <input type="file" name="vehicle_image" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1">OR Document</label>
-                        <input type="file" name="or_document" accept="image/*,.pdf" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1">CR Document</label>
-                        <input type="file" name="cr_document" accept="image/*,.pdf" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1">LTO Registration</label>
-                        <input type="file" name="lto_document" accept="image/*,.pdf" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1">Insurance Document</label>
-                        <input type="file" name="insurance_document" accept="image/*,.pdf" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                    </div>
+                    <div class="maint-file-zone"><input type="file" name="vehicle_image" accept="image/*"></div>
+                    <div class="maint-file-zone"><input type="file" name="or_document" accept="image/*,.pdf"></div>
+                    <div class="maint-file-zone"><input type="file" name="cr_document" accept="image/*,.pdf"></div>
+                    <div class="maint-file-zone"><input type="file" name="lto_document" accept="image/*,.pdf"></div>
+                    <div class="maint-file-zone"><input type="file" name="insurance_document" accept="image/*,.pdf"></div>
                 </div>
             </div>
 
@@ -349,9 +311,10 @@
                 </div>
             @endif
 
-            <div class="flex gap-3 pt-2 sticky bottom-0 bg-white pb-1">
-                <button type="button" id="cancelAddVehicleModal" class="flex-1 py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">Cancel</button>
-                <button type="submit" class="flex-1 py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700">Save Vehicle</button>
+            </div>
+            <div class="maint-modal__footer">
+                <button type="button" id="cancelAddVehicleModal" class="maint-btn-cancel">Cancel</button>
+                <button type="submit" class="maint-btn-confirm">Save Vehicle</button>
             </div>
         </form>
     </div>

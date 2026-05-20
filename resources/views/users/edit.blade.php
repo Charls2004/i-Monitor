@@ -1,0 +1,76 @@
+@extends('layouts.app')
+@section('title', 'Edit User')
+
+@section('content')
+@if($errors->any())
+    <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <ul class="list-disc list-inside space-y-1">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <h2 class="text-2xl font-bold text-gray-900">Edit User</h2>
+        <p class="text-sm text-gray-500 mt-1">Update account details for {{ $user->name }}</p>
+    </div>
+    <a href="{{ route('users.index') }}" class="maint-btn-action">← Back to Users</a>
+</div>
+
+<div class="maint-panel-card max-w-xl">
+    <div class="maint-panel-card__header">
+        <div class="maint-form-card__icon" aria-hidden="true">
+            <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+        </div>
+        <div>
+            <h3>Update Account</h3>
+            <p>Leave password blank to keep the current password.</p>
+        </div>
+    </div>
+    <form method="POST" action="{{ route('users.update', $user) }}">
+        @csrf
+        @method('PUT')
+        <div class="maint-panel-card__body space-y-4">
+            <div class="maint-field">
+                <label class="maint-field__label">Full Name</label>
+                <div class="maint-field__box">
+                    <input type="text" name="name" value="{{ old('name', $user->name) }}" required>
+                </div>
+            </div>
+            <div class="maint-field">
+                <label class="maint-field__label">Email Address</label>
+                <div class="maint-field__box">
+                    <input type="email" name="email" value="{{ old('email', $user->email) }}" required>
+                </div>
+            </div>
+            <div class="maint-field">
+                <label class="maint-field__label">New Password</label>
+                <div class="maint-field__box">
+                    <input type="password" name="password" placeholder="Optional — min. 8 characters" autocomplete="new-password">
+                </div>
+                <p class="maint-field__hint">Only fill in if you want to change this user's password.</p>
+            </div>
+            <div class="maint-field">
+                <label class="maint-field__label">Role</label>
+                <div class="maint-field__box maint-field__box--plain">
+                    <select name="role" required {{ auth()->id() === $user->id ? 'disabled' : '' }}>
+                        <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>Administrator</option>
+                        <option value="staff1" {{ old('role', $user->role) === 'staff1' ? 'selected' : '' }}>Staff 1 (Registration)</option>
+                        <option value="staff2" {{ old('role', $user->role) === 'staff2' ? 'selected' : '' }}>Staff 2 (Maintenance)</option>
+                    </select>
+                </div>
+                @if(auth()->id() === $user->id)
+                    <input type="hidden" name="role" value="{{ $user->role }}">
+                    <p class="maint-field__hint">You cannot change your own role.</p>
+                @endif
+            </div>
+        </div>
+        <div class="maint-modal__footer">
+            <a href="{{ route('users.index') }}" class="maint-btn-cancel">Cancel</a>
+            <button type="submit" class="maint-btn-confirm">Save Changes</button>
+        </div>
+    </form>
+</div>
+@endsection
