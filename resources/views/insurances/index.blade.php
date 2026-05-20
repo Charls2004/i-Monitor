@@ -28,7 +28,7 @@
             <div class="p-4 border-b border-gray-200 bg-gray-50">
                 <h3 class="font-medium text-gray-900">Record New Insurance</h3>
             </div>
-            <form method="POST" action="{{ route('insurances.store') }}" class="p-4 space-y-4">
+            <form method="POST" action="{{ route('insurances.store') }}" enctype="multipart/form-data" class="p-4 space-y-4">
                 @csrf
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Vehicle</label>
@@ -69,6 +69,15 @@
                     <input type="number" step="0.01" name="amount" placeholder="0.00" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
                 </div>
 
+                <div class="border-t border-gray-200 pt-4 space-y-3">
+                    <h4 class="text-sm font-semibold text-gray-800">Upload Insurance Document</h4>
+                    <p class="text-xs text-gray-500 -mt-2">Optional. Upload policy image or PDF (max 5MB). Replaces the previous insurance file for this vehicle.</p>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Insurance Document (image or PDF)</label>
+                        <input type="file" name="insurance_document" accept="image/*,.pdf" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    </div>
+                </div>
+
                 <div class="pt-2">
                     <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                         Save Insurance
@@ -102,6 +111,12 @@
                                 <td class="px-6 py-4">
                                     <div class="text-sm text-gray-900 font-semibold">{{ $row->provider }}</div>
                                     <div class="text-xs text-gray-500">Policy: {{ $row->policy_number }}</div>
+                                    @php
+                                        $insuranceDoc = $row->vehicle->documents->firstWhere('document_type', 'insurance_document');
+                                    @endphp
+                                    @if ($insuranceDoc)
+                                        <a href="{{ $insuranceDoc->file_url }}" target="_blank" rel="noopener" class="inline-block text-xs font-medium text-blue-600 hover:text-blue-800 underline mt-2">View document</a>
+                                    @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="text-sm text-gray-900">Issued: {{ \Carbon\Carbon::parse($row->issue_date)->format('M d, Y') }}</div>
@@ -135,6 +150,8 @@
         </div>
     </div>
 </div>
+@endsection
+
 @section('scripts')
 <script>
     function filterVehicles() {
@@ -153,5 +170,4 @@
         }
     }
 </script>
-@endsection
 @endsection

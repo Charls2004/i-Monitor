@@ -21,7 +21,11 @@
 
                 <h1>i-Monitor</h1>
             @endif
-            <p class="subtitle">@yield('auth_subtitle', 'Vehicle Transaction and Maintenance Tracking System')</p>
+            @hasSection('login_header')
+                @yield('login_header')
+            @else
+                <p class="subtitle">@yield('auth_subtitle', 'Vehicle Transaction and Maintenance Tracking System')</p>
+            @endif
 
             @if (session('success'))
                 <div class="alert-success">{{ session('success') }}</div>

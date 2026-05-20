@@ -39,6 +39,90 @@
         top: 0;
         z-index: 1;
     }
+
+    .vehicle-actions-cell {
+        vertical-align: middle;
+    }
+
+    .vehicle-actions {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+
+    .vehicle-actions form {
+        display: inline-flex;
+        margin: 0;
+        align-items: center;
+    }
+
+    .btn-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 7.5rem;
+        padding: 0.375rem 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.25;
+        border-radius: 0.375rem;
+        border: 1px solid transparent;
+        cursor: pointer;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-status--unserviceable {
+        color: #fff;
+        background-color: #dc2626;
+        border-color: #b91c1c;
+    }
+
+    .btn-status--unserviceable:hover {
+        background-color: #b91c1c;
+    }
+
+    .btn-status--serviceable {
+        color: #fff;
+        background-color: #16a34a;
+        border-color: #15803d;
+    }
+
+    .btn-status--serviceable:hover {
+        background-color: #15803d;
+    }
+
+    .vehicle-actions__link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 1.875rem;
+        padding: 0 0.35rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        line-height: 1.25;
+        white-space: nowrap;
+        text-decoration: none;
+    }
+
+    .vehicle-actions__link--edit {
+        color: #4f46e5;
+    }
+
+    .vehicle-actions__link--edit:hover {
+        color: #3730a3;
+    }
+
+    .vehicle-actions__link--profile {
+        color: #2563eb;
+    }
+
+    .vehicle-actions__link--profile:hover {
+        color: #1d4ed8;
+    }
 </style>
 @endsection
 
@@ -119,9 +203,26 @@
                                 <span class="text-xs text-gray-400">No QR</span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <a href="{{ route('vehicles.edit', $vehicle) }}" class="text-indigo-600 hover:text-indigo-900 mr-3">Edit</a>
-                            <a href="{{ route('vehicle.profile', $vehicle) }}" class="text-blue-600 hover:text-blue-900">Profile</a>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
+                            <div class="vehicle-actions">
+                                @if ($vehicle->status === 'serviceable')
+                                    <form method="POST" action="{{ route('vehicles.mark-unserviceable', $vehicle) }}" onsubmit="return confirm('Mark {{ $vehicle->plate_number }} as unserviceable?');">
+                                        @csrf
+                                        <button type="submit" class="btn-status btn-status--unserviceable">
+                                            Mark Unserviceable
+                                        </button>
+                                    </form>
+                                @else
+                                    <form method="POST" action="{{ route('vehicles.mark-serviceable', $vehicle) }}" onsubmit="return confirm('Mark {{ $vehicle->plate_number }} as serviceable?');">
+                                        @csrf
+                                        <button type="submit" class="btn-status btn-status--serviceable">
+                                            Mark Serviceable
+                                        </button>
+                                    </form>
+                                @endif
+                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="vehicle-actions__link vehicle-actions__link--edit">Edit</a>
+                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="vehicle-actions__link vehicle-actions__link--profile">Profile</a>
+                            </div>
                         </td>
                     </tr>
                 @endforeach

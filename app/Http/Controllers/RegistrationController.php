@@ -6,17 +6,27 @@ use App\Models\ActivityLog;
 use App\Models\Expense;
 use App\Models\Registration;
 use App\Models\Vehicle;
+use App\Services\VehicleDocumentService;
 use Illuminate\Http\Request;
 
 class RegistrationController extends Controller
 {
+    private const REGISTRATION_DOCUMENTS = [
+        'or_document' => 'or_document',
+        'cr_document' => 'cr_document',
+    ];
+
+    public function __construct(private VehicleDocumentService $vehicleDocuments)
+    {
+    }
+
     public function index(Request $request)
     {
-        $query = Registration::with('vehicle')->latest();
+        $query = Registration::with(['vehicle.documents'])->latest();
         if ($search = $request->input('search')) {
-            $query->whereHas('vehicle', function($q) use ($search) {
+            $query->whereHas('vehicle', function ($q) use ($search) {
                 $q->where('plate_number', 'like', "%{$search}%")
-                  ->orWhere('id', $search);
+                    ->orWhere('id', $search);
             });
         }
 
@@ -29,6 +39,8 @@ class RegistrationController extends Controller
 
     public function edit(Registration $registration)
     {
+        $registration->load(['vehicle.documents']);
+
         return view('registrations.edit', compact('registration'));
     }
 
@@ -41,6 +53,8 @@ class RegistrationController extends Controller
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'amount' => ['required', 'numeric', 'min:0'],
+            'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
         ]);
 
         $vehicle = Vehicle::findOrFail($validated['vehicle_id']);
@@ -48,7 +62,12 @@ class RegistrationController extends Controller
             return back()->withErrors(['Floaters do not require registration.']);
         }
 
-        $registration = Registration::create($validated);
+        $registration = Registration::create(collect($validated)->only([
+            'vehicle_id', 'or_number', 'cr_number', 'issue_date', 'expiry_date', 'amount',
+        ])->all());
+
+        $this->vehicleDocuments->uploadFromRequest($request, $vehicle->id, self::REGISTRATION_DOCUMENTS);
+
         Expense::create([
             'vehicle_id' => $registration->vehicle_id,
             'category' => 'registration',
@@ -62,7 +81,7 @@ class RegistrationController extends Controller
             'description' => "Registration saved for {$vehicle->plate_number}.",
         ]);
 
-        return back()->with('success', 'Registration saved.');
+        return back()->with('success', 'Registration and documents saved.');
     }
 
     public function update(Request $request, Registration $registration)
@@ -73,9 +92,15 @@ class RegistrationController extends Controller
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'amount' => ['required', 'numeric', 'min:0'],
+            'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
         ]);
 
-        $registration->update($validated);
+        $registration->update(collect($validated)->only([
+            'or_number', 'cr_number', 'issue_date', 'expiry_date', 'amount',
+        ])->all());
+
+        $this->vehicleDocuments->uploadFromRequest($request, $registration->vehicle_id, self::REGISTRATION_DOCUMENTS);
 
         return back()->with('success', 'Registration updated.');
     }
@@ -83,6 +108,7 @@ class RegistrationController extends Controller
     public function destroy(Registration $registration)
     {
         $registration->delete();
+
         return back()->with('success', 'Registration deleted.');
     }
 }

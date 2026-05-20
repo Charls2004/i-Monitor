@@ -6,17 +6,26 @@ use App\Models\ActivityLog;
 use App\Models\Expense;
 use App\Models\Insurance;
 use App\Models\Vehicle;
+use App\Services\VehicleDocumentService;
 use Illuminate\Http\Request;
 
 class InsuranceController extends Controller
 {
+    private const INSURANCE_DOCUMENTS = [
+        'insurance_document' => 'insurance_document',
+    ];
+
+    public function __construct(private VehicleDocumentService $vehicleDocuments)
+    {
+    }
+
     public function index(Request $request)
     {
-        $query = Insurance::with('vehicle')->latest();
+        $query = Insurance::with(['vehicle.documents'])->latest();
         if ($search = $request->input('search')) {
-            $query->whereHas('vehicle', function($q) use ($search) {
+            $query->whereHas('vehicle', function ($q) use ($search) {
                 $q->where('plate_number', 'like', "%{$search}%")
-                  ->orWhere('id', $search);
+                    ->orWhere('id', $search);
             });
         }
 
@@ -29,6 +38,8 @@ class InsuranceController extends Controller
 
     public function edit(Insurance $insurance)
     {
+        $insurance->load(['vehicle.documents']);
+
         return view('insurances.edit', compact('insurance'));
     }
 
@@ -41,9 +52,15 @@ class InsuranceController extends Controller
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'amount' => ['required', 'numeric', 'min:0'],
+            'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
         ]);
 
-        $insurance = Insurance::create($validated);
+        $insurance = Insurance::create(collect($validated)->only([
+            'vehicle_id', 'provider', 'policy_number', 'issue_date', 'expiry_date', 'amount',
+        ])->all());
+
+        $this->vehicleDocuments->uploadFromRequest($request, $insurance->vehicle_id, self::INSURANCE_DOCUMENTS);
+
         Expense::create([
             'vehicle_id' => $insurance->vehicle_id,
             'category' => 'insurance',
@@ -57,7 +74,7 @@ class InsuranceController extends Controller
             'description' => "Insurance record #{$insurance->id} created.",
         ]);
 
-        return back()->with('success', 'Insurance saved.');
+        return back()->with('success', 'Insurance and document saved.');
     }
 
     public function update(Request $request, Insurance $insurance)
@@ -68,15 +85,22 @@ class InsuranceController extends Controller
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'amount' => ['required', 'numeric', 'min:0'],
+            'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
         ]);
 
-        $insurance->update($validated);
+        $insurance->update(collect($validated)->only([
+            'provider', 'policy_number', 'issue_date', 'expiry_date', 'amount',
+        ])->all());
+
+        $this->vehicleDocuments->uploadFromRequest($request, $insurance->vehicle_id, self::INSURANCE_DOCUMENTS);
+
         return back()->with('success', 'Insurance updated.');
     }
 
     public function destroy(Insurance $insurance)
     {
         $insurance->delete();
+
         return back()->with('success', 'Insurance deleted.');
     }
 }

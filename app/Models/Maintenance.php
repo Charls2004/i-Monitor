@@ -15,6 +15,14 @@ class Maintenance extends Model
         'inspection_type',
         'total_cost',
         'maintenance_date',
+        'is_done',
+        'is_paid',
+    ];
+
+    protected $casts = [
+        'maintenance_date' => 'date',
+        'is_done' => 'boolean',
+        'is_paid' => 'boolean',
     ];
 
     public function vehicle(): BelongsTo

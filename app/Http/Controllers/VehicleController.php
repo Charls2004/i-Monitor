@@ -230,6 +230,40 @@ class VehicleController extends Controller
         return back()->with('success', 'Vehicle updated.');
     }
 
+    public function markUnserviceable(Vehicle $vehicle)
+    {
+        if ($vehicle->status === 'unserviceable') {
+            return back()->with('success', "{$vehicle->plate_number} is already marked unserviceable.");
+        }
+
+        $vehicle->update(['status' => 'unserviceable']);
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'vehicle_status_change',
+            'description' => "Vehicle {$vehicle->plate_number} marked unserviceable.",
+        ]);
+
+        return back()->with('success', "{$vehicle->plate_number} marked as unserviceable.");
+    }
+
+    public function markServiceable(Vehicle $vehicle)
+    {
+        if ($vehicle->status === 'serviceable') {
+            return back()->with('success', "{$vehicle->plate_number} is already marked serviceable.");
+        }
+
+        $vehicle->update(['status' => 'serviceable']);
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'vehicle_status_change',
+            'description' => "Vehicle {$vehicle->plate_number} marked serviceable.",
+        ]);
+
+        return back()->with('success', "{$vehicle->plate_number} marked as serviceable.");
+    }
+
     public function destroy(Vehicle $vehicle)
     {
         if ($vehicle->qr_code_path) {

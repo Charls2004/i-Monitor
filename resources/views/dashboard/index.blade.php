@@ -41,8 +41,8 @@
 <!-- Pending Maintenance (Staff 2 / Admin) -->
 <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden mb-8">
     <div class="p-5 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
-        <h3 class="font-medium text-gray-900 text-lg">Pending Maintenance Requests</h3>
-        <span class="text-xs font-medium bg-yellow-100 text-yellow-800 py-1 px-2 rounded-full">{{ $pendingMaintenances->count() }} Pending</span>
+        <h3 class="font-medium text-gray-900 text-lg">Maintenance For Repair</h3>
+        <span class="text-xs font-medium bg-orange-50 text-orange-800 border border-orange-200 py-1 px-2 rounded-full">{{ $pendingMaintenances->count() }} For Repair</span>
     </div>
     
     <div class="overflow-x-auto">
@@ -63,21 +63,12 @@
                         </td>
                         <td class="px-6 py-4">
                             <div class="text-sm text-gray-900 line-clamp-1" title="{{ $maintenance->description }}">{{ Str::limit($maintenance->description, 40) }}</div>
-                            <div class="text-xs text-gray-500">{{ $maintenance->maintenance_date }} &bull; ₱{{ number_format($maintenance->total_cost, 2) }}</div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            @if($maintenance->is_done)
-                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-md bg-blue-100 text-blue-800">Done (Unpaid)</span>
-                            @else
-                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-md bg-gray-100 text-gray-800">Pending</span>
-                            @endif
+                            <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-md bg-orange-50 text-orange-800 border border-orange-200">For Repair</span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <form method="POST" action="{{ route('maintenance.mark-paid', $maintenance) }}" class="inline" onsubmit="return confirm('Mark this maintenance as paid?');">
-                                @csrf
-                                <button type="submit" class="bg-green-100 text-green-700 hover:bg-green-200 px-3 py-1 rounded-md text-xs font-bold transition-colors">Mark Paid</button>
-                            </form>
-                            <a href="{{ route('maintenance.edit', $maintenance) }}" class="ml-3 text-blue-600 hover:text-blue-900 text-xs font-semibold">Edit</a>
+                            <a href="{{ route('maintenance.index') }}" class="text-slate-700 hover:text-slate-900 text-xs font-semibold">Record payment →</a>
                         </td>
                     </tr>
                 @endforeach

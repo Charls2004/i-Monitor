@@ -32,6 +32,11 @@ class Vehicle extends Model
         return $this->hasMany(Maintenance::class);
     }
 
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
     public function getImageUrlAttribute(): ?string
     {
         return storage_public_url($this->image_path);

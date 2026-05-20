@@ -324,6 +324,7 @@
             </a>
             @endif
 
+            @if($role !== 'staff2')
             <a href="{{ route('vehicles.index') }}" class="{{ $navLink(request()->routeIs('vehicles.*')) }}">
                 <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/>
@@ -331,6 +332,7 @@
                 </svg>
                 Vehicles
             </a>
+            @endif
 
             @if($role === 'admin' || $role === 'staff1')
             <a href="{{ route('registrations.index') }}" class="{{ $navLink(request()->routeIs('registrations.*')) }}">

@@ -12,4 +12,20 @@ class Document extends Model
         'document_type',
         'file_path',
     ];
+
+    public function getFileUrlAttribute(): ?string
+    {
+        return storage_public_url($this->file_path);
+    }
+
+    public function getLabelAttribute(): string
+    {
+        return match ($this->document_type) {
+            'or_document' => 'OR Document',
+            'cr_document' => 'CR Document',
+            'lto_document' => 'LTO Document',
+            'insurance_document' => 'Insurance Document',
+            default => ucfirst(str_replace('_', ' ', $this->document_type)),
+        };
+    }
 }

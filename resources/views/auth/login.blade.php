@@ -5,12 +5,18 @@
 @section('body_class', 'auth-page-login')
 @section('wrapper_class', 'auth-wrapper--split')
 @section('hide_card_branding', true)
-@section('auth_subtitle', 'Sign in with your account to access the system.')
 
 @section('head_extras')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+@endsection
+
+@section('login_header')
+    <header class="auth-login-intro">
+        <h2 class="auth-login-intro__title">Welcome back</h2>
+        <p class="auth-login-intro__text">Enter your credentials to access the dashboard.</p>
+    </header>
 @endsection
 
 @section('split_brand')
@@ -43,19 +49,31 @@
 @endsection
 
 @section('content')
-    <form action="{{ route('login.attempt') }}" method="POST" class="auth-form">
-        @csrf
-        <label for="email">Email</label>
-        <input type="email" name="email" id="email" value="{{ old('email') }}" required autocomplete="email">
+    <div class="auth-login-card">
+        <form action="{{ route('login.attempt') }}" method="POST" class="auth-form">
+            @csrf
 
-        <label for="password">Password</label>
-        <input type="password" name="password" id="password" required autocomplete="current-password">
+            <div class="auth-field">
+                <label for="email">Email address</label>
+                <input type="email" name="email" id="email" value="{{ old('email') }}" placeholder="you@example.com" required autocomplete="email">
+            </div>
 
-        <label class="checkbox">
-            <input type="checkbox" name="remember">
-            Remember me
-        </label>
+            <div class="auth-field">
+                <label for="password">Password</label>
+                <input type="password" name="password" id="password" placeholder="••••••••" required autocomplete="current-password">
+            </div>
 
-        <button type="submit">Login</button>
-    </form>
+            <label class="checkbox">
+                <input type="checkbox" name="remember">
+                <span>Remember me on this device</span>
+            </label>
+
+            <button type="submit" class="auth-submit">
+                <span>Sign in</span>
+                <svg class="auth-submit__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+        </form>
+
+        <p class="auth-login-footnote">GSO Carmen · Secure fleet monitoring</p>
+    </div>
 @endsection

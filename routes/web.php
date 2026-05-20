@@ -36,6 +36,8 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/vehicles/{vehicle}/edit', [VehicleController::class, 'edit'])->name('vehicles.edit');
         Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
         Route::delete('/vehicles/{vehicle}', [VehicleController::class, 'destroy'])->name('vehicles.destroy');
+        Route::post('/vehicles/{vehicle}/mark-unserviceable', [VehicleController::class, 'markUnserviceable'])->name('vehicles.mark-unserviceable');
+        Route::post('/vehicles/{vehicle}/mark-serviceable', [VehicleController::class, 'markServiceable'])->name('vehicles.mark-serviceable');
 
         Route::get('/registrations', [RegistrationController::class, 'index'])->name('registrations.index');
         Route::post('/registrations', [RegistrationController::class, 'store'])->name('registrations.store');
