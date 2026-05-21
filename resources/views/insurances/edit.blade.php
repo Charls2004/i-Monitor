@@ -51,7 +51,9 @@
             <p class="maint-form-section__title">Upload Insurance Document</p>
             @php $insuranceDoc = $insurance->vehicle->documents->firstWhere('document_type', 'insurance_document'); @endphp
             @if ($insuranceDoc)
-                <a href="{{ $insuranceDoc->file_url }}" target="_blank" rel="noopener" class="maint-btn-action mb-2 inline-flex">View current document</a>
+                <div class="maint-row-actions justify-start mb-2">
+                    <a href="{{ $insuranceDoc->file_url }}" target="_blank" rel="noopener" class="maint-icon-btn maint-icon-btn--doc" title="View current document" aria-label="View document">@include('partials.action-icons', ['name' => 'doc'])</a>
+                </div>
             @endif
             <div class="maint-file-zone"><input type="file" name="insurance_document" accept="image/*,.pdf"></div>
         </div>

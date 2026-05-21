@@ -18,6 +18,7 @@
         0 1px 3px rgba(11, 60, 109, 0.06),
         0 8px 24px rgba(11, 60, 109, 0.08);
     overflow: hidden;
+    container-type: inline-size;
 }
 
 .maint-form-card__header {
@@ -102,6 +103,8 @@
 .maint-field__box textarea,
 .maint-field__box select {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     border: 0;
     background: transparent;
     font-size: 0.875rem;
@@ -109,6 +112,11 @@
     outline: none;
     box-shadow: none;
     padding: 0;
+    box-sizing: border-box;
+}
+
+.maint-field__box input[type="date"] {
+    display: block;
 }
 
 .maint-field__box textarea {
@@ -638,6 +646,26 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 1rem;
+    min-width: 0;
+}
+
+.maint-field-row-2 > .maint-field {
+    min-width: 0;
+}
+
+.maint-field-row-2 .maint-field__box {
+    min-width: 0;
+}
+
+/* Sidebar record forms: stack dates so inputs stay inside the card */
+.maint-form-card .maint-field-row-2 {
+    grid-template-columns: 1fr;
+}
+
+@container (min-width: 26rem) {
+    .maint-form-card .maint-field-row-2 {
+        grid-template-columns: 1fr 1fr;
+    }
 }
 
 .maint-panel-card {
@@ -755,6 +783,156 @@
 .maint-btn-action:hover {
     background: #e0e7ff;
     color: #4338ca;
+}
+
+/* Icon-only row actions */
+.maint-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
+    text-decoration: none;
+    vertical-align: middle;
+}
+
+.maint-icon-btn svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+}
+
+.maint-icon-btn--edit {
+    color: #4f46e5;
+    background: #eef2ff;
+    border-color: #c7d2fe;
+}
+
+.maint-icon-btn--edit:hover {
+    color: #4338ca;
+    background: #e0e7ff;
+    transform: translateY(-1px);
+}
+
+.maint-icon-btn--delete {
+    color: #dc2626;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.maint-icon-btn--delete:hover {
+    color: #b91c1c;
+    background: #fee2e2;
+    transform: translateY(-1px);
+}
+
+.maint-row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.375rem;
+    flex-wrap: wrap;
+}
+
+.maint-icon-btn--view {
+    color: #2563eb;
+    background: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+.maint-icon-btn--view:hover {
+    color: #1d4ed8;
+    background: #dbeafe;
+    transform: translateY(-1px);
+}
+
+.maint-icon-btn--download {
+    color: #047857;
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+}
+
+.maint-icon-btn--download:hover {
+    color: #065f46;
+    background: #d1fae5;
+    transform: translateY(-1px);
+}
+
+.maint-icon-btn--pay {
+    color: #047857;
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+}
+
+.maint-icon-btn--pay:hover {
+    color: #065f46;
+    background: #d1fae5;
+    transform: translateY(-1px);
+}
+
+.maint-icon-btn--read {
+    color: #1d4ed8;
+    background: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+.maint-icon-btn--read:hover {
+    color: #1e40af;
+    background: #dbeafe;
+    transform: translateY(-1px);
+}
+
+.maint-icon-btn--doc {
+    color: #0f6e8c;
+    background: #f0f9ff;
+    border-color: #bae6fd;
+}
+
+.maint-icon-btn--doc:hover {
+    color: #0b3c6d;
+    background: #e0f2fe;
+    transform: translateY(-1px);
+}
+
+.maint-icon-btn--unserviceable {
+    color: #dc2626;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.maint-icon-btn--unserviceable:hover {
+    color: #b91c1c;
+    background: #fee2e2;
+    transform: translateY(-1px);
+}
+
+.maint-icon-btn--serviceable {
+    color: #047857;
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+}
+
+.maint-icon-btn--serviceable:hover {
+    color: #065f46;
+    background: #d1fae5;
+    transform: translateY(-1px);
+}
+
+.maint-icon-btn--add {
+    color: var(--maint-accent);
+    background: #ecfeff;
+    border-color: #a5f3fc;
+}
+
+.maint-icon-btn--add:hover {
+    color: #0e7490;
+    background: #cffafe;
+    transform: translateY(-1px);
 }
 
 .maint-badge--success {

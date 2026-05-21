@@ -181,6 +181,19 @@ class VehicleController extends Controller
         return view('vehicles.public-profile', compact('vehicle'));
     }
 
+    public function downloadQr(Vehicle $vehicle)
+    {
+        $this->vehicleQrService->ensureFor($vehicle);
+
+        if (! $vehicle->qr_code_path || ! Storage::disk('public')->exists($vehicle->qr_code_path)) {
+            abort(404);
+        }
+
+        $filename = preg_replace('/[^A-Za-z0-9_-]+/', '-', $vehicle->plate_number).'-qr.png';
+
+        return Storage::disk('public')->download($vehicle->qr_code_path, $filename);
+    }
+
     public function update(Request $request, Vehicle $vehicle)
     {
         $validated = $request->validate([

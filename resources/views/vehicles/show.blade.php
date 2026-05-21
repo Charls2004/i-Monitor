@@ -18,22 +18,24 @@
         @endphp
         <a href="{{ $profileBackUrl }}" class="maint-btn-action">← {{ $profileBackLabel }}</a>
         @if(auth()->user()->hasAnyRole(['admin', 'staff1']))
-            <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-btn-inline">Edit Vehicle</a>
+            <div class="maint-row-actions">
+                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit vehicle">@include('partials.action-icons', ['name' => 'edit'])</a>
+            </div>
         @endif
     </div>
 
-    <div class="maint-panel-card vehicle-profile__hero">
-        <div class="maint-panel-card__header" style="border-radius: 0.75rem 0.75rem 0 0;">
+    <div class="maint-panel-card vehicle-profile__panel">
+        <div class="maint-panel-card__header vehicle-profile__panel-header">
             <div class="maint-form-card__icon" aria-hidden="true">
                 <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 11h14l-1.5-5H6.5L5 11z"/></svg>
             </div>
-            <div>
+            <div class="vehicle-profile__header-copy">
                 <h3>Vehicle Profile</h3>
                 <p>Complete record for this fleet unit</p>
             </div>
         </div>
         <div class="maint-panel-card__body">
-            <div class="vehicle-profile__hero" style="margin-bottom: 0;">
+            <div class="vehicle-profile__hero">
                 @if($vehicle->image_url)
                     <img src="{{ $vehicle->image_url }}" alt="{{ $vehicle->plate_number }}" class="vehicle-profile__photo">
                 @else
@@ -65,6 +67,9 @@
                     <div class="vehicle-profile__qr">
                         <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->plate_number }}">
                         <p class="vehicle-profile__qr-label">Scan profile</p>
+                        <div class="vehicle-profile__qr-actions">
+                            <a href="{{ route('vehicle.qr.download', $vehicle) }}" class="vehicle-profile__qr-download">Download</a>
+                        </div>
                     </div>
                 @endif
             </div>

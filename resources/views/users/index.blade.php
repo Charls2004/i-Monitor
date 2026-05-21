@@ -96,15 +96,13 @@
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right">
-                                    <div class="inline-flex items-center justify-end gap-2 flex-wrap">
-                                        <a href="{{ route('users.edit', $u) }}" class="maint-btn-action">Edit</a>
+                                    <div class="maint-row-actions">
+                                        <a href="{{ route('users.edit', $u) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit user" aria-label="Edit {{ $u->name }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                         @if(auth()->id() !== $u->id)
                                             <form method="POST" action="{{ route('users.destroy', $u) }}" onsubmit="return confirm('Delete this user?');" class="inline">
                                                 @csrf @method('DELETE')
-                                                <button type="submit" class="text-sm font-semibold text-red-600 hover:text-red-800 px-2 py-1 rounded hover:bg-red-50">Delete</button>
+                                                <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Delete user" aria-label="Delete {{ $u->name }}">@include('partials.action-icons', ['name' => 'delete'])</button>
                                             </form>
-                                        @else
-                                            <span class="text-gray-400 italic text-xs">(you)</span>
                                         @endif
                                     </div>
                                 </td>

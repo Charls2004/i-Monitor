@@ -54,9 +54,9 @@
                 $regDocs = $registration->vehicle->documents->whereIn('document_type', ['or_document', 'cr_document']);
             @endphp
             @if ($regDocs->isNotEmpty())
-                <div class="flex flex-wrap gap-2 text-xs">
+                <div class="maint-row-actions justify-start">
                     @foreach ($regDocs as $doc)
-                        <a href="{{ $doc->file_url }}" target="_blank" rel="noopener" class="text-blue-600 hover:underline">{{ $doc->label }}</a>
+                        <a href="{{ $doc->file_url }}" target="_blank" rel="noopener" class="maint-icon-btn maint-icon-btn--doc" title="View {{ $doc->label }}" aria-label="View {{ $doc->label }}">@include('partials.action-icons', ['name' => 'doc'])</a>
                     @endforeach
                 </div>
             @endif

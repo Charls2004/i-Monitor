@@ -21,71 +21,6 @@
         margin: 0;
         align-items: center;
     }
-
-    .btn-status {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 7.5rem;
-        padding: 0.375rem 0.75rem;
-        font-size: 0.75rem;
-        font-weight: 600;
-        line-height: 1.25;
-        border-radius: 0.375rem;
-        border: 1px solid transparent;
-        cursor: pointer;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-        transition: background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-    .btn-status--unserviceable {
-        color: #fff;
-        background-color: #dc2626;
-        border-color: #b91c1c;
-    }
-
-    .btn-status--unserviceable:hover {
-        background-color: #b91c1c;
-    }
-
-    .btn-status--serviceable {
-        color: #fff;
-        background-color: #16a34a;
-        border-color: #15803d;
-    }
-
-    .btn-status--serviceable:hover {
-        background-color: #15803d;
-    }
-
-    .vehicle-actions__link {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 1.875rem;
-        padding: 0 0.35rem;
-        font-size: 0.875rem;
-        font-weight: 500;
-        line-height: 1.25;
-        white-space: nowrap;
-        text-decoration: none;
-    }
-
-    .vehicle-actions__link--edit {
-        color: #4f46e5;
-    }
-
-    .vehicle-actions__link--edit:hover {
-        color: #3730a3;
-    }
-
-    .vehicle-actions__link--profile {
-        color: #2563eb;
-    }
-
-    .vehicle-actions__link--profile:hover {
-        color: #1d4ed8;
-    }
 </style>
 @endsection
 
@@ -171,24 +106,20 @@
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
-                            <div class="vehicle-actions">
+                            <div class="vehicle-actions maint-row-actions">
                                 @if ($vehicle->status === 'serviceable')
-                                    <form method="POST" action="{{ route('vehicles.mark-unserviceable', $vehicle) }}" onsubmit="return confirm('Mark {{ $vehicle->plate_number }} as unserviceable?');">
+                                    <form method="POST" action="{{ route('vehicles.mark-unserviceable', $vehicle) }}" onsubmit="return confirm('Mark {{ $vehicle->plate_number }} as unserviceable?');" class="inline">
                                         @csrf
-                                        <button type="submit" class="btn-status btn-status--unserviceable">
-                                            Mark Unserviceable
-                                        </button>
+                                        <button type="submit" class="maint-icon-btn maint-icon-btn--unserviceable" title="Mark unserviceable" aria-label="Mark {{ $vehicle->plate_number }} unserviceable">@include('partials.action-icons', ['name' => 'unserviceable'])</button>
                                     </form>
                                 @else
-                                    <form method="POST" action="{{ route('vehicles.mark-serviceable', $vehicle) }}" onsubmit="return confirm('Mark {{ $vehicle->plate_number }} as serviceable?');">
+                                    <form method="POST" action="{{ route('vehicles.mark-serviceable', $vehicle) }}" onsubmit="return confirm('Mark {{ $vehicle->plate_number }} as serviceable?');" class="inline">
                                         @csrf
-                                        <button type="submit" class="btn-status btn-status--serviceable">
-                                            Mark Serviceable
-                                        </button>
+                                        <button type="submit" class="maint-icon-btn maint-icon-btn--serviceable" title="Mark serviceable" aria-label="Mark {{ $vehicle->plate_number }} serviceable">@include('partials.action-icons', ['name' => 'serviceable'])</button>
                                     </form>
                                 @endif
-                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-btn-action">Edit</a>
-                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-btn-excel">Profile</a>
+                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'view'])</a>
                             </div>
                         </td>
                     </tr>
@@ -292,12 +223,28 @@
 
             <div class="maint-form-section">
                 <p class="maint-form-section__title">Upload Documents</p>
+                <p class="maint-form-section__hint">Optional. Image or PDF where noted.</p>
                 <div class="space-y-3">
-                    <div class="maint-file-zone"><input type="file" name="vehicle_image" accept="image/*"></div>
-                    <div class="maint-file-zone"><input type="file" name="or_document" accept="image/*,.pdf"></div>
-                    <div class="maint-file-zone"><input type="file" name="cr_document" accept="image/*,.pdf"></div>
-                    <div class="maint-file-zone"><input type="file" name="lto_document" accept="image/*,.pdf"></div>
-                    <div class="maint-file-zone"><input type="file" name="insurance_document" accept="image/*,.pdf"></div>
+                    <div class="maint-field">
+                        <label class="maint-field__label text-xs">Vehicle Image</label>
+                        <div class="maint-file-zone"><input type="file" name="vehicle_image" accept="image/*"></div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label text-xs">OR Document</label>
+                        <div class="maint-file-zone"><input type="file" name="or_document" accept="image/*,.pdf"></div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label text-xs">CR Document</label>
+                        <div class="maint-file-zone"><input type="file" name="cr_document" accept="image/*,.pdf"></div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label text-xs">LTO Document</label>
+                        <div class="maint-file-zone"><input type="file" name="lto_document" accept="image/*,.pdf"></div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label text-xs">Insurance Document</label>
+                        <div class="maint-file-zone"><input type="file" name="insurance_document" accept="image/*,.pdf"></div>
+                    </div>
                 </div>
             </div>
 

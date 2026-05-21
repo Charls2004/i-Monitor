@@ -23,7 +23,7 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="lg:col-span-1">
-        <div class="maint-form-card">
+        <div class="maint-form-card" id="record-registration-form">
             <div class="maint-form-card__header">
                 <div class="maint-form-card__icon" aria-hidden="true">
                     <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -121,6 +121,10 @@
 
     <div class="lg:col-span-2">
         <div class="maint-table-card">
+            <div class="maint-table-card__header">
+                <h3>Fleet Registrations</h3>
+                <span class="maint-badge maint-badge--info">{{ $vehicles->count() }} vehicles</span>
+            </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead>
@@ -133,46 +137,70 @@
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
-                        @foreach($registrations as $row)
+                        @foreach($vehicles as $vehicle)
+                            @php
+                                $row = $vehicle->latestRegistration;
+                                $regDocs = $vehicle->documents->whereIn('document_type', ['or_document', 'cr_document']);
+                            @endphp
                             <tr class="hover:bg-gray-50/80 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="text-sm font-bold text-gray-900">{{ $row->vehicle->plate_number }}</div>
+                                    <div class="text-sm font-bold text-gray-900">{{ $vehicle->plate_number }}</div>
+                                    @unless($row)
+                                        <span class="maint-badge maint-badge--info mt-1">No registration</span>
+                                    @endunless
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm text-gray-900"><span class="font-semibold text-gray-500">OR:</span> {{ $row->or_number }}</div>
-                                    <div class="text-xs text-gray-900 mt-1"><span class="font-semibold text-gray-500">CR:</span> {{ $row->cr_number }}</div>
-                                    @php $regDocs = $row->vehicle->documents->whereIn('document_type', ['or_document', 'cr_document']); @endphp
+                                    @if($row)
+                                        <div class="text-sm text-gray-900"><span class="font-semibold text-gray-500">OR:</span> {{ $row->or_number }}</div>
+                                        <div class="text-xs text-gray-900 mt-1"><span class="font-semibold text-gray-500">CR:</span> {{ $row->cr_number }}</div>
+                                    @else
+                                        <span class="text-sm text-gray-400">Not recorded</span>
+                                    @endif
                                     @if ($regDocs->isNotEmpty())
-                                        <div class="flex flex-wrap gap-2 mt-2">
+                                        <div class="maint-row-actions justify-start mt-2">
                                             @foreach ($regDocs as $doc)
-                                                <a href="{{ $doc->file_url }}" target="_blank" rel="noopener" class="maint-btn-action text-xs py-0.5">{{ $doc->label }}</a>
+                                                <a href="{{ $doc->file_url }}" target="_blank" rel="noopener" class="maint-icon-btn maint-icon-btn--doc" title="View {{ $doc->label }}" aria-label="View {{ $doc->label }}">@include('partials.action-icons', ['name' => 'doc'])</a>
                                             @endforeach
                                         </div>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="text-sm text-gray-900">Issued: {{ \Carbon\Carbon::parse($row->issue_date)->format('M d, Y') }}</div>
-                                    @php
-                                        $days = \Carbon\Carbon::parse($row->expiry_date)->diffInDays(now(), false);
-                                    @endphp
-                                    <div class="text-xs mt-1">
-                                        @if($days > 0)
-                                            <span class="maint-badge maint-badge--danger">Expired {{ \Carbon\Carbon::parse($row->expiry_date)->format('M d, Y') }}</span>
-                                        @elseif($days > -30)
-                                            <span class="maint-badge maint-badge--repair">Expires {{ \Carbon\Carbon::parse($row->expiry_date)->format('M d, Y') }}</span>
+                                    @if($row)
+                                        <div class="text-sm text-gray-900">Issued: {{ \Carbon\Carbon::parse($row->issue_date)->format('M d, Y') }}</div>
+                                        @php $days = \Carbon\Carbon::parse($row->expiry_date)->diffInDays(now(), false); @endphp
+                                        <div class="text-xs mt-1">
+                                            @if($days > 0)
+                                                <span class="maint-badge maint-badge--danger">Expired {{ \Carbon\Carbon::parse($row->expiry_date)->format('M d, Y') }}</span>
+                                            @elseif($days > -30)
+                                                <span class="maint-badge maint-badge--repair">Expires {{ \Carbon\Carbon::parse($row->expiry_date)->format('M d, Y') }}</span>
+                                            @else
+                                                <span class="text-gray-500">Expires: {{ \Carbon\Carbon::parse($row->expiry_date)->format('M d, Y') }}</span>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <span class="text-sm text-gray-400">—</span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
+                                    @if($row)
+                                        ₱{{ number_format($row->amount, 2) }}
+                                    @else
+                                        <span class="text-gray-400">—</span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right">
+                                    <div class="maint-row-actions">
+                                        @if($row)
+                                            <a href="{{ route('registrations.edit', $row) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit registration" aria-label="Edit {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                         @else
-                                            <span class="text-gray-500">Expires: {{ \Carbon\Carbon::parse($row->expiry_date)->format('M d, Y') }}</span>
+                                            <button type="button" class="maint-icon-btn maint-icon-btn--add" title="Add registration" aria-label="Add registration for {{ $vehicle->plate_number }}" onclick="focusRecordForm({{ $vehicle->id }})">@include('partials.action-icons', ['name' => 'add'])</button>
                                         @endif
                                     </div>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">₱{{ number_format($row->amount, 2) }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-right">
-                                    <a href="{{ route('registrations.edit', $row) }}" class="maint-btn-action">Edit</a>
-                                </td>
                             </tr>
                         @endforeach
-                        @if($registrations->isEmpty())
-                            <tr><td colspan="5" class="px-6 py-10 text-center text-gray-500 text-sm">No registration records found.</td></tr>
+                        @if($vehicles->isEmpty())
+                            <tr><td colspan="5" class="px-6 py-10 text-center text-gray-500 text-sm">No vehicles found.</td></tr>
                         @endif
                     </tbody>
                 </table>
@@ -193,6 +221,16 @@
             const txtValue = options[i].textContent || options[i].innerText;
             options[i].style.display = txtValue.toUpperCase().indexOf(filter) > -1 ? '' : 'none';
         }
+    }
+
+    function focusRecordForm(vehicleId) {
+        const form = document.getElementById('record-registration-form');
+        const select = document.getElementById('vehicleSelect');
+        if (select) {
+            select.value = String(vehicleId);
+        }
+        form?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        select?.focus();
     }
 </script>
 @endsection

@@ -64,7 +64,9 @@
                             <span class="maint-badge maint-badge--repair">For Repair</span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-right">
-                            <a href="{{ route('maintenance.index') }}" class="maint-btn-action">Record payment</a>
+                            <div class="maint-row-actions">
+                                <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--pay" title="Record payment" aria-label="Record payment">@include('partials.action-icons', ['name' => 'pay'])</a>
+                            </div>
                         </td>
                     </tr>
                 @endforeach

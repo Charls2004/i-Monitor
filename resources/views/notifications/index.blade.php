@@ -39,12 +39,14 @@
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             {{ $notification->created_at->diffForHumans() }}
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            @if(!$notification->is_read)
-                                <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
-                                    @csrf
-                                    <button type="submit" class="maint-btn-action">Mark as Read</button>
-                                </form>
+                                <td class="px-6 py-4 whitespace-nowrap text-right">
+                                    @if(!$notification->is_read)
+                                        <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
+                                            @csrf
+                                            <div class="maint-row-actions">
+                                            <button type="submit" class="maint-icon-btn maint-icon-btn--read" title="Mark as read" aria-label="Mark as read">@include('partials.action-icons', ['name' => 'read'])</button>
+                                            </div>
+                                        </form>
                             @else
                                 <span class="text-gray-400 italic">Dismissed</span>
                             @endif

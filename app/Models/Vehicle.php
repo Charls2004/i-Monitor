@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Vehicle extends Model
 {
@@ -22,9 +23,19 @@ class Vehicle extends Model
         return $this->hasMany(Registration::class);
     }
 
+    public function latestRegistration(): HasOne
+    {
+        return $this->hasOne(Registration::class)->latestOfMany();
+    }
+
     public function insurances(): HasMany
     {
         return $this->hasMany(Insurance::class);
+    }
+
+    public function latestInsurance(): HasOne
+    {
+        return $this->hasOne(Insurance::class)->latestOfMany();
     }
 
     public function maintenances(): HasMany

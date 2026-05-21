@@ -21,17 +21,21 @@ class InsuranceController extends Controller
 
     public function index(Request $request)
     {
-        $query = Insurance::with(['vehicle.documents'])->latest();
-        if ($search = $request->input('search')) {
-            $query->whereHas('vehicle', function ($q) use ($search) {
+        $search = $request->input('search');
+
+        $vehiclesQuery = Vehicle::query()
+            ->with(['documents', 'latestInsurance'])
+            ->orderBy('plate_number');
+
+        if ($search) {
+            $vehiclesQuery->where(function ($q) use ($search) {
                 $q->where('plate_number', 'like', "%{$search}%")
                     ->orWhere('id', $search);
             });
         }
 
         return view('insurances.index', [
-            'insurances' => $query->get(),
-            'vehicles' => Vehicle::orderBy('plate_number')->get(),
+            'vehicles' => $vehiclesQuery->get(),
             'search' => $search ?? '',
         ]);
     }

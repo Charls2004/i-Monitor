@@ -13,6 +13,7 @@ use App\Http\Controllers\VehicleController;
 
 Route::redirect('/', '/login');
 Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->name('vehicle.profile');
+Route::get('/vehicle/{vehicle}/qr-download', [VehicleController::class, 'downloadQr'])->name('vehicle.qr.download');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->name('login.form');
