@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class LoginController extends Controller
 {
@@ -20,12 +22,42 @@ class LoginController extends Controller
             'password' => ['required'],
         ]);
 
+        // Rate limiter key per account (case-insensitive email)
+        $email = Str::lower($request->input('email', ''));
+        $limiterKey = 'login.attempts.' . $email;
+        $maxAttempts = 5;
+        $decaySeconds = 300; // 5 minutes
+
+        // If the account is currently locked, block login attempts
+        if (RateLimiter::tooManyAttempts($limiterKey, $maxAttempts)) {
+            $seconds = RateLimiter::availableIn($limiterKey);
+            $minutes = ceil($seconds / 60);
+            return back()
+                ->withErrors(['email' => "Too many failed login attempts. Your account has been temporarily locked for {$minutes} minute(s)."])
+                ->onlyInput('email');
+        }
+
+        // Attempt login
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            // Register a failed attempt
+            RateLimiter::hit($limiterKey, $decaySeconds);
+
+            // If this attempt caused lockout, show lockout message
+            if (RateLimiter::tooManyAttempts($limiterKey, $maxAttempts)) {
+                $seconds = RateLimiter::availableIn($limiterKey);
+                $minutes = ceil($seconds / 60);
+                return back()
+                    ->withErrors(['email' => "Too many failed login attempts. Your account has been temporarily locked for {$minutes} minute(s)."])
+                    ->onlyInput('email');
+            }
+
             return back()
                 ->withErrors(['email' => 'Invalid email or password.'])
                 ->onlyInput('email');
         }
 
+        // Successful login: clear failed attempts and regenerate session
+        RateLimiter::clear($limiterKey);
         $request->session()->regenerate();
 
         if ($request->user()->must_change_password) {
