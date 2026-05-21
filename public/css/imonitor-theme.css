@@ -147,6 +147,23 @@
     font-style: italic;
 }
 
+.maint-field__error {
+    margin-top: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #dc2626;
+}
+
+.maint-field__box--error {
+    border-color: #f87171;
+    background: #fef2f2;
+}
+
+.maint-field__box--error:focus-within {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+}
+
 .maint-file-zone {
     display: flex;
     align-items: center;
@@ -397,6 +414,7 @@
         opacity: 0;
         transform: scale(0.96) translateY(8px);
     }
+
     to {
         opacity: 1;
         transform: scale(1) translateY(0);
@@ -814,7 +832,7 @@
     min-width: 0;
 }
 
-.maint-field-row-2 > .maint-field {
+.maint-field-row-2>.maint-field {
     min-width: 0;
 }
 

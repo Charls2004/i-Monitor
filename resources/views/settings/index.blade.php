@@ -13,7 +13,7 @@
     </div>
 @endif
 
-<div class="maint-panel-card max-w-2xl w-full">
+<div class="maint-panel-card w-full">
     <div class="maint-panel-card__header">
         <div class="maint-form-card__icon" aria-hidden="true">
             <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -38,20 +38,26 @@
                 <div class="space-y-4">
                     <div class="maint-field">
                         <label class="maint-field__label">Full Name</label>
-                        <div class="maint-field__box">
+                        <div class="maint-field__box @error('name') maint-field__box--error @enderror">
                             <input type="text" name="name" value="{{ old('name', $user->name) }}" required>
                         </div>
+                        @error('name')
+                            <p class="maint-field__error">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div class="maint-field">
                         <label class="maint-field__label">Email Address</label>
-                        <div class="maint-field__box">
+                        <div class="maint-field__box @error('email') maint-field__box--error @enderror">
                             <input type="email" name="email" value="{{ old('email', $user->email) }}" required autocomplete="email">
                         </div>
+                        @error('email')
+                            <p class="maint-field__error">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div class="maint-field">
                         <label class="maint-field__label">Role</label>
                         <div class="maint-field__box">
-                            <input type="text" disabled value="@if($user->role === 'admin')Administrator@elseif($user->role === 'staff1')Staff 1 — Registration@else Staff 2 — Maintenance@endif">
+                            <input type="text" disabled value="{{ $user->role === 'admin' ? 'Administrator' : ($user->role === 'staff1' ? 'Staff 1 — Registration' : 'Staff 2 — Maintenance') }}">
                         </div>
                     </div>
                 </div>
@@ -62,9 +68,12 @@
                 @unless($user->must_change_password)
                     <div class="maint-field mb-4">
                         <label class="maint-field__label">Current Password</label>
-                        <div class="maint-field__box">
+                        <div class="maint-field__box @error('current_password') maint-field__box--error @enderror">
                             <input type="password" name="current_password" autocomplete="current-password" placeholder="Required when setting a new password">
                         </div>
+                        @error('current_password')
+                            <p class="maint-field__error">{{ $message }}</p>
+                        @enderror
                     </div>
                 @else
                     <p class="maint-field__hint mb-3">Choose a new password (minimum 8 characters). You logged in with a temporary password from your administrator.</p>
@@ -72,15 +81,21 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="maint-field">
                         <label class="maint-field__label">New Password</label>
-                        <div class="maint-field__box">
+                        <div class="maint-field__box @error('password') maint-field__box--error @enderror">
                             <input type="password" name="password" {{ $user->must_change_password ? 'required' : '' }} autocomplete="new-password" placeholder="Min. 8 characters">
                         </div>
+                        @error('password')
+                            <p class="maint-field__error">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div class="maint-field">
                         <label class="maint-field__label">Confirm New Password</label>
-                        <div class="maint-field__box">
+                        <div class="maint-field__box @error('password_confirmation') maint-field__box--error @enderror">
                             <input type="password" name="password_confirmation" {{ $user->must_change_password ? 'required' : '' }} autocomplete="new-password">
                         </div>
+                        @error('password_confirmation')
+                            <p class="maint-field__error">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
             </div>
