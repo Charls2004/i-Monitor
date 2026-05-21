@@ -1,23 +1,29 @@
 :root {
-    --primary: #0B3C6D;
+    --primary: #0b3c6d;
     --primary-dark: #072a4d;
-    --secondary: #0F6E8C;
+    --secondary: #0f6e8c;
     --accent-green: #2f6b8f;
     --accent-green-hover: #285f80;
-    --background: #F5F7FA;
+    --background: #f5f7fa;
     --surface: #ffffff;
-    --text: #1A1A1A;
+    --text: #1a1a1a;
     --text-muted: #5c6b7a;
     --border: #cbd5e1;
     --split-brand: 58%;
     --split-form: 42%;
 }
 
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body.auth-page-login {
     margin: 0;
-    font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+    font-family:
+        "DM Sans",
+        system-ui,
+        -apple-system,
+        sans-serif;
     background: var(--surface);
     color: var(--text);
 }
@@ -45,7 +51,12 @@ body.auth-page-login {
     justify-content: center;
     gap: 1.75rem;
     padding: 3rem clamp(2rem, 4vw, 3.5rem);
-    background: linear-gradient(145deg, var(--primary-dark) 0%, var(--primary) 42%, var(--secondary) 100%);
+    background: linear-gradient(
+        145deg,
+        var(--primary-dark) 0%,
+        var(--primary) 42%,
+        var(--secondary) 100%
+    );
     color: #fff;
     overflow: hidden;
     text-align: center;
@@ -64,7 +75,12 @@ body.auth-page-login {
     flex-shrink: 0;
     padding: 0.35rem;
     border-radius: 58% 42% 48% 52% / 52% 48% 55% 45%;
-    background: linear-gradient(145deg, var(--logo-wrap-a) 0%, var(--logo-wrap-b) 52%, var(--primary-dark) 100%);
+    background: linear-gradient(
+        145deg,
+        var(--logo-wrap-a) 0%,
+        var(--logo-wrap-b) 52%,
+        var(--primary-dark) 100%
+    );
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
     animation: logoWrapWave 4s ease-in-out infinite;
     overflow: visible;
@@ -76,7 +92,12 @@ body.auth-page-login {
     inset: -6px;
     z-index: -1;
     border-radius: 52% 48% 45% 55% / 48% 52% 50% 50%;
-    background: linear-gradient(155deg, var(--logo-wrap-b) 0%, var(--logo-wrap-a) 48%, var(--secondary) 100%);
+    background: linear-gradient(
+        155deg,
+        var(--logo-wrap-b) 0%,
+        var(--logo-wrap-a) 48%,
+        var(--secondary) 100%
+    );
     opacity: 0.55;
     animation: logoWrapWaveOuter 4s ease-in-out infinite reverse;
 }
@@ -86,7 +107,7 @@ body.auth-page-login {
     inset: 12%;
     z-index: 0;
     border-radius: 50% 46% 54% 50% / 48% 54% 46% 52%;
-    background: rgba(255, 255, 255, 0.96);
+    background: rgb(255, 255, 255);
     box-shadow:
         0 0 0 1px rgba(255, 255, 255, 0.65),
         0 8px 28px rgba(7, 42, 77, 0.18),
@@ -95,7 +116,8 @@ body.auth-page-login {
 }
 
 @keyframes logoWrapWave {
-    0%, 100% {
+    0%,
+    100% {
         border-radius: 58% 42% 48% 52% / 52% 48% 55% 45%;
         transform: translateY(0) rotate(0deg);
     }
@@ -114,7 +136,8 @@ body.auth-page-login {
 }
 
 @keyframes logoWrapWaveOuter {
-    0%, 100% {
+    0%,
+    100% {
         border-radius: 52% 48% 45% 55% / 48% 52% 50% 50%;
         transform: scale(1) rotate(0deg);
     }
@@ -129,7 +152,8 @@ body.auth-page-login {
 }
 
 @keyframes logoWrapWaveInner {
-    0%, 100% {
+    0%,
+    100% {
         border-radius: 50% 46% 54% 50% / 48% 54% 46% 52%;
     }
     50% {
@@ -176,8 +200,13 @@ body.auth-page-login {
 }
 
 @keyframes floatOrb {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(12px, -18px) scale(1.05); }
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1);
+    }
+    50% {
+        transform: translate(12px, -18px) scale(1.05);
+    }
 }
 
 .auth-brand-content {
@@ -280,10 +309,8 @@ body.auth-page-login {
     justify-content: center;
     padding: clamp(1.25rem, 3vw, 2rem);
     min-width: 0;
-    background:
-        radial-gradient(ellipse 80% 60% at 100% 0%, rgba(15, 110, 140, 0.08) 0%, transparent 55%),
-        radial-gradient(ellipse 70% 50% at 0% 100%, rgba(11, 60, 109, 0.06) 0%, transparent 50%),
-        linear-gradient(165deg, #f8fafc 0%, var(--background) 45%, #eef2f7 100%);
+    /* Remove gray/light background so panel appears clean */
+    background: transparent;
 }
 
 .auth-wrapper--split .auth-card {
@@ -395,7 +422,10 @@ body.auth-page-login .auth-wrapper--split .auth-card > h1 {
     font-size: 0.9375rem;
     color: var(--text);
     background: var(--background);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
 }
 
 .auth-form .auth-field input::placeholder {
@@ -443,9 +473,16 @@ body.auth-page-login .auth-wrapper--split .auth-card > h1 {
     font-weight: 600;
     color: #fff;
     cursor: pointer;
-    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    background: linear-gradient(
+        135deg,
+        var(--primary) 0%,
+        var(--secondary) 100%
+    );
     box-shadow: 0 4px 14px rgba(11, 60, 109, 0.28);
-    transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    transition:
+        transform 0.15s ease,
+        box-shadow 0.2s ease,
+        filter 0.2s ease;
 }
 
 .auth-submit:hover {
@@ -491,8 +528,14 @@ body.auth-page-login .auth-wrapper--split .auth-card > h1 {
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* ── Responsive ─────────────────────────────────────────── */

@@ -111,21 +111,41 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 1.25rem 1rem;
-            border-bottom: 1px solid #1e293b;
+            padding: 0.75rem 1px;
+            border-bottom: 2px solid #1e293b;
             background: linear-gradient(180deg, #0f172a 0%, #0c1222 100%);
+            position: relative;
+
+            /* Added */
+            max-height: 120px;
+            overflow: hidden;
+        }
+        #sidebar .sidebar-logo::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.2), transparent);
         }
         #sidebar .logo-showcase {
             position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 4.5rem;
-            height: 4.5rem;
-            border-radius: 1rem;
-            padding: 0.5rem;
-            background: #f8fafc;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+            width: 8rem;
+            height: 8rem;
+            border-radius: 1.25rem;
+            padding: 0;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            transition: all 0.3s ease;
+        }
+        #sidebar .logo-showcase:hover {
+            transform: translateY(-2px);
+            box-shadow: none;
         }
         #sidebar .logo-showcase::before {
             display: none;
@@ -133,10 +153,14 @@
         #sidebar .logo-showcase img {
             position: relative;
             z-index: 1;
-            width: 3.5rem;
-            height: 3.5rem;
+            width: 8rem;
+            height: 8rem;
             object-fit: contain;
-            border-radius: 0.5rem;
+            border-radius: 0.75rem;
+            transition: all 0.3s ease;
+        }
+        #sidebar .logo-showcase:hover img {
+            filter: brightness(1.1);
         }
         #sidebar .sidebar-nav {
             flex: 1 1 auto;
@@ -144,9 +168,34 @@
             overflow-x: hidden;
             overflow-y: auto;
             overscroll-behavior: contain;
-/* Hide scrollbar in sidebar navigation */
-.sidebar-nav::-webkit-scrollbar { width: 0; height: 0; }
-.sidebar-nav { scrollbar-width: none; -ms-overflow-style: none; }
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        #sidebar .sidebar-nav::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+        }
+        /* Logo loading feedback removed */
+        /* ========== ACTIVE NAV LINK HIGHLIGHT ========== */
+        /* Subtle left accent bar + slight background lift for the selected item */
+        #sidebar .sidebar-nav a.bg-slate-800 {
+            position: relative;
+            overflow: visible;
+            background-color: rgba(15, 23, 42, 0.75);
+        }
+        #sidebar .sidebar-nav a.bg-slate-800::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0.45rem;
+            bottom: 0.45rem;
+            width: 3px;
+            background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+            border-radius: 2px;
+            box-shadow: 0 1px 6px rgba(59,130,246,0.12);
+        }
+        #sidebar .sidebar-nav a.bg-slate-800 svg {
+            color: #60a5fa; /* ensure icon uses the same blue */
         }
         #sidebar .sidebar-footer {
             flex-shrink: 0;
@@ -155,6 +204,9 @@
             border-top: 1px solid #1e293b;
             padding: 0.875rem;
             z-index: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
         }
 
         /* ========== MODERN LOGOUT MODAL STYLES ========== */
@@ -284,12 +336,12 @@
 <div id="main-wrapper" class="flex h-screen overflow-hidden transition-all duration-500">
 
     <!-- SIDEBAR (role‑based, with LARGER ICONS) -->
-    <aside id="sidebar" class="w-64 bg-slate-900 text-white flex-shrink-0 flex flex-col min-h-0 h-full transition-all duration-300 ease-in-out">
+    <aside id="sidebar" class="w-[100px] bg-slate-900 text-white flex-shrink-0 flex flex-col min-h-0 h-full transition-all duration-300 ease-in-out">
 
         <!-- LOGO -->
         <div class="sidebar-logo">
             <div class="logo-showcase">
-                <img src="{{ asset('images/logo.png') }}" alt="i-Monitor">
+                <img src="{{ asset('images/logo-navbar.png') }}" alt="i-Monitor">
             </div>
         </div>
 
@@ -341,10 +393,10 @@
     </a>
     @endif
 
-    @if($role === 'admin' || $role === 'staff1')
+    @if($role === 'staff1')
     <a href="{{ route('scanner.index') }}" class="{{ $navLink(request()->routeIs('scanner.*')) }}">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1v-2a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-        QR code Scanner
+        QR Code Scanner
     </a>
 
     <a href="{{ route('reports.index') }}" class="{{ $navLink(request()->routeIs('reports.*')) }}">
@@ -535,6 +587,7 @@
                 document.body.style.overflow = '';
             }
         });
+        // Logo loading feedback removed; no JS handler for logo animation
     });
 </script>
 
