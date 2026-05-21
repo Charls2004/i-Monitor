@@ -8,8 +8,10 @@ use App\Models\Maintenance;
 use App\Models\MaintenancePart;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
-use App\Exports\GenericReportExport;
+use App\Exports\MaintenanceInspectionSheetExport;
+use App\Exports\MaintenancePaidReportsExport;
 use App\Exports\ReportConfig;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 
 class MaintenanceController extends Controller
@@ -110,16 +112,53 @@ class MaintenanceController extends Controller
     public function export(Maintenance $maintenance)
     {
         if (! $maintenance->is_paid) {
-            return redirect()->route('maintenance.index')->with('error', 'Export is available after the record is marked as paid.');
+            return redirect()->route('maintenance.index')->with('error', 'Reports are available after payment is recorded.');
         }
 
-        $config = ReportConfig::for('maintenance');
-        $rows = collect([$maintenance->load('vehicle')]);
+        return $this->downloadAllReports($maintenance);
+    }
+
+    public function exportReport(Maintenance $maintenance, string $reportType)
+    {
+        if (! $maintenance->is_paid) {
+            return redirect()->route('maintenance.index')->with('error', 'Reports are available after payment is recorded.');
+        }
+
+        abort_unless(array_key_exists($reportType, ReportConfig::maintenanceInspectionTypes()), 404);
+
+        $maintenance->load(['vehicle', 'parts']);
+        $label = ReportConfig::maintenanceInspectionTypes()[$reportType];
+        $plate = Str::slug($maintenance->vehicle->plate_number, '_');
 
         return Excel::download(
-            new GenericReportExport($rows, $config),
-            "maintenance_{$maintenance->id}_report.xlsx"
+            new MaintenanceInspectionSheetExport($maintenance, $reportType, $label),
+            "maintenance_{$maintenance->id}_{$plate}_{$reportType}.xlsx"
         );
+    }
+
+    private function downloadAllReports(Maintenance $maintenance)
+    {
+        $maintenance->load(['vehicle', 'parts']);
+        $plate = Str::slug($maintenance->vehicle->plate_number, '_');
+
+        return Excel::download(
+            new MaintenancePaidReportsExport($maintenance),
+            "maintenance_{$maintenance->id}_{$plate}_all_reports.xlsx"
+        );
+    }
+
+    private function generateAndStoreReports(Maintenance $maintenance): void
+    {
+        $maintenance->load(['vehicle', 'parts']);
+        $plate = Str::slug($maintenance->vehicle->plate_number, '_');
+        $path = "maintenance_reports/maintenance_{$maintenance->id}_{$plate}_all_reports.xlsx";
+
+        Excel::store(
+            new MaintenancePaidReportsExport($maintenance),
+            $path,
+            'public'
+        );
+
     }
 
     public function markPaid(Request $request, Maintenance $maintenance)
@@ -134,18 +173,26 @@ class MaintenanceController extends Controller
             'parts' => ['required', 'array', 'min:1'],
             'parts.*.part_name' => ['required', 'string', 'max:255'],
             'parts.*.quantity' => ['nullable', 'integer', 'min:1'],
+            'parts.*.unit_price' => ['nullable', 'numeric', 'min:0'],
             'parts.*.cost' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $maintenance->parts()->delete();
 
+        $totalCost = 0;
         foreach ($validated['parts'] as $part) {
+            $quantity = max(1, (int) ($part['quantity'] ?? 1));
+            $unitPrice = (float) ($part['unit_price'] ?? 0);
+            $lineCost = round($quantity * $unitPrice, 2);
+
             MaintenancePart::create([
                 'maintenance_id' => $maintenance->id,
                 'part_name' => $part['part_name'],
-                'quantity' => (int) ($part['quantity'] ?? 1),
-                'cost' => (float) ($part['cost'] ?? 0),
+                'quantity' => $quantity,
+                'cost' => $lineCost,
             ]);
+
+            $totalCost += $lineCost;
         }
 
         $path = $request->file('receipt')->store('maintenance_docs', 'public');
@@ -157,7 +204,7 @@ class MaintenanceController extends Controller
         ]);
 
         $maintenance->update([
-            'total_cost' => $validated['total_cost'],
+            'total_cost' => round($totalCost, 2),
             'is_paid' => true,
             'is_done' => true,
         ]);
@@ -170,7 +217,12 @@ class MaintenanceController extends Controller
             'remarks' => 'Recorded when maintenance was marked as paid.',
         ]);
 
-        return back()->with('success', 'Maintenance marked as paid. Receipt and parts saved.');
+        $maintenance = $maintenance->fresh(['vehicle', 'parts']);
+        $this->generateAndStoreReports($maintenance);
+
+        return back()
+            ->with('success', 'Payment recorded. Pre-maintenance, post-maintenance, waste material, and equipment ledger reports have been generated.')
+            ->with('reports_ready', $maintenance->id);
     }
 
     public function destroy(Maintenance $maintenance)

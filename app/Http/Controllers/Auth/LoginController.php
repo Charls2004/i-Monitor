@@ -28,6 +28,12 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
+        if ($request->user()->must_change_password) {
+            return redirect()
+                ->route('settings.index')
+                ->with('error', 'Please update your profile and set a new password before continuing.');
+        }
+
         return redirect()->route('dashboard');
     }
 

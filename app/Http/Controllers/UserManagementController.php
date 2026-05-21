@@ -30,6 +30,7 @@ class UserManagementController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
+            'must_change_password' => true,
         ]);
 
         return back()->with('success', 'User created successfully.');
@@ -54,6 +55,9 @@ class UserManagementController extends Controller
         $user->role = $validated['role'];
         if (! empty($validated['password'])) {
             $user->password = Hash::make($validated['password']);
+            if (auth()->id() !== $user->id) {
+                $user->must_change_password = true;
+            }
         }
         $user->save();
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\InsuranceController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\ProfileSettingsController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VehicleController;
@@ -21,6 +22,9 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/settings', [ProfileSettingsController::class, 'index'])->name('settings.index');
+    Route::put('/settings', [ProfileSettingsController::class, 'update'])->name('settings.update');
+
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::middleware('role:admin')->group(function (): void {
@@ -64,6 +68,7 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/maintenance/{maintenance}', [MaintenanceController::class, 'update'])->name('maintenance.update');
         Route::delete('/maintenance/{maintenance}', [MaintenanceController::class, 'destroy'])->name('maintenance.destroy');
         Route::get('/maintenance/{maintenance}/export', [MaintenanceController::class, 'export'])->name('maintenance.export');
+        Route::get('/maintenance/{maintenance}/reports/{reportType}', [MaintenanceController::class, 'exportReport'])->name('maintenance.report');
         Route::post('/maintenance/{maintenance}/mark-paid', [MaintenanceController::class, 'markPaid'])->name('maintenance.mark-paid');
     });
 

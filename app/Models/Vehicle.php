@@ -15,6 +15,7 @@ class Vehicle extends Model
         'assigned_to',
         'specifications',
         'status',
+        'image_path',
         'qr_code_path',
     ];
 

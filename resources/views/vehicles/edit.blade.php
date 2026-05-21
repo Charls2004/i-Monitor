@@ -10,7 +10,7 @@
     <a href="{{ route('vehicles.index') }}" class="maint-btn-action">← Back to Directory</a>
 </div>
 
-<div class="maint-panel-card max-w-3xl">
+<div class="maint-panel-card w-full">
     <div class="maint-panel-card__header">
         <div>
             <h3>Edit Vehicle</h3>

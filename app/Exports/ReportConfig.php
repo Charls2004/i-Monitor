@@ -30,4 +30,27 @@ class ReportConfig
             default => throw new \InvalidArgumentException('Unknown report type.'),
         };
     }
+
+    /** @return array<string, string> */
+    public static function maintenanceInspectionTypes(): array
+    {
+        return [
+            'pre_inspection' => 'Pre-Maintenance',
+            'post_inspection' => 'Post-Maintenance',
+            'waste_material' => 'Waste Material',
+            'equipment_ledger' => 'Equipment Ledger',
+        ];
+    }
+
+    public static function maintenanceSheetTitle(string $reportKey): string
+    {
+        $titles = [
+            'pre_inspection' => 'Pre-Maintenance',
+            'post_inspection' => 'Post-Maintenance',
+            'waste_material' => 'Waste Material',
+            'equipment_ledger' => 'Equipment Ledger',
+        ];
+
+        return $titles[$reportKey] ?? 'Report';
+    }
 }

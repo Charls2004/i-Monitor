@@ -50,7 +50,7 @@
                 <div class="maint-field__box">
                     <input type="password" name="password" placeholder="Optional — min. 8 characters" autocomplete="new-password">
                 </div>
-                <p class="maint-field__hint">Only fill in if you want to change this user's password.</p>
+                <p class="maint-field__hint">If you set a new password, this user must change it on their next login.</p>
             </div>
             <div class="maint-field">
                 <label class="maint-field__label">Role</label>

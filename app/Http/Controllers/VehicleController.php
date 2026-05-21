@@ -167,7 +167,7 @@ class VehicleController extends Controller
             'description' => "Vehicle {$vehicle->plate_number} created.",
         ]);
 
-        return back()->with('success', 'Vehicle created with QR code.');
+        return back()->with('success', 'Vehicle added successfully.');
     }
 
     public function show(Vehicle $vehicle)
@@ -210,14 +210,23 @@ class VehicleController extends Controller
             'insurance_document' => ['nullable', 'file', 'max:2048'],
         ]);
 
+        $updatePayload = collect($validated)->only([
+            'plate_number',
+            'vehicle_type',
+            'classification_model',
+            'assigned_to',
+            'specifications',
+            'status',
+        ])->all();
+
         if ($request->hasFile('vehicle_image')) {
             if ($vehicle->image_path) {
                 Storage::disk('public')->delete($vehicle->image_path);
             }
-            $validated['image_path'] = $request->file('vehicle_image')->store('vehicles', 'public');
+            $updatePayload['image_path'] = $request->file('vehicle_image')->store('vehicles', 'public');
         }
 
-        $vehicle->update($validated);
+        $vehicle->update($updatePayload);
         
         $docTypes = ['or_document', 'cr_document', 'lto_document', 'insurance_document'];
         foreach ($docTypes as $docType) {
@@ -240,7 +249,7 @@ class VehicleController extends Controller
             'description' => "Vehicle {$vehicle->plate_number} updated.",
         ]);
 
-        return back()->with('success', 'Vehicle updated.');
+        return back()->with('success', 'Vehicle updated successfully.');
     }
 
     public function markUnserviceable(Vehicle $vehicle)

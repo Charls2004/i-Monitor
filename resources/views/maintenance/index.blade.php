@@ -152,7 +152,7 @@
                                             @include('partials.action-icons', ['name' => 'pay'])
                                         </button>
                                     @else
-                                        <a href="{{ route('maintenance.export', $row) }}" class="maint-icon-btn maint-icon-btn--download" title="Download Excel" aria-label="Export Excel">@include('partials.action-icons', ['name' => 'download'])</a>
+                                        <a href="{{ route('maintenance.export', $row) }}" class="maint-icon-btn maint-icon-btn--download" title="Download all 4 reports (Excel)" aria-label="Download all reports">@include('partials.action-icons', ['name' => 'download'])</a>
                                     @endunless
                                     </div>
                                 </td>
@@ -194,12 +194,18 @@
         <form id="paidForm" method="POST" enctype="multipart/form-data">
             @csrf
             <div class="maint-modal__body">
-                <div class="maint-modal__section">
+                <div class="maint-modal__section maint-modal__section--reports-note">
                     <h4 class="maint-modal__section-title">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        Total Cost
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        Reports
                     </h4>
-                    <input type="number" step="0.01" min="0" name="total_cost" required placeholder="0.00" class="maint-modal__input">
+                    <p class="maint-modal__reports-hint">After you confirm the data and complete payment, four Excel (.xlsx) reports will be generated and downloaded:</p>
+                    <ul class="maint-modal__reports-list">
+                        <li>Pre-Maintenance</li>
+                        <li>Post-Maintenance</li>
+                        <li>Waste Material</li>
+                        <li>Equipment Ledger</li>
+                    </ul>
                 </div>
 
                 <div class="maint-modal__section">
@@ -210,7 +216,17 @@
                         </h4>
                         <button type="button" id="addPartBtn" class="maint-btn-add-part">+ Add part</button>
                     </div>
+                    <p class="maint-field__hint mb-2">Line cost = quantity × unit price (computed automatically).</p>
                     <div id="partsList"></div>
+                </div>
+
+                <div class="maint-modal__section">
+                    <h4 class="maint-modal__section-title">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Total Cost
+                    </h4>
+                    <input type="number" step="0.01" min="0" name="total_cost" id="paidTotalCost" required readonly placeholder="0.00" class="maint-modal__input maint-modal__input--computed" title="Sum of all part line costs">
+                    <p class="maint-field__hint mt-1 mb-0">Auto-calculated from parts above.</p>
                 </div>
 
                 <div class="maint-modal__section">
@@ -219,16 +235,28 @@
                         Receipt
                     </h4>
                     <div class="maint-receipt-zone">
-                        <input type="file" name="receipt" accept=".jpg,.jpeg,.png,.pdf" required>
+                        <input type="file" name="receipt" id="paidReceipt" accept=".jpg,.jpeg,.png,.pdf" required>
                     </div>
+                </div>
+
+                <div id="paidReviewSection" class="maint-modal__section maint-modal__review hidden" aria-live="polite">
+                    <h4 class="maint-modal__section-title">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Data confirmed
+                    </h4>
+                    <dl class="maint-modal__review-dl" id="paidReviewContent"></dl>
                 </div>
             </div>
 
             <div class="maint-modal__footer">
                 <button type="button" onclick="closePaidModal()" class="maint-btn-cancel">Cancel</button>
-                <button type="submit" class="maint-btn-confirm">
-                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                    Confirm Payment
+                <button type="button" id="confirmDataBtn" class="maint-btn-confirm-data">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Confirm data is correct
+                </button>
+                <button type="submit" id="paidFormSubmit" class="maint-btn-confirm" disabled>
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    Confirm payment &amp; download Excel
                 </button>
             </div>
         </form>
@@ -240,6 +268,7 @@
 <script>
     const markPaidUrlTemplate = @json(url('/maintenance/__ID__/mark-paid'));
     let partIndex = 0;
+    let paidDataConfirmed = false;
 
     function filterVehicles() {
         const input = document.getElementById('vehicleSearch');
@@ -256,27 +285,70 @@
     function partRowHtml(index) {
         return `
             <div class="maint-part-row" data-index="${index}">
-                <div>
+                <div class="maint-part-row__name">
                     <label>Part</label>
-                    <input type="text" name="parts[${index}][part_name]" required placeholder="e.g. Oil filter">
+                    <input type="text" name="parts[${index}][part_name]" required placeholder="e.g. Oil filter" class="part-input">
                 </div>
                 <div>
                     <label>Qty</label>
-                    <input type="number" name="parts[${index}][quantity]" min="1" value="1">
+                    <input type="number" name="parts[${index}][quantity]" min="1" value="1" class="part-qty part-input">
+                </div>
+                <div>
+                    <label>Price</label>
+                    <input type="number" step="0.01" min="0" name="parts[${index}][unit_price]" value="0" placeholder="0.00" class="part-price part-input">
                 </div>
                 <div>
                     <label>Cost</label>
-                    <input type="number" step="0.01" min="0" name="parts[${index}][cost]" placeholder="0">
+                    <input type="number" step="0.01" min="0" name="parts[${index}][cost]" value="0" readonly tabindex="-1" class="part-cost maint-part-row__cost">
                 </div>
                 <button type="button" class="remove-part" title="Remove row">×</button>
             </div>
         `;
     }
 
+    function computePartLineCost(row) {
+        const qty = Math.max(1, parseInt(row.querySelector('.part-qty')?.value, 10) || 1);
+        const price = Math.max(0, parseFloat(row.querySelector('.part-price')?.value) || 0);
+        const lineCost = qty * price;
+        const costInput = row.querySelector('.part-cost');
+        if (costInput) {
+            costInput.value = lineCost.toFixed(2);
+        }
+        return lineCost;
+    }
+
+    function updatePaidTotals() {
+        let sum = 0;
+        document.querySelectorAll('#partsList .maint-part-row').forEach((row) => {
+            sum += computePartLineCost(row);
+        });
+        const totalInput = document.getElementById('paidTotalCost');
+        if (totalInput) {
+            totalInput.value = sum.toFixed(2);
+        }
+    }
+
+    function bindPartRowInputs(row) {
+        row.querySelectorAll('.part-qty, .part-price').forEach((input) => {
+            input.addEventListener('input', function () {
+                computePartLineCost(row);
+                updatePaidTotals();
+                if (paidDataConfirmed) {
+                    resetPaidConfirmation();
+                }
+            });
+        });
+    }
+
     function addPartRow() {
         document.getElementById('partsList').insertAdjacentHTML('beforeend', partRowHtml(partIndex));
+        const row = document.querySelector(`#partsList .maint-part-row[data-index="${partIndex}"]`);
         partIndex++;
+        if (row) {
+            bindPartRowInputs(row);
+        }
         bindRemovePartButtons();
+        updatePaidTotals();
     }
 
     function bindRemovePartButtons() {
@@ -284,6 +356,10 @@
             btn.onclick = function () {
                 if (document.querySelectorAll('#partsList .maint-part-row').length <= 1) return;
                 this.closest('.maint-part-row').remove();
+                updatePaidTotals();
+                if (paidDataConfirmed) {
+                    resetPaidConfirmation();
+                }
             };
         });
     }
@@ -294,10 +370,85 @@
         addPartRow();
     }
 
+    function resetPaidConfirmation() {
+        paidDataConfirmed = false;
+        document.getElementById('paidReviewSection').classList.add('hidden');
+        document.getElementById('paidReviewContent').innerHTML = '';
+        document.getElementById('paidFormSubmit').disabled = true;
+        document.getElementById('confirmDataBtn').innerHTML = `
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Confirm data is correct`;
+    }
+
+    function validatePaidForm() {
+        const form = document.getElementById('paidForm');
+        if (!form.reportValidity()) {
+            return false;
+        }
+        const partRows = document.querySelectorAll('#partsList .maint-part-row');
+        if (partRows.length < 1) {
+            alert('Add at least one part replaced.');
+            return false;
+        }
+        let partsValid = true;
+        partRows.forEach((row) => {
+            const nameInput = row.querySelector('input[name*="[part_name]"]');
+            if (!nameInput || !nameInput.value.trim()) {
+                partsValid = false;
+            }
+        });
+        if (!partsValid) {
+            alert('Enter a name for each part.');
+            return false;
+        }
+        return true;
+    }
+
+    function buildPaidReview() {
+        const totalCost = document.querySelector('#paidForm input[name="total_cost"]').value;
+        const receiptInput = document.getElementById('paidReceipt');
+        const receiptName = receiptInput.files.length ? receiptInput.files[0].name : '—';
+        const parts = [];
+        updatePaidTotals();
+        document.querySelectorAll('#partsList .maint-part-row').forEach((row) => {
+            const name = row.querySelector('input[name*="[part_name]"]').value.trim();
+            const qty = row.querySelector('.part-qty')?.value || '1';
+            const price = row.querySelector('.part-price')?.value || '0';
+            const cost = row.querySelector('.part-cost')?.value || '0';
+            parts.push(`${name} (${qty} × ₱${parseFloat(price).toFixed(2)} = ₱${parseFloat(cost).toFixed(2)})`);
+        });
+        document.getElementById('paidReviewContent').innerHTML = `
+            <div><dt>Total cost</dt><dd>₱${parseFloat(totalCost).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd></div>
+            <div><dt>Receipt file</dt><dd>${receiptName}</dd></div>
+            <div><dt>Parts replaced</dt><dd><ul class="maint-modal__review-parts">${parts.map((p) => `<li>${p}</li>`).join('')}</ul></dd></div>
+            <div><dt>Excel reports</dt><dd>Pre-Maintenance, Post-Maintenance, Waste Material, Equipment Ledger (.xlsx)</dd></div>
+        `;
+    }
+
+    function confirmPaidData() {
+        if (!validatePaidForm()) {
+            return;
+        }
+        paidDataConfirmed = true;
+        buildPaidReview();
+        document.getElementById('paidReviewSection').classList.remove('hidden');
+        document.getElementById('paidFormSubmit').disabled = false;
+        document.getElementById('confirmDataBtn').innerHTML = `
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            Edit data`;
+        document.getElementById('paidReviewSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function editPaidData() {
+        resetPaidConfirmation();
+    }
+
     function openPaidModal(id, plate) {
         document.getElementById('paidForm').action = markPaidUrlTemplate.replace('__ID__', id);
         document.getElementById('paidModalPlate').textContent = plate;
+        document.getElementById('paidForm').reset();
         resetPartsList();
+        resetPaidConfirmation();
         document.getElementById('paidModal').classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
     }
@@ -305,11 +456,45 @@
     function closePaidModal() {
         document.getElementById('paidModal').classList.add('hidden');
         document.body.classList.remove('overflow-hidden');
+        resetPaidConfirmation();
     }
 
-    document.getElementById('addPartBtn').addEventListener('click', addPartRow);
+    document.getElementById('confirmDataBtn').addEventListener('click', function () {
+        if (paidDataConfirmed) {
+            editPaidData();
+        } else {
+            confirmPaidData();
+        }
+    });
+
+    document.getElementById('paidForm').addEventListener('input', function () {
+        if (paidDataConfirmed) {
+            resetPaidConfirmation();
+        }
+    });
+
+    document.getElementById('paidForm').addEventListener('change', function (e) {
+        if (paidDataConfirmed && e.target.type === 'file') {
+            resetPaidConfirmation();
+        }
+    });
+
+    document.getElementById('addPartBtn').addEventListener('click', function () {
+        addPartRow();
+        if (paidDataConfirmed) {
+            resetPaidConfirmation();
+        }
+    });
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closePaidModal();
     });
+
+    @if(session('reports_ready'))
+    document.addEventListener('DOMContentLoaded', function () {
+        window.setTimeout(function () {
+            window.location.href = @json(route('maintenance.export', session('reports_ready')));
+        }, 800);
+    });
+    @endif
 </script>
 @endsection
