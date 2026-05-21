@@ -123,30 +123,20 @@
             width: 4.5rem;
             height: 4.5rem;
             border-radius: 1rem;
-            padding: 0.35rem;
-            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 50%, #1e40af 100%);
-            box-shadow:
-                0 4px 14px rgba(37, 99, 235, 0.45),
-                0 0 0 1px rgba(96, 165, 250, 0.35),
-                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            padding: 0.5rem;
+            background: #f8fafc;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
         }
         #sidebar .logo-showcase::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border-radius: 1rem;
-            background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, transparent 50%);
-            pointer-events: none;
+            display: none;
         }
         #sidebar .logo-showcase img {
             position: relative;
             z-index: 1;
-            width: 3.25rem;
-            height: 3.25rem;
+            width: 3.5rem;
+            height: 3.5rem;
             object-fit: contain;
-            border-radius: 0.65rem;
-            background: #fff;
-            padding: 0.35rem;
+            border-radius: 0.5rem;
         }
         #sidebar .sidebar-nav {
             flex: 1 1 auto;
