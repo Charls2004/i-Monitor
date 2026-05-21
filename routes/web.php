@@ -17,7 +17,7 @@ Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->name('vehi
 Route::get('/vehicle/{vehicle}/qr-download', [VehicleController::class, 'downloadQr'])->name('vehicle.qr.download');
 
 Route::middleware('guest')->group(function (): void {
-    Route::get('/login', [LoginController::class, 'show'])->name('login.form');
+    Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])->name('login.attempt');
 });
 
