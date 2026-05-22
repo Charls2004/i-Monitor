@@ -51,15 +51,6 @@
             </div>
         </div>
         <div class="maint-stat-card col-span-2 lg:col-span-1">
-            <div class="maint-stat-card__label">Unread Alerts</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--alert" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-                </span>
-                <span class="maint-stat-card__value {{ $unreadNotifications > 0 ? 'text-orange-500' : '' }}">{{ $unreadNotifications }}</span>
-            </div>
-        </div>
-        <div class="maint-stat-card col-span-2 lg:col-span-1">
             <div class="maint-stat-card__label">Pending Maintenance</div>
             <div class="maint-stat-card__value-row">
                 <span class="maint-stat-card__icon maint-stat-card__icon--repair" aria-hidden="true">
@@ -314,13 +305,13 @@
                 <span class="maint-stat-card__value {{ $expiringInsurances->count() > 0 ? 'text-red-500' : '' }}">{{ $expiringInsurances->count() }}</span>
             </div>
         </div>
-        <div class="maint-stat-card col-span-2 lg:col-span-1">
-            <div class="maint-stat-card__label">Unread Alerts</div>
+        <div class="maint-stat-card">
+            <div class="maint-stat-card__label">Vehicles Serviceable</div>
             <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--alert" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                <span class="maint-stat-card__icon maint-stat-card__icon--success" aria-hidden="true">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </span>
-                <span class="maint-stat-card__value {{ $unreadNotifications > 0 ? 'text-orange-500' : '' }}">{{ $unreadNotifications }}</span>
+                <span class="maint-stat-card__value text-green-600">{{ $serviceableVehicles }}</span>
             </div>
         </div>
     </div>

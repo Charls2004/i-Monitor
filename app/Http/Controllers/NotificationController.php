@@ -7,20 +7,37 @@ use App\Models\Notification;
 use App\Models\Registration;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class NotificationController extends Controller
 {
     public function index()
     {
-        $this->generateDueNotifications();
+        $notifications = Notification::where('user_id', Auth::id())
+            ->orderBy('is_read', 'asc')
+            ->orderBy('created_at', 'desc')
+            ->paginate(15);
 
         return view('notifications.index', [
-            'notifications' => Notification::latest()->get(),
+            'notifications' => $notifications,
         ]);
+    }
+
+    public function unreadCount()
+    {
+        $count = Notification::where('user_id', Auth::id())
+            ->where('is_read', false)
+            ->count();
+
+        return response()->json(['count' => $count]);
     }
 
     public function markRead(Notification $notification)
     {
+        if ($notification->user_id !== Auth::id()) {
+            abort(403, 'Unauthorized');
+        }
+
         $notification->is_read = true;
         $notification->save();
 
@@ -62,3 +79,4 @@ class NotificationController extends Controller
         }
     }
 }
+

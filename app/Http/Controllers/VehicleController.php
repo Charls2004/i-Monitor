@@ -80,7 +80,6 @@ class VehicleController extends Controller
             'vehicle_image' => ['nullable', 'image', 'max:2048'],
             'or_document' => ['nullable', 'file', 'max:2048'],
             'cr_document' => ['nullable', 'file', 'max:2048'],
-            'lto_document' => ['nullable', 'file', 'max:2048'],
             'insurance_document' => ['nullable', 'file', 'max:2048'],
             'registration_issue_date' => ['nullable', 'date'],
             'registration_expiry_date' => ['nullable', 'date', 'after:registration_issue_date'],
@@ -109,7 +108,7 @@ class VehicleController extends Controller
 
         $vehicle = Vehicle::create($vehiclePayload);
 
-        $docTypes = ['or_document', 'cr_document', 'lto_document', 'insurance_document'];
+        $docTypes = ['or_document', 'cr_document', 'insurance_document'];
         foreach ($docTypes as $docType) {
             if ($request->hasFile($docType)) {
                 $path = $request->file($docType)->store('documents', 'public');

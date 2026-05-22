@@ -238,10 +238,6 @@
                         <div class="maint-file-zone"><input type="file" name="cr_document" accept="image/*,.pdf"></div>
                     </div>
                     <div class="maint-field">
-                        <label class="maint-field__label text-xs">LTO Document</label>
-                        <div class="maint-file-zone"><input type="file" name="lto_document" accept="image/*,.pdf"></div>
-                    </div>
-                    <div class="maint-field">
                         <label class="maint-field__label text-xs">Insurance Document</label>
                         <div class="maint-file-zone"><input type="file" name="insurance_document" accept="image/*,.pdf"></div>
                     </div>

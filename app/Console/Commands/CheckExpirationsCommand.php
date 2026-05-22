@@ -11,61 +11,88 @@ use Illuminate\Console\Command;
 
 class CheckExpirationsCommand extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'check:expirations';
+    protected $description = 'Check for vehicle registrations and insurances expiring in 30 days and send notifications to admin and staff1';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Check for vehicle registrations and insurances expiring in 1 month and send notifications to staff1';
-
-    /**
-     * Execute the console command.
-     */
     public function handle()
     {
-        $targetDate = Carbon::now()->addMonth()->format('Y-m-d');
-        $staffUsers = User::where('role', 'staff1')->get();
+        $today = Carbon::today();
+        $thirtyDaysLater = $today->addDays(30);
+        $targetUsers = User::whereIn('role', ['admin', 'staff1'])->get();
 
-        if ($staffUsers->isEmpty()) {
-            $this->info('No staff1 users found. Skipping notifications.');
+        if ($targetUsers->isEmpty()) {
+            $this->info('No admin or staff1 users found. Skipping notifications.');
             return;
         }
 
-        // Check Registrations
-        $expiringRegistrations = Registration::where('expiry_date', $targetDate)->with('vehicle')->get();
-        foreach ($expiringRegistrations as $registration) {
-            foreach ($staffUsers as $user) {
-                Notification::create([
-                    'user_id' => $user->id,
-                    'vehicle_id' => $registration->vehicle_id,
-                    'title' => 'Registration Expiring Soon',
-                    'message' => "The registration (LTO) for vehicle {$registration->vehicle->plate_number} will expire on {$registration->expiry_date}.",
-                ]);
-            }
-            $this->info("Notified staff about registration expiry for vehicle {$registration->vehicle->plate_number}.");
-        }
-
-        // Check Insurances
-        $expiringInsurances = Insurance::where('expiry_date', $targetDate)->with('vehicle')->get();
-        foreach ($expiringInsurances as $insurance) {
-            foreach ($staffUsers as $user) {
-                Notification::create([
-                    'user_id' => $user->id,
-                    'vehicle_id' => $insurance->vehicle_id,
-                    'title' => 'Insurance Expiring Soon',
-                    'message' => "The insurance policy ({$insurance->policy_number}) for vehicle {$insurance->vehicle->plate_number} will expire on {$insurance->expiry_date}.",
-                ]);
-            }
-            $this->info("Notified staff about insurance expiry for vehicle {$insurance->vehicle->plate_number}.");
-        }
+        $this->notifyExpiringRegistrations($targetUsers, $today, $thirtyDaysLater);
+        $this->notifyExpiringInsurances($targetUsers, $today, $thirtyDaysLater);
 
         $this->info('Expiration check completed.');
     }
+
+    private function notifyExpiringRegistrations($targetUsers, $today, $thirtyDaysLater)
+    {
+        $expiringRegistrations = Registration::with('vehicle')
+            ->whereDate('expiry_date', '>=', $today)
+            ->whereDate('expiry_date', '<=', $thirtyDaysLater)
+            ->get();
+
+        foreach ($expiringRegistrations as $registration) {
+            foreach ($targetUsers as $user) {
+                $exists = Notification::where([
+                    'user_id' => $user->id,
+                    'vehicle_id' => $registration->vehicle_id,
+                    'expiry_type' => 'registration',
+                    'due_date' => $registration->expiry_date,
+                ])->exists();
+
+                if (!$exists) {
+                    Notification::create([
+                        'user_id' => $user->id,
+                        'vehicle_id' => $registration->vehicle_id,
+                        'title' => 'Registration Expiring Soon',
+                        'message' => "The registration (LTO) for vehicle {$registration->vehicle->plate_number} will expire on {$registration->expiry_date}.",
+                        'expiry_type' => 'registration',
+                        'due_date' => $registration->expiry_date,
+                        'sent_at' => now(),
+                    ]);
+                }
+            }
+            $this->info("Processed registration expiry for vehicle {$registration->vehicle->plate_number}.");
+        }
+    }
+
+    private function notifyExpiringInsurances($targetUsers, $today, $thirtyDaysLater)
+    {
+        $expiringInsurances = Insurance::with('vehicle')
+            ->whereDate('expiry_date', '>=', $today)
+            ->whereDate('expiry_date', '<=', $thirtyDaysLater)
+            ->get();
+
+        foreach ($expiringInsurances as $insurance) {
+            foreach ($targetUsers as $user) {
+                $exists = Notification::where([
+                    'user_id' => $user->id,
+                    'vehicle_id' => $insurance->vehicle_id,
+                    'expiry_type' => 'insurance',
+                    'due_date' => $insurance->expiry_date,
+                ])->exists();
+
+                if (!$exists) {
+                    Notification::create([
+                        'user_id' => $user->id,
+                        'vehicle_id' => $insurance->vehicle_id,
+                        'title' => 'Insurance Expiring Soon',
+                        'message' => "The insurance policy ({$insurance->policy_number}) for vehicle {$insurance->vehicle->plate_number} will expire on {$insurance->expiry_date}.",
+                        'expiry_type' => 'insurance',
+                        'due_date' => $insurance->expiry_date,
+                        'sent_at' => now(),
+                    ]);
+                }
+            }
+            $this->info("Processed insurance expiry for vehicle {$insurance->vehicle->plate_number}.");
+        }
+    }
 }
+

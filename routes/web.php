@@ -59,6 +59,7 @@ Route::middleware('auth')->group(function (): void {
 
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+        Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
     });
 
     Route::middleware('role:admin,staff2')->group(function (): void {
