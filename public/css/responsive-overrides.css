@@ -3,50 +3,149 @@
 */
 
 /* Prevent horizontal scroll and ensure containers stay within viewport */
-html, body { max-width: 100%; overflow-x: hidden; }
-*, *::before, *::after { box-sizing: border-box; }
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
 
 /* Ensure flex/grid children can shrink to avoid overflowing their containers */
-.flex, .d-flex, .maint-row, .maint-field-row-2, .toolbar { display: flex; flex-wrap: wrap; }
-.flex > *, .d-flex > *, .toolbar > *, .maint-row > *, .maint-field-row-2 > * { min-width: 0; }
+.flex,
+.d-flex,
+.maint-row,
+.maint-field-row-2,
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+}
+.flex > *,
+.d-flex > *,
+.toolbar > *,
+.maint-row > *,
+.maint-field-row-2 > * {
+    min-width: 0;
+}
 
 /* Inputs, selects, textareas should not force overflow */
-input, select, textarea, button { max-width: 100%; min-width: 0; }
+input,
+select,
+textarea,
+button {
+    max-width: 100%;
+    min-width: 0;
+}
 
 /* Utility: full-width on small screens for form controls inside toolbars */
 @media (max-width: 640px) {
-  .toolbar .fill, .toolbar .toolbar-item.fill { flex: 1 1 100% !important; }
-  .maint-field-row-2 { display: grid !important; grid-template-columns: 1fr !important; gap: 0.5rem !important; }
+    .toolbar .fill,
+    .toolbar .toolbar-item.fill {
+        flex: 1 1 100% !important;
+    }
+    .maint-field-row-2 {
+        display: grid !important;
+        grid-template-columns: 1fr !important;
+        gap: 0.5rem !important;
+    }
 }
 
 /* Maintain two-column forms on wider screens while stacking on smaller */
-.maint-field-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; align-items: start; }
-@media (max-width: 768px) { .maint-field-row-2 { grid-template-columns: 1fr; } }
+.maint-field-row-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+@media (max-width: 768px) {
+    .maint-field-row-2 {
+        grid-template-columns: 1fr;
+    }
+}
 
 /* Toolbars and action groups should wrap neatly */
-.maint-row-actions, .row-actions, .button-group, .toolbar { gap: 0.5rem; align-items: center; }
-.maint-row-actions > *, .row-actions > *, .button-group > * { flex: 0 1 auto; }
+.maint-row-actions,
+.row-actions,
+.button-group,
+.toolbar {
+    gap: 0.5rem;
+    align-items: center;
+}
+.maint-row-actions > *,
+.row-actions > *,
+.button-group > * {
+    flex: 0 1 auto;
+}
 
 /* Buttons in groups should be able to shrink and stack */
-.button-group, .maint-row-actions { display:flex; flex-wrap:wrap; }
-.button-group > * { min-width: 0; }
+.button-group,
+.maint-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+}
+.button-group > * {
+    min-width: 0;
+}
 
 /* File zones: responsive behavior */
-.maint-file-zone { width: 100%; min-width: 0; }
-.maint-file-zone input[type="file"] { width: 100%; }
+.maint-file-zone {
+    width: 100%;
+    min-width: 0;
+}
+.maint-file-zone input[type="file"] {
+    width: 100%;
+}
 
 /* Tables: make scrollable on narrow screens and provide mobile-friendly stacking */
-.maint-table-card__scroll, .maint-table-card .overflow-x-auto, .maint-table-card .table-responsive { overflow-x: auto; }
-.maint-dashboard-table { width: 100%; }
+.maint-table-card__scroll,
+.maint-table-card .overflow-x-auto,
+.maint-table-card .table-responsive {
+    overflow-x: auto;
+}
+.maint-dashboard-table {
+    width: 100%;
+}
 @media (max-width: 640px) {
-  .maint-dashboard-table thead { display: none; }
-  .maint-dashboard-table, .maint-dashboard-table tbody, .maint-dashboard-table tr, .maint-dashboard-table td { display: block; width: 100%; }
-  .maint-dashboard-table td { padding: 0.75rem 0.5rem; border-bottom: 1px solid rgba(0,0,0,0.04); }
-  .maint-dashboard-table td::before { content: attr(data-label); font-weight:600; display:block; margin-bottom:0.35rem; color: rgba(0,0,0,0.65); }
+    .maint-dashboard-table thead {
+        display: none;
+    }
+    .maint-dashboard-table,
+    .maint-dashboard-table tbody,
+    .maint-dashboard-table tr,
+    .maint-dashboard-table td {
+        display: block;
+        width: 100%;
+    }
+    .maint-dashboard-table td {
+        padding: 0.75rem 0.5rem;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+    }
+    .maint-dashboard-table td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        display: block;
+        margin-bottom: 0.35rem;
+        color: rgba(0, 0, 0, 0.65);
+    }
 }
 
 /* Modals: ensure they never exceed viewport */
-.maint-modal__panel, .modal-card, .maint-modal__panel { max-width: calc(100vw - 2rem); box-sizing: border-box; }
+.maint-modal__panel,
+.modal-card,
+.maint-modal__panel {
+    max-width: calc(100vw - 2rem);
+    box-sizing: border-box;
+}
 
 /* Misc: ensure long text wraps */
-p, span, div, td, th { word-break: break-word; overflow-wrap: break-word; }
+p,
+span,
+div,
+td,
+th {
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
