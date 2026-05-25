@@ -177,4 +177,20 @@ th {
 
     /* Ensure two-column helpers collapse to single column */
     .maint-field-row-2 { grid-template-columns: 1fr !important; }
+    /* Make cards full-width and remove horizontal padding so content aligns with search inputs */
+    .maint-form-card, .maint-panel-card, .maint-table-card { width: 100%; margin: 0; }
+
+    /* Inputs and selects full width with consistent spacing like User Management */
+    .maint-field__box input, .maint-field__box select, .maint-field__box textarea, .maint-file-zone input { width: 100%; display: block; }
+    .maint-field { padding: 0.5rem 0; }
+
+    /* Search and toolbar buttons full width and visually matched spacing */
+    .maint-search-btn { width: 100%; }
+    .mb-6 .maint-search-btn, .mb-6 > form .maint-btn-action { margin-top: 0.5rem; }
+
+    /* Table containers: reduce horizontal inset so table fits mobile card */
+    .maint-table-card { padding-left: 0.5rem; padding-right: 0.5rem; }
+
+    /* Ensure select boxes (dropdowns) render like inputs with consistent border-radius */
+    select { border-radius: 0.5rem; }
 }
