@@ -40,25 +40,30 @@
                 <div class="maint-field__box"><input type="date" name="expiry_date" value="{{ $registration->expiry_date }}" required></div>
             </div>
         </div>
-        <div class="maint-field">
-            <label class="maint-field__label">Amount (PHP)</label>
-            <div class="maint-field__box"><input type="number" step="0.01" name="amount" value="{{ $registration->amount }}" required></div>
-        </div>
-        <div class="maint-form-section">
-            <p class="maint-form-section__title">Upload Registration Document</p>
-            @php
-    $vehicle = $registration->vehicle;
-    $regDocs = $vehicle ? $vehicle->documents->whereIn('document_type', ['or_document', 'cr_document']) : collect();
-@endphp
-@if ($regDocs->isNotEmpty())
-    <div class="maint-row-actions justify-start">
-                    @foreach ($regDocs->unique('file_path') as $doc)
-                        <a href="{{ $doc->file_url }}" target="_blank" rel="noopener" class="maint-icon-btn maint-icon-btn--doc" title="View Registration Document" aria-label="View Registration Document">@include('partials.action-icons', ['name' => 'doc'])</a>
-                    @endforeach
+        <div class="maint-field-row-2">
+            <div class="maint-field">
+                <label class="maint-field__label">Amount (PHP)</label>
+                <div class="maint-field__box"><input type="number" step="0.01" name="amount" value="{{ $registration->amount }}" required></div>
+            </div>
+
+            <div class="maint-field">
+                <label class="maint-field__label">Registration Document (OR/CR)</label>
+                <div class="maint-field__box">
+                    @php
+                        $vehicle = $registration->vehicle;
+                        $regDocs = $vehicle ? $vehicle->documents->whereIn('document_type', ['or_document', 'cr_document']) : collect();
+                    @endphp
+                    @if ($regDocs->isNotEmpty())
+                        <div class="maint-row-actions justify-start mb-2">
+                            @foreach ($regDocs->unique('file_path') as $doc)
+                                <a href="{{ $doc->file_url }}" target="_blank" rel="noopener" class="maint-icon-btn maint-icon-btn--doc" title="View Registration Document" aria-label="View Registration Document">@include('partials.action-icons', ['name' => 'doc'])</a>
+                            @endforeach
+                        </div>
+                    @endif
+                    <div class="maint-file-zone"><input type="file" name="registration_document" accept="image/*,.pdf"></div>
+                    <p class="text-xs text-gray-500 mt-2">Upload a new file to replace the existing registration document.</p>
                 </div>
-            @endif
-            <p class="text-xs text-gray-500">Upload a new file to replace the existing registration document.</p>
-            <div class="maint-file-zone"><input type="file" name="registration_document" accept="image/*,.pdf"></div>
+            </div>
         </div>
         </div>
         <div class="maint-modal__footer">

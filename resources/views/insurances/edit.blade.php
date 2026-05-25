@@ -43,19 +43,25 @@
                 <div class="maint-field__box"><input type="date" name="expiry_date" value="{{ $insurance->expiry_date }}" required></div>
             </div>
         </div>
-        <div class="maint-field">
-            <label class="maint-field__label">Amount (PHP)</label>
-            <div class="maint-field__box"><input type="number" step="0.01" name="amount" value="{{ $insurance->amount }}" required></div>
-        </div>
-        <div class="maint-form-section">
-            <p class="maint-form-section__title">Upload Insurance Document</p>
-            @php $vehicle = $insurance->vehicle; $insuranceDoc = $vehicle ? $vehicle->documents->firstWhere('document_type', 'insurance_document') : null; @endphp
-            @if ($insuranceDoc)
-                <div class="maint-row-actions justify-start mb-2">
-                    <a href="{{ $insuranceDoc->file_url }}" target="_blank" rel="noopener" class="maint-icon-btn maint-icon-btn--doc" title="View current document" aria-label="View document">@include('partials.action-icons', ['name' => 'doc'])</a>
+        <div class="maint-field-row-2">
+            <div class="maint-field">
+                <label class="maint-field__label">Amount (PHP)</label>
+                <div class="maint-field__box"><input type="number" step="0.01" name="amount" value="{{ $insurance->amount }}" required></div>
+            </div>
+
+            <div class="maint-field">
+                <label class="maint-field__label">Insurance Document</label>
+                <div class="maint-field__box">
+                    @php $vehicle = $insurance->vehicle; $insuranceDoc = $vehicle ? $vehicle->documents->firstWhere('document_type', 'insurance_document') : null; @endphp
+                    @if ($insuranceDoc)
+                        <div class="maint-row-actions justify-start mb-2">
+                            <a href="{{ $insuranceDoc->file_url }}" target="_blank" rel="noopener" class="maint-icon-btn maint-icon-btn--doc" title="View current document" aria-label="View document">@include('partials.action-icons', ['name' => 'doc'])</a>
+                        </div>
+                    @endif
+                    <div class="maint-file-zone"><input type="file" name="insurance_document" accept="image/*,.pdf"></div>
+                    <p class="text-xs text-gray-500 mt-2">Upload a new file to replace the existing insurance document.</p>
                 </div>
-            @endif
-            <div class="maint-file-zone"><input type="file" name="insurance_document" accept="image/*,.pdf"></div>
+            </div>
         </div>
         </div>
         <div class="maint-modal__footer">
