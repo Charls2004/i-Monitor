@@ -44,6 +44,7 @@
                 <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
                 <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
                 <option value="vehicle_type" {{ ($sort ?? '') == 'vehicle_type' ? 'selected' : '' }}>Sort by Type</option>
+                <option value="classification_model" {{ ($sort ?? '') == 'classification_model' ? 'selected' : '' }}>Sort by Model</option>
                 <option value="assigned_to" {{ ($sort ?? '') == 'assigned_to' ? 'selected' : '' }}>Sort by Department</option>
                 <option value="registration" {{ ($sort ?? '') == 'registration' ? 'selected' : '' }}>Registration Expiry</option>
                 <option value="insurance" {{ ($sort ?? '') == 'insurance' ? 'selected' : '' }}>Insurance Expiry</option>
@@ -63,10 +64,10 @@
     </div>
 </div>
 
-<div class="maint-table-card">
+<div class="maint-table-card mb-8">
     <div class="maint-table-card__header">
-        <h3>Fleet Vehicles</h3>
-        <span class="maint-badge maint-badge--info">{{ $vehicles->count() }} listed</span>
+        <h3>Active Fleet Vehicles</h3>
+        <span class="maint-badge maint-badge--success">{{ $activeVehicles->count() }} active</span>
     </div>
     <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
@@ -79,7 +80,7 @@
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
-                @foreach($vehicles as $vehicle)
+                @foreach($activeVehicles as $vehicle)
                     <tr class="hover:bg-gray-50 transition-colors">
                         <td class="px-6 py-4 whitespace-nowrap">
                             <div class="flex items-center"><div class="flex-shrink-0 h-10 w-10 bg-gray-100 rounded flex items-center justify-center overflow-hidden">
@@ -94,8 +95,8 @@
                             </div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--success' : 'maint-badge--danger' }}">
-                                {{ ucfirst($vehicle->status) }}
+                            <span class="maint-badge maint-badge--success">
+                                Serviceable
                             </span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-center">
@@ -107,41 +108,100 @@
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
                             <div class="vehicle-actions maint-row-actions">
-                                @if ($vehicle->status === 'serviceable')
-                                    <button type="button"
-                                        class="maint-icon-btn maint-icon-btn--unserviceable"
-                                        title="Mark unserviceable"
-                                        aria-label="Mark {{ $vehicle->plate_number }} unserviceable"
-                                        onclick="openStatusModal(
-                                            '{{ route('vehicles.mark-unserviceable', $vehicle) }}',
-                                            '{{ $vehicle->plate_number }}',
-                                            'unserviceable'
-                                        )">
-                                        @include('partials.action-icons', ['name' => 'unserviceable'])
-                                    </button>
-                                @else
-                                    <button type="button"
-                                        class="maint-icon-btn maint-icon-btn--serviceable"
-                                        title="Mark serviceable"
-                                        aria-label="Mark {{ $vehicle->plate_number }} serviceable"
-                                        onclick="openStatusModal(
-                                            '{{ route('vehicles.mark-serviceable', $vehicle) }}',
-                                            '{{ $vehicle->plate_number }}',
-                                            'serviceable'
-                                        )">
-                                        @include('partials.action-icons', ['name' => 'serviceable'])
-                                    </button>
-                                @endif
+                                <button type="button"
+                                    class="maint-icon-btn maint-icon-btn--unserviceable"
+                                    title="Mark unserviceable"
+                                    aria-label="Mark {{ $vehicle->plate_number }} unserviceable"
+                                    onclick="openStatusModal(
+                                        '{{ route('vehicles.mark-unserviceable', $vehicle) }}',
+                                        '{{ $vehicle->plate_number }}',
+                                        'unserviceable'
+                                    )">
+                                    @include('partials.action-icons', ['name' => 'unserviceable'])
+                                </button>
                                 <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                 <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'view'])</a>
                             </div>
                         </td>
                     </tr>
                 @endforeach
-                @if($vehicles->isEmpty())
+                @if($activeVehicles->isEmpty())
                     <tr>
                         <td colspan="4" class="px-6 py-8 text-center text-gray-500 text-sm">
-                            No vehicles found. Click <strong>Add Vehicle</strong> to register one.
+                            No active vehicles found.
+                        </td>
+                    </tr>
+                @endif
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="maint-table-card opacity-90">
+    <div class="maint-table-card__header bg-gray-50 border-b border-gray-200">
+        <h3 class="text-gray-700">Archived (Unserviceable) Vehicles</h3>
+        <span class="maint-badge maint-badge--danger">{{ $archivedVehicles->count() }} archived</span>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                    <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">QR Code</th>
+                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200 text-gray-500">
+                @foreach($archivedVehicles as $vehicle)
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center"><div class="flex-shrink-0 h-10 w-10 bg-gray-100 rounded flex items-center justify-center overflow-hidden grayscale">
+                                    @if($vehicle->image_url)
+                                        <img src="{{ $vehicle->image_url }}" alt="" class="h-10 w-10 object-cover">
+                                    @else
+                                        <svg class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                                    @endif
+                                </div>
+                                <div class="ml-4">
+                                    <div class="text-sm font-medium text-gray-700">{{ $vehicle->plate_number }}</div><div class="text-sm text-gray-400">{{ $vehicle->classification_model }} &bull; {{ ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }}</div></div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="maint-badge maint-badge--danger">
+                                Unserviceable
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                            @if($vehicle->qr_code_url)
+                                <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->plate_number }}" class="h-10 w-10 mx-auto inline-block border border-gray-200 p-0.5 rounded bg-gray-50 object-contain grayscale" loading="lazy">
+                            @else
+                                <span class="text-xs text-gray-400">No QR</span>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
+                            <div class="vehicle-actions maint-row-actions">
+                                <button type="button"
+                                    class="maint-icon-btn maint-icon-btn--serviceable"
+                                    title="Restore (Mark serviceable)"
+                                    aria-label="Mark {{ $vehicle->plate_number }} serviceable"
+                                    onclick="openStatusModal(
+                                        '{{ route('vehicles.mark-serviceable', $vehicle) }}',
+                                        '{{ $vehicle->plate_number }}',
+                                        'serviceable'
+                                    )">
+                                    @include('partials.action-icons', ['name' => 'serviceable'])
+                                </button>
+                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'view'])</a>
+                            </div>
+                        </td>
+                    </tr>
+                @endforeach
+                @if($archivedVehicles->isEmpty())
+                    <tr>
+                        <td colspan="4" class="px-6 py-8 text-center text-gray-400 text-sm">
+                            No archived vehicles.
                         </td>
                     </tr>
                 @endif
@@ -159,30 +219,25 @@
                     <h3 id="addVehicleTitle" class="maint-modal__title">Add New Vehicle</h3>
                     <p class="maint-modal__subtitle">Register vehicle, OR/CR, and insurance details. Renewal payments are recorded under Registrations or Insurance in the sidebar.</p>
                 </div>
-                <div id="addVehicleCompletenessHeader" class="reg-complete-header" aria-live="polite" aria-label="Data completeness">
-                    <span class="reg-complete-header__label">Data completeness</span>
-                    <span class="reg-complete-header__percent" id="addVehicleCompletenessPercent">0%</span>
-                    <div class="reg-complete__track reg-complete-header__track" aria-hidden="true">
-                        <div class="reg-complete__bar reg-complete__bar--danger" id="addVehicleCompletenessBar" style="width: 0%;"></div>
-                    </div>
-                </div>
                 <button type="button" id="closeAddVehicleModal" class="maint-modal__close" aria-label="Close">
                     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
+            <div class="reg-complete__track reg-complete-header__track mt-3" aria-hidden="true" style="margin-bottom: 0;">
+                <div class="reg-complete__bar reg-complete__bar--danger" id="addVehicleCompletenessBar" style="width: 0%;"></div>
+            </div>
         </div>
-        <form method="POST" action="{{ route('vehicles.store') }}" enctype="multipart/form-data" id="addVehicleForm" novalidate>
+        <form method="POST" action="{{ route('vehicles.store') }}" enctype="multipart/form-data" id="addVehicleForm">
             <div class="maint-modal__body" style="max-height: 60vh; overflow-y: auto;">
             @csrf
 
-            <div id="addVehicleCompletenessPanel" class="maint-form-section reg-complete-panel mb-4" aria-live="polite"></div>
             <div class="maint-field">
-                <label class="maint-field__label">Plate Number</label>
+                <label class="maint-field__label">Plate Number <span class="text-red-500">*</span></label>
                 <div class="maint-field__box"><input type="text" name="plate_number" value="{{ old('plate_number') }}" required></div>
             </div>
 
             <div class="maint-field">
-                <label class="maint-field__label">Vehicle Type</label>
+                <label class="maint-field__label">Vehicle Type <span class="text-red-500">*</span></label>
                 <div class="maint-field__box maint-field__box--plain">
                 <select name="vehicle_type" required>
                     <option value="motorcycle" {{ old('vehicle_type') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
@@ -193,17 +248,17 @@
             </div>
 
             <div class="maint-field" data-completeness-key="classification_model">
-                <label class="maint-field__label">Classification / Model</label>
+                <label class="maint-field__label">Classification / Model <span class="text-red-500">*</span></label>
                 <div class="maint-field__box"><input type="text" name="classification_model" value="{{ old('classification_model') }}" required></div>
             </div>
 
             <div class="maint-field" data-completeness-key="assigned_to">
-                <label class="maint-field__label">Assigned To</label>
+                <label class="maint-field__label">Assigned To <span class="text-red-500">*</span></label>
                 <div class="maint-field__box"><input type="text" name="assigned_to" value="{{ old('assigned_to') }}" required></div>
             </div>
 
             <div class="maint-field">
-                <label class="maint-field__label">Status</label>
+                <label class="maint-field__label">Status <span class="text-red-500">*</span></label>
                 <div class="maint-field__box maint-field__box--plain">
                 <select name="status" required>
                     <option value="serviceable" {{ old('status', 'serviceable') === 'serviceable' ? 'selected' : '' }}>Serviceable</option>
@@ -224,22 +279,22 @@
                 <div id="registrationLtoFields" class="space-y-4">
                     <div class="maint-field-row-2">
                         <div class="maint-field" data-completeness-key="or_number">
-                            <label class="maint-field__label">OR Number</label>
-                            <div class="maint-field__box"><input type="text" name="or_number" value="{{ old('or_number') }}" placeholder="Official Receipt No."></div>
+                            <label class="maint-field__label">OR Number <span class="text-red-500">*</span></label>
+                            <div class="maint-field__box"><input type="text" name="or_number" value="{{ old('or_number') }}" placeholder="Official Receipt No." required></div>
                         </div>
                         <div class="maint-field" data-completeness-key="cr_number">
-                            <label class="maint-field__label">CR Number</label>
-                            <div class="maint-field__box"><input type="text" name="cr_number" value="{{ old('cr_number') }}" placeholder="Certificate of Registration No."></div>
+                            <label class="maint-field__label">CR Number <span class="text-red-500">*</span></label>
+                            <div class="maint-field__box"><input type="text" name="cr_number" value="{{ old('cr_number') }}" placeholder="Certificate of Registration No." required></div>
                         </div>
                     </div>
                     <div id="registrationDateFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="maint-field" data-completeness-key="issue_date">
-                            <label class="maint-field__label">Registration Issue Date</label>
-                            <div class="maint-field__box"><input type="date" name="registration_issue_date" value="{{ old('registration_issue_date') }}"></div>
+                            <label class="maint-field__label">Registration Issue Date <span class="text-red-500">*</span></label>
+                            <div class="maint-field__box"><input type="date" name="registration_issue_date" value="{{ old('registration_issue_date') }}" required></div>
                         </div>
                         <div class="maint-field" data-completeness-key="expiry_date">
-                            <label class="maint-field__label">Registration Due Date</label>
-                            <div class="maint-field__box"><input type="date" name="registration_expiry_date" value="{{ old('registration_expiry_date') }}"></div>
+                            <label class="maint-field__label">Registration Due Date <span class="text-red-500">*</span></label>
+                            <div class="maint-field__box"><input type="date" name="registration_expiry_date" value="{{ old('registration_expiry_date') }}" required></div>
                         </div>
                     </div>
                 </div>
@@ -275,9 +330,9 @@
                 <p class="maint-form-section__hint" id="documentsSectionHint">Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional.</p>
                 <div class="space-y-3">
                     <div class="maint-field" data-completeness-key="vehicle_image">
-                        <label class="maint-field__label text-xs">Vehicle Image</label>
+                        <label class="maint-field__label text-xs">Vehicle Image <span class="text-red-500">*</span></label>
                         <div class="maint-file-zone">
-                            <input type="file" id="addVehicleImageInput" name="vehicle_image" accept="image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp">
+                            <input type="file" id="addVehicleImageInput" name="vehicle_image" accept="image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp" required>
                             <span class="maint-file-zone__name" data-file-hint-for="vehicle_image">No file chosen</span>
                         </div>
                     </div>
@@ -318,7 +373,7 @@
             </div>
             <div class="maint-modal__footer">
                 <button type="button" id="cancelAddVehicleModal" class="maint-btn-cancel">Cancel</button>
-                <button type="submit" class="maint-btn-confirm" id="saveAddVehicleBtn" disabled aria-disabled="true" title="Complete all required fields to save">Save Vehicle</button>
+                <button type="submit" class="maint-btn-confirm" id="saveAddVehicleBtn">Save</button>
             </div>
         </form>
     </div>
@@ -401,13 +456,7 @@
             toggleRegistrationFields();
         }
 
-        function updateSaveButton(isComplete) {
-            if (!saveBtn) return;
-            saveBtn.disabled = !isComplete;
-            saveBtn.setAttribute('aria-disabled', isComplete ? 'false' : 'true');
-            saveBtn.title = isComplete ? '' : 'Complete all required fields to save';
-            saveBtn.classList.toggle('maint-btn-confirm--disabled', !isComplete);
-        }
+
 
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
@@ -547,18 +596,6 @@
                 completenessBarEl.style.width = `${data.percent}%`;
                 completenessBarEl.className = `reg-complete__bar ${barClass}`;
             }
-
-            if (completenessPanel) {
-                const missingList = data.missing.map((item) =>
-                    `<li><span class="reg-complete__missing-group">${item.group}:</span> ${item.label}</li>`
-                ).join('');
-
-                completenessPanel.innerHTML = data.is_complete
-                    ? '<p class="reg-complete__message reg-complete__message--ok mb-0">All required vehicle information is ready to save.</p>'
-                    : `<p class="reg-complete__message mb-1">Still missing:</p><ul class="reg-complete__missing mb-0">${missingList}</ul>`;
-            }
-
-            updateSaveButton(data.is_complete);
         }
 
         function clearFileField(name) {
@@ -620,16 +657,10 @@
             form.addEventListener('submit', function (e) {
                 trackedFileFields.forEach((name) => syncFileSelectionState(name));
                 const data = buildCompletenessResult(readFormStatus(), isFloaterType());
-                updateSaveButton(data.is_complete);
 
-                if (!data.is_complete) {
-                    e.preventDefault();
-                    highlightMissingFields(data.missing.map((item) => item.key));
-                    renderCompletenessPanel();
-                    return;
+                if (!form.checkValidity()) {
+                    return; // Let native HTML5 validation show the errors
                 }
-
-                form.querySelectorAll('.maint-field--invalid').forEach((el) => el.classList.remove('maint-field--invalid'));
             });
 
             form.addEventListener('change', function (e) {

@@ -23,11 +23,11 @@ class RegistrationController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $sort = $request->input('sort', 'plate_number');
 
         $vehiclesQuery = Vehicle::query()
             ->where('vehicle_type', '!=', 'floater')
-            ->with(['documents', 'latestRegistration'])
-            ->orderBy('plate_number');
+            ->with(['documents', 'latestRegistration']);
 
         if ($search) {
             $vehiclesQuery->where(function ($q) use ($search) {
@@ -36,11 +36,20 @@ class RegistrationController extends Controller
             });
         }
 
-        $vehicles = $vehiclesQuery->get();
+        if ($sort === 'expiry_date') {
+            $vehicles = $vehiclesQuery->get()->sortBy(fn($v) => optional($v->latestRegistration)->expiry_date);
+        } elseif ($sort === 'or_number') {
+            $vehicles = $vehiclesQuery->get()->sortBy(fn($v) => optional($v->latestRegistration)->or_number);
+        } elseif ($sort === 'cr_number') {
+            $vehicles = $vehiclesQuery->get()->sortBy(fn($v) => optional($v->latestRegistration)->cr_number);
+        } else {
+            $vehicles = $vehiclesQuery->orderBy('plate_number')->get();
+        }
 
         return view('registrations.index', [
             'vehicles' => $vehicles,
             'search' => $search ?? '',
+            'sort' => $sort,
         ]);
     }
 

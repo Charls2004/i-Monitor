@@ -19,16 +19,23 @@
         <h2 class="text-2xl font-bold text-gray-900">Vehicle Maintenance</h2>
         <p class="text-sm text-gray-500 mt-1">Record and monitor service requests, inspections, and repairs.</p>
     </div>
-    <form method="GET" action="{{ route('maintenance.index') }}" class="flex w-full md:w-auto">
+    <form method="GET" action="{{ route('maintenance.index') }}" class="flex w-full md:w-auto gap-2">
         <div class="relative w-full sm:w-64">
             <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search plate or ID..." class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm pl-10 px-3 py-2 border">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </div>
         </div>
-        <button type="submit" class="maint-search-btn ml-2 px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white">Search</button>
+        <select name="sort" onchange="this.form.submit()" class="rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-white">
+            <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Date</option>
+            <option value="oldest" {{ ($sort ?? '') == 'oldest' ? 'selected' : '' }}>Oldest Date</option>
+            <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
+            <option value="cost_desc" {{ ($sort ?? '') == 'cost_desc' ? 'selected' : '' }}>Sort by Cost (High-Low)</option>
+            <option value="cost_asc" {{ ($sort ?? '') == 'cost_asc' ? 'selected' : '' }}>Sort by Cost (Low-High)</option>
+        </select>
+        <button type="submit" class="maint-search-btn px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white">Search</button>
         @if($search ?? false)
-            <a href="{{ route('maintenance.index') }}" class="ml-2 px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Clear</a>
+            <a href="{{ route('maintenance.index') }}" class="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Clear</a>
         @endif
     </form>
 </div>

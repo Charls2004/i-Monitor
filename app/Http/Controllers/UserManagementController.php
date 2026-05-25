@@ -9,10 +9,31 @@ use Illuminate\Validation\Rule;
 
 class UserManagementController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $query = User::query();
+
+        if ($search = $request->input('search')) {
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('role', 'like', "%{$search}%");
+            });
+        }
+
+        $sort = $request->input('sort', 'name_asc');
+        $query = match($sort) {
+            'name_desc' => $query->orderBy('name', 'desc'),
+            'email_asc' => $query->orderBy('email', 'asc'),
+            'email_desc' => $query->orderBy('email', 'desc'),
+            'role' => $query->orderBy('role', 'asc'),
+            default => $query->orderBy('name', 'asc')
+        };
+
         return view('users.index', [
-            'users' => User::orderBy('name')->get(),
+            'users' => $query->get(),
+            'search' => $search ?? '',
+            'sort' => $sort,
         ]);
     }
 

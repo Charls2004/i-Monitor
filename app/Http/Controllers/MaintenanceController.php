@@ -18,7 +18,7 @@ class MaintenanceController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Maintenance::with(['vehicle', 'parts'])->latest();
+        $query = Maintenance::with(['vehicle', 'parts']);
         if ($search = $request->input('search')) {
             $query->whereHas('vehicle', function($q) use ($search) {
                 $q->where('plate_number', 'like', "%{$search}%")
@@ -26,10 +26,26 @@ class MaintenanceController extends Controller
             });
         }
 
+        $sort = $request->input('sort', 'latest');
+        if ($sort === 'oldest') {
+            $query->oldest();
+        } elseif ($sort === 'plate_number') {
+            $query->join('vehicles', 'maintenances.vehicle_id', '=', 'vehicles.vehicle_id')
+                  ->orderBy('vehicles.plate_number')
+                  ->select('maintenances.*');
+        } elseif ($sort === 'cost_desc') {
+            $query->orderBy('total_cost', 'desc');
+        } elseif ($sort === 'cost_asc') {
+            $query->orderBy('total_cost', 'asc');
+        } else {
+            $query->latest();
+        }
+
         return view('maintenance.index', [
             'maintenances' => $query->get(),
             'vehicles' => Vehicle::orderBy('plate_number')->get(),
             'search' => $search ?? '',
+            'sort' => $sort,
         ]);
     }
 

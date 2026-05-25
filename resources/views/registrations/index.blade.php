@@ -20,6 +20,12 @@
                 <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </div>
         </div>
+        <select name="sort" onchange="this.form.submit()" class="rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-white">
+            <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
+            <option value="expiry_date" {{ ($sort ?? '') == 'expiry_date' ? 'selected' : '' }}>Sort by Expiry Date</option>
+            <option value="or_number" {{ ($sort ?? '') == 'or_number' ? 'selected' : '' }}>Sort by OR Number</option>
+            <option value="cr_number" {{ ($sort ?? '') == 'cr_number' ? 'selected' : '' }}>Sort by CR Number</option>
+        </select>
         <button type="submit" class="maint-search-btn px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white">Search</button>
         @if($search ?? false)
             <a href="{{ route('registrations.index') }}" class="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Clear</a>

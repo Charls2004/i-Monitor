@@ -22,10 +22,10 @@ class InsuranceController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $sort = $request->input('sort', 'plate_number');
 
         $vehiclesQuery = Vehicle::query()
-            ->with(['documents', 'latestInsurance'])
-            ->orderBy('plate_number');
+            ->with(['documents', 'latestInsurance']);
 
         if ($search) {
             $vehiclesQuery->where(function ($q) use ($search) {
@@ -34,9 +34,20 @@ class InsuranceController extends Controller
             });
         }
 
+        if ($sort === 'expiry_date') {
+            $vehicles = $vehiclesQuery->get()->sortBy(fn($v) => optional($v->latestInsurance)->expiry_date);
+        } elseif ($sort === 'provider') {
+            $vehicles = $vehiclesQuery->get()->sortBy(fn($v) => optional($v->latestInsurance)->provider);
+        } elseif ($sort === 'policy_number') {
+            $vehicles = $vehiclesQuery->get()->sortBy(fn($v) => optional($v->latestInsurance)->policy_number);
+        } else {
+            $vehicles = $vehiclesQuery->orderBy('plate_number')->get();
+        }
+
         return view('insurances.index', [
-            'vehicles' => $vehiclesQuery->get(),
+            'vehicles' => $vehicles,
             'search' => $search ?? '',
+            'sort' => $sort,
         ]);
     }
 
