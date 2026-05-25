@@ -2,6 +2,12 @@
 @section('title', 'Registrations')
 
 @section('content')
+@if(session('success'))
+    <div class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{{ session('success') }}</div>
+@endif
+@if(session('error'))
+    <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div>
+@endif
 <div class="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
     <div>
         <h2 class="text-2xl font-bold text-gray-900">LTO Registrations</h2>
@@ -45,7 +51,7 @@
                         <input type="text" id="vehicleSearch" onkeyup="filterVehicles()" placeholder="Search plate...">
                         <select name="vehicle_id" id="vehicleSelect" required size="5">
                             @foreach($vehicles as $vehicle)
-                                <option value="{{ $vehicle->id }}">{{ $vehicle->plate_number }}</option>
+                                <option value="{{ $vehicle->vehicle_id }}">{{ $vehicle->plate_number }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -190,7 +196,7 @@
                                         @if($row)
                                             <a href="{{ route('registrations.edit', $row) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit registration" aria-label="Edit {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                         @else
-                                            <button type="button" class="maint-icon-btn maint-icon-btn--add" title="Add registration" aria-label="Add registration for {{ $vehicle->plate_number }}" onclick="focusRecordForm({{ $vehicle->id }})">@include('partials.action-icons', ['name' => 'add'])</button>
+                                            <button type="button" class="maint-icon-btn maint-icon-btn--add" title="Add registration" aria-label="Add registration for {{ $vehicle->plate_number }}" onclick="focusRecordForm({{ $vehicle->vehicle_id }})">@include('partials.action-icons', ['name' => 'add'])</button>
                                         @endif
                                     </div>
                                 </td>
@@ -229,5 +235,13 @@
         form?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         select?.focus();
     }
+
+    // Auto-clear the form after a successful save
+    @if(session('success'))
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.querySelector('.maint-record-form');
+        if (form) { form.reset(); }
+    });
+    @endif
 </script>
 @endsection

@@ -31,15 +31,15 @@ DROP TABLE IF EXISTS `activity_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `activity_logs` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint(20) unsigned DEFAULT NULL,
+  `activity_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) unsigned DEFAULT NULL,
   `action` varchar(255) NOT NULL,
   `description` text DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY (`activity_id`),
   KEY `activity_logs_user_id_foreign` (`user_id`),
-  CONSTRAINT `activity_logs_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+  CONSTRAINT `activity_logs_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -110,18 +110,18 @@ DROP TABLE IF EXISTS `documents`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `documents` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `maintenance_id` bigint(20) unsigned DEFAULT NULL,
-  `vehicle_id` bigint(20) unsigned DEFAULT NULL,
+  `document_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `maintenance_id` int(11) unsigned DEFAULT NULL,
+  `vehicle_id` int(11) unsigned DEFAULT NULL,
   `document_type` varchar(255) NOT NULL,
   `file_path` varchar(255) NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY (`document_id`),
   KEY `documents_maintenance_id_foreign` (`maintenance_id`),
   KEY `documents_vehicle_id_foreign` (`vehicle_id`),
-  CONSTRAINT `documents_maintenance_id_foreign` FOREIGN KEY (`maintenance_id`) REFERENCES `maintenances` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `documents_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`id`) ON DELETE CASCADE
+  CONSTRAINT `documents_maintenance_id_foreign` FOREIGN KEY (`maintenance_id`) REFERENCES `maintenances` (`maintenance_id`) ON DELETE CASCADE,
+  CONSTRAINT `documents_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`vehicle_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -142,17 +142,17 @@ DROP TABLE IF EXISTS `expenses`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `expenses` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `vehicle_id` bigint(20) unsigned DEFAULT NULL,
+  `expense_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `vehicle_id` int(11) unsigned DEFAULT NULL,
   `category` varchar(255) NOT NULL,
   `amount` decimal(12,2) NOT NULL,
   `expense_date` date NOT NULL,
   `remarks` text DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY (`expense_id`),
   KEY `expenses_vehicle_id_foreign` (`vehicle_id`),
-  CONSTRAINT `expenses_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`id`) ON DELETE SET NULL
+  CONSTRAINT `expenses_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`vehicle_id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -173,7 +173,7 @@ DROP TABLE IF EXISTS `failed_jobs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `failed_jobs` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `uuid` varchar(255) NOT NULL,
   `connection` text NOT NULL,
   `queue` text NOT NULL,
@@ -202,8 +202,8 @@ DROP TABLE IF EXISTS `insurances`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `insurances` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `vehicle_id` bigint(20) unsigned NOT NULL,
+  `insurance_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `vehicle_id` int(11) unsigned NOT NULL,
   `provider` varchar(255) NOT NULL,
   `policy_number` varchar(255) NOT NULL,
   `issue_date` date NOT NULL,
@@ -211,9 +211,9 @@ CREATE TABLE `insurances` (
   `amount` decimal(12,2) NOT NULL DEFAULT 0.00,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY (`insurance_id`),
   KEY `insurances_vehicle_id_foreign` (`vehicle_id`),
-  CONSTRAINT `insurances_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`id`) ON DELETE CASCADE
+  CONSTRAINT `insurances_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`vehicle_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -265,7 +265,7 @@ DROP TABLE IF EXISTS `jobs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `jobs` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `queue` varchar(255) NOT NULL,
   `payload` longtext NOT NULL,
   `attempts` tinyint(3) unsigned NOT NULL,
@@ -294,16 +294,16 @@ DROP TABLE IF EXISTS `maintenance_parts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `maintenance_parts` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `maintenance_id` bigint(20) unsigned NOT NULL,
+  `part_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `maintenance_id` int(11) unsigned NOT NULL,
   `part_name` varchar(255) NOT NULL,
   `quantity` int(11) NOT NULL DEFAULT 1,
   `cost` decimal(12,2) NOT NULL DEFAULT 0.00,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY (`part_id`),
   KEY `maintenance_parts_maintenance_id_foreign` (`maintenance_id`),
-  CONSTRAINT `maintenance_parts_maintenance_id_foreign` FOREIGN KEY (`maintenance_id`) REFERENCES `maintenances` (`id`) ON DELETE CASCADE
+  CONSTRAINT `maintenance_parts_maintenance_id_foreign` FOREIGN KEY (`maintenance_id`) REFERENCES `maintenances` (`maintenance_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -324,20 +324,19 @@ DROP TABLE IF EXISTS `maintenances`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `maintenances` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `vehicle_id` bigint(20) unsigned NOT NULL,
-  `requested_by` bigint(20) unsigned DEFAULT NULL,
+  `maintenance_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `vehicle_id` int(11) unsigned NOT NULL,
+  `requested_by` int(11) unsigned DEFAULT NULL,
   `description` text NOT NULL,
-  `inspection_type` enum('pre_inspection','post_inspection','waste_material','equipment_ledger') NOT NULL,
   `total_cost` decimal(12,2) NOT NULL DEFAULT 0.00,
   `maintenance_date` date NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY (`maintenance_id`),
   KEY `maintenances_vehicle_id_foreign` (`vehicle_id`),
   KEY `maintenances_requested_by_foreign` (`requested_by`),
-  CONSTRAINT `maintenances_requested_by_foreign` FOREIGN KEY (`requested_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `maintenances_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`id`) ON DELETE CASCADE
+  CONSTRAINT `maintenances_requested_by_foreign` FOREIGN KEY (`requested_by`) REFERENCES `users` (`user_id`) ON DELETE SET NULL,
+  CONSTRAINT `maintenances_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`vehicle_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -383,19 +382,19 @@ DROP TABLE IF EXISTS `notifications`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `notifications` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint(20) unsigned DEFAULT NULL,
-  `vehicle_id` bigint(20) unsigned DEFAULT NULL,
+  `notification_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) unsigned DEFAULT NULL,
+  `vehicle_id` int(11) unsigned DEFAULT NULL,
   `title` varchar(255) NOT NULL,
   `message` text NOT NULL,
   `is_read` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY (`notification_id`),
   KEY `notifications_user_id_foreign` (`user_id`),
   KEY `notifications_vehicle_id_foreign` (`vehicle_id`),
-  CONSTRAINT `notifications_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `notifications_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`id`) ON DELETE SET NULL
+  CONSTRAINT `notifications_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL,
+  CONSTRAINT `notifications_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`vehicle_id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -440,8 +439,8 @@ DROP TABLE IF EXISTS `registrations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `registrations` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `vehicle_id` bigint(20) unsigned NOT NULL,
+  `registration_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `vehicle_id` int(11) unsigned NOT NULL,
   `or_number` varchar(255) NOT NULL,
   `cr_number` varchar(255) NOT NULL,
   `issue_date` date NOT NULL,
@@ -449,9 +448,9 @@ CREATE TABLE `registrations` (
   `amount` decimal(12,2) NOT NULL DEFAULT 0.00,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY (`registration_id`),
   KEY `registrations_vehicle_id_foreign` (`vehicle_id`),
-  CONSTRAINT `registrations_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`id`) ON DELETE CASCADE
+  CONSTRAINT `registrations_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`vehicle_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -473,7 +472,7 @@ DROP TABLE IF EXISTS `sessions`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `sessions` (
   `id` varchar(255) NOT NULL,
-  `user_id` bigint(20) unsigned DEFAULT NULL,
+  `user_id` int(11) unsigned DEFAULT NULL,
   `ip_address` varchar(45) DEFAULT NULL,
   `user_agent` text DEFAULT NULL,
   `payload` longtext NOT NULL,
@@ -501,7 +500,7 @@ DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `users` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(255) NOT NULL,
   `email` varchar(255) NOT NULL,
   `email_verified_at` timestamp NULL DEFAULT NULL,
@@ -510,7 +509,7 @@ CREATE TABLE `users` (
   `remember_token` varchar(100) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY (`user_id`),
   UNIQUE KEY `users_email_unique` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -521,7 +520,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `role`, `remember_token`, `created_at`, `updated_at`) VALUES
+INSERT INTO `users` (`user_id`, `name`, `email`, `email_verified_at`, `password`, `role`, `remember_token`, `created_at`, `updated_at`) VALUES
 (1,'System Admin','admin@imonitor.local',NULL,'$2y$10$IrdTquJaOOW8sW0b86qwA.YyVGHP2h9s.ogXr75yWj41c7s.XG7f2','admin',NULL,NOW(),NOW()),
 (2,'Staff One','staff1@imonitor.local',NULL,'$2y$10$IrdTquJaOOW8sW0b86qwA.YyVGHP2h9s.ogXr75yWj41c7s.XG7f2','staff1',NULL,NOW(),NOW()),
 (3,'Staff Two','staff2@imonitor.local',NULL,'$2y$10$IrdTquJaOOW8sW0b86qwA.YyVGHP2h9s.ogXr75yWj41c7s.XG7f2','staff2',NULL,NOW(),NOW());
@@ -536,7 +535,7 @@ DROP TABLE IF EXISTS `vehicles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `vehicles` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `vehicle_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `plate_number` varchar(255) NOT NULL,
   `vehicle_type` enum('motorcycle','four_wheels','floater') NOT NULL,
   `classification_model` varchar(255) NOT NULL,
@@ -546,7 +545,7 @@ CREATE TABLE `vehicles` (
   `qr_code_path` varchar(255) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY (`vehicle_id`),
   UNIQUE KEY `vehicles_plate_number_unique` (`plate_number`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

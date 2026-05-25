@@ -45,7 +45,7 @@ class UserManagementController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->user_id, 'user_id')],
             'role' => ['required', 'in:admin,staff1,staff2'],
             'password' => ['nullable', 'string', 'min:8'],
         ]);
@@ -55,7 +55,7 @@ class UserManagementController extends Controller
         $user->role = $validated['role'];
         if (! empty($validated['password'])) {
             $user->password = Hash::make($validated['password']);
-            if (auth()->id() !== $user->id) {
+            if (auth()->id() !== $user->user_id) {
                 $user->must_change_password = true;
             }
         }
@@ -66,7 +66,7 @@ class UserManagementController extends Controller
 
     public function destroy(User $user)
     {
-        if (auth()->id() === $user->id) {
+        if (auth()->id() === $user->user_id) {
             return back()->withErrors(['You cannot delete your own account.']);
         }
 

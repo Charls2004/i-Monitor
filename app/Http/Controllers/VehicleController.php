@@ -24,7 +24,7 @@ class VehicleController extends Controller
         
         if ($search = $request->input('search')) {
             $query->where('plate_number', 'like', "%{$search}%")
-                  ->orWhere('id', $search);
+                  ->orWhere('vehicle_id', $search);
         }
 
         $sort = $request->input('sort', 'latest');
@@ -121,7 +121,7 @@ class VehicleController extends Controller
             if ($request->hasFile($docType)) {
                 $path = $request->file($docType)->store('documents', 'public');
                 Document::create([
-                    'vehicle_id' => $vehicle->id,
+                    'vehicle_id' => $vehicle->vehicle_id,
                     'document_type' => $docType,
                     'file_path' => $path,
                 ]);
@@ -131,7 +131,7 @@ class VehicleController extends Controller
         if ($vehicle->vehicle_type !== 'floater') {
             $issueDate = $request->input('registration_issue_date', now()->toDateString());
             Registration::create([
-                'vehicle_id' => $vehicle->id,
+                'vehicle_id' => $vehicle->vehicle_id,
                 'or_number' => $request->input('or_number'),
                 'cr_number' => $request->input('cr_number'),
                 'issue_date' => $issueDate,
@@ -143,7 +143,7 @@ class VehicleController extends Controller
         if ($request->filled('insurance_expiry_date')) {
             $issueDate = $request->input('insurance_issue_date', now()->toDateString());
             Insurance::create([
-                'vehicle_id' => $vehicle->id,
+                'vehicle_id' => $vehicle->vehicle_id,
                 'provider' => $request->input('insurance_provider') ?: 'PENDING',
                 'policy_number' => $request->input('insurance_policy_number') ?: 'PENDING',
                 'issue_date' => $issueDate,
@@ -168,14 +168,14 @@ class VehicleController extends Controller
         $vehicle->load(['registrations', 'insurances', 'maintenances.parts', 'documents']);
         $this->vehicleQrService->ensureFor($vehicle);
 
-        $maintenanceIds = $vehicle->maintenances->pluck('id');
+        $maintenanceIds = $vehicle->maintenances->pluck('maintenance_id');
         $profileDocuments = $vehicle->documents
             ->concat(
                 $maintenanceIds->isEmpty()
                     ? collect()
                     : Document::whereIn('maintenance_id', $maintenanceIds)->get()
             )
-            ->unique('id')
+            ->unique('document_id')
             ->sortByDesc('created_at')
             ->values();
 
@@ -202,7 +202,7 @@ class VehicleController extends Controller
     public function update(Request $request, Vehicle $vehicle)
     {
         $validated = $request->validate([
-            'plate_number' => ['required', 'string', 'max:255', 'unique:vehicles,plate_number,'.$vehicle->id],
+            'plate_number' => ['required', 'string', 'max:255', 'unique:vehicles,plate_number,'.$vehicle->vehicle_id.',vehicle_id'],
             'vehicle_type' => ['required', 'in:motorcycle,four_wheels,floater'],
             'classification_model' => ['required', 'string', 'max:255'],
             'assigned_to' => ['required', 'string', 'max:255'],
@@ -239,7 +239,7 @@ class VehicleController extends Controller
                 $path = $request->file($docType)->store('documents', 'public');
                 // You could optionally delete the old document here if needed
                 Document::create([
-                    'vehicle_id' => $vehicle->id,
+                    'vehicle_id' => $vehicle->vehicle_id,
                     'document_type' => $docType,
                     'file_path' => $path,
                 ]);

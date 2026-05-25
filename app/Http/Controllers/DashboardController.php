@@ -40,6 +40,28 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
+        // Expenses for graphs (Admin)
+        $monthlyExpenses = [];
+        if ($user->hasRole('admin')) {
+            $expenses = Expense::selectRaw('
+                DATE_FORMAT(expense_date, "%Y-%m") as month,
+                SUM(CASE WHEN category IN ("registration", "insurance") THEN amount ELSE 0 END) as staff1,
+                SUM(CASE WHEN category = "maintenance" THEN amount ELSE 0 END) as staff2
+            ')
+            ->groupBy('month')
+            ->orderBy('month', 'asc')
+            ->limit(12)
+            ->get();
+            
+            $monthlyExpenses = $expenses->map(function ($e) {
+                return [
+                    'month' => date('M Y', strtotime($e->month . '-01')),
+                    'staff1' => (float) $e->staff1,
+                    'staff2' => (float) $e->staff2,
+                ];
+            })->values()->toArray();
+        }
+
         return view('dashboard.index', [
             'user'                  => $user,
             'totalVehicles'         => Vehicle::count(),
@@ -51,6 +73,7 @@ class DashboardController extends Controller
             'pendingMaintenances'   => $pendingMaintenances,
             'expiringRegistrations' => $expiringRegistrations,
             'expiringInsurances'    => $expiringInsurances,
+            'monthlyExpenses'       => $monthlyExpenses,
         ]);
     }
 }

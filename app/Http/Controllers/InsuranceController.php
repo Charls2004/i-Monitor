@@ -30,7 +30,7 @@ class InsuranceController extends Controller
         if ($search) {
             $vehiclesQuery->where(function ($q) use ($search) {
                 $q->where('plate_number', 'like', "%{$search}%")
-                    ->orWhere('id', $search);
+                    ->orWhere('vehicle_id', $search);
             });
         }
 
@@ -50,7 +50,7 @@ class InsuranceController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'vehicle_id' => ['required', 'exists:vehicles,id'],
+            'vehicle_id' => ['required', 'exists:vehicles,vehicle_id'],
             'provider' => ['required', 'string', 'max:255'],
             'policy_number' => ['required', 'string', 'max:255'],
             'issue_date' => ['required', 'date'],
@@ -75,7 +75,7 @@ class InsuranceController extends Controller
         ActivityLog::create([
             'user_id' => auth()->id(),
             'action' => 'insurance_create',
-            'description' => "Insurance record #{$insurance->id} created.",
+            'description' => "Insurance record #{$insurance->insurance_id} created.",
         ]);
 
         return back()->with('success', 'Insurance and document saved.');

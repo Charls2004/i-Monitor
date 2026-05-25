@@ -59,7 +59,7 @@
                         <input type="text" id="vehicleSearch" onkeyup="filterVehicles()" placeholder="Search plate number…">
                         <select name="vehicle_id" id="vehicleSelect" required size="5">
                             @foreach($vehicles as $vehicle)
-                                <option value="{{ $vehicle->id }}">{{ $vehicle->plate_number }}</option>
+                                <option value="{{ $vehicle->vehicle_id }}">{{ $vehicle->plate_number }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -120,7 +120,7 @@
                         @foreach($maintenances as $row)
                             <tr class="hover:bg-gray-50/80 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="text-sm font-semibold text-gray-900">{{ $row->vehicle->plate_number }}</div>
+                                    <div class="text-sm font-semibold text-gray-900">{{ $row->vehicle->plate_number ?? '—' }}</div>
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="text-sm text-gray-900 line-clamp-2" title="{{ $row->description }}">{{ Str::limit($row->description, 60) }}</div>
@@ -147,13 +147,14 @@
                                         <button type="button"
                                                 class="maint-icon-btn maint-icon-btn--pay"
                                                 title="Mark as paid"
-                                                aria-label="Mark paid — {{ $row->vehicle->plate_number }}"
-                                                onclick="openPaidModal({{ $row->id }}, @js($row->vehicle->plate_number))">
+                                                aria-label="Mark paid — {{ $row->vehicle->plate_number ?? 'Unknown' }}"
+                                                onclick="openPaidModal({{ $row->maintenance_id }}, @js($row->vehicle->plate_number ?? 'Unknown'))">
                                             @include('partials.action-icons', ['name' => 'pay'])
                                         </button>
                                     @else
                                         <a href="{{ route('maintenance.export', $row) }}" class="maint-icon-btn maint-icon-btn--download" title="Download all 4 reports (Excel)" aria-label="Download all reports">@include('partials.action-icons', ['name' => 'download'])</a>
                                     @endunless
+
                                     </div>
                                 </td>
                             </tr>
@@ -262,6 +263,8 @@
         </form>
     </div>
 </div>
+
+
 @endsection
 
 @section('scripts')
@@ -486,7 +489,7 @@
         }
     });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closePaidModal();
+        if (e.key === 'Escape') { closePaidModal(); closeDeleteModal(); }
     });
 
     @if(session('reports_ready'))
@@ -494,6 +497,21 @@
         window.setTimeout(function () {
             window.location.href = @json(route('maintenance.export', session('reports_ready')));
         }, 800);
+    });
+    @endif
+
+
+
+    // Auto-clear the new maintenance form after a successful save
+    @if(session('success'))
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.querySelector('.maint-record-form');
+        if (form) {
+            form.reset();
+            // Reset date to today
+            const dateInput = form.querySelector('input[name="maintenance_date"]');
+            if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
+        }
     });
     @endif
 </script>

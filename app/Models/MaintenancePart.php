@@ -7,6 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MaintenancePart extends Model
 {
+    /**
+     * The primary key for the model.
+     *
+     * @var string
+     */
+    protected $primaryKey = 'part_id';
+
     protected $fillable = [
         'maintenance_id',
         'part_name',
@@ -16,6 +23,6 @@ class MaintenancePart extends Model
 
     public function maintenance(): BelongsTo
     {
-        return $this->belongsTo(Maintenance::class);
+        return $this->belongsTo(Maintenance::class, 'maintenance_id', 'maintenance_id');
     }
 }

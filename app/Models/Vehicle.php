@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Vehicle extends Model
 {
+    /**
+     * The primary key for the model.
+     *
+     * @var string
+     */
+    protected $primaryKey = 'vehicle_id';
+
     protected $fillable = [
         'plate_number',
         'vehicle_type',
@@ -21,32 +28,32 @@ class Vehicle extends Model
 
     public function registrations(): HasMany
     {
-        return $this->hasMany(Registration::class);
+        return $this->hasMany(Registration::class, 'vehicle_id');
     }
 
     public function latestRegistration(): HasOne
     {
-        return $this->hasOne(Registration::class)->latestOfMany();
+        return $this->hasOne(Registration::class, 'vehicle_id')->latestOfMany('registration_id');
     }
 
     public function insurances(): HasMany
     {
-        return $this->hasMany(Insurance::class);
+        return $this->hasMany(Insurance::class, 'vehicle_id');
     }
 
     public function latestInsurance(): HasOne
     {
-        return $this->hasOne(Insurance::class)->latestOfMany();
+        return $this->hasOne(Insurance::class, 'vehicle_id')->latestOfMany('insurance_id');
     }
 
     public function maintenances(): HasMany
     {
-        return $this->hasMany(Maintenance::class);
+        return $this->hasMany(Maintenance::class, 'vehicle_id');
     }
 
     public function documents(): HasMany
     {
-        return $this->hasMany(Document::class);
+        return $this->hasMany(Document::class, 'vehicle_id');
     }
 
     public function getImageUrlAttribute(): ?string

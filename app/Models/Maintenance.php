@@ -8,11 +8,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Maintenance extends Model
 {
+    /**
+     * The primary key for the model.
+     *
+     * @var string
+     */
+    protected $primaryKey = 'maintenance_id';
+
     protected $fillable = [
         'vehicle_id',
         'requested_by',
         'description',
-        'inspection_type',
         'total_cost',
         'maintenance_date',
         'is_done',
@@ -27,11 +33,11 @@ class Maintenance extends Model
 
     public function vehicle(): BelongsTo
     {
-        return $this->belongsTo(Vehicle::class);
+        return $this->belongsTo(Vehicle::class, 'vehicle_id');
     }
 
     public function parts(): HasMany
     {
-        return $this->hasMany(MaintenancePart::class);
+        return $this->hasMany(MaintenancePart::class, 'maintenance_id');
     }
 }

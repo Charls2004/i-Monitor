@@ -10,7 +10,7 @@ User account data collected during registration/setup.
 
 | Column               | Type         | Input Source      | Notes                          |
 | -------------------- | ------------ | ----------------- | ------------------------------ |
-| id                   | BIGINT       | AUTO              | Primary key                    |
+| user_id              | INT          | AUTO              | Primary key                    |
 | name                 | VARCHAR(255) | User Registration | User full name                 |
 | email                | VARCHAR(255) | User Registration | Unique email                   |
 | email_verified_at    | TIMESTAMP    | System            | Auto-set on email verification |
@@ -29,6 +29,7 @@ User account data collected during registration/setup.
 - Admin assigns roles
 
 **Relationships (One-to-Many):**
+
 - users → activity_logs (user_id)
 - users → notifications (user_id)
 - users → sessions (user_id)
@@ -42,7 +43,7 @@ Vehicle data collected during vehicle registration/input.
 
 | Column               | Type         | Input Source              | Notes                          |
 | -------------------- | ------------ | ------------------------- | ------------------------------ |
-| id                   | BIGINT       | AUTO                      | Primary key                    |
+| vehicle_id           | INT          | AUTO                      | Primary key                    |
 | plate_number         | VARCHAR(255) | Vehicle Registration Form | Unique vehicle plate           |
 | vehicle_type         | ENUM         | Vehicle Registration Form | motorcycle/four_wheels/floater |
 | classification_model | VARCHAR(255) | Vehicle Registration Form | Model/type of vehicle          |
@@ -63,6 +64,7 @@ Vehicle data collected during vehicle registration/input.
 - QR Code Auto-generation
 
 **Relationships (One-to-Many):**
+
 - vehicles → registrations (vehicle_id) [CASCADE DELETE]
 - vehicles → insurances (vehicle_id) [CASCADE DELETE]
 - vehicles → maintenances (vehicle_id) [CASCADE DELETE]
@@ -76,17 +78,17 @@ Vehicle data collected during vehicle registration/input.
 
 Vehicle official registration data (OR/CR numbers).
 
-| Column      | Type          | Input Source               | Notes                              |
-| ----------- | ------------- | -------------------------- | ---------------------------------- |
-| id          | BIGINT        | AUTO                       | Primary key                        |
-| vehicle_id  | BIGINT        | Registration Form Dropdown | Selected vehicle                   |
-| or_number   | VARCHAR(255)  | Registration Input Form    | Official Receipt number            |
-| cr_number   | VARCHAR(255)  | Registration Input Form    | Certificate of Registration number |
-| issue_date  | DATE          | Registration Input Form    | Date registered                    |
-| expiry_date | DATE          | Registration Input Form    | Expiry date                        |
-| amount      | DECIMAL(12,2) | Registration Input Form    | Registration cost                  |
-| created_at  | TIMESTAMP     | System                     | Auto-timestamp                     |
-| updated_at  | TIMESTAMP     | System                     | Auto-timestamp                     |
+| Column          | Type          | Input Source               | Notes                              |
+| --------------- | ------------- | -------------------------- | ---------------------------------- |
+| registration_id | INT           | AUTO                       | Primary key                        |
+| vehicle_id      | INT           | Registration Form Dropdown | Selected vehicle                   |
+| or_number       | VARCHAR(255)  | Registration Input Form    | Official Receipt number            |
+| cr_number       | VARCHAR(255)  | Registration Input Form    | Certificate of Registration number |
+| issue_date      | DATE          | Registration Input Form    | Date registered                    |
+| expiry_date     | DATE          | Registration Input Form    | Expiry date                        |
+| amount          | DECIMAL(12,2) | Registration Input Form    | Registration cost                  |
+| created_at      | TIMESTAMP     | System                     | Auto-timestamp                     |
+| updated_at      | TIMESTAMP     | System                     | Auto-timestamp                     |
 
 **Data Input Methods:**
 
@@ -104,6 +106,7 @@ Vehicle official registration data (OR/CR numbers).
 - Expiry alert system
 
 **Relationships (Many-to-One):**
+
 - registrations → vehicles (vehicle_id) [CASCADE DELETE]
 
 ---
@@ -114,8 +117,8 @@ Vehicle insurance policy data.
 
 | Column        | Type          | Input Source            | Notes                  |
 | ------------- | ------------- | ----------------------- | ---------------------- |
-| id            | BIGINT        | AUTO                    | Primary key            |
-| vehicle_id    | BIGINT        | Insurance Form Dropdown | Selected vehicle       |
+| insurance_id  | INT           | AUTO                    | Primary key            |
+| vehicle_id    | INT           | Insurance Form Dropdown | Selected vehicle       |
 | provider      | VARCHAR(255)  | Insurance Input Form    | Insurance company name |
 | policy_number | VARCHAR(255)  | Insurance Input Form    | Policy number          |
 | issue_date    | DATE          | Insurance Input Form    | Policy issue date      |
@@ -140,6 +143,7 @@ Vehicle insurance policy data.
 - Expiry alert system
 
 **Relationships (Many-to-One):**
+
 - insurances → vehicles (vehicle_id) [CASCADE DELETE]
 
 ---
@@ -148,26 +152,24 @@ Vehicle insurance policy data.
 
 Vehicle maintenance records and service history.
 
-| Column           | Type          | Input Source              | Notes                                                          |
-| ---------------- | ------------- | ------------------------- | -------------------------------------------------------------- |
-| id               | BIGINT        | AUTO                      | Primary key                                                    |
-| vehicle_id       | BIGINT        | Maintenance Form Dropdown | Selected vehicle                                               |
-| requested_by     | BIGINT        | System or Manual Input    | User who requested maintenance                                 |
-| description      | TEXT          | Maintenance Request Form  | Detailed maintenance description                               |
-| inspection_type  | ENUM          | Maintenance Form Dropdown | pre_inspection/post_inspection/waste_material/equipment_ledger |
-| total_cost       | DECIMAL(12,2) | System Calculation        | Auto-calculated from parts                                     |
-| maintenance_date | DATE          | Maintenance Form          | Date of maintenance                                            |
-| is_done          | BOOLEAN       | Status Update Form        | Mark complete                                                  |
-| is_paid          | BOOLEAN       | Payment Form              | Mark as paid                                                   |
-| created_at       | TIMESTAMP     | System                    | Auto-timestamp                                                 |
-| updated_at       | TIMESTAMP     | System                    | Auto-timestamp                                                 |
+| Column           | Type          | Input Source              | Notes                            |
+| ---------------- | ------------- | ------------------------- | -------------------------------- |
+| maintenance_id   | INT           | AUTO                      | Primary key                      |
+| vehicle_id       | INT           | Maintenance Form Dropdown | Selected vehicle                 |
+| requested_by     | INT           | System or Manual Input    | User who requested maintenance   |
+| description      | TEXT          | Maintenance Request Form  | Detailed maintenance description |
+| total_cost       | DECIMAL(12,2) | System Calculation        | Auto-calculated from parts       |
+| maintenance_date | DATE          | Maintenance Form          | Date of maintenance              |
+| is_done          | BOOLEAN       | Status Update Form        | Mark complete                    |
+| is_paid          | BOOLEAN       | Payment Form              | Mark as paid                     |
+| created_at       | TIMESTAMP     | System                    | Auto-timestamp                   |
+| updated_at       | TIMESTAMP     | System                    | Auto-timestamp                   |
 
 **Data Input Methods:**
 
 - Maintenance Request Form:
     - Select Vehicle (dropdown)
     - Enter Description (text area)
-    - Select Inspection Type (dropdown)
     - Set Maintenance Date (date picker)
     - Add Parts (see maintenance_parts)
 - Status Update Form:
@@ -176,13 +178,15 @@ Vehicle maintenance records and service history.
 
 **Auto-Calculations:**
 
-- total_cost = SUM(maintenance_parts.cost * quantity)
+- total_cost = SUM(maintenance_parts.cost \* quantity)
 
 **Relationships (Many-to-One):**
+
 - maintenances → vehicles (vehicle_id) [CASCADE DELETE]
 - maintenances → users (requested_by) [NULL ON DELETE]
 
 **Relationships (One-to-Many):**
+
 - maintenances → maintenance_parts (maintenance_id) [CASCADE DELETE]
 - maintenances → documents (maintenance_id) [CASCADE DELETE]
 
@@ -194,8 +198,8 @@ Parts/items used in maintenance work.
 
 | Column         | Type          | Input Source     | Notes                     |
 | -------------- | ------------- | ---------------- | ------------------------- |
-| id             | BIGINT        | AUTO             | Primary key               |
-| maintenance_id | BIGINT        | Parts Form Link  | Parent maintenance record |
+| part_id        | INT           | AUTO             | Primary key               |
+| maintenance_id | INT           | Parts Form Link  | Parent maintenance record |
 | part_name      | VARCHAR(255)  | Parts Entry Form | Name of part used         |
 | quantity       | INT           | Parts Entry Form | Quantity used             |
 | cost           | DECIMAL(12,2) | Parts Entry Form | Cost per part             |
@@ -216,6 +220,7 @@ Parts/items used in maintenance work.
 - Rolled up to maintenance.total_cost
 
 **Relationships (Many-to-One):**
+
 - maintenance_parts → maintenances (maintenance_id) [CASCADE DELETE]
 
 ---
@@ -226,9 +231,9 @@ Uploaded documents for vehicles or maintenance.
 
 | Column         | Type         | Input Source         | Notes                         |
 | -------------- | ------------ | -------------------- | ----------------------------- |
-| id             | BIGINT       | AUTO                 | Primary key                   |
-| maintenance_id | BIGINT       | Document Upload Form | Optional: link to maintenance |
-| vehicle_id     | BIGINT       | Document Upload Form | Optional: link to vehicle     |
+| document_id    | INT          | AUTO                 | Primary key                   |
+| maintenance_id | INT          | Document Upload Form | Optional: link to maintenance |
+| vehicle_id     | INT          | Document Upload Form | Optional: link to vehicle     |
 | document_type  | VARCHAR(255) | Document Upload Form | Type of document              |
 | file_path      | VARCHAR(255) | File Upload System   | Path to uploaded file         |
 | created_at     | TIMESTAMP    | System               | Auto-timestamp                |
@@ -252,6 +257,7 @@ Uploaded documents for vehicles or maintenance.
 - Photo
 
 **Relationships (Many-to-One):**
+
 - documents → vehicles (vehicle_id) [CASCADE DELETE]
 - documents → maintenances (maintenance_id) [CASCADE DELETE]
 
@@ -263,8 +269,8 @@ General vehicle-related expenses.
 
 | Column       | Type          | Input Source          | Notes                       |
 | ------------ | ------------- | --------------------- | --------------------------- |
-| id           | BIGINT        | AUTO                  | Primary key                 |
-| vehicle_id   | BIGINT        | Expense Form Dropdown | Optional: link to vehicle   |
+| expense_id   | INT           | AUTO                  | Primary key                 |
+| vehicle_id   | INT           | Expense Form Dropdown | Optional: link to vehicle   |
 | category     | VARCHAR(255)  | Expense Form Input    | Expense category            |
 | amount       | DECIMAL(12,2) | Expense Form Input    | Expense amount              |
 | expense_date | DATE          | Expense Form          | Date of expense             |
@@ -292,6 +298,7 @@ General vehicle-related expenses.
 - Other
 
 **Relationships (Many-to-One):**
+
 - expenses → vehicles (vehicle_id) [NULL ON DELETE]
 
 ---
@@ -300,19 +307,19 @@ General vehicle-related expenses.
 
 System-generated alerts and notifications.
 
-| Column      | Type         | Input Source          | Notes                       |
-| ----------- | ------------ | --------------------- | --------------------------- |
-| id          | BIGINT       | AUTO                  | Primary key                 |
-| user_id     | BIGINT       | System Auto-trigger   | User receiving notification |
-| vehicle_id  | BIGINT       | System Auto-trigger   | Related vehicle (if any)    |
-| title       | VARCHAR(255) | System Template       | Notification title          |
-| message     | TEXT         | System Template       | Notification message        |
-| expiry_type | VARCHAR(255) | System Auto-detect    | registration/insurance      |
-| due_date    | DATE         | System Auto-detect    | Expiry due date             |
-| is_read     | BOOLEAN      | User Action (Click)   | Mark as read                |
-| sent_at     | DATETIME     | System Auto-timestamp | When sent                   |
-| created_at  | TIMESTAMP    | System                | Auto-timestamp              |
-| updated_at  | TIMESTAMP    | System                | Auto-timestamp              |
+| Column          | Type         | Input Source          | Notes                       |
+| --------------- | ------------ | --------------------- | --------------------------- |
+| notification_id | INT          | AUTO                  | Primary key                 |
+| user_id         | INT          | System Auto-trigger   | User receiving notification |
+| vehicle_id      | INT          | System Auto-trigger   | Related vehicle (if any)    |
+| title           | VARCHAR(255) | System Template       | Notification title          |
+| message         | TEXT         | System Template       | Notification message        |
+| expiry_type     | VARCHAR(255) | System Auto-detect    | registration/insurance      |
+| due_date        | DATE         | System Auto-detect    | Expiry due date             |
+| is_read         | BOOLEAN      | User Action (Click)   | Mark as read                |
+| sent_at         | DATETIME     | System Auto-timestamp | When sent                   |
+| created_at      | TIMESTAMP    | System                | Auto-timestamp              |
+| updated_at      | TIMESTAMP    | System                | Auto-timestamp              |
 
 **Auto-Generation Triggers:**
 
@@ -327,6 +334,7 @@ System-generated alerts and notifications.
 - Click notification → is_read = true
 
 **Relationships (Many-to-One):**
+
 - notifications → users (user_id) [NULL ON DELETE]
 - notifications → vehicles (vehicle_id) [CASCADE DELETE]
 
@@ -338,8 +346,8 @@ System audit trail of all data modifications.
 
 | Column      | Type         | Input Source         | Notes                |
 | ----------- | ------------ | -------------------- | -------------------- |
-| id          | BIGINT       | AUTO                 | Primary key          |
-| user_id     | BIGINT       | System Auto-capture  | Who performed action |
+| activity_id | INT          | AUTO                 | Primary key          |
+| user_id     | INT          | System Auto-capture  | Who performed action |
 | action      | VARCHAR(255) | System Auto-detect   | Action type          |
 | description | TEXT         | System Auto-generate | Action details       |
 | created_at  | TIMESTAMP    | System               | Auto-timestamp       |
@@ -360,18 +368,66 @@ System audit trail of all data modifications.
 - CHANGE_PASSWORD
 
 **Relationships (Many-to-One):**
+
 - activity_logs → users (user_id) [NULL ON DELETE]
 
 ---
 
 ## Data Collection Flow Diagram
 
-```
+````
 ┌─────────────────────────────────────────────────────────────┐
 │                    ADMIN / USER INPUT                       │
 └─────────────────────────────────────────────────────────────┘
                            │
         ┌──────────────────┼──────────────────┐
+                                                ▼
+                        ┌──────────────────────────┐
+                        │       PROCESS DONE        │
+                        │ (e.g. maintenance done)   │
+                        └──────────────┬───────────┘
+                                                     │
+                        ## Process Completion — Data Flow
+
+                        The following flowchart shows how data travels when a process (for example, marking a maintenance as done) completes.
+
+                        ```mermaid
+                        flowchart LR
+                            UI[User / Admin Action]
+                            Controller[Controller]
+                            Service[Service / Business Logic]
+                            DBWrite[(Database Write)]
+                            Activity[Activity Log]
+                            Notify[Notification Queue]
+                            Email[Email / Push Notification]
+                            Export[Export / Reporting]
+                            Documents[Documents Storage]
+
+                            UI --> Controller
+                            Controller --> Service
+                            Service --> DBWrite
+                            DBWrite --> Activity
+                            DBWrite --> Notify
+                            Notify --> Email
+                            DBWrite --> Export
+                            Service --> Documents
+
+                            %% Example table targets
+                            DBWrite -->|update| Maintenances[maintenances]
+                            Activity -->|create| ActivityLogs[activity_logs]
+                            Notify -->|create| Notifications[notifications]
+                            Documents -->|attach| DocumentsTable[documents]
+
+                            Email -->|user notified| UI
+                        ```
+
+                        Notes:
+
+- When a process is marked done, the controller routes the request to business logic (`Service`) which performs validations and orchestrates persistence.
+- The main database write updates the relevant table (e.g. `maintenances`) and may also create related rows (`activity_logs`, `notifications`, `documents`).
+- Notifications are usually queued and sent asynchronously; the system writes a notification record and dispatches an email/push job.
+- Activity logs provide an auditable trail and reference the user who performed the action.
+
         │                  │                  │
         ▼                  ▼                  ▼
 ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
@@ -405,7 +461,7 @@ System audit trail of all data modifications.
         │   NOTIFICATIONS              │
         │ (Auto-generated alerts)      │
         └──────────────────────────────┘
-```
+````
 
 ---
 

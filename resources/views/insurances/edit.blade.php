@@ -5,7 +5,7 @@
 <div class="mb-6 flex justify-between items-center">
     <div>
         <h2 class="text-2xl font-bold text-gray-900">Edit Insurance</h2>
-        <p class="text-sm text-gray-500 mt-1">Update policy details for {{ $insurance->vehicle->plate_number }}</p>
+        <p class="text-sm text-gray-500 mt-1">Update policy details for {{ $insurance->vehicle->plate_number ?? 'Unknown Vehicle' }}</p>
     </div>
     <a href="{{ route('insurances.index') }}" class="maint-btn-action">← Back to Insurances</a>
 </div>
@@ -14,7 +14,7 @@
     <div class="maint-panel-card__header">
         <div>
             <h3>Edit Insurance Policy</h3>
-            <p>{{ $insurance->vehicle->plate_number }} ({{ $insurance->vehicle->vehicle_type }})</p>
+            <p>{{ $insurance->vehicle->plate_number ?? 'Unknown' }} ({{ $insurance->vehicle->vehicle_type ?? 'Unknown Type' }})</p>
         </div>
     </div>
     <form method="POST" action="{{ route('insurances.update', $insurance) }}" enctype="multipart/form-data">
@@ -23,7 +23,7 @@
         @method('PUT')
         <div class="maint-field">
             <label class="maint-field__label">Vehicle</label>
-            <div class="maint-field__box"><input type="text" disabled value="{{ $insurance->vehicle->plate_number }} ({{ $insurance->vehicle->vehicle_type }})"></div>
+            <div class="maint-field__box"><input type="text" disabled value="{{ $insurance->vehicle->plate_number ?? 'Unknown' }} ({{ $insurance->vehicle->vehicle_type ?? 'Unknown Type' }})"></div>
         </div>
         <div class="maint-field">
             <label class="maint-field__label">Provider</label>
@@ -49,7 +49,7 @@
         </div>
         <div class="maint-form-section">
             <p class="maint-form-section__title">Upload Insurance Document</p>
-            @php $insuranceDoc = $insurance->vehicle->documents->firstWhere('document_type', 'insurance_document'); @endphp
+            @php $vehicle = $insurance->vehicle; $insuranceDoc = $vehicle ? $vehicle->documents->firstWhere('document_type', 'insurance_document') : null; @endphp
             @if ($insuranceDoc)
                 <div class="maint-row-actions justify-start mb-2">
                     <a href="{{ $insuranceDoc->file_url }}" target="_blank" rel="noopener" class="maint-icon-btn maint-icon-btn--doc" title="View current document" aria-label="View document">@include('partials.action-icons', ['name' => 'doc'])</a>

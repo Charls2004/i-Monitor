@@ -32,7 +32,7 @@ class RegistrationController extends Controller
         if ($search) {
             $vehiclesQuery->where(function ($q) use ($search) {
                 $q->where('plate_number', 'like', "%{$search}%")
-                    ->orWhere('id', $search);
+                    ->orWhere('vehicle_id', $search);
             });
         }
 
@@ -54,7 +54,7 @@ class RegistrationController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'vehicle_id' => ['required', 'exists:vehicles,id'],
+            'vehicle_id' => ['required', 'exists:vehicles,vehicle_id'],
             'or_number' => ['required', 'string', 'max:255'],
             'cr_number' => ['required', 'string', 'max:255'],
             'issue_date' => ['required', 'date'],
@@ -73,7 +73,7 @@ class RegistrationController extends Controller
             'vehicle_id', 'or_number', 'cr_number', 'issue_date', 'expiry_date', 'amount',
         ])->all());
 
-        $this->vehicleDocuments->uploadFromRequest($request, $vehicle->id, self::REGISTRATION_DOCUMENTS);
+        $this->vehicleDocuments->uploadFromRequest($request, $vehicle->vehicle_id, self::REGISTRATION_DOCUMENTS);
 
         Expense::create([
             'vehicle_id' => $registration->vehicle_id,

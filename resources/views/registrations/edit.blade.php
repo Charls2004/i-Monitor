@@ -5,7 +5,7 @@
 <div class="mb-6 flex justify-between items-center">
     <div>
         <h2 class="text-2xl font-bold text-gray-900">Edit Registration</h2>
-        <p class="text-sm text-gray-500 mt-1">Update LTO registration details for {{ $registration->vehicle->plate_number }}</p>
+        <p class="text-sm text-gray-500 mt-1">Update LTO registration details for {{ $registration->vehicle ? $registration->vehicle->plate_number : 'Unknown Vehicle' }}</p>
     </div>
     <a href="{{ route('registrations.index') }}" class="maint-btn-action">← Back to Registrations</a>
 </div>
@@ -14,7 +14,7 @@
     <div class="maint-panel-card__header">
         <div>
             <h3>Edit Registration</h3>
-            <p>{{ $registration->vehicle->plate_number }}</p>
+            <p>{{ $registration->vehicle->plate_number ?? 'Unknown Vehicle' }}</p>
         </div>
     </div>
     <form method="POST" action="{{ route('registrations.update', $registration) }}" enctype="multipart/form-data">
@@ -24,7 +24,7 @@
         
         <div class="maint-field">
             <label class="maint-field__label">Vehicle</label>
-            <div class="maint-field__box"><input type="text" disabled value="{{ $registration->vehicle->plate_number }}"></div>
+            <div class="maint-field__box"><input type="text" disabled value="{{ $registration->vehicle->plate_number ?? 'Unknown Vehicle' }}"></div>
         </div>
         <div class="maint-field">
             <label class="maint-field__label">OR Number</label>
@@ -51,10 +51,11 @@
         <div class="maint-form-section">
             <p class="maint-form-section__title">Upload Registration Documents</p>
             @php
-                $regDocs = $registration->vehicle->documents->whereIn('document_type', ['or_document', 'cr_document']);
-            @endphp
-            @if ($regDocs->isNotEmpty())
-                <div class="maint-row-actions justify-start">
+    $vehicle = $registration->vehicle;
+    $regDocs = $vehicle ? $vehicle->documents->whereIn('document_type', ['or_document', 'cr_document']) : collect();
+@endphp
+@if ($regDocs->isNotEmpty())
+    <div class="maint-row-actions justify-start">
                     @foreach ($regDocs as $doc)
                         <a href="{{ $doc->file_url }}" target="_blank" rel="noopener" class="maint-icon-btn maint-icon-btn--doc" title="View {{ $doc->label }}" aria-label="View {{ $doc->label }}">@include('partials.action-icons', ['name' => 'doc'])</a>
                     @endforeach

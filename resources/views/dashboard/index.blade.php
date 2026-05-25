@@ -70,6 +70,17 @@
         </div>
     </div>
 
+    {{-- Admin: Expense Chart --}}
+    <div class="maint-table-card maint-table-card--fluid mb-8 p-6">
+        <div class="maint-table-card__header">
+            <h3>Staff Expense Comparison</h3>
+            <span class="text-sm text-gray-500">Registrations & Insurances (Staff 1) vs Maintenance (Staff 2)</span>
+        </div>
+        <div class="relative w-full" style="height: 300px;">
+            <canvas id="expenseChart"></canvas>
+        </div>
+    </div>
+
     {{-- Admin: Pending Maintenance Table --}}
     <div class="maint-table-card maint-table-card--fluid mb-8">
         <div class="maint-table-card__header">
@@ -90,7 +101,7 @@
                     @foreach($pendingMaintenances as $maintenance)
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->plate_number }}</div>
+                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->plate_number ?? '—' }}</div>
                             </td>
                             <td class="px-6 py-4">
                                 <div class="text-sm text-gray-900 line-clamp-2" title="{{ $maintenance->description }}">{{ $maintenance->description }}</div>
@@ -100,7 +111,7 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right">
                                 <div class="maint-row-actions">
-                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View maintenance" aria-label="View maintenance for {{ $maintenance->vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'view'])</a>
+                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View maintenance" aria-label="View maintenance for {{ $maintenance->vehicle->plate_number ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'view'])</a>
                                 </div>
                             </td>
                         </tr>
@@ -247,7 +258,7 @@
                     @foreach($pendingMaintenances as $maintenance)
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->plate_number }}</div>
+                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->plate_number ?? '—' }}</div>
                             </td>
                             <td class="px-6 py-4">
                                 <div class="text-sm text-gray-900 line-clamp-2" title="{{ $maintenance->description }}">{{ $maintenance->description }}</div>
@@ -257,7 +268,7 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right">
                                 <div class="maint-row-actions">
-                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--pay" title="Record payment" aria-label="Record payment for {{ $maintenance->vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'pay'])</a>
+                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--pay" title="Record payment" aria-label="Record payment for {{ $maintenance->vehicle->plate_number ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'pay'])</a>
                                 </div>
                             </td>
                         </tr>
@@ -400,4 +411,77 @@
 
 @endif
 
+@endsection
+
+@section('scripts')
+@if(auth()->user()->hasRole('admin'))
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('expenseChart').getContext('2d');
+    
+    // Formatting numbers to peso
+    const formatCurrency = (value) => {
+        return '₱' + value.toLocaleString('en-PH', { minimumFractionDigits: 2 });
+    };
+
+    const monthlyData = @json($monthlyExpenses ?? []);
+    const labels = monthlyData.map(d => d.month);
+    const staff1Data = monthlyData.map(d => d.staff1);
+    const staff2Data = monthlyData.map(d => d.staff2);
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Staff 1 (Regs & Insurances)',
+                    data: staff1Data,
+                    backgroundColor: 'rgba(59, 130, 246, 0.7)', // blue-500
+                    borderColor: 'rgb(37, 99, 235)', // blue-600
+                    borderWidth: 1,
+                    borderRadius: 4
+                },
+                {
+                    label: 'Staff 2 (Maintenance)',
+                    data: staff2Data,
+                    backgroundColor: 'rgba(239, 68, 68, 0.7)', // red-500
+                    borderColor: 'rgb(220, 38, 38)', // red-600
+                    borderWidth: 1,
+                    borderRadius: 4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return formatCurrency(context.raw);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₱' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+@endif
 @endsection

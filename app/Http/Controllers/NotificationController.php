@@ -53,11 +53,14 @@ class NotificationController extends Controller
             ->get();
 
         foreach ($dueRegistrations as $registration) {
+            $plate = $registration->vehicle?->plate_number ?? ('Vehicle ID ' . $registration->vehicle_id);
+            $expiry = $registration->expiry_date instanceof \Carbon\Carbon ? $registration->expiry_date->toDateString() : $registration->expiry_date;
+
             Notification::firstOrCreate(
                 [
                     'vehicle_id' => $registration->vehicle_id,
                     'title' => 'Registration Due',
-                    'message' => "Registration for {$registration->vehicle->plate_number} expires on {$registration->expiry_date}.",
+                    'message' => "Registration for {$plate} expires on {$expiry}.",
                 ],
                 ['is_read' => false]
             );
@@ -68,11 +71,14 @@ class NotificationController extends Controller
             ->get();
 
         foreach ($dueInsurances as $insurance) {
+            $plate = $insurance->vehicle?->plate_number ?? ('Vehicle ID ' . $insurance->vehicle_id);
+            $expiry = $insurance->expiry_date instanceof \Carbon\Carbon ? $insurance->expiry_date->toDateString() : $insurance->expiry_date;
+
             Notification::firstOrCreate(
                 [
                     'vehicle_id' => $insurance->vehicle_id,
                     'title' => 'Insurance Due',
-                    'message' => "Insurance for {$insurance->vehicle->plate_number} expires on {$insurance->expiry_date}.",
+                    'message' => "Insurance for {$plate} expires on {$expiry}.",
                 ],
                 ['is_read' => false]
             );

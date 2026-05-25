@@ -41,7 +41,7 @@ class CheckExpirationsCommand extends Command
         foreach ($expiringRegistrations as $registration) {
             foreach ($targetUsers as $user) {
                 $exists = Notification::where([
-                    'user_id' => $user->id,
+                    'user_id' => $user->user_id,
                     'vehicle_id' => $registration->vehicle_id,
                     'expiry_type' => 'registration',
                     'due_date' => $registration->expiry_date,
@@ -49,7 +49,7 @@ class CheckExpirationsCommand extends Command
 
                 if (!$exists) {
                     Notification::create([
-                        'user_id' => $user->id,
+                        'user_id' => $user->user_id,
                         'vehicle_id' => $registration->vehicle_id,
                         'title' => 'Registration Expiring Soon',
                         'message' => "The registration (LTO) for vehicle <strong>{$registration->vehicle->plate_number}</strong> will expire on <strong>{$registration->expiry_date}</strong>.",
@@ -73,7 +73,7 @@ class CheckExpirationsCommand extends Command
         foreach ($expiringInsurances as $insurance) {
             foreach ($targetUsers as $user) {
                 $exists = Notification::where([
-                    'user_id' => $user->id,
+                    'user_id' => $user->user_id,
                     'vehicle_id' => $insurance->vehicle_id,
                     'expiry_type' => 'insurance',
                     'due_date' => $insurance->expiry_date,
@@ -81,10 +81,10 @@ class CheckExpirationsCommand extends Command
 
                 if (!$exists) {
                     Notification::create([
-                        'user_id' => $user->id,
+                        'user_id' => $user->user_id,
                         'vehicle_id' => $insurance->vehicle_id,
                         'title' => 'Insurance Expiring Soon',
-                        'message' => "The insurance policy (<strong>{$insurance->policy_number}</strong>) for vehicle {$insurance->vehicle->plate_number} will expire on <strong>{$insurance->expiry_date}</strong>.",
+                        'message' => "The insurance policy (<strong>{$insurance->policy_number}</strong>) for vehicle <strong>{$insurance->vehicle->plate_number}</strong> will expire on <strong>{$insurance->expiry_date}</strong>.",
                         'expiry_type' => 'insurance',
                         'due_date' => $insurance->expiry_date,
                         'sent_at' => now(),

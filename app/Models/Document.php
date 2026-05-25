@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Document extends Model
 {
+    /**
+     * The primary key for the model.
+     *
+     * @var string
+     */
+    protected $primaryKey = 'document_id';
+
     protected $fillable = [
         'maintenance_id',
         'vehicle_id',

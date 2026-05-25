@@ -17,8 +17,8 @@ class VehicleQrService
         $directory = 'qrcodes';
         Storage::disk('public')->makeDirectory($directory);
 
-        $path = "{$directory}/vehicle_{$vehicle->id}.png";
-        $qrContent = route('vehicle.profile', $vehicle->id);
+        $path = "{$directory}/vehicle_{$vehicle->vehicle_id}.png";
+        $qrContent = route('vehicle.profile', $vehicle->vehicle_id);
         $png = QrCodePngGenerator::generate($qrContent, 300, 2);
 
         Storage::disk('public')->put($path, $png);

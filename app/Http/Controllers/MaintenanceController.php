@@ -22,7 +22,7 @@ class MaintenanceController extends Controller
         if ($search = $request->input('search')) {
             $query->whereHas('vehicle', function($q) use ($search) {
                 $q->where('plate_number', 'like', "%{$search}%")
-                  ->orWhere('id', $search);
+                  ->orWhere('vehicle_id', $search);
             });
         }
 
@@ -36,7 +36,7 @@ class MaintenanceController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'vehicle_id' => ['required', 'exists:vehicles,id'],
+            'vehicle_id' => ['required', 'exists:vehicles,vehicle_id'],
             'description' => ['required', 'string'],
             'maintenance_date' => ['required', 'date'],
             'document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
@@ -56,7 +56,7 @@ class MaintenanceController extends Controller
         if ($request->hasFile('document')) {
             $path = $request->file('document')->store('maintenance_docs', 'public');
             Document::create([
-                'maintenance_id' => $maintenance->id,
+                'maintenance_id' => $maintenance->maintenance_id,
                 'vehicle_id' => $maintenance->vehicle_id,
                 'document_type' => 'request_form',
                 'file_path' => $path,
@@ -95,7 +95,7 @@ class MaintenanceController extends Controller
         if ($request->hasFile('receipt')) {
             $path = $request->file('receipt')->store('maintenance_docs', 'public');
             Document::create([
-                'maintenance_id' => $maintenance->id,
+                'maintenance_id' => $maintenance->maintenance_id,
                 'vehicle_id' => $maintenance->vehicle_id,
                 'document_type' => 'approved_receipt',
                 'file_path' => $path,
@@ -132,7 +132,7 @@ class MaintenanceController extends Controller
 
         return Excel::download(
             new MaintenanceInspectionSheetExport($maintenance, $reportType, $label),
-            "maintenance_{$maintenance->id}_{$plate}_{$reportType}.xlsx"
+            "maintenance_{$maintenance->maintenance_id}_{$plate}_{$reportType}.xlsx"
         );
     }
 
@@ -143,7 +143,7 @@ class MaintenanceController extends Controller
 
         return Excel::download(
             new MaintenancePaidReportsExport($maintenance),
-            "maintenance_{$maintenance->id}_{$plate}_all_reports.xlsx"
+            "maintenance_{$maintenance->maintenance_id}_{$plate}_all_reports.xlsx"
         );
     }
 
@@ -151,7 +151,7 @@ class MaintenanceController extends Controller
     {
         $maintenance->load(['vehicle', 'parts']);
         $plate = Str::slug($maintenance->vehicle->plate_number, '_');
-        $path = "maintenance_reports/maintenance_{$maintenance->id}_{$plate}_all_reports.xlsx";
+        $path = "maintenance_reports/maintenance_{$maintenance->maintenance_id}_{$plate}_all_reports.xlsx";
 
         Excel::store(
             new MaintenancePaidReportsExport($maintenance),
@@ -186,7 +186,7 @@ class MaintenanceController extends Controller
             $lineCost = round($quantity * $unitPrice, 2);
 
             MaintenancePart::create([
-                'maintenance_id' => $maintenance->id,
+                'maintenance_id' => $maintenance->maintenance_id,
                 'part_name' => $part['part_name'],
                 'quantity' => $quantity,
                 'cost' => $lineCost,
@@ -197,7 +197,7 @@ class MaintenanceController extends Controller
 
         $path = $request->file('receipt')->store('maintenance_docs', 'public');
         Document::create([
-            'maintenance_id' => $maintenance->id,
+            'maintenance_id' => $maintenance->maintenance_id,
             'vehicle_id' => $maintenance->vehicle_id,
             'document_type' => 'approved_receipt',
             'file_path' => $path,
@@ -222,7 +222,7 @@ class MaintenanceController extends Controller
 
         return back()
             ->with('success', 'Payment recorded. Pre-maintenance, post-maintenance, waste material, and equipment ledger reports have been generated.')
-            ->with('reports_ready', $maintenance->id);
+            ->with('reports_ready', $maintenance->maintenance_id);
     }
 
     public function destroy(Maintenance $maintenance)

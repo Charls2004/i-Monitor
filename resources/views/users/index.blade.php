@@ -95,7 +95,7 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-right">
                                     <div class="maint-row-actions">
                                         <a href="{{ route('users.edit', $u) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit user" aria-label="Edit {{ $u->name }}">@include('partials.action-icons', ['name' => 'edit'])</a>
-                                        @if(auth()->id() !== $u->id)
+                                        @if(auth()->id() !== $u->user_id)
                                             <form method="POST" action="{{ route('users.destroy', $u) }}" onsubmit="return confirm('Delete this user?');" class="inline">
                                                 @csrf @method('DELETE')
                                                 <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Delete user" aria-label="Delete {{ $u->name }}">@include('partials.action-icons', ['name' => 'delete'])</button>

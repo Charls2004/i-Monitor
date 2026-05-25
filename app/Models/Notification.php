@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Notification extends Model
 {
+    /**
+     * The primary key for the model.
+     *
+     * @var string
+     */
+    protected $primaryKey = 'notification_id';
+
     protected $fillable = [
         'user_id',
         'vehicle_id',

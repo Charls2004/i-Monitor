@@ -55,13 +55,13 @@
             <div class="maint-field">
                 <label class="maint-field__label">Role</label>
                 <div class="maint-field__box maint-field__box--plain">
-                    <select name="role" required {{ auth()->id() === $user->id ? 'disabled' : '' }}>
+                    <select name="role" required {{ auth()->id() === $user->user_id ? 'disabled' : '' }}>
                         <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>Administrator</option>
                         <option value="staff1" {{ old('role', $user->role) === 'staff1' ? 'selected' : '' }}>Staff 1 (Registration)</option>
                         <option value="staff2" {{ old('role', $user->role) === 'staff2' ? 'selected' : '' }}>Staff 2 (Maintenance)</option>
                     </select>
                 </div>
-                @if(auth()->id() === $user->id)
+                @if(auth()->id() === $user->user_id)
                     <input type="hidden" name="role" value="{{ $user->role }}">
                     <p class="maint-field__hint">You cannot change your own role.</p>
                 @endif

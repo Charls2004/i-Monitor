@@ -108,15 +108,29 @@
                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
                             <div class="vehicle-actions maint-row-actions">
                                 @if ($vehicle->status === 'serviceable')
-                                    <form method="POST" action="{{ route('vehicles.mark-unserviceable', $vehicle) }}" onsubmit="return confirm('Mark {{ $vehicle->plate_number }} as unserviceable?');" class="inline">
-                                        @csrf
-                                        <button type="submit" class="maint-icon-btn maint-icon-btn--unserviceable" title="Mark unserviceable" aria-label="Mark {{ $vehicle->plate_number }} unserviceable">@include('partials.action-icons', ['name' => 'unserviceable'])</button>
-                                    </form>
+                                    <button type="button"
+                                        class="maint-icon-btn maint-icon-btn--unserviceable"
+                                        title="Mark unserviceable"
+                                        aria-label="Mark {{ $vehicle->plate_number }} unserviceable"
+                                        onclick="openStatusModal(
+                                            '{{ route('vehicles.mark-unserviceable', $vehicle) }}',
+                                            '{{ $vehicle->plate_number }}',
+                                            'unserviceable'
+                                        )">
+                                        @include('partials.action-icons', ['name' => 'unserviceable'])
+                                    </button>
                                 @else
-                                    <form method="POST" action="{{ route('vehicles.mark-serviceable', $vehicle) }}" onsubmit="return confirm('Mark {{ $vehicle->plate_number }} as serviceable?');" class="inline">
-                                        @csrf
-                                        <button type="submit" class="maint-icon-btn maint-icon-btn--serviceable" title="Mark serviceable" aria-label="Mark {{ $vehicle->plate_number }} serviceable">@include('partials.action-icons', ['name' => 'serviceable'])</button>
-                                    </form>
+                                    <button type="button"
+                                        class="maint-icon-btn maint-icon-btn--serviceable"
+                                        title="Mark serviceable"
+                                        aria-label="Mark {{ $vehicle->plate_number }} serviceable"
+                                        onclick="openStatusModal(
+                                            '{{ route('vehicles.mark-serviceable', $vehicle) }}',
+                                            '{{ $vehicle->plate_number }}',
+                                            'serviceable'
+                                        )">
+                                        @include('partials.action-icons', ['name' => 'serviceable'])
+                                    </button>
                                 @endif
                                 <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                 <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'view'])</a>
@@ -305,6 +319,41 @@
             <div class="maint-modal__footer">
                 <button type="button" id="cancelAddVehicleModal" class="maint-btn-cancel">Cancel</button>
                 <button type="submit" class="maint-btn-confirm" id="saveAddVehicleBtn" disabled aria-disabled="true" title="Complete all required fields to save">Save Vehicle</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Vehicle Status Confirmation Modal --}}
+<div id="statusModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle">
+    <div class="maint-modal__backdrop" onclick="closeStatusModal()"></div>
+    <div class="maint-modal__panel" style="max-width: 28rem;">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div>
+                    <h3 id="statusModalTitle" class="maint-modal__title">Change Vehicle Status</h3>
+                    <p class="maint-modal__subtitle">Please confirm this action.</p>
+                    <span class="maint-modal__plate">
+                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 11h14l-1.5-5H6.5L5 11z"/></svg>
+                        <span id="statusModalPlate"></span>
+                    </span>
+                </div>
+                <button type="button" class="maint-modal__close" onclick="closeStatusModal()" aria-label="Close">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <form id="statusForm" method="POST">
+            @csrf
+            <div class="maint-modal__body">
+                <p id="statusModalMessage" class="text-sm text-gray-700"></p>
+            </div>
+            <div class="maint-modal__footer">
+                <button type="button" onclick="closeStatusModal()" class="maint-btn-cancel">Cancel</button>
+                <button type="submit" id="statusModalConfirmBtn" class="maint-btn-confirm">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    Confirm
+                </button>
             </div>
         </form>
     </div>
@@ -630,5 +679,38 @@
             renderCompletenessPanel();
         @endif
     })();
+
+    // Vehicle status confirmation modal
+    function openStatusModal(actionUrl, plate, newStatus) {
+        const modal = document.getElementById('statusModal');
+        const form  = document.getElementById('statusForm');
+        const msg   = document.getElementById('statusModalMessage');
+        const confirmBtn = document.getElementById('statusModalConfirmBtn');
+
+        form.action = actionUrl;
+        document.getElementById('statusModalPlate').textContent = plate;
+
+        if (newStatus === 'unserviceable') {
+            document.getElementById('statusModalTitle').textContent = 'Mark as Unserviceable';
+            msg.innerHTML = `Are you sure you want to mark <strong>${plate}</strong> as <span style="color:#dc2626;font-weight:600;">Unserviceable</span>? This will flag the vehicle as out of service.`;
+            confirmBtn.style.background = '#dc2626';
+        } else {
+            document.getElementById('statusModalTitle').textContent = 'Mark as Serviceable';
+            msg.innerHTML = `Are you sure you want to mark <strong>${plate}</strong> as <span style="color:#059669;font-weight:600;">Serviceable</span>? This will mark the vehicle as ready for use.`;
+            confirmBtn.style.background = '';
+        }
+
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+    }
+
+    function closeStatusModal() {
+        document.getElementById('statusModal').classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeStatusModal();
+    });
 </script>
 @endsection
