@@ -467,8 +467,8 @@
         </header>
         @endif
 
-        <main class="flex-1 overflow-y-auto @yield('main_class', 'bg-gray-50') @yield('main_padding', 'p-6')">
-            <div class="max-w-7xl mx-auto space-y-6">
+        <main class="flex-1 overflow-y-auto overflow-x-hidden @yield('main_class', 'bg-gray-50') @yield('main_padding', 'p-6')">
+            <div class="max-w-7xl mx-auto w-full space-y-6 min-w-0">
                 @yield('content')
             </div>
         </main>

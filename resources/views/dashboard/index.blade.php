@@ -87,7 +87,7 @@
             <h3>Pending Maintenance</h3>
             <span class="maint-badge maint-badge--repair">{{ $pendingMaintenances->count() }} For Repair</span>
         </div>
-        <div class="overflow-x-auto maint-table-card__scroll">
+        <div class="overflow-x-auto w-full maint-table-card__scroll">
             <table class="maint-dashboard-table divide-y divide-gray-200">
                 <thead>
                     <tr>
@@ -131,7 +131,7 @@
                 <h3>Expiring Registrations (30 days)</h3>
                 <span class="maint-badge maint-badge--danger">{{ $expiringRegistrations->count() }} Expiring</span>
             </div>
-            <div class="overflow-x-auto maint-table-card__scroll">
+            <div class="overflow-x-auto w-full maint-table-card__scroll">
                 <table class="maint-dashboard-table divide-y divide-gray-200">
                     <thead>
                         <tr>
@@ -159,7 +159,7 @@
                 <h3>Expiring Insurances (30 days)</h3>
                 <span class="maint-badge maint-badge--danger">{{ $expiringInsurances->count() }} Expiring</span>
             </div>
-            <div class="overflow-x-auto maint-table-card__scroll">
+            <div class="overflow-x-auto w-full maint-table-card__scroll">
                 <table class="maint-dashboard-table divide-y divide-gray-200">
                     <thead>
                         <tr>
@@ -244,7 +244,7 @@
             <h3>Maintenance For Repair</h3>
             <span class="maint-badge maint-badge--repair">{{ $pendingMaintenances->count() }} For Repair</span>
         </div>
-        <div class="overflow-x-auto maint-table-card__scroll">
+        <div class="overflow-x-auto w-full maint-table-card__scroll">
             <table class="maint-dashboard-table divide-y divide-gray-200">
                 <thead>
                     <tr>
@@ -334,7 +334,7 @@
                 <h3>Expiring Registrations (30 days)</h3>
                 <span class="maint-badge maint-badge--danger">{{ $expiringRegistrations->count() }} Expiring</span>
             </div>
-            <div class="overflow-x-auto maint-table-card__scroll">
+            <div class="overflow-x-auto w-full maint-table-card__scroll">
                 <table class="maint-dashboard-table divide-y divide-gray-200">
                     <thead>
                         <tr>
@@ -370,7 +370,7 @@
                 <h3>Expiring Insurances (30 days)</h3>
                 <span class="maint-badge maint-badge--danger">{{ $expiringInsurances->count() }} Expiring</span>
             </div>
-            <div class="overflow-x-auto maint-table-card__scroll">
+            <div class="overflow-x-auto w-full maint-table-card__scroll">
                 <table class="maint-dashboard-table divide-y divide-gray-200">
                     <thead>
                         <tr>

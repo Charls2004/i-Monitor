@@ -1,4 +1,4 @@
-<div class="overflow-x-auto maint-table-card__scroll">
+<div class="overflow-x-auto w-full maint-table-card__scroll">
     <table class="maint-dashboard-table divide-y divide-gray-200">
         <thead>
             <tr>

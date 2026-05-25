@@ -8,28 +8,30 @@
 @if(session('error'))
     <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div>
 @endif
-<div class="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-    <div>
+<div class="mb-6">
+    <div class="mb-4">
         <h2 class="text-2xl font-bold text-gray-900">Vehicle Insurances</h2>
         <p class="text-sm text-gray-500 mt-1">Manage and track insurance policies across the fleet.</p>
     </div>
-    <form method="GET" action="{{ route('insurances.index') }}" class="flex w-full md:w-auto gap-2">
-        <div class="relative w-full sm:w-64">
+    <form method="GET" action="{{ route('insurances.index') }}" class="flex flex-col gap-3">
+        <div class="relative">
             <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search plate or ID..." class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm pl-10 px-3 py-2 border">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </div>
         </div>
-        <select name="sort" onchange="this.form.submit()" class="rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-white">
+        <select name="sort" onchange="this.form.submit()" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-white">
             <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
             <option value="expiry_date" {{ ($sort ?? '') == 'expiry_date' ? 'selected' : '' }}>Sort by Expiry Date</option>
             <option value="provider" {{ ($sort ?? '') == 'provider' ? 'selected' : '' }}>Sort by Provider</option>
             <option value="policy_number" {{ ($sort ?? '') == 'policy_number' ? 'selected' : '' }}>Sort by Policy Number</option>
         </select>
-        <button type="submit" class="maint-search-btn px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white">Search</button>
-        @if($search ?? false)
-            <a href="{{ route('insurances.index') }}" class="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Clear</a>
-        @endif
+        <div class="flex gap-3">
+            @if($search ?? false)
+                <a href="{{ route('insurances.index') }}" class="flex-1 inline-flex items-center justify-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Clear</a>
+            @endif
+            <button type="submit" class="flex-1 maint-search-btn inline-flex items-center justify-center px-3 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white">Search</button>
+        </div>
     </form>
 </div>
 
@@ -119,7 +121,7 @@
                 <h3>Fleet Insurance</h3>
                 <span class="maint-badge maint-badge--info">{{ $vehicles->count() }} vehicles</span>
             </div>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto w-full">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead>
                         <tr>
