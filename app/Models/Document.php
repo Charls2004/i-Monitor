@@ -28,8 +28,8 @@ class Document extends Model
     public function getLabelAttribute(): string
     {
         return match ($this->document_type) {
-            'or_document' => 'OR Document',
-            'cr_document' => 'CR Document',
+            'or_document' => 'Registration Document',
+            'cr_document' => 'Registration Document',
             'lto_document' => 'LTO Document',
             'insurance_document' => 'Insurance Document',
             'request_form' => 'Maintenance Request Form',

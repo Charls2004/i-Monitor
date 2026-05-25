@@ -105,8 +105,12 @@
                                 @php $days = \Carbon\Carbon::parse($item->expiry_date)->diffInDays(now(), false); @endphp
                                 <tr class="hover:bg-gray-50/80">
                                     <td class="px-4 py-3 text-sm">
-                                        <div class="font-medium text-gray-900">OR {{ $item->or_number }}</div>
-                                        <div class="text-xs text-gray-500">CR {{ $item->cr_number }}</div>
+                                        @if($item->or_number === $item->cr_number)
+                                            <div class="font-medium text-gray-900">Reg No. {{ $item->or_number }}</div>
+                                        @else
+                                            <div class="font-medium text-gray-900">OR {{ $item->or_number }}</div>
+                                            <div class="text-xs text-gray-500">CR {{ $item->cr_number }}</div>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-3 text-sm">
                                         <div class="text-gray-700">{{ \Carbon\Carbon::parse($item->issue_date)->format('M d, Y') }}</div>

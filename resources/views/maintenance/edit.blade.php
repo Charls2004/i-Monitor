@@ -11,7 +11,7 @@
     <h2 class="text-2xl font-bold text-gray-900 mt-2">Update Maintenance: {{ $maintenance->vehicle->plate_number ?? 'Unknown' }}</h2>
 </div>
 
-<div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden max-w-2xl">
+<div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden w-full">
     <form method="POST" action="{{ route('maintenance.update', $maintenance) }}" enctype="multipart/form-data" class="p-6 space-y-6">
         @csrf
         @method('PUT')

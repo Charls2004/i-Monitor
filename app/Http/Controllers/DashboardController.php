@@ -17,7 +17,10 @@ class DashboardController extends Controller
 
         $user = $request->user();
 
-        $vehicles = Vehicle::with(['registrations', 'insurances'])->orderBy('plate_number')->get();
+        $vehicles = Vehicle::with(['registrations', 'insurances'])
+            ->where('status', 'serviceable')
+            ->orderBy('plate_number')
+            ->get();
 
         // Maintenance staff (staff2) + admin
         $pendingMaintenances = $user->hasAnyRole(['admin', 'staff2'])

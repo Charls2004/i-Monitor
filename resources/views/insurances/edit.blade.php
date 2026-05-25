@@ -10,7 +10,7 @@
     <a href="{{ route('insurances.index') }}" class="maint-btn-action">← Back to Insurances</a>
 </div>
 
-<div class="maint-panel-card max-w-2xl">
+<div class="maint-panel-card w-full">
     <div class="maint-panel-card__header">
         <div>
             <h3>Edit Insurance Policy</h3>

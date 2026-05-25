@@ -4,11 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Notification;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class NotificationControllerTest extends DatabaseTransactions
+class NotificationControllerTest extends TestCase
 {
+    use RefreshDatabase;
     private User $user;
     private User $otherUser;
 

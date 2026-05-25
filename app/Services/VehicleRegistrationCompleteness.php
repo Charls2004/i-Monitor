@@ -9,12 +9,10 @@ class VehicleRegistrationCompleteness
 {
     /** Keys skipped for floater vehicles (add-vehicle form & assessment). */
     public const FLOATER_EXCLUDED_KEYS = [
-        'or_number',
-        'cr_number',
+        'registration_number',
         'issue_date',
         'expiry_date',
-        'or_document',
-        'cr_document',
+        'registration_document',
     ];
 
     /** @var array<string, array{label: string, group: string}> */
@@ -22,12 +20,10 @@ class VehicleRegistrationCompleteness
         'classification_model' => ['label' => 'Classification / model', 'group' => 'Vehicle profile'],
         'assigned_to' => ['label' => 'Assigned to', 'group' => 'Vehicle profile'],
         'vehicle_image' => ['label' => 'Vehicle photo', 'group' => 'Vehicle profile'],
-        'or_number' => ['label' => 'OR number', 'group' => 'LTO registration'],
-        'cr_number' => ['label' => 'CR number', 'group' => 'LTO registration'],
+        'registration_number' => ['label' => 'Registration number', 'group' => 'LTO registration'],
         'issue_date' => ['label' => 'Issue date', 'group' => 'LTO registration'],
         'expiry_date' => ['label' => 'Expiry date', 'group' => 'LTO registration'],
-        'or_document' => ['label' => 'OR document upload', 'group' => 'Documents'],
-        'cr_document' => ['label' => 'CR document upload', 'group' => 'Documents'],
+        'registration_document' => ['label' => 'Registration document upload', 'group' => 'Documents'],
     ];
 
     /**
@@ -51,12 +47,10 @@ class VehicleRegistrationCompleteness
             'classification_model' => filled($vehicle->classification_model),
             'assigned_to' => filled($vehicle->assigned_to),
             'vehicle_image' => filled($vehicle->image_path),
-            'or_number' => self::hasValidRegistrationField($registration?->or_number),
-            'cr_number' => self::hasValidRegistrationField($registration?->cr_number),
+            'registration_number' => self::hasValidRegistrationField($registration?->or_number) || self::hasValidRegistrationField($registration?->cr_number),
             'issue_date' => filled($registration?->issue_date),
             'expiry_date' => filled($registration?->expiry_date),
-            'or_document' => $documents->contains('document_type', 'or_document'),
-            'cr_document' => $documents->contains('document_type', 'cr_document'),
+            'registration_document' => $documents->contains('document_type', 'or_document') || $documents->contains('document_type', 'cr_document'),
         ];
 
         return self::buildResult($status, $vehicle->vehicle_type === 'floater');

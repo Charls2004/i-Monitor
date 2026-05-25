@@ -35,7 +35,8 @@ class VehicleController extends Controller
         $sort = $request->input('sort', 'latest');
         $vehicleTypeFilter = $request->input('vehicle_type_filter');
 
-        if ($sort === 'classification_model' && $vehicleTypeFilter) {
+        // Apply vehicle type filter universally across all sort modes
+        if ($vehicleTypeFilter) {
             $query->where('vehicle_type', $vehicleTypeFilter);
         }
 
@@ -97,13 +98,11 @@ class VehicleController extends Controller
             'specifications' => ['nullable', 'string'],
             'status' => ['required', 'in:serviceable,unserviceable'],
             'vehicle_image' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
-            'or_document' => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
-            'cr_document' => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'registration_document' => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
             'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
             'insurance_provider' => ['nullable', 'string', 'max:255'],
             'insurance_policy_number' => ['nullable', 'string', 'max:255'],
-            'or_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
-            'cr_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
+            'registration_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
             'registration_issue_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date'],
             'registration_expiry_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date', 'after:registration_issue_date'],
             'insurance_issue_date' => ['nullable', 'date'],
@@ -131,24 +130,33 @@ class VehicleController extends Controller
 
         $vehicle = Vehicle::create($vehiclePayload);
 
-        $docTypes = ['or_document', 'cr_document', 'insurance_document'];
-        foreach ($docTypes as $docType) {
-            if ($request->hasFile($docType)) {
-                $path = $request->file($docType)->store('documents', 'public');
+        // Handle combined registration document (saves as both OR and CR)
+        if ($request->hasFile('registration_document')) {
+            $path = $request->file('registration_document')->store('documents', 'public');
+            foreach (['or_document', 'cr_document'] as $regDocType) {
                 Document::create([
                     'vehicle_id' => $vehicle->vehicle_id,
-                    'document_type' => $docType,
+                    'document_type' => $regDocType,
                     'file_path' => $path,
                 ]);
             }
+        }
+
+        if ($request->hasFile('insurance_document')) {
+            $path = $request->file('insurance_document')->store('documents', 'public');
+            Document::create([
+                'vehicle_id' => $vehicle->vehicle_id,
+                'document_type' => 'insurance_document',
+                'file_path' => $path,
+            ]);
         }
 
         if ($vehicle->vehicle_type !== 'floater') {
             $issueDate = $request->input('registration_issue_date', now()->toDateString());
             Registration::create([
                 'vehicle_id' => $vehicle->vehicle_id,
-                'or_number' => $request->input('or_number'),
-                'cr_number' => $request->input('cr_number'),
+                'or_number' => $request->input('registration_number'),
+                'cr_number' => $request->input('registration_number'),
                 'issue_date' => $issueDate,
                 'expiry_date' => $request->input('registration_expiry_date'),
                 'amount' => 0,
@@ -224,8 +232,7 @@ class VehicleController extends Controller
             'specifications' => ['nullable', 'string'],
             'status' => ['required', 'in:serviceable,unserviceable'],
             'vehicle_image' => ['nullable', 'image', 'max:2048'],
-            'or_document' => ['nullable', 'file', 'max:2048'],
-            'cr_document' => ['nullable', 'file', 'max:2048'],
+            'registration_document' => ['nullable', 'file', 'max:2048'],
             'lto_document' => ['nullable', 'file', 'max:2048'],
             'insurance_document' => ['nullable', 'file', 'max:2048'],
         ]);
@@ -248,11 +255,22 @@ class VehicleController extends Controller
 
         $vehicle->update($updatePayload);
         
-        $docTypes = ['or_document', 'cr_document', 'lto_document', 'insurance_document'];
-        foreach ($docTypes as $docType) {
+        // Handle combined registration document (saves as both OR and CR)
+        if ($request->hasFile('registration_document')) {
+            $path = $request->file('registration_document')->store('documents', 'public');
+            foreach (['or_document', 'cr_document'] as $regDocType) {
+                Document::create([
+                    'vehicle_id' => $vehicle->vehicle_id,
+                    'document_type' => $regDocType,
+                    'file_path' => $path,
+                ]);
+            }
+        }
+
+        $otherDocTypes = ['lto_document', 'insurance_document'];
+        foreach ($otherDocTypes as $docType) {
             if ($request->hasFile($docType)) {
                 $path = $request->file($docType)->store('documents', 'public');
-                // You could optionally delete the old document here if needed
                 Document::create([
                     'vehicle_id' => $vehicle->vehicle_id,
                     'document_type' => $docType,

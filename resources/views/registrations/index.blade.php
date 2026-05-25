@@ -23,8 +23,7 @@
         <select name="sort" onchange="this.form.submit()" class="rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-white">
             <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
             <option value="expiry_date" {{ ($sort ?? '') == 'expiry_date' ? 'selected' : '' }}>Sort by Expiry Date</option>
-            <option value="or_number" {{ ($sort ?? '') == 'or_number' ? 'selected' : '' }}>Sort by OR Number</option>
-            <option value="cr_number" {{ ($sort ?? '') == 'cr_number' ? 'selected' : '' }}>Sort by CR Number</option>
+            <option value="registration_number" {{ ($sort ?? '') == 'registration_number' ? 'selected' : '' }}>Sort by Registration Number</option>
         </select>
         <button type="submit" class="maint-search-btn px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white">Search</button>
         @if($search ?? false)
@@ -66,21 +65,11 @@
 
                 <div class="maint-field">
                     <label class="maint-field__label">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
-                        OR Number
-                    </label>
-                    <div class="maint-field__box">
-                        <input type="text" name="or_number" placeholder="Official Receipt No." required>
-                    </div>
-                </div>
-
-                <div class="maint-field">
-                    <label class="maint-field__label">
                         <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        CR Number
+                        Registration Number
                     </label>
                     <div class="maint-field__box">
-                        <input type="text" name="cr_number" placeholder="Certificate of Registration No." required>
+                        <input type="text" name="registration_number" placeholder="Registration No. (OR/CR)" required>
                     </div>
                 </div>
 
@@ -110,18 +99,12 @@
                 </div>
 
                 <div class="maint-form-section">
-                    <p class="maint-form-section__title">Upload Registration Documents</p>
-                    <p class="maint-form-section__hint">Optional. Max 5MB each. Replaces the previous file of the same type.</p>
-                    <div class="maint-field mb-3">
-                        <label class="maint-field__label text-xs">OR Document</label>
-                        <div class="maint-file-zone">
-                            <input type="file" name="or_document" accept="image/*,.pdf">
-                        </div>
-                    </div>
+                    <p class="maint-form-section__title">Upload Registration Document</p>
+                    <p class="maint-form-section__hint">Optional. Max 5MB. Replaces the previous registration document.</p>
                     <div class="maint-field">
-                        <label class="maint-field__label text-xs">CR Document</label>
+                        <label class="maint-field__label text-xs">Registration Document (OR/CR)</label>
                         <div class="maint-file-zone">
-                            <input type="file" name="cr_document" accept="image/*,.pdf">
+                            <input type="file" name="registration_document" accept="image/*,.pdf">
                         </div>
                     </div>
                 </div>
@@ -142,7 +125,7 @@
                     <thead>
                         <tr>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle Plate</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Documents (OR/CR)</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Registration Doc</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Validity</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Amount</th>
                             <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Actions</th>
@@ -160,8 +143,12 @@
                                 </td>
                                 <td class="px-6 py-4">
                                     @if($row)
-                                        <div class="text-sm text-gray-900"><span class="font-semibold text-gray-500">OR:</span> {{ $row->or_number }}</div>
-                                        <div class="text-xs text-gray-900 mt-1"><span class="font-semibold text-gray-500">CR:</span> {{ $row->cr_number }}</div>
+                                        @if($row->or_number === $row->cr_number)
+                                            <div class="text-sm text-gray-900"><span class="font-semibold text-gray-500">Reg No:</span> {{ $row->or_number }}</div>
+                                        @else
+                                            <div class="text-sm text-gray-900"><span class="font-semibold text-gray-500">OR:</span> {{ $row->or_number }}</div>
+                                            <div class="text-xs text-gray-900 mt-1"><span class="font-semibold text-gray-500">CR:</span> {{ $row->cr_number }}</div>
+                                        @endif
                                     @else
                                         <span class="text-sm text-gray-400">Not recorded</span>
                                     @endif

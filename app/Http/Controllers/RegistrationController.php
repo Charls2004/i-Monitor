@@ -12,8 +12,7 @@ use Illuminate\Http\Request;
 class RegistrationController extends Controller
 {
     private const REGISTRATION_DOCUMENTS = [
-        'or_document' => 'or_document',
-        'cr_document' => 'cr_document',
+        'registration_document' => 'registration_document',
     ];
 
     public function __construct(private VehicleDocumentService $vehicleDocuments)
@@ -38,10 +37,8 @@ class RegistrationController extends Controller
 
         if ($sort === 'expiry_date') {
             $vehicles = $vehiclesQuery->get()->sortBy(fn($v) => optional($v->latestRegistration)->expiry_date);
-        } elseif ($sort === 'or_number') {
+        } elseif ($sort === 'registration_number' || $sort === 'or_number' || $sort === 'cr_number') {
             $vehicles = $vehiclesQuery->get()->sortBy(fn($v) => optional($v->latestRegistration)->or_number);
-        } elseif ($sort === 'cr_number') {
-            $vehicles = $vehiclesQuery->get()->sortBy(fn($v) => optional($v->latestRegistration)->cr_number);
         } else {
             $vehicles = $vehiclesQuery->orderBy('plate_number')->get();
         }
@@ -64,13 +61,11 @@ class RegistrationController extends Controller
     {
         $validated = $request->validate([
             'vehicle_id' => ['required', 'exists:vehicles,vehicle_id'],
-            'or_number' => ['required', 'string', 'max:255'],
-            'cr_number' => ['required', 'string', 'max:255'],
+            'registration_number' => ['required', 'string', 'max:255'],
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'amount' => ['required', 'numeric', 'min:0'],
-            'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
-            'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'registration_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
         ]);
 
         $vehicle = Vehicle::findOrFail($validated['vehicle_id']);
@@ -78,11 +73,29 @@ class RegistrationController extends Controller
             return back()->withErrors(['Floaters do not require registration.']);
         }
 
-        $registration = Registration::create(collect($validated)->only([
-            'vehicle_id', 'or_number', 'cr_number', 'issue_date', 'expiry_date', 'amount',
-        ])->all());
+        $registration = Registration::create([
+            'vehicle_id' => $validated['vehicle_id'],
+            'or_number' => $validated['registration_number'],
+            'cr_number' => $validated['registration_number'],
+            'issue_date' => $validated['issue_date'],
+            'expiry_date' => $validated['expiry_date'],
+            'amount' => $validated['amount'],
+        ]);
 
-        $this->vehicleDocuments->uploadFromRequest($request, $vehicle->vehicle_id, self::REGISTRATION_DOCUMENTS);
+        // Upload registration document as both or_document and cr_document
+        if ($request->hasFile('registration_document')) {
+            $file = $request->file('registration_document');
+            $this->vehicleDocuments->upload($vehicle->vehicle_id, 'or_document', $file);
+            // Store same path for CR
+            $path = $vehicle->documents->where('document_type', 'or_document')->sortByDesc('document_id')->first()?->file_path;
+            if ($path) {
+                \App\Models\Document::create([
+                    'vehicle_id' => $vehicle->vehicle_id,
+                    'document_type' => 'cr_document',
+                    'file_path' => $path,
+                ]);
+            }
+        }
 
         Expense::create([
             'vehicle_id' => $registration->vehicle_id,
@@ -103,20 +116,44 @@ class RegistrationController extends Controller
     public function update(Request $request, Registration $registration)
     {
         $validated = $request->validate([
-            'or_number' => ['required', 'string', 'max:255'],
-            'cr_number' => ['required', 'string', 'max:255'],
+            'registration_number' => ['required', 'string', 'max:255'],
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'amount' => ['required', 'numeric', 'min:0'],
-            'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
-            'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'registration_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
         ]);
 
-        $registration->update(collect($validated)->only([
-            'or_number', 'cr_number', 'issue_date', 'expiry_date', 'amount',
-        ])->all());
+        $registration->update([
+            'or_number' => $validated['registration_number'],
+            'cr_number' => $validated['registration_number'],
+            'issue_date' => $validated['issue_date'],
+            'expiry_date' => $validated['expiry_date'],
+            'amount' => $validated['amount'],
+        ]);
 
-        $this->vehicleDocuments->uploadFromRequest($request, $registration->vehicle_id, self::REGISTRATION_DOCUMENTS);
+        // Upload registration document as both or_document and cr_document
+        if ($request->hasFile('registration_document')) {
+            $file = $request->file('registration_document');
+            $this->vehicleDocuments->upload($registration->vehicle_id, 'or_document', $file);
+            $path = \App\Models\Document::where('vehicle_id', $registration->vehicle_id)
+                ->where('document_type', 'or_document')
+                ->orderByDesc('document_id')
+                ->first()?->file_path;
+            if ($path) {
+                $existing = \App\Models\Document::where('vehicle_id', $registration->vehicle_id)
+                    ->where('document_type', 'cr_document')
+                    ->first();
+                if ($existing) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($existing->file_path);
+                    $existing->delete();
+                }
+                \App\Models\Document::create([
+                    'vehicle_id' => $registration->vehicle_id,
+                    'document_type' => 'cr_document',
+                    'file_path' => $path,
+                ]);
+            }
+        }
 
         return back()->with('success', 'Registration updated.');
     }

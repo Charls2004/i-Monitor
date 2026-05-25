@@ -40,7 +40,7 @@
                 </div>
             </div>
 
-            <select name="sort" onchange="this.form.submit()" class="rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-white">
+            <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-white">
                 <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
                 <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
                 <option value="vehicle_type" {{ ($sort ?? '') == 'vehicle_type' ? 'selected' : '' }}>Sort by Type</option>
@@ -48,6 +48,14 @@
                 <option value="assigned_to" {{ ($sort ?? '') == 'assigned_to' ? 'selected' : '' }}>Sort by Department</option>
                 <option value="registration" {{ ($sort ?? '') == 'registration' ? 'selected' : '' }}>Registration Expiry</option>
                 <option value="insurance" {{ ($sort ?? '') == 'insurance' ? 'selected' : '' }}>Insurance Expiry</option>
+            </select>
+
+            {{-- Vehicle type filter — always visible, applies to any sort --}}
+            <select name="vehicle_type_filter" id="vehicleTypeFilterSelect" onchange="this.form.submit()" class="rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-white">
+                <option value="" {{ empty($vehicleTypeFilter) ? 'selected' : '' }}>All Types</option>
+                <option value="motorcycle" {{ ($vehicleTypeFilter ?? '') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
+                <option value="four_wheels" {{ ($vehicleTypeFilter ?? '') === 'four_wheels' ? 'selected' : '' }}>Four Wheels</option>
+                <option value="floater" {{ ($vehicleTypeFilter ?? '') === 'floater' ? 'selected' : '' }}>Floater</option>
             </select>
 
             @if($search ?? false)
@@ -277,15 +285,9 @@
                 <p class="maint-form-section__hint" id="registrationSectionHint">Required for non-floater vehicles. No payment here—record renewal fees under <strong>Registrations</strong> in the sidebar.</p>
 
                 <div id="registrationLtoFields" class="space-y-4">
-                    <div class="maint-field-row-2">
-                        <div class="maint-field" data-completeness-key="or_number">
-                            <label class="maint-field__label">OR Number <span class="text-red-500">*</span></label>
-                            <div class="maint-field__box"><input type="text" name="or_number" value="{{ old('or_number') }}" placeholder="Official Receipt No." required></div>
-                        </div>
-                        <div class="maint-field" data-completeness-key="cr_number">
-                            <label class="maint-field__label">CR Number <span class="text-red-500">*</span></label>
-                            <div class="maint-field__box"><input type="text" name="cr_number" value="{{ old('cr_number') }}" placeholder="Certificate of Registration No." required></div>
-                        </div>
+                    <div class="maint-field" data-completeness-key="registration_number">
+                        <label class="maint-field__label">Registration Number <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box"><input type="text" name="registration_number" id="addVehicleRegistrationNumberInput" value="{{ old('registration_number') }}" placeholder="Registration No. (OR/CR)" required></div>
                     </div>
                     <div id="registrationDateFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="maint-field" data-completeness-key="issue_date">
@@ -336,18 +338,11 @@
                             <span class="maint-file-zone__name" data-file-hint-for="vehicle_image">No file chosen</span>
                         </div>
                     </div>
-                    <div class="maint-field" data-completeness-key="or_document">
-                        <label class="maint-field__label text-xs">OR Document</label>
+                    <div class="maint-field" data-completeness-key="registration_document">
+                        <label class="maint-field__label text-xs">Registration Document (OR/CR)</label>
                         <div class="maint-file-zone">
-                            <input type="file" id="addVehicleOrDocInput" name="or_document" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.jpg,.jpeg,.png,.gif,.webp,application/pdf">
-                            <span class="maint-file-zone__name" data-file-hint-for="or_document">No file chosen</span>
-                        </div>
-                    </div>
-                    <div class="maint-field" data-completeness-key="cr_document">
-                        <label class="maint-field__label text-xs">CR Document</label>
-                        <div class="maint-file-zone">
-                            <input type="file" id="addVehicleCrDocInput" name="cr_document" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.jpg,.jpeg,.png,.gif,.webp,application/pdf">
-                            <span class="maint-file-zone__name" data-file-hint-for="cr_document">No file chosen</span>
+                            <input type="file" id="addVehicleRegDocInput" name="registration_document" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.jpg,.jpeg,.png,.gif,.webp,application/pdf">
+                            <span class="maint-file-zone__name" data-file-hint-for="registration_document">No file chosen</span>
                         </div>
                     </div>
                     <div class="maint-field">
@@ -471,11 +466,10 @@
         const completenessChecks = @json($vehicleCompletenessChecks ?? []);
         const floaterExcludedKeys = @json($vehicleCompletenessFloaterExcluded ?? []);
         const invalidRegistrationTokens = ['PENDING', 'N/A', 'NA', 'TBD'];
-        const trackedFileFields = ['vehicle_image', 'or_document', 'cr_document'];
+        const trackedFileFields = ['vehicle_image', 'registration_document'];
         const fileSelectionState = {
             vehicle_image: false,
-            or_document: false,
-            cr_document: false,
+            registration_document: false,
         };
 
         function getFileInput(name) {
@@ -539,12 +533,10 @@
                 classification_model: Boolean(String(getValue('classification_model')).trim()),
                 assigned_to: Boolean(String(getValue('assigned_to')).trim()),
                 vehicle_image: fileFieldComplete('vehicle_image'),
-                or_number: isValidRegistrationText(getValue('or_number')),
-                cr_number: isValidRegistrationText(getValue('cr_number')),
+                registration_number: isValidRegistrationText(getValue('registration_number')),
                 issue_date: Boolean(String(getValue('registration_issue_date')).trim()),
                 expiry_date: Boolean(String(getValue('registration_expiry_date')).trim()),
-                or_document: fileFieldComplete('or_document'),
-                cr_document: fileFieldComplete('cr_document'),
+                registration_document: fileFieldComplete('registration_document'),
             };
         }
 
@@ -622,8 +614,7 @@
                 });
             }
             if (isFloater) {
-                clearFileField('or_document');
-                clearFileField('cr_document');
+                clearFileField('registration_document');
             }
             if (registrationSectionHint) {
                 registrationSectionHint.innerHTML = isFloater
@@ -633,7 +624,7 @@
             if (documentsSectionHint) {
                 documentsSectionHint.textContent = isFloater
                     ? 'Only a vehicle photo is required for floaters. Insurance document is optional.'
-                    : 'Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional.';
+                    : 'Vehicle photo and registration document are required for non-floater vehicles. Insurance document is optional.';
             }
             renderCompletenessPanel();
         }

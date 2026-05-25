@@ -62,7 +62,11 @@
             <div class="maint-panel-card__body" style="padding-top: 0;">
                 @foreach($vehicle->registrations->sortByDesc('expiry_date') as $r)
                     <p class="text-sm text-gray-700 mb-2">
-                        <strong>OR</strong> {{ $r->or_number }} · <strong>CR</strong> {{ $r->cr_number }}<br>
+                        @if($r->or_number === $r->cr_number)
+                            <strong>Registration No.</strong> {{ $r->or_number }}<br>
+                        @else
+                            <strong>OR</strong> {{ $r->or_number }} · <strong>CR</strong> {{ $r->cr_number }}<br>
+                        @endif
                         <span class="text-xs text-gray-500">{{ $r->issue_date }} — {{ $r->expiry_date }}</span>
                     </p>
                 @endforeach

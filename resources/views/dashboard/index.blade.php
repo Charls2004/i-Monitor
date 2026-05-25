@@ -187,7 +187,7 @@
     <div class="maint-table-card maint-table-card--fluid">
         <div class="maint-table-card__header">
             <h3>Comprehensive Fleet Status</h3>
-            <span class="maint-badge maint-badge--info">All Vehicles</span>
+            <span class="maint-badge maint-badge--success">Active Vehicles Only</span>
         </div>
         @include('dashboard._fleet_table', ['vehicles' => $vehicles])
     </div>
@@ -416,6 +416,7 @@
 @section('scripts')
 @if(auth()->user()->hasRole('admin'))
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const ctx = document.getElementById('expenseChart').getContext('2d');
@@ -429,6 +430,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const labels = monthlyData.map(d => d.month);
     const staff1Data = monthlyData.map(d => d.staff1);
     const staff2Data = monthlyData.map(d => d.staff2);
+
+    Chart.register(ChartDataLabels);
 
     new Chart(ctx, {
         type: 'bar',
@@ -467,6 +470,28 @@ document.addEventListener('DOMContentLoaded', function() {
                             return formatCurrency(context.raw);
                         }
                     }
+                },
+                datalabels: {
+                    anchor: 'end',
+                    align: 'end',
+                    offset: 2,
+                    formatter: function(value) {
+                        if (!value || value === 0) return '';
+                        return '₱' + value.toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+                    },
+                    font: {
+                        size: 10,
+                        weight: '600'
+                    },
+                    color: function(context) {
+                        return context.datasetIndex === 0 ? 'rgb(29, 78, 216)' : 'rgb(185, 28, 28)';
+                    },
+                    clip: false
+                }
+            },
+            layout: {
+                padding: {
+                    top: 24
                 }
             },
             scales: {
