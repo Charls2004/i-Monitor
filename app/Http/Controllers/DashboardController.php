@@ -27,6 +27,9 @@ class DashboardController extends Controller
         // Registration staff (staff1) + admin: expiring registrations within 30 days
         $expiringRegistrations = $user->hasAnyRole(['admin', 'staff1'])
             ? \App\Models\Registration::with('vehicle')
+                ->whereIn('registration_id', function ($query) {
+                    $query->selectRaw('MAX(registration_id)')->from('registrations')->groupBy('vehicle_id');
+                })
                 ->whereDate('expiry_date', '<=', now()->addDays(30))
                 ->orderBy('expiry_date')
                 ->get()
@@ -35,6 +38,9 @@ class DashboardController extends Controller
         // Registration staff (staff1) + admin: expiring insurances within 30 days
         $expiringInsurances = $user->hasAnyRole(['admin', 'staff1'])
             ? \App\Models\Insurance::with('vehicle')
+                ->whereIn('insurance_id', function ($query) {
+                    $query->selectRaw('MAX(insurance_id)')->from('insurances')->groupBy('vehicle_id');
+                })
                 ->whereDate('expiry_date', '<=', now()->addDays(30))
                 ->orderBy('expiry_date')
                 ->get()
