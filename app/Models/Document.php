@@ -25,6 +25,8 @@ class Document extends Model
             'cr_document' => 'CR Document',
             'lto_document' => 'LTO Document',
             'insurance_document' => 'Insurance Document',
+            'request_form' => 'Maintenance Request Form',
+            'approved_receipt' => 'Maintenance Receipt',
             default => ucfirst(str_replace('_', ' ', $this->document_type)),
         };
     }

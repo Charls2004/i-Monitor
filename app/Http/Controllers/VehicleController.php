@@ -4,13 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Document;
-use App\Models\Expense;
 use App\Models\Insurance;
 use App\Models\Registration;
 use App\Models\Vehicle;
 use App\Services\VehicleQrService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class VehicleController extends Controller
 {
@@ -47,6 +47,8 @@ class VehicleController extends Controller
             'vehicles' => $vehicles,
             'search' => $search,
             'sort' => $sort,
+            'vehicleCompletenessChecks' => \App\Services\VehicleRegistrationCompleteness::checkDefinitions(),
+            'vehicleCompletenessFloaterExcluded' => \App\Services\VehicleRegistrationCompleteness::FLOATER_EXCLUDED_KEYS,
         ]);
     }
 
@@ -70,6 +72,8 @@ class VehicleController extends Controller
             $request->merge(['insurance_issue_date' => now()->toDateString()]);
         }
 
+        $isFloater = $request->input('vehicle_type') === 'floater';
+
         $validated = $request->validate([
             'plate_number' => ['required', 'string', 'max:255', 'unique:vehicles,plate_number'],
             'vehicle_type' => ['required', 'in:motorcycle,four_wheels,floater'],
@@ -77,12 +81,16 @@ class VehicleController extends Controller
             'assigned_to' => ['required', 'string', 'max:255'],
             'specifications' => ['nullable', 'string'],
             'status' => ['required', 'in:serviceable,unserviceable'],
-            'vehicle_image' => ['nullable', 'image', 'max:2048'],
-            'or_document' => ['nullable', 'file', 'max:2048'],
-            'cr_document' => ['nullable', 'file', 'max:2048'],
-            'insurance_document' => ['nullable', 'file', 'max:2048'],
-            'registration_issue_date' => ['nullable', 'date'],
-            'registration_expiry_date' => ['nullable', 'date', 'after:registration_issue_date'],
+            'vehicle_image' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'or_document' => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'cr_document' => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'insurance_provider' => ['nullable', 'string', 'max:255'],
+            'insurance_policy_number' => ['nullable', 'string', 'max:255'],
+            'or_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
+            'cr_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
+            'registration_issue_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date'],
+            'registration_expiry_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date', 'after:registration_issue_date'],
             'insurance_issue_date' => ['nullable', 'date'],
             'insurance_expiry_date' => ['nullable', 'date', 'after:insurance_issue_date'],
         ]);
@@ -120,41 +128,27 @@ class VehicleController extends Controller
             }
         }
 
-        if ($vehicle->vehicle_type !== 'floater' && $request->filled('registration_expiry_date')) {
+        if ($vehicle->vehicle_type !== 'floater') {
             $issueDate = $request->input('registration_issue_date', now()->toDateString());
-            $registration = Registration::create([
+            Registration::create([
                 'vehicle_id' => $vehicle->id,
-                'or_number' => 'PENDING',
-                'cr_number' => 'PENDING',
+                'or_number' => $request->input('or_number'),
+                'cr_number' => $request->input('cr_number'),
                 'issue_date' => $issueDate,
                 'expiry_date' => $request->input('registration_expiry_date'),
                 'amount' => 0,
-            ]);
-            Expense::create([
-                'vehicle_id' => $vehicle->id,
-                'category' => 'registration',
-                'amount' => $registration->amount,
-                'expense_date' => $registration->issue_date,
-                'remarks' => 'Registration expense (added with vehicle)',
             ]);
         }
 
         if ($request->filled('insurance_expiry_date')) {
             $issueDate = $request->input('insurance_issue_date', now()->toDateString());
-            $insurance = Insurance::create([
+            Insurance::create([
                 'vehicle_id' => $vehicle->id,
-                'provider' => 'PENDING',
-                'policy_number' => 'PENDING',
+                'provider' => $request->input('insurance_provider') ?: 'PENDING',
+                'policy_number' => $request->input('insurance_policy_number') ?: 'PENDING',
                 'issue_date' => $issueDate,
                 'expiry_date' => $request->input('insurance_expiry_date'),
                 'amount' => 0,
-            ]);
-            Expense::create([
-                'vehicle_id' => $vehicle->id,
-                'category' => 'insurance',
-                'amount' => $insurance->amount,
-                'expense_date' => $insurance->issue_date,
-                'remarks' => 'Insurance expense (added with vehicle)',
             ]);
         }
 
@@ -173,8 +167,20 @@ class VehicleController extends Controller
     {
         $vehicle->load(['registrations', 'insurances', 'maintenances.parts', 'documents']);
         $this->vehicleQrService->ensureFor($vehicle);
+
+        $maintenanceIds = $vehicle->maintenances->pluck('id');
+        $profileDocuments = $vehicle->documents
+            ->concat(
+                $maintenanceIds->isEmpty()
+                    ? collect()
+                    : Document::whereIn('maintenance_id', $maintenanceIds)->get()
+            )
+            ->unique('id')
+            ->sortByDesc('created_at')
+            ->values();
+
         if (auth()->check()) {
-            return view('vehicles.show', compact('vehicle'));
+            return view('vehicles.show', compact('vehicle', 'profileDocuments'));
         }
 
         return view('vehicles.public-profile', compact('vehicle'));

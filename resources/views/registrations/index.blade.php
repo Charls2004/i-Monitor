@@ -7,16 +7,16 @@
         <h2 class="text-2xl font-bold text-gray-900">LTO Registrations</h2>
         <p class="text-sm text-gray-500 mt-1">Manage and track official vehicle registrations (non-floaters only).</p>
     </div>
-    <form method="GET" action="{{ route('registrations.index') }}" class="flex w-full md:w-auto">
+    <form method="GET" action="{{ route('registrations.index') }}" class="flex w-full md:w-auto gap-2">
         <div class="relative w-full sm:w-64">
             <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search plate or ID..." class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm pl-10 px-3 py-2 border">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </div>
         </div>
-        <button type="submit" class="maint-search-btn ml-2 px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white">Search</button>
+        <button type="submit" class="maint-search-btn px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white">Search</button>
         @if($search ?? false)
-            <a href="{{ route('registrations.index') }}" class="ml-2 px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Clear</a>
+            <a href="{{ route('registrations.index') }}" class="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Clear</a>
         @endif
     </form>
 </div>
@@ -145,9 +145,6 @@
                             <tr class="hover:bg-gray-50/80 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="text-sm font-bold text-gray-900">{{ $vehicle->plate_number }}</div>
-                                    @unless($row)
-                                        <span class="maint-badge maint-badge--info mt-1">No registration</span>
-                                    @endunless
                                 </td>
                                 <td class="px-6 py-4">
                                     @if($row)

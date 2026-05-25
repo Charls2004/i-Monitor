@@ -35,7 +35,7 @@
                         </td>
                         <td class="px-6 py-4">
                             <div class="text-sm font-medium {{ !$notification->is_read ? 'text-gray-900 font-bold' : 'text-gray-900' }}">{{ $notification->title }}</div>
-                            <div class="text-sm text-gray-500 mt-1">{{ $notification->message }}</div>
+                            <div class="text-sm text-gray-500 mt-1">{!! $notification->message !!}</div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                             @if($notification->due_date)

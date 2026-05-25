@@ -99,6 +99,114 @@ body.im-profile-page main {
     margin-top: 0.75rem;
 }
 
+.vehicle-profile__hero-actions {
+    margin-top: 0.875rem;
+}
+
+.vehicle-profile__docs-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #1d4ed8;
+    background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+    border: 1px solid #bfdbfe;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.vehicle-profile__docs-btn:hover {
+    background: linear-gradient(180deg, #dbeafe 0%, #bfdbfe 100%);
+    border-color: #93c5fd;
+    transform: translateY(-1px);
+}
+
+.vehicle-profile__docs-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: #fff;
+    background: #2563eb;
+    border-radius: 999px;
+}
+
+.vehicle-profile__docs-panel {
+    max-width: 28rem;
+}
+
+.vehicle-profile__docs-body {
+    max-height: 55vh;
+    overflow-y: auto;
+}
+
+.vehicle-profile__docs-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.vehicle-profile__docs-item:last-child {
+    border-bottom: 0;
+}
+
+.vehicle-profile__docs-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.vehicle-profile__docs-item-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.vehicle-profile__docs-item-meta {
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.vehicle-profile__docs-item-link {
+    flex-shrink: 0;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #fff;
+    text-decoration: none;
+    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+    border-radius: 0.375rem;
+}
+
+.vehicle-profile__docs-item-link:hover {
+    color: #fff;
+    background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%);
+}
+
+.vehicle-profile__docs-item-missing {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+
+.vehicle-profile__docs-empty {
+    margin: 0;
+    padding: 1rem 0;
+    text-align: center;
+    font-size: 0.875rem;
+    color: #94a3b8;
+}
+
 .vehicle-profile__qr {
     text-align: center;
     padding: 0.75rem;

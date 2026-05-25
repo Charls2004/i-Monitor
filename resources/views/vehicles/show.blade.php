@@ -58,6 +58,13 @@
                         <span class="maint-badge maint-badge--info">{{ $vehicle->insurances->count() }} policies</span>
                         <span class="maint-badge maint-badge--info">{{ $vehicle->maintenances->count() }} maintenance</span>
                     </div>
+                    <div class="vehicle-profile__hero-actions">
+                        <button type="button" id="openVehicleDocumentsModal" class="vehicle-profile__docs-btn">
+                            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            View all documents
+                            <span class="vehicle-profile__docs-count">{{ $profileDocuments->count() + ($vehicle->image_url ? 1 : 0) }}</span>
+                        </button>
+                    </div>
                     @if($vehicle->specifications)
                         <p class="vehicle-profile__spec mt-3"><strong>Specifications:</strong> {{ $vehicle->specifications }}</p>
                     @endif
@@ -208,4 +215,90 @@
         </div>
     </div>
 </div>
+
+<div id="vehicleDocumentsModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="vehicleDocumentsModalTitle">
+    <div class="maint-modal__backdrop" id="vehicleDocumentsModalBackdrop"></div>
+    <div class="maint-modal__panel vehicle-profile__docs-panel">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div>
+                    <h3 id="vehicleDocumentsModalTitle" class="maint-modal__title">Uploaded Documents</h3>
+                    <p class="maint-modal__subtitle">{{ $vehicle->plate_number }} — OR/CR, insurance, and maintenance files</p>
+                </div>
+                <button type="button" id="closeVehicleDocumentsModal" class="maint-modal__close" aria-label="Close">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="maint-modal__body vehicle-profile__docs-body">
+            @if($vehicle->image_url)
+                <div class="vehicle-profile__docs-item">
+                    <div class="vehicle-profile__docs-item-info">
+                        <span class="vehicle-profile__docs-item-label">Vehicle Photo</span>
+                        <span class="vehicle-profile__docs-item-meta">Profile image</span>
+                    </div>
+                    <a href="{{ $vehicle->image_url }}" target="_blank" rel="noopener" class="vehicle-profile__docs-item-link">View</a>
+                </div>
+            @endif
+            @forelse($profileDocuments as $doc)
+                <div class="vehicle-profile__docs-item">
+                    <div class="vehicle-profile__docs-item-info">
+                        <span class="vehicle-profile__docs-item-label">{{ $doc->label }}</span>
+                        <span class="vehicle-profile__docs-item-meta">
+                            {{ $doc->created_at?->format('M d, Y') }}
+                            @if($doc->maintenance_id)
+                                · Maintenance record
+                            @endif
+                        </span>
+                    </div>
+                    @if($doc->file_url)
+                        <a href="{{ $doc->file_url }}" target="_blank" rel="noopener" class="vehicle-profile__docs-item-link">View</a>
+                    @else
+                        <span class="vehicle-profile__docs-item-missing">Unavailable</span>
+                    @endif
+                </div>
+            @empty
+                @unless($vehicle->image_url)
+                    <p class="vehicle-profile__docs-empty">No documents uploaded for this vehicle yet.</p>
+                @endunless
+            @endforelse
+        </div>
+        <div class="maint-modal__footer">
+            <button type="button" id="closeVehicleDocumentsModalFooter" class="maint-btn-cancel">Close</button>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('scripts')
+<script>
+    (function () {
+        const modal = document.getElementById('vehicleDocumentsModal');
+        const openBtn = document.getElementById('openVehicleDocumentsModal');
+        const closeBtn = document.getElementById('closeVehicleDocumentsModal');
+        const closeFooterBtn = document.getElementById('closeVehicleDocumentsModalFooter');
+        const backdrop = document.getElementById('vehicleDocumentsModalBackdrop');
+
+        function openModal() {
+            modal?.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeModal() {
+            modal?.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        openBtn?.addEventListener('click', openModal);
+        closeBtn?.addEventListener('click', closeModal);
+        closeFooterBtn?.addEventListener('click', closeModal);
+        backdrop?.addEventListener('click', closeModal);
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+                closeModal();
+            }
+        });
+    })();
+</script>
 @endsection

@@ -141,18 +141,27 @@
     <div class="maint-modal__panel" style="max-width: 36rem;">
         <div class="maint-modal__header">
             <div class="maint-modal__header-top">
-                <div>
+                <div class="maint-modal__header-main">
                     <h3 id="addVehicleTitle" class="maint-modal__title">Add New Vehicle</h3>
-                    <p class="maint-modal__subtitle">Register a vehicle and optional documents.</p>
+                    <p class="maint-modal__subtitle">Register vehicle, OR/CR, and insurance details. Renewal payments are recorded under Registrations or Insurance in the sidebar.</p>
+                </div>
+                <div id="addVehicleCompletenessHeader" class="reg-complete-header" aria-live="polite" aria-label="Data completeness">
+                    <span class="reg-complete-header__label">Data completeness</span>
+                    <span class="reg-complete-header__percent" id="addVehicleCompletenessPercent">0%</span>
+                    <div class="reg-complete__track reg-complete-header__track" aria-hidden="true">
+                        <div class="reg-complete__bar reg-complete__bar--danger" id="addVehicleCompletenessBar" style="width: 0%;"></div>
+                    </div>
                 </div>
                 <button type="button" id="closeAddVehicleModal" class="maint-modal__close" aria-label="Close">
                     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
         </div>
-        <form method="POST" action="{{ route('vehicles.store') }}" enctype="multipart/form-data">
+        <form method="POST" action="{{ route('vehicles.store') }}" enctype="multipart/form-data" id="addVehicleForm" novalidate>
             <div class="maint-modal__body" style="max-height: 60vh; overflow-y: auto;">
             @csrf
+
+            <div id="addVehicleCompletenessPanel" class="maint-form-section reg-complete-panel mb-4" aria-live="polite"></div>
             <div class="maint-field">
                 <label class="maint-field__label">Plate Number</label>
                 <div class="maint-field__box"><input type="text" name="plate_number" value="{{ old('plate_number') }}" required></div>
@@ -169,12 +178,12 @@
                 </div>
             </div>
 
-            <div class="maint-field">
+            <div class="maint-field" data-completeness-key="classification_model">
                 <label class="maint-field__label">Classification / Model</label>
                 <div class="maint-field__box"><input type="text" name="classification_model" value="{{ old('classification_model') }}" required></div>
             </div>
 
-            <div class="maint-field">
+            <div class="maint-field" data-completeness-key="assigned_to">
                 <label class="maint-field__label">Assigned To</label>
                 <div class="maint-field__box"><input type="text" name="assigned_to" value="{{ old('assigned_to') }}" required></div>
             </div>
@@ -195,51 +204,89 @@
             </div>
 
             <div id="registrationInsuranceDates" class="maint-form-section">
-                <p class="maint-form-section__title">Registration &amp; Insurance Due Dates</p>
-                <p class="maint-form-section__hint">Optional. Used for renewal reminders.</p>
+                <p class="maint-form-section__title">LTO Registration (OR / CR)</p>
+                <p class="maint-form-section__hint" id="registrationSectionHint">Required for non-floater vehicles. No payment here—record renewal fees under <strong>Registrations</strong> in the sidebar.</p>
 
-                <div id="registrationDateFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">Registration Issue Date</label>
-                        <input type="date" name="registration_issue_date" value="{{ old('registration_issue_date') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                <div id="registrationLtoFields" class="space-y-4">
+                    <div class="maint-field-row-2">
+                        <div class="maint-field" data-completeness-key="or_number">
+                            <label class="maint-field__label">OR Number</label>
+                            <div class="maint-field__box"><input type="text" name="or_number" value="{{ old('or_number') }}" placeholder="Official Receipt No."></div>
+                        </div>
+                        <div class="maint-field" data-completeness-key="cr_number">
+                            <label class="maint-field__label">CR Number</label>
+                            <div class="maint-field__box"><input type="text" name="cr_number" value="{{ old('cr_number') }}" placeholder="Certificate of Registration No."></div>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">Registration Due Date</label>
-                        <input type="date" name="registration_expiry_date" value="{{ old('registration_expiry_date') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                    <div id="registrationDateFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="maint-field" data-completeness-key="issue_date">
+                            <label class="maint-field__label">Registration Issue Date</label>
+                            <div class="maint-field__box"><input type="date" name="registration_issue_date" value="{{ old('registration_issue_date') }}"></div>
+                        </div>
+                        <div class="maint-field" data-completeness-key="expiry_date">
+                            <label class="maint-field__label">Registration Due Date</label>
+                            <div class="maint-field__box"><input type="date" name="registration_expiry_date" value="{{ old('registration_expiry_date') }}"></div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">Insurance Issue Date</label>
-                        <input type="date" name="insurance_issue_date" value="{{ old('insurance_issue_date') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                <div id="insuranceFields" class="maint-form-section mt-4 pt-4 border-t border-gray-200">
+                    <p class="maint-form-section__title">Insurance</p>
+                    <p class="maint-form-section__hint" id="insuranceSectionHint">Optional. Record policy details and due dates. No payment here—record premiums when you renew under <strong>Insurance</strong> in the sidebar.</p>
+                    <div class="maint-field-row-2 mb-4">
+                        <div class="maint-field">
+                            <label class="maint-field__label">Provider</label>
+                            <div class="maint-field__box"><input type="text" name="insurance_provider" value="{{ old('insurance_provider') }}" placeholder="Insurance company"></div>
+                        </div>
+                        <div class="maint-field">
+                            <label class="maint-field__label">Policy Number</label>
+                            <div class="maint-field__box"><input type="text" name="insurance_policy_number" value="{{ old('insurance_policy_number') }}" placeholder="Policy no."></div>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">Insurance Due Date</label>
-                        <input type="date" name="insurance_expiry_date" value="{{ old('insurance_expiry_date') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="maint-field">
+                            <label class="maint-field__label">Insurance Issue Date</label>
+                            <div class="maint-field__box"><input type="date" name="insurance_issue_date" value="{{ old('insurance_issue_date') }}"></div>
+                        </div>
+                        <div class="maint-field">
+                            <label class="maint-field__label">Insurance Due Date</label>
+                            <div class="maint-field__box"><input type="date" name="insurance_expiry_date" value="{{ old('insurance_expiry_date') }}"></div>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div class="maint-form-section">
                 <p class="maint-form-section__title">Upload Documents</p>
-                <p class="maint-form-section__hint">Optional. Image or PDF where noted.</p>
+                <p class="maint-form-section__hint" id="documentsSectionHint">Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional.</p>
                 <div class="space-y-3">
-                    <div class="maint-field">
+                    <div class="maint-field" data-completeness-key="vehicle_image">
                         <label class="maint-field__label text-xs">Vehicle Image</label>
-                        <div class="maint-file-zone"><input type="file" name="vehicle_image" accept="image/*"></div>
+                        <div class="maint-file-zone">
+                            <input type="file" id="addVehicleImageInput" name="vehicle_image" accept="image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp">
+                            <span class="maint-file-zone__name" data-file-hint-for="vehicle_image">No file chosen</span>
+                        </div>
                     </div>
-                    <div class="maint-field">
+                    <div class="maint-field" data-completeness-key="or_document">
                         <label class="maint-field__label text-xs">OR Document</label>
-                        <div class="maint-file-zone"><input type="file" name="or_document" accept="image/*,.pdf"></div>
+                        <div class="maint-file-zone">
+                            <input type="file" id="addVehicleOrDocInput" name="or_document" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.jpg,.jpeg,.png,.gif,.webp,application/pdf">
+                            <span class="maint-file-zone__name" data-file-hint-for="or_document">No file chosen</span>
+                        </div>
                     </div>
-                    <div class="maint-field">
+                    <div class="maint-field" data-completeness-key="cr_document">
                         <label class="maint-field__label text-xs">CR Document</label>
-                        <div class="maint-file-zone"><input type="file" name="cr_document" accept="image/*,.pdf"></div>
+                        <div class="maint-file-zone">
+                            <input type="file" id="addVehicleCrDocInput" name="cr_document" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.jpg,.jpeg,.png,.gif,.webp,application/pdf">
+                            <span class="maint-file-zone__name" data-file-hint-for="cr_document">No file chosen</span>
+                        </div>
                     </div>
                     <div class="maint-field">
                         <label class="maint-field__label text-xs">Insurance Document</label>
-                        <div class="maint-file-zone"><input type="file" name="insurance_document" accept="image/*,.pdf"></div>
+                        <div class="maint-file-zone">
+                            <input type="file" id="addVehicleInsuranceDocInput" name="insurance_document" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.jpg,.jpeg,.png,.gif,.webp,application/pdf">
+                            <span class="maint-file-zone__name" data-file-hint-for="insurance_document">No file chosen</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -257,7 +304,7 @@
             </div>
             <div class="maint-modal__footer">
                 <button type="button" id="cancelAddVehicleModal" class="maint-btn-cancel">Cancel</button>
-                <button type="submit" class="maint-btn-confirm">Save Vehicle</button>
+                <button type="submit" class="maint-btn-confirm" id="saveAddVehicleBtn" disabled aria-disabled="true" title="Complete all required fields to save">Save Vehicle</button>
             </div>
         </form>
     </div>
@@ -276,6 +323,9 @@
         function openModal() {
             modal.classList.remove('hidden');
             document.body.classList.add('overflow-hidden');
+            if (typeof renderCompletenessPanel === 'function') {
+                renderCompletenessPanel();
+            }
         }
 
         function closeModal() {
@@ -283,10 +333,32 @@
             document.body.classList.remove('overflow-hidden');
         }
 
-        if (openBtn) openBtn.addEventListener('click', openModal);
-        if (closeBtn) closeBtn.addEventListener('click', closeModal);
-        if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
-        if (backdrop) backdrop.addEventListener('click', closeModal);
+        const form = document.getElementById('addVehicleForm');
+        const completenessPanel = document.getElementById('addVehicleCompletenessPanel');
+        const vehicleTypeSelect = document.querySelector('#addVehicleModal select[name="vehicle_type"]');
+        const saveBtn = document.getElementById('saveAddVehicleBtn');
+        const completenessPercentEl = document.getElementById('addVehicleCompletenessPercent');
+        const completenessBarEl = document.getElementById('addVehicleCompletenessBar');
+        const hasValidationErrors = @json($errors->any());
+
+        function resetAddVehicleForm() {
+            if (!form) return;
+            form.reset();
+            resetFileInputs();
+            form.querySelectorAll('.maint-field--invalid').forEach((el) => el.classList.remove('maint-field--invalid'));
+            if (vehicleTypeSelect) {
+                vehicleTypeSelect.value = 'motorcycle';
+            }
+            toggleRegistrationFields();
+        }
+
+        function updateSaveButton(isComplete) {
+            if (!saveBtn) return;
+            saveBtn.disabled = !isComplete;
+            saveBtn.setAttribute('aria-disabled', isComplete ? 'false' : 'true');
+            saveBtn.title = isComplete ? '' : 'Complete all required fields to save';
+            saveBtn.classList.toggle('maint-btn-confirm--disabled', !isComplete);
+        }
 
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
@@ -294,27 +366,269 @@
             }
         });
 
-        @if($errors->any())
-            openModal();
-        @endif
+        const registrationLtoFields = document.getElementById('registrationLtoFields');
+        const registrationSectionHint = document.getElementById('registrationSectionHint');
+        const documentsSectionHint = document.getElementById('documentsSectionHint');
 
-        const vehicleTypeSelect = document.querySelector('#addVehicleModal select[name="vehicle_type"]');
-        const registrationDateFields = document.getElementById('registrationDateFields');
+        const completenessChecks = @json($vehicleCompletenessChecks ?? []);
+        const floaterExcludedKeys = @json($vehicleCompletenessFloaterExcluded ?? []);
+        const invalidRegistrationTokens = ['PENDING', 'N/A', 'NA', 'TBD'];
+        const trackedFileFields = ['vehicle_image', 'or_document', 'cr_document'];
+        const fileSelectionState = {
+            vehicle_image: false,
+            or_document: false,
+            cr_document: false,
+        };
 
-        function toggleRegistrationDates() {
-            if (!vehicleTypeSelect || !registrationDateFields) return;
-            const isFloater = vehicleTypeSelect.value === 'floater';
-            registrationDateFields.classList.toggle('hidden', isFloater);
-            registrationDateFields.querySelectorAll('input').forEach((input) => {
-                input.disabled = isFloater;
-                if (isFloater) input.value = '';
+        function getFileInput(name) {
+            return form?.querySelector(`input[type="file"][name="${name}"]`);
+        }
+
+        function updateFileHint(input) {
+            if (!input) return;
+            const hint = form?.querySelector(`[data-file-hint-for="${input.name}"]`);
+            if (!hint) return;
+            const hasFile = input.files && input.files.length > 0;
+            hint.textContent = hasFile ? input.files[0].name : 'No file chosen';
+            hint.classList.toggle('maint-file-zone__name--selected', hasFile);
+        }
+
+        function syncFileSelectionState(name) {
+            const input = getFileInput(name);
+            const selected = Boolean(input?.files?.length);
+            if (name in fileSelectionState) {
+                fileSelectionState[name] = selected;
+            }
+            updateFileHint(input);
+            return selected;
+        }
+
+        function resetFileInputs() {
+            trackedFileFields.forEach((name) => {
+                fileSelectionState[name] = false;
+            });
+            form?.querySelectorAll('input[type="file"]').forEach((input) => {
+                const clone = input.cloneNode(true);
+                input.replaceWith(clone);
+            });
+            form?.querySelectorAll('[data-file-hint-for]').forEach((hint) => {
+                hint.textContent = 'No file chosen';
+                hint.classList.remove('maint-file-zone__name--selected');
             });
         }
 
-        if (vehicleTypeSelect) {
-            vehicleTypeSelect.addEventListener('change', toggleRegistrationDates);
-            toggleRegistrationDates();
+        function fileFieldComplete(name) {
+            syncFileSelectionState(name);
+            return fileSelectionState[name] === true;
         }
+
+        function isFloaterType() {
+            return vehicleTypeSelect?.value === 'floater';
+        }
+
+        function isValidRegistrationText(value) {
+            const trimmed = String(value || '').trim();
+            if (!trimmed) return false;
+            return !invalidRegistrationTokens.includes(trimmed.toUpperCase());
+        }
+
+        function readFormStatus() {
+            const formEl = form;
+            if (!formEl) return {};
+
+            const getValue = (name) => formEl.querySelector(`[name="${name}"]`)?.value ?? '';
+            return {
+                classification_model: Boolean(String(getValue('classification_model')).trim()),
+                assigned_to: Boolean(String(getValue('assigned_to')).trim()),
+                vehicle_image: fileFieldComplete('vehicle_image'),
+                or_number: isValidRegistrationText(getValue('or_number')),
+                cr_number: isValidRegistrationText(getValue('cr_number')),
+                issue_date: Boolean(String(getValue('registration_issue_date')).trim()),
+                expiry_date: Boolean(String(getValue('registration_expiry_date')).trim()),
+                or_document: fileFieldComplete('or_document'),
+                cr_document: fileFieldComplete('cr_document'),
+            };
+        }
+
+        function buildCompletenessResult(status, isFloater) {
+            const missing = [];
+            let applicable = 0;
+            let complete = 0;
+
+            Object.keys(completenessChecks).forEach((key) => {
+                if (isFloater && floaterExcludedKeys.includes(key)) return;
+                applicable++;
+                if (status[key]) {
+                    complete++;
+                } else {
+                    missing.push({
+                        key,
+                        label: completenessChecks[key].label,
+                        group: completenessChecks[key].group,
+                    });
+                }
+            });
+
+            const percent = applicable > 0 ? Math.round((complete / applicable) * 100) : 100;
+
+            return {
+                percent,
+                is_complete: missing.length === 0,
+                missing,
+            };
+        }
+
+        function getCompletenessBarClass(percent, isComplete) {
+            if (isComplete) return 'reg-complete__bar--success';
+            if (percent >= 50) return 'reg-complete__bar--warn';
+            return 'reg-complete__bar--danger';
+        }
+
+        function renderCompletenessPanel() {
+            const isFloater = isFloaterType();
+            const data = buildCompletenessResult(readFormStatus(), isFloater);
+            const barClass = getCompletenessBarClass(data.percent, data.is_complete);
+
+            if (completenessPercentEl) {
+                completenessPercentEl.textContent = `${data.percent}%`;
+                completenessPercentEl.classList.toggle('text-emerald-700', data.is_complete);
+                completenessPercentEl.classList.toggle('text-amber-700', !data.is_complete);
+            }
+            if (completenessBarEl) {
+                completenessBarEl.style.width = `${data.percent}%`;
+                completenessBarEl.className = `reg-complete__bar ${barClass}`;
+            }
+
+            if (completenessPanel) {
+                const missingList = data.missing.map((item) =>
+                    `<li><span class="reg-complete__missing-group">${item.group}:</span> ${item.label}</li>`
+                ).join('');
+
+                completenessPanel.innerHTML = data.is_complete
+                    ? '<p class="reg-complete__message reg-complete__message--ok mb-0">All required vehicle information is ready to save.</p>'
+                    : `<p class="reg-complete__message mb-1">Still missing:</p><ul class="reg-complete__missing mb-0">${missingList}</ul>`;
+            }
+
+            updateSaveButton(data.is_complete);
+        }
+
+        function clearFileField(name) {
+            fileSelectionState[name] = false;
+            const input = getFileInput(name);
+            if (input) {
+                const clone = input.cloneNode(true);
+                input.replaceWith(clone);
+            }
+            const hint = form?.querySelector(`[data-file-hint-for="${name}"]`);
+            if (hint) {
+                hint.textContent = 'No file chosen';
+                hint.classList.remove('maint-file-zone__name--selected');
+            }
+        }
+
+        function toggleRegistrationFields() {
+            const isFloater = isFloaterType();
+            if (registrationLtoFields) {
+                registrationLtoFields.classList.toggle('hidden', isFloater);
+                registrationLtoFields.querySelectorAll('input:not([type="file"])').forEach((input) => {
+                    input.disabled = isFloater;
+                    if (isFloater) input.value = '';
+                });
+            }
+            if (isFloater) {
+                clearFileField('or_document');
+                clearFileField('cr_document');
+            }
+            if (registrationSectionHint) {
+                registrationSectionHint.innerHTML = isFloater
+                    ? 'Floaters do not require LTO registration.'
+                    : 'Required for non-floater vehicles. No payment here—record renewal fees under <strong>Registrations</strong> in the sidebar.';
+            }
+            if (documentsSectionHint) {
+                documentsSectionHint.textContent = isFloater
+                    ? 'Only a vehicle photo is required for floaters. Insurance document is optional.'
+                    : 'Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional.';
+            }
+            renderCompletenessPanel();
+        }
+
+        function highlightMissingFields(missingKeys) {
+            if (!form) return;
+            form.querySelectorAll('.maint-field--invalid').forEach((el) => el.classList.remove('maint-field--invalid'));
+            missingKeys.forEach((key) => {
+                const field = form.querySelector(`[data-completeness-key="${key}"]`);
+                if (field) field.classList.add('maint-field--invalid');
+            });
+            form.querySelector('.maint-field--invalid')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        if (vehicleTypeSelect) {
+            vehicleTypeSelect.addEventListener('change', toggleRegistrationFields);
+            toggleRegistrationFields();
+        }
+
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                trackedFileFields.forEach((name) => syncFileSelectionState(name));
+                const data = buildCompletenessResult(readFormStatus(), isFloaterType());
+                updateSaveButton(data.is_complete);
+
+                if (!data.is_complete) {
+                    e.preventDefault();
+                    highlightMissingFields(data.missing.map((item) => item.key));
+                    renderCompletenessPanel();
+                    return;
+                }
+
+                form.querySelectorAll('.maint-field--invalid').forEach((el) => el.classList.remove('maint-field--invalid'));
+            });
+
+            form.addEventListener('change', function (e) {
+                const target = e.target;
+                if (target.type === 'file') {
+                    syncFileSelectionState(target.name);
+                    target.closest('[data-completeness-key]')?.classList.remove('maint-field--invalid');
+                    renderCompletenessPanel();
+                    return;
+                }
+                if (target.matches('input, textarea, select')) {
+                    target.closest('[data-completeness-key]')?.classList.remove('maint-field--invalid');
+                    renderCompletenessPanel();
+                }
+            });
+
+            form.addEventListener('input', function (e) {
+                if (e.target.type === 'file') return;
+                if (e.target.matches('input, textarea, select')) {
+                    e.target.closest('[data-completeness-key]')?.classList.remove('maint-field--invalid');
+                    renderCompletenessPanel();
+                }
+            });
+        }
+
+        if (openBtn) {
+            openBtn.addEventListener('click', function () {
+                if (!hasValidationErrors) {
+                    resetAddVehicleForm();
+                }
+                openModal();
+            });
+        }
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', function () {
+                resetAddVehicleForm();
+                closeModal();
+            });
+        }
+        if (backdrop) backdrop.addEventListener('click', closeModal);
+
+        @if($errors->any())
+            toggleRegistrationFields();
+            openModal();
+        @else
+            renderCompletenessPanel();
+        @endif
     })();
 </script>
 @endsection

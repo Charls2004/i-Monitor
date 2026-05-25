@@ -36,8 +36,10 @@ class RegistrationController extends Controller
             });
         }
 
+        $vehicles = $vehiclesQuery->get();
+
         return view('registrations.index', [
-            'vehicles' => $vehiclesQuery->get(),
+            'vehicles' => $vehicles,
             'search' => $search ?? '',
         ]);
     }

@@ -166,6 +166,7 @@
 
 .maint-file-zone {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem;
@@ -183,7 +184,20 @@
 .maint-file-zone input[type="file"] {
     font-size: 0.75rem;
     color: #64748b;
-    width: 100%;
+    flex: 1 1 auto;
+    min-width: 8rem;
+}
+
+.maint-file-zone__name {
+    flex: 1 1 100%;
+    font-size: 0.6875rem;
+    color: #64748b;
+    word-break: break-all;
+}
+
+.maint-file-zone__name--selected {
+    color: #047857;
+    font-weight: 600;
 }
 
 .maint-file-zone input[type="file"]::file-selector-button {
@@ -433,6 +447,46 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 1rem;
+}
+
+.maint-modal__header-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.reg-complete-header {
+    flex-shrink: 0;
+    width: 7.5rem;
+    text-align: right;
+}
+
+.reg-complete-header__label {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.reg-complete-header__percent {
+    display: block;
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #b45309;
+    margin: 0.15rem 0 0.35rem;
+}
+
+.reg-complete-header__track {
+    height: 0.375rem;
+}
+
+.maint-btn-confirm--disabled,
+.maint-btn-confirm:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
 }
 
 .maint-modal__title {
@@ -1265,4 +1319,163 @@
     width: 1.25rem;
     height: 1.25rem;
     margin-top: 0.1rem;
+}
+
+/* ── Vehicle registration completeness (Add Vehicle) ─────── */
+
+.reg-fleet-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.reg-fleet-summary__item {
+    flex: 1;
+    min-width: 7rem;
+    padding: 0.875rem 1rem;
+    border-radius: 0.625rem;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(11, 60, 109, 0.05);
+}
+
+.reg-fleet-summary__item--ok {
+    border-color: #86efac;
+    background: linear-gradient(180deg, #ecfdf5 0%, #fff 100%);
+}
+
+.reg-fleet-summary__item--warn {
+    border-color: #fcd34d;
+    background: linear-gradient(180deg, #fffbeb 0%, #fff 100%);
+}
+
+.reg-fleet-summary__value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+}
+
+.reg-fleet-summary__label {
+    display: block;
+    font-size: 0.75rem;
+    color: #64748b;
+    margin-top: 0.15rem;
+}
+
+.reg-table-row--incomplete {
+    background: linear-gradient(90deg, rgba(254, 243, 199, 0.35) 0%, rgba(255, 255, 255, 0) 28%);
+    box-shadow: inset 3px 0 0 #f59e0b;
+}
+
+.reg-table-row--incomplete:hover {
+    background: linear-gradient(90deg, rgba(254, 243, 199, 0.5) 0%, rgba(249, 250, 251, 1) 28%);
+}
+
+.reg-complete-panel {
+    border-color: #bfdbfe;
+    background: linear-gradient(180deg, #eff6ff 0%, #fff 100%);
+}
+
+.reg-complete--compact .reg-complete__head {
+    margin-bottom: 0.35rem;
+}
+
+.reg-complete--compact .reg-complete__label {
+    font-size: 0.6875rem;
+}
+
+.reg-complete--compact .reg-complete__percent {
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.reg-complete--compact .reg-complete__track {
+    height: 0.375rem;
+}
+
+.reg-complete--compact .reg-complete__missing {
+    max-height: 5.5rem;
+    overflow-y: auto;
+    font-size: 0.6875rem;
+    margin-top: 0.35rem;
+}
+
+.reg-complete__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.reg-complete__label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.reg-complete__percent {
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.reg-complete__track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+}
+
+.reg-complete__bar {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.25s ease;
+}
+
+.reg-complete__bar--success {
+    background: linear-gradient(90deg, #059669, #10b981);
+}
+
+.reg-complete__bar--warn {
+    background: linear-gradient(90deg, #d97706, #f59e0b);
+}
+
+.reg-complete__bar--danger {
+    background: linear-gradient(90deg, #dc2626, #ef4444);
+}
+
+.reg-complete__message {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.reg-complete__message--ok {
+    color: #047857;
+    font-weight: 600;
+}
+
+.reg-complete__missing {
+    margin: 0.35rem 0 0;
+    padding-left: 1rem;
+    font-size: 0.75rem;
+    color: #b45309;
+    line-height: 1.45;
+}
+
+.reg-complete__missing-group {
+    font-weight: 600;
+    color: #92400e;
+}
+
+.maint-field--invalid .maint-field__label {
+    color: #b91c1c;
+}
+
+.maint-field--invalid .maint-field__box {
+    border-color: #f87171;
+    background: #fef2f2;
+    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.2);
 }
