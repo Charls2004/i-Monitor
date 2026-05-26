@@ -1479,3 +1479,237 @@
     background: #fef2f2;
     box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.2);
 }
+
+/* ── Page header + filter bar (search & sort on one line) ─── */
+
+.im-page-header {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+@media (min-width: 1024px) {
+    .im-page-header {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1.25rem;
+    }
+
+    .im-page-header__intro {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 28rem;
+    }
+
+    .im-page-header .im-filter-bar {
+        flex: 1 1 auto;
+        justify-content: flex-end;
+        min-width: 0;
+    }
+}
+
+.im-page-header__intro h2 {
+    margin: 0;
+}
+
+.im-page-header__intro p {
+    margin: 0.25rem 0 0;
+}
+
+.im-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+}
+
+@media (min-width: 640px) {
+    .im-filter-bar {
+        flex-wrap: nowrap;
+        align-items: center;
+    }
+}
+
+.im-filter-bar__search {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+@media (min-width: 640px) {
+    .im-filter-bar__search {
+        flex: 1 1 11rem;
+        max-width: 15rem;
+    }
+}
+
+.im-filter-select {
+    flex: 1 1 100%;
+    min-width: 0;
+    width: 100%;
+    border-radius: 0.375rem;
+    border: 1px solid #d1d5db;
+    background: #fff;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+@media (min-width: 640px) {
+    .im-filter-select {
+        flex: 0 1 auto;
+        width: auto;
+        min-width: 8.5rem;
+        max-width: 11rem;
+    }
+
+    .im-filter-bar--wide .im-filter-select {
+        min-width: 7.25rem;
+        max-width: 9.75rem;
+    }
+}
+
+.im-filter-bar__actions {
+    display: flex;
+    flex: 1 1 100%;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+@media (min-width: 640px) {
+    .im-filter-bar__actions {
+        flex: 0 0 auto;
+    }
+}
+
+.im-filter-bar__actions .im-filter-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+    .im-filter-bar__actions .im-filter-btn {
+        flex: 0 0 auto;
+    }
+}
+
+.im-page-action-row {
+    margin-top: 0.75rem;
+}
+
+.im-page-action-row .maint-btn-inline {
+    width: 100%;
+}
+
+@media (min-width: 640px) {
+    .im-page-action-row .maint-btn-inline {
+        width: auto;
+    }
+}
+
+/* ── Horizontally scrollable data tables ───────────────────── */
+
+.maint-table-card > .overflow-x-auto,
+.maint-table-card__scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+
+.maint-table-card > .overflow-x-auto > table,
+.maint-table-card__scroll > table {
+    min-width: 36rem;
+    width: 100%;
+}
+
+.maint-table-card > .overflow-x-auto table th,
+.maint-table-card > .overflow-x-auto table td,
+.maint-table-card__scroll table th,
+.maint-table-card__scroll table td {
+    white-space: nowrap;
+}
+
+/* Some table cells include helper text (e.g. "Expires ...") that can overflow and
+   force a horizontal scrollbar. Allow wrapping just for those grey helper spans. */
+.maint-table-card > .overflow-x-auto table td span.text-gray-500,
+.maint-table-card__scroll table td span.text-gray-500 {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+.maint-table-card > .overflow-x-auto table .im-table-wrap-cell,
+.maint-table-card__scroll table .im-table-wrap-cell {
+    white-space: normal;
+}
+
+/* Fleet Registrations table: keep Action visible on desktop */
+.reg-table {
+    table-layout: fixed;
+}
+
+@media (min-width: 640px) {
+    .reg-table-scroll > table {
+        min-width: 0;
+    }
+}
+
+.reg-table th:nth-child(1),
+.reg-table td:nth-child(1) {
+    width: 7.5rem;
+}
+
+.reg-table th:nth-child(4),
+.reg-table td:nth-child(4) {
+    width: 6.75rem;
+}
+
+.reg-table th:nth-child(5),
+.reg-table td:nth-child(5) {
+    width: 4.25rem;
+}
+
+.reg-table td:nth-child(2),
+.reg-table td:nth-child(3) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.reg-table .maint-row-actions {
+    gap: 0.35rem;
+}
+
+.reg-table .maint-icon-btn {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.5rem;
+}
+
+.reg-table .maint-icon-btn svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+/* Dashboard tables (e.g. Comprehensive Fleet Status):
+   keep desktop column sizing and use horizontal scrolling on mobile. */
+@media (max-width: 639px) {
+    .maint-table-card__scroll > table.maint-dashboard-table {
+        /* Tuned for ~360px mobile so columns don't collapse/squeeze too much */
+        min-width: 820px !important;
+        width: auto !important;
+        table-layout: auto !important;
+    }
+
+    .maint-table-card__scroll > table.maint-dashboard-table th,
+    .maint-table-card__scroll > table.maint-dashboard-table td {
+        white-space: nowrap !important;
+        overflow-wrap: normal !important;
+        word-break: normal !important;
+    }
+}

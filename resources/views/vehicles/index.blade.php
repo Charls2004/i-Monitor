@@ -26,48 +26,50 @@
 
 @section('content')
 <div class="mb-6">
-    <div class="mb-4">
-        <h2 class="text-2xl font-bold text-gray-900">Vehicles Directory</h2>
-        <p class="text-sm text-gray-500 mt-1">Manage fleet vehicles, classifications, and view statuses.</p>
+    <div class="im-page-header mb-0">
+        <div class="im-page-header__intro">
+            <h2 class="text-2xl font-bold text-gray-900">Vehicles Directory</h2>
+            <p class="text-sm text-gray-500">Manage fleet vehicles, classifications, and view statuses.</p>
+        </div>
     </div>
-    <form method="GET" action="{{ route('vehicles.index') }}" class="flex flex-col gap-3 mb-3">
-        <div class="relative">
-            <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search plate or ID..." class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm pl-10 px-3 py-2 border">
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+
+    <div class="im-page-action-row">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <button type="button" id="openAddVehicleModal" class="w-full sm:w-auto maint-btn-inline">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Add New Vehicle
+            </button>
+
+            <div class="w-full sm:w-auto flex-1 sm:flex-none">
+                @include('partials.list-filter-open', [
+                    'action' => route('vehicles.index'),
+                    'search' => $search ?? '',
+                    'searchPlaceholder' => 'Search plate or ID...',
+                    'wide' => true,
+                ])
+                    <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="im-filter-select">
+                        <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
+                        <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
+                        <option value="vehicle_type" {{ ($sort ?? '') == 'vehicle_type' ? 'selected' : '' }}>Sort by Type</option>
+                        <option value="classification_model" {{ ($sort ?? '') == 'classification_model' ? 'selected' : '' }}>Sort by Model</option>
+                        <option value="assigned_to" {{ ($sort ?? '') == 'assigned_to' ? 'selected' : '' }}>Sort by Department</option>
+                        <option value="registration" {{ ($sort ?? '') == 'registration' ? 'selected' : '' }}>Registration Expiry</option>
+                        <option value="insurance" {{ ($sort ?? '') == 'insurance' ? 'selected' : '' }}>Insurance Expiry</option>
+                    </select>
+                    <select name="vehicle_type_filter" id="vehicleTypeFilterSelect" onchange="this.form.submit()" class="im-filter-select">
+                        <option value="" {{ empty($vehicleTypeFilter) ? 'selected' : '' }}>All Types</option>
+                        <option value="motorcycle" {{ ($vehicleTypeFilter ?? '') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
+                        <option value="four_wheels" {{ ($vehicleTypeFilter ?? '') === 'four_wheels' ? 'selected' : '' }}>Four Wheels</option>
+                        <option value="floater" {{ ($vehicleTypeFilter ?? '') === 'floater' ? 'selected' : '' }}>Floater</option>
+                    </select>
+                @include('partials.list-filter-close', [
+                    'action' => route('vehicles.index'),
+                    'search' => $search ?? '',
+                    'clearUrl' => route('vehicles.index'),
+                ])
             </div>
         </div>
-
-        <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-white">
-            <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
-            <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
-            <option value="vehicle_type" {{ ($sort ?? '') == 'vehicle_type' ? 'selected' : '' }}>Sort by Type</option>
-            <option value="classification_model" {{ ($sort ?? '') == 'classification_model' ? 'selected' : '' }}>Sort by Model</option>
-            <option value="assigned_to" {{ ($sort ?? '') == 'assigned_to' ? 'selected' : '' }}>Sort by Department</option>
-            <option value="registration" {{ ($sort ?? '') == 'registration' ? 'selected' : '' }}>Registration Expiry</option>
-            <option value="insurance" {{ ($sort ?? '') == 'insurance' ? 'selected' : '' }}>Insurance Expiry</option>
-        </select>
-
-        {{-- Vehicle type filter — always visible, applies to any sort --}}
-        <select name="vehicle_type_filter" id="vehicleTypeFilterSelect" onchange="this.form.submit()" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-white">
-            <option value="" {{ empty($vehicleTypeFilter) ? 'selected' : '' }}>All Types</option>
-            <option value="motorcycle" {{ ($vehicleTypeFilter ?? '') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
-            <option value="four_wheels" {{ ($vehicleTypeFilter ?? '') === 'four_wheels' ? 'selected' : '' }}>Four Wheels</option>
-            <option value="floater" {{ ($vehicleTypeFilter ?? '') === 'floater' ? 'selected' : '' }}>Floater</option>
-        </select>
-
-        <div class="flex gap-3">
-            @if($search ?? false)
-                <a href="{{ route('vehicles.index') }}" class="flex-1 inline-flex items-center justify-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Clear</a>
-            @endif
-            <button type="submit" class="flex-1 maint-search-btn inline-flex items-center justify-center px-3 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white">Search</button>
-        </div>
-    </form>
-
-    <button type="button" id="openAddVehicleModal" class="w-full maint-btn-inline">
-        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        Add New Vehicle
-    </button>
+    </div>
 </div>
 
 <div class="maint-table-card mb-8">
@@ -75,11 +77,11 @@
         <h3>Active Fleet Vehicles</h3>
         <span class="maint-badge maint-badge--success">{{ $activeVehicles->count() }} active</span>
     </div>
-    <div class="overflow-x-auto w-full">
+    <div class="maint-table-card__scroll overflow-x-auto w-full">
         <table class="min-w-full divide-y divide-gray-200">
             <thead>
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider im-table-wrap-cell">Vehicle</th>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                     <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">QR Code</th>
                     <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
@@ -148,7 +150,7 @@
         <h3 class="text-gray-700">Archived (Unserviceable) Vehicles</h3>
         <span class="maint-badge maint-badge--danger">{{ $archivedVehicles->count() }} archived</span>
     </div>
-    <div class="overflow-x-auto w-full">
+    <div class="maint-table-card__scroll overflow-x-auto w-full">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>

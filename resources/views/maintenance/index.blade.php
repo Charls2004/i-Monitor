@@ -14,32 +14,28 @@
         </ul>
     </div>
 @endif
-<div class="mb-6">
-    <div class="mb-4">
+<div class="im-page-header mb-6">
+    <div class="im-page-header__intro">
         <h2 class="text-2xl font-bold text-gray-900">Vehicle Maintenance</h2>
-        <p class="text-sm text-gray-500 mt-1">Record and monitor service requests, inspections, and repairs.</p>
+        <p class="text-sm text-gray-500">Record and monitor service requests, inspections, and repairs.</p>
     </div>
-    <form method="GET" action="{{ route('maintenance.index') }}" class="flex flex-col gap-3">
-        <div class="relative">
-            <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search plate or ID..." class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm pl-10 px-3 py-2 border">
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            </div>
-        </div>
-        <select name="sort" onchange="this.form.submit()" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border bg-white">
+    @include('partials.list-filter-open', [
+        'action' => route('maintenance.index'),
+        'search' => $search ?? '',
+        'searchPlaceholder' => 'Search plate or ID...',
+    ])
+        <select name="sort" onchange="this.form.submit()" class="im-filter-select">
             <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Date</option>
             <option value="oldest" {{ ($sort ?? '') == 'oldest' ? 'selected' : '' }}>Oldest Date</option>
             <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
             <option value="cost_desc" {{ ($sort ?? '') == 'cost_desc' ? 'selected' : '' }}>Sort by Cost (High-Low)</option>
             <option value="cost_asc" {{ ($sort ?? '') == 'cost_asc' ? 'selected' : '' }}>Sort by Cost (Low-High)</option>
         </select>
-        <div class="flex gap-3">
-            @if($search ?? false)
-                <a href="{{ route('maintenance.index') }}" class="flex-1 inline-flex items-center justify-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Clear</a>
-            @endif
-            <button type="submit" class="flex-1 maint-search-btn inline-flex items-center justify-center px-3 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white">Search</button>
-        </div>
-    </form>
+    @include('partials.list-filter-close', [
+        'action' => route('maintenance.index'),
+        'search' => $search ?? '',
+        'clearUrl' => route('maintenance.index'),
+    ])
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -115,7 +111,7 @@
 
     <div class="lg:col-span-2">
         <div class="maint-table-card">
-            <div class="overflow-x-auto w-full">
+            <div class="maint-table-card__scroll overflow-x-auto w-full">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead>
                         <tr>
@@ -131,8 +127,8 @@
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="text-sm font-semibold text-gray-900">{{ $row->vehicle->plate_number ?? '—' }}</div>
                                 </td>
-                                <td class="px-6 py-4">
-                                    <div class="text-sm text-gray-900 line-clamp-2" title="{{ $row->description }}">{{ Str::limit($row->description, 60) }}</div>
+                                <td class="px-6 py-4 im-table-wrap-cell">
+                                    <div class="text-sm text-gray-900 line-clamp-2 max-w-xs" title="{{ $row->description }}">{{ Str::limit($row->description, 60) }}</div>
                                     @if($row->is_paid)
                                         <div class="text-xs font-medium text-emerald-700 mt-0.5">₱{{ number_format($row->total_cost, 2) }}</div>
                                     @endif
@@ -152,6 +148,13 @@
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right">
                                     <div class="maint-row-actions">
+                                        <button type="button"
+                                                class="maint-icon-btn maint-icon-btn--view"
+                                                title="View details"
+                                                aria-label="View details for {{ $row->vehicle->plate_number ?? 'Unknown' }}"
+                                                onclick="openMaintenanceDetailsModal({{ $row->maintenance_id }})">
+                                            @include('partials.action-icons', ['name' => 'view'])
+                                        </button>
                                     @unless($row->is_paid)
                                         <button type="button"
                                                 class="maint-icon-btn maint-icon-btn--pay"
@@ -273,14 +276,158 @@
     </div>
 </div>
 
+<div id="maintenanceDetailsModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="maintenanceDetailsModalTitle">
+    <div class="maint-modal__backdrop" onclick="closeMaintenanceDetailsModal()"></div>
+    <div class="maint-modal__panel" style="max-width: 44rem;">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div>
+                    <h3 id="maintenanceDetailsModalTitle" class="maint-modal__title">Transaction Details</h3>
+                    <p class="maint-modal__subtitle" id="maintenanceDetailsModalSubtitle">—</p>
+                </div>
+                <button type="button" class="maint-modal__close" onclick="closeMaintenanceDetailsModal()" aria-label="Close">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="maint-modal__body">
+            <div class="maint-modal__section">
+                <h4 class="maint-modal__section-title">Parts used</h4>
+                <div class="maint-table-card" style="box-shadow: none;">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider">Parts</th>
+                                    <th scope="col" class="px-4 py-2 text-right text-xs font-medium uppercase tracking-wider">Qty</th>
+                                    <th scope="col" class="px-4 py-2 text-right text-xs font-medium uppercase tracking-wider">Price / item</th>
+                                    <th scope="col" class="px-4 py-2 text-right text-xs font-medium uppercase tracking-wider">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody id="maintenanceDetailsPartsBody" class="bg-white divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <p id="maintenanceDetailsNoParts" class="maint-field__hint mt-2 mb-0 hidden">No parts recorded.</p>
+            </div>
+
+            <div class="maint-modal__section">
+                <h4 class="maint-modal__section-title">Total cost</h4>
+                <div class="text-2xl font-bold text-gray-900" id="maintenanceDetailsTotalCost">₱0.00</div>
+            </div>
+
+            <div class="maint-modal__section">
+                <h4 class="maint-modal__section-title">Receipt / proof of payment</h4>
+                <div id="maintenanceDetailsReceiptSection" class="maint-field__hint mt-1"></div>
+            </div>
+        </div>
+
+        <div class="maint-modal__footer">
+            <button type="button" onclick="closeMaintenanceDetailsModal()" class="maint-btn-cancel">Close</button>
+        </div>
+    </div>
+</div>
+
 
 @endsection
 
 @section('scripts')
+@php
+    $maintenanceDetailsData = $maintenances->mapWithKeys(function ($m) {
+        $receiptDoc = $m->documents?->first();
+
+        return [
+            $m->maintenance_id => [
+                'vehiclePlate' => $m->vehicle->plate_number ?? 'Unknown',
+                'totalCost' => (float) ($m->total_cost ?? 0),
+                'parts' => $m->parts->map(function ($p) {
+                    return [
+                        'partName' => $p->part_name,
+                        'quantity' => (int) ($p->quantity ?? 0),
+                        'cost' => (float) ($p->cost ?? 0),
+                    ];
+                })->values(),
+                'receiptUrl' => $receiptDoc?->file_url,
+            ],
+        ];
+    })->toArray();
+@endphp
 <script>
     const markPaidUrlTemplate = @json(url('/maintenance/__ID__/mark-paid'));
     let partIndex = 0;
     let paidDataConfirmed = false;
+    const maintenanceDetailsData = @json($maintenanceDetailsData);
+
+    function openMaintenanceDetailsModal(maintenanceId) {
+        const modal = document.getElementById('maintenanceDetailsModal');
+        if (!modal) return;
+
+        const data = maintenanceDetailsData?.[maintenanceId];
+        if (!data) return;
+
+        const titleSub = document.getElementById('maintenanceDetailsModalSubtitle');
+        const partsBody = document.getElementById('maintenanceDetailsPartsBody');
+        const noPartsEl = document.getElementById('maintenanceDetailsNoParts');
+        const totalCostEl = document.getElementById('maintenanceDetailsTotalCost');
+        const receiptSection = document.getElementById('maintenanceDetailsReceiptSection');
+
+        if (titleSub) titleSub.textContent = `Vehicle: ${data.vehiclePlate}`;
+
+        if (totalCostEl) totalCostEl.textContent = `₱${Number(data.totalCost).toFixed(2)}`;
+
+        if (partsBody) {
+            partsBody.innerHTML = '';
+            const parts = Array.isArray(data.parts) ? data.parts : [];
+
+            if (parts.length === 0) {
+                partsBody.innerHTML = '';
+                if (noPartsEl) noPartsEl.classList.remove('hidden');
+            } else {
+                if (noPartsEl) noPartsEl.classList.add('hidden');
+                parts.forEach((p) => {
+                    const qty = Number(p.quantity ?? 0);
+                    const cost = Number(p.cost ?? 0);
+                    const pricePerItem = qty > 0 ? (cost / qty) : cost;
+                    const subtotal = cost;
+
+                    partsBody.insertAdjacentHTML('beforeend',
+                        `<tr>
+                            <td class="px-4 py-2 text-sm text-gray-900">${p.partName ?? '—'}</td>
+                            <td class="px-4 py-2 text-sm text-right text-gray-900">${qty}</td>
+                            <td class="px-4 py-2 text-sm text-right text-gray-900">₱${pricePerItem.toFixed(2)}</td>
+                            <td class="px-4 py-2 text-sm text-right text-gray-900">₱${subtotal.toFixed(2)}</td>
+                        </tr>`
+                    );
+                });
+            }
+        }
+
+        if (receiptSection) {
+            if (data.receiptUrl) {
+                receiptSection.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <a href="${data.receiptUrl}" target="_blank" rel="noopener"
+                           class="inline-flex items-center justify-center px-3 py-2 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                           View receipt
+                        </a>
+                    </div>
+                `;
+            } else {
+                receiptSection.textContent = 'No receipt uploaded.';
+            }
+        }
+
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+    }
+
+    function closeMaintenanceDetailsModal() {
+        const modal = document.getElementById('maintenanceDetailsModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    }
 
     function filterVehicles() {
         const input = document.getElementById('vehicleSearch');

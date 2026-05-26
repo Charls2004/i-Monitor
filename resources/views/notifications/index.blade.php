@@ -12,7 +12,7 @@
         <h3>Alerts &amp; Messages</h3>
         <span class="maint-badge maint-badge--info">{{ $notifications->where('is_read', false)->count() }} unread</span>
     </div>
-    <div class="overflow-x-auto">
+    <div class="maint-table-card__scroll overflow-x-auto w-full">
         <table class="min-w-full divide-y divide-gray-200">
             <thead>
                 <tr>

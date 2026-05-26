@@ -40,4 +40,9 @@ class Maintenance extends Model
     {
         return $this->hasMany(MaintenancePart::class, 'maintenance_id');
     }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class, 'maintenance_id', 'maintenance_id');
+    }
 }

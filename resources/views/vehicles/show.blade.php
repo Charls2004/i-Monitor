@@ -88,7 +88,7 @@
             <div class="maint-table-card__header">
                 <h3>Registration History</h3>
             </div>
-            <div class="overflow-x-auto">
+            <div class="maint-table-card__scroll overflow-x-auto w-full">
                 @if($vehicle->registrations->isEmpty())
                     <p class="vehicle-profile__empty">No registration records yet.</p>
                 @else
@@ -137,7 +137,7 @@
             <div class="maint-table-card__header">
                 <h3>Insurance History</h3>
             </div>
-            <div class="overflow-x-auto">
+            <div class="maint-table-card__scroll overflow-x-auto w-full">
                 @if($vehicle->insurances->isEmpty())
                     <p class="vehicle-profile__empty">No insurance records yet.</p>
                 @else
@@ -182,7 +182,7 @@
             <div class="maint-table-card__header">
                 <h3>Maintenance History</h3>
             </div>
-            <div class="overflow-x-auto">
+            <div class="maint-table-card__scroll overflow-x-auto w-full">
                 @if($vehicle->maintenances->isEmpty())
                     <p class="vehicle-profile__empty">No maintenance records yet.</p>
                 @else

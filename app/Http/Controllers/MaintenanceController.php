@@ -18,7 +18,13 @@ class MaintenanceController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Maintenance::with(['vehicle', 'parts']);
+        $query = Maintenance::with([
+            'vehicle',
+            'parts',
+            'documents' => function ($q) {
+                $q->where('document_type', 'approved_receipt');
+            },
+        ]);
         if ($search = $request->input('search')) {
             $query->whereHas('vehicle', function($q) use ($search) {
                 $q->where('plate_number', 'like', "%{$search}%")
