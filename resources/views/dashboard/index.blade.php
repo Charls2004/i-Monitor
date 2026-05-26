@@ -13,7 +13,7 @@
 @if(auth()->user()->hasRole('admin'))
 
     {{-- Stat Cards --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 dashboard-stat-grid">
         <div class="maint-stat-card">
             <div class="maint-stat-card__label">Total Vehicles</div>
             <div class="maint-stat-card__value-row">
@@ -76,8 +76,10 @@
             <h3>Staff Expense Comparison</h3>
             <span class="text-sm text-gray-500">Registrations & Insurances (Staff 1) vs Maintenance (Staff 2)</span>
         </div>
-        <div class="relative w-full" style="height: 300px;">
-            <canvas id="expenseChart"></canvas>
+        <div class="dashboard-chart-scroll">
+            <div class="dashboard-chart-inner" style="height: 300px;">
+                <canvas id="expenseChart"></canvas>
+            </div>
         </div>
     </div>
 
@@ -199,7 +201,7 @@
 @elseif(auth()->user()->hasRole('staff2'))
 
     {{-- Stat Cards --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 dashboard-stat-grid">
         <div class="maint-stat-card">
             <div class="maint-stat-card__label">Total Vehicles</div>
             <div class="maint-stat-card__value-row">
@@ -288,7 +290,7 @@
 @elseif(auth()->user()->hasRole('staff1'))
 
     {{-- Stat Cards --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 dashboard-stat-grid">
         <div class="maint-stat-card">
             <div class="maint-stat-card__label">Total Vehicles</div>
             <div class="maint-stat-card__value-row">

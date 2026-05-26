@@ -1152,14 +1152,14 @@
 }
 
 .maint-icon-btn--pay {
-    color: #047857;
-    background: #ecfdf5;
-    border-color: #6ee7b7;
+    color: #dc2626;
+    background: #fef2f2;
+    border-color: #fecaca;
 }
 
 .maint-icon-btn--pay:hover {
-    color: #065f46;
-    background: #d1fae5;
+    color: #b91c1c;
+    background: #fee2e2;
     transform: translateY(-1px);
 }
 
@@ -1613,7 +1613,7 @@
 
 /* ── Horizontally scrollable data tables ───────────────────── */
 
-.maint-table-card > .overflow-x-auto,
+.maint-table-card>.overflow-x-auto,
 .maint-table-card__scroll {
     width: 100%;
     max-width: 100%;
@@ -1622,14 +1622,14 @@
     overscroll-behavior-x: contain;
 }
 
-.maint-table-card > .overflow-x-auto > table,
-.maint-table-card__scroll > table {
+.maint-table-card>.overflow-x-auto>table,
+.maint-table-card__scroll>table {
     min-width: 36rem;
     width: 100%;
 }
 
-.maint-table-card > .overflow-x-auto table th,
-.maint-table-card > .overflow-x-auto table td,
+.maint-table-card>.overflow-x-auto table th,
+.maint-table-card>.overflow-x-auto table td,
 .maint-table-card__scroll table th,
 .maint-table-card__scroll table td {
     white-space: nowrap;
@@ -1637,14 +1637,14 @@
 
 /* Some table cells include helper text (e.g. "Expires ...") that can overflow and
    force a horizontal scrollbar. Allow wrapping just for those grey helper spans. */
-.maint-table-card > .overflow-x-auto table td span.text-gray-500,
+.maint-table-card>.overflow-x-auto table td span.text-gray-500,
 .maint-table-card__scroll table td span.text-gray-500 {
     white-space: normal;
     overflow-wrap: anywhere;
     word-break: normal;
 }
 
-.maint-table-card > .overflow-x-auto table .im-table-wrap-cell,
+.maint-table-card>.overflow-x-auto table .im-table-wrap-cell,
 .maint-table-card__scroll table .im-table-wrap-cell {
     white-space: normal;
 }
@@ -1655,7 +1655,7 @@
 }
 
 @media (min-width: 640px) {
-    .reg-table-scroll > table {
+    .reg-table-scroll>table {
         min-width: 0;
     }
 }
@@ -1699,15 +1699,15 @@
 /* Dashboard tables (e.g. Comprehensive Fleet Status):
    keep desktop column sizing and use horizontal scrolling on mobile. */
 @media (max-width: 639px) {
-    .maint-table-card__scroll > table.maint-dashboard-table {
+    .maint-table-card__scroll>table.maint-dashboard-table {
         /* Tuned for ~360px mobile so columns don't collapse/squeeze too much */
         min-width: 820px !important;
         width: auto !important;
         table-layout: auto !important;
     }
 
-    .maint-table-card__scroll > table.maint-dashboard-table th,
-    .maint-table-card__scroll > table.maint-dashboard-table td {
+    .maint-table-card__scroll>table.maint-dashboard-table th,
+    .maint-table-card__scroll>table.maint-dashboard-table td {
         white-space: nowrap !important;
         overflow-wrap: normal !important;
         word-break: normal !important;

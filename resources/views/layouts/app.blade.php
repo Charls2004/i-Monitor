@@ -305,6 +305,7 @@
     </style>
 
     <link rel="stylesheet" href="{{ asset('css/imonitor-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/responsive-overrides.css') }}">
     @yield('page_css')
 </head>
 

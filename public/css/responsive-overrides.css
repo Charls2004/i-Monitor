@@ -1,37 +1,44 @@
-/* Responsive Overrides - conservative fixes to prevent overflow and improve mobile behavior
-   Safe, minimal rules that do not change colors or major styles.
-*/
+/* =====================================================================
+   responsive-overrides.css — i-Monitor Mobile Responsiveness Fixes
+   Target: Mobile screens (320px → 768px)
+   Rule: CSS/layout only. No backend, routes, controllers, or logic changed.
+   ===================================================================== */
 
-/* Prevent horizontal scroll and ensure containers stay within viewport */
-html,
-body {
-    max-width: 100%;
-    overflow-x: hidden;
-}
+/* ── Box model safety ──────────────────────────────────────────────── */
 *,
 *::before,
 *::after {
     box-sizing: border-box;
 }
 
-/* Ensure flex/grid children can shrink to avoid overflowing their containers */
-.flex,
-.d-flex,
-.maint-row,
-.maint-field-row-2,
-.toolbar {
-    display: flex;
-    flex-wrap: wrap;
+/* ── Prevent page-level horizontal scroll ──────────────────────────── */
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
 }
-.flex > *,
-.d-flex > *,
-.toolbar > *,
-.maint-row > *,
-.maint-field-row-2 > * {
+
+/* ── Main content wrapper — never grow wider than the screen ────────── */
+main,
+.main-content,
+.content-wrapper {
+    max-width: 100%;
+    overflow-x: hidden;
     min-width: 0;
 }
 
-/* Inputs, selects, textareas should not force overflow */
+/* ── All direct children of the inner max-w-7xl container ──────────── */
+.max-w-7xl > * {
+    min-width: 0;
+}
+
+/* ── Flex / Grid children: allow shrink so nothing overflows ────────── */
+.flex > *,
+.d-flex > * {
+    min-width: 0;
+}
+
+/* ── Inputs & buttons: never force horizontal overflow ─────────────── */
 input,
 select,
 textarea,
@@ -40,157 +47,642 @@ button {
     min-width: 0;
 }
 
-/* Utility: full-width on small screens for form controls inside toolbars */
-@media (max-width: 640px) {
-    .toolbar .fill,
-    .toolbar .toolbar-item.fill {
-        flex: 1 1 100% !important;
+/* ── Generic long text: wrap safely ────────────────────────────────── */
+p,
+span,
+div,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+/* Exception: table cells need their own rules (see table section) */
+td,
+th {
+    overflow-wrap: break-word;
+}
+
+/* =====================================================================
+   DASHBOARD STAT CARDS — Always 2 columns, desktop 4 columns
+   ===================================================================== */
+
+/* Force 2-column grid on ALL screen sizes (prevents single-column stacking) */
+.dashboard-stat-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.75rem !important;
+}
+
+/* Expand to 4 columns on desktop (lg = 1024px) */
+@media (min-width: 1024px) {
+    .dashboard-stat-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 1rem !important;
     }
-    .maint-field-row-2 {
-        display: grid !important;
-        grid-template-columns: 1fr !important;
-        gap: 0.5rem !important;
+}
+
+/* Stat card content: tighter sizing on very small screens */
+@media (max-width: 480px) {
+    .maint-stat-card {
+        padding: 0.75rem !important;
+    }
+
+    .maint-stat-card__label {
+        font-size: 0.7rem !important;
+    }
+
+    .maint-stat-card__value {
+        font-size: 1.35rem !important;
+    }
+
+    .maint-stat-card__value--currency {
+        font-size: 1rem !important;
+    }
+
+    .maint-stat-card__icon {
+        width: 2rem !important;
+        height: 2rem !important;
+    }
+
+    .maint-stat-card__icon svg {
+        width: 1.1rem !important;
+        height: 1.1rem !important;
+    }
+
+    .maint-stat-card__value-row {
+        gap: 0.4rem !important;
     }
 }
 
-/* Maintain two-column forms on wider screens while stacking on smaller */
-.maint-field-row-2 {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1rem;
-    align-items: start;
-}
-@media (max-width: 768px) {
-    .maint-field-row-2 {
-        grid-template-columns: 1fr;
-    }
-}
+/* =====================================================================
+   TABLES — Horizontal scroll containers (desktop layout preserved)
+   ===================================================================== */
 
-/* Toolbars and action groups should wrap neatly */
-.maint-row-actions,
-.row-actions,
-.button-group,
-.toolbar {
-    gap: 0.5rem;
-    align-items: center;
-}
-.maint-row-actions > *,
-.row-actions > *,
-.button-group > * {
-    flex: 0 1 auto;
-}
-
-/* Buttons in groups should be able to shrink and stack */
-.button-group,
-.maint-row-actions {
-    display: flex;
-    flex-wrap: wrap;
-}
-.button-group > * {
-    min-width: 0;
-}
-
-/* File zones: responsive behavior */
-.maint-file-zone {
-    width: 100%;
-    min-width: 0;
-}
-.maint-file-zone input[type="file"] {
-    width: 100%;
-}
-
-/* Tables: make scrollable on narrow screens and provide mobile-friendly stacking */
+/* All scrollable table wrappers */
 .maint-table-card__scroll,
-.maint-table-card .overflow-x-auto,
-.maint-table-card .table-responsive {
+.maint-table-card > .overflow-x-auto,
+.maint-table-card .table-responsive,
+.reg-table-scroll {
+    width: 100%;
+    max-width: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
 }
-.maint-dashboard-table {
+
+/* All tables inside these wrappers stay at their natural desktop width */
+.maint-table-card__scroll > table,
+.maint-table-card > .overflow-x-auto > table,
+.maint-table-card .table-responsive > table {
+    min-width: 600px;
     width: 100%;
 }
-@media (max-width: 640px) {
-    .maint-dashboard-table thead {
-        display: none;
+
+/* Prevent text from breaking letter-by-letter in table headers/cells */
+.maint-table-card__scroll table th,
+.maint-table-card__scroll table td,
+.maint-table-card > .overflow-x-auto table th,
+.maint-table-card > .overflow-x-auto table td {
+    white-space: nowrap;
+}
+
+/* Allow wrapping for specific wrap-permitted cells (.im-table-wrap-cell) */
+.maint-table-card__scroll table .im-table-wrap-cell,
+.maint-table-card > .overflow-x-auto table .im-table-wrap-cell {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Dashboard tables (Comprehensive Fleet Status, Pending Maintenance, etc.) */
+@media (max-width: 639px) {
+    .maint-table-card__scroll > table.maint-dashboard-table {
+        min-width: 820px !important;
+        width: auto !important;
+        table-layout: auto !important;
     }
-    .maint-dashboard-table,
-    .maint-dashboard-table tbody,
-    .maint-dashboard-table tr,
-    .maint-dashboard-table td {
-        display: block;
-        width: 100%;
-    }
-    .maint-dashboard-table td {
-        padding: 0.75rem 0.5rem;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.04);
-    }
-    .maint-dashboard-table td::before {
-        content: attr(data-label);
-        font-weight: 600;
-        display: block;
-        margin-bottom: 0.35rem;
-        color: rgba(0, 0, 0, 0.65);
+
+    .maint-table-card__scroll > table.maint-dashboard-table th,
+    .maint-table-card__scroll > table.maint-dashboard-table td {
+        white-space: nowrap !important;
+        overflow-wrap: normal !important;
+        word-break: normal !important;
     }
 }
 
-/* Modals: ensure they never exceed viewport */
-.maint-modal__panel,
-.modal-card,
+/* Maintenance / Vehicles / Registrations / Insurance tables on mobile */
+@media (max-width: 639px) {
+    .maint-table-card__scroll > table:not(.maint-dashboard-table) {
+        min-width: 600px;
+    }
+}
+
+/* =====================================================================
+   CHARTS — Horizontally scrollable container
+   ===================================================================== */
+
+/* Chart scroll wrapper (admin dashboard expense chart) */
+.dashboard-chart-scroll {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+
+.dashboard-chart-inner {
+    min-width: 700px;
+    width: 100%;
+}
+
+@media (min-width: 1024px) {
+    .dashboard-chart-inner {
+        min-width: 0;
+    }
+}
+
+/* =====================================================================
+   PAGE HEADER — Title + filter bar layout on mobile
+   ===================================================================== */
+
+/* On mobile, stack page header vertically (title → filter bar) */
+.im-page-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+    min-width: 0;
+}
+
+/* On lg+ restore horizontal row */
+@media (min-width: 1024px) {
+    .im-page-header {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1.25rem;
+    }
+
+    .im-page-header__intro {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 28rem;
+    }
+
+    .im-page-header .im-filter-bar {
+        flex: 1 1 auto;
+        justify-content: flex-end;
+        min-width: 0;
+    }
+}
+
+.im-page-header__intro h2,
+.im-page-header__intro p {
+    margin: 0;
+}
+
+.im-page-header__intro p {
+    margin-top: 0.25rem;
+}
+
+/* =====================================================================
+   FILTER BAR — Search + Dropdown + Button stacking on mobile
+   ===================================================================== */
+
+/* Default (mobile): every control stacks full-width */
+.im-filter-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+}
+
+.im-filter-bar__search {
+    width: 100%;
+    min-width: 0;
+}
+
+.im-filter-bar__search input {
+    width: 100%;
+}
+
+.im-filter-select {
+    width: 100%;
+    min-width: 0;
+    border-radius: 0.375rem;
+    border: 1px solid #d1d5db;
+    background: #fff;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.im-filter-bar__actions {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+}
+
+.im-filter-bar__actions .im-filter-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+/* On sm+ (640px): switch to horizontal row */
+@media (min-width: 640px) {
+    .im-filter-bar {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+    }
+
+    .im-filter-bar__search {
+        flex: 1 1 11rem;
+        max-width: 15rem;
+    }
+
+    .im-filter-select {
+        flex: 0 1 auto;
+        width: auto;
+        min-width: 8.5rem;
+        max-width: 11rem;
+    }
+
+    .im-filter-bar--wide .im-filter-select {
+        min-width: 7.25rem;
+        max-width: 9.75rem;
+    }
+
+    .im-filter-bar__actions {
+        flex: 0 0 auto;
+        width: auto;
+    }
+
+    .im-filter-bar__actions .im-filter-btn {
+        flex: 0 0 auto;
+    }
+}
+
+/* =====================================================================
+   ACTION ROW (Add New Vehicle button + filter bar on vehicles page)
+   ===================================================================== */
+
+.im-page-action-row {
+    margin-top: 0.75rem;
+}
+
+/* "Add New Vehicle" button: full-width on mobile */
+.im-page-action-row .maint-btn-inline,
+.im-page-action-row button.maint-btn-inline {
+    width: 100%;
+}
+
+@media (min-width: 640px) {
+    .im-page-action-row .maint-btn-inline,
+    .im-page-action-row button.maint-btn-inline {
+        width: auto;
+    }
+}
+
+/* =====================================================================
+   FORM CARDS — Full-width, no overflow on mobile
+   ===================================================================== */
+
+.maint-form-card,
+.maint-panel-card,
+.maint-table-card,
 .maint-modal__panel {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* Two-column form fields: stack on small screens */
+@media (max-width: 640px) {
+    .maint-field-row-2 {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* Textarea, file inputs, date inputs consistent sizing */
+@media (max-width: 640px) {
+    .maint-file-zone input[type="file"],
+    textarea,
+    input[type="date"],
+    input[type="number"] {
+        font-size: 0.9375rem;
+    }
+
+    .maint-field {
+        padding: 0.4rem 0;
+    }
+
+    /* Card paddings tighter on small phones */
+    .maint-form-card,
+    .maint-panel-card {
+        padding: 0; /* card uses internal padding via children */
+    }
+
+    .maint-record-form {
+        padding: 1rem;
+    }
+
+    .maint-panel-card__body {
+        padding: 1rem;
+    }
+
+    /* Table card: reduce horizontal padding */
+    .maint-table-card {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
+/* =====================================================================
+   MODALS — Never wider than viewport on mobile
+   ===================================================================== */
+
+.maint-modal__panel {
+    max-width: calc(100vw - 2rem);
+    width: 100%;
+}
+
+.modal-card {
     max-width: calc(100vw - 2rem);
     box-sizing: border-box;
 }
 
-/* Misc: ensure long text wraps */
-p,
-span,
-div,
-td,
-th {
-    word-break: break-word;
-    overflow-wrap: break-word;
-}
+/* =====================================================================
+   SEARCH BUTTON — Full-width on mobile
+   ===================================================================== */
 
-/* Mobile-specific tweaks for registration, insurance, maintenance forms */
 @media (max-width: 640px) {
-    /* Stack header search controls to avoid overlap */
-    .mb-6 > form { flex-direction: column; align-items: stretch; gap: 0.5rem; }
-    .mb-6 > form > * { width: 100%; }
+    .maint-search-btn {
+        width: 100%;
+        justify-content: center;
+    }
 
-    /* Reduce card paddings and label sizes on small screens */
-    .maint-form-card, .maint-panel-card, .maint-modal__panel { padding: 0.75rem; }
-    .maint-form-card__header h3, .maint-panel-card__header h3 { font-size: 1.05rem; }
-    .maint-field__label { font-size: 0.95rem; }
-
-    /* Make action buttons full-width where appropriate to prevent overflow */
-    .maint-btn-submit, .maint-btn-action { width: 100%; display: inline-block; }
-
-    /* Vehicle select: limit height and enable scrolling so it doesn't push content down */
-    .maint-field__box--vehicle select {
-        max-height: 160px; 
-        overflow: auto; 
-        -webkit-overflow-scrolling: touch;
+    .maint-btn-submit {
         width: 100%;
     }
 
-    /* Make file inputs and textareas more compact */
-    .maint-file-zone input[type="file"], textarea, input[type="date"], input[type="number"] { font-size: 0.95rem; }
+    /* Submit/action buttons inside forms */
+    .maint-btn-action {
+        width: 100%;
+        justify-content: center;
+    }
+}
 
-    /* Ensure two-column helpers collapse to single column */
-    .maint-field-row-2 { grid-template-columns: 1fr !important; }
-    /* Make cards full-width and remove horizontal padding so content aligns with search inputs */
-    .maint-form-card, .maint-panel-card, .maint-table-card { width: 100%; margin: 0; }
+/* =====================================================================
+   TOOLBAR / ROW ACTIONS — Wrapping, no overflow
+   ===================================================================== */
 
-    /* Inputs and selects full width with consistent spacing like User Management */
-    .maint-field__box input, .maint-field__box select, .maint-field__box textarea, .maint-file-zone input { width: 100%; display: block; }
-    .maint-field { padding: 0.5rem 0; }
+.maint-row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.375rem;
+    flex-wrap: wrap;
+}
 
-    /* Search and toolbar buttons full width and visually matched spacing */
-    .maint-search-btn { width: 100%; }
-    .mb-6 .maint-search-btn, .mb-6 > form .maint-btn-action { margin-top: 0.5rem; }
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
 
-    /* Table containers: reduce horizontal inset so table fits mobile card */
-    .maint-table-card { padding-left: 0.5rem; padding-right: 0.5rem; }
+.toolbar > * {
+    min-width: 0;
+}
 
-    /* Ensure select boxes (dropdowns) render like inputs with consistent border-radius */
-    select { border-radius: 0.5rem; }
+/* =====================================================================
+   VEHICLE SELECT — Constrained height on mobile
+   ===================================================================== */
+
+@media (max-width: 640px) {
+    .maint-field__box--vehicle select {
+        max-height: 120px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
+    }
+}
+
+/* =====================================================================
+   SELECT DROPDOWNS — Consistent border-radius
+   ===================================================================== */
+
+select {
+    border-radius: 0.5rem;
+}
+
+/* =====================================================================
+   HEADER — Responsive title on very small screens
+   ===================================================================== */
+
+@media (max-width: 420px) {
+    header h1 {
+        font-size: 1.1rem !important;
+    }
+}
+
+/* =====================================================================
+   GRID LAYOUTS — Safe for mobile
+   ===================================================================== */
+
+/* Two-column grids for table + form layouts (lg:grid-cols-3): already
+   stack on mobile via Tailwind (grid-cols-1 default). Only need to
+   ensure no min-width issues. */
+.grid {
+    min-width: 0;
+}
+
+.grid > * {
+    min-width: 0;
+}
+
+/* =====================================================================
+   RECORD PAYMENT MODAL — Compact, scrollable, and two-column on desktop
+   ===================================================================== */
+
+/* Outer panel layout settings */
+#paidModal .maint-modal__panel {
+    max-width: 36rem;
+    width: 100%;
+    margin: auto;
+}
+
+@media (min-width: 768px) {
+    #paidModal .maint-modal__panel {
+        max-width: 60rem !important; /* ~960px wide for two-column desktop */
+    }
+}
+
+@media (max-width: 768px) {
+    #paidModal .maint-modal__panel {
+        width: 95vw !important;
+        max-width: 95vw !important;
+    }
+}
+
+/* Modal body scrollability and spacing */
+#paidModal .maint-modal__body {
+    max-height: calc(100vh - 220px) !important;
+    overflow-y: auto !important;
+    padding: 0.75rem 1rem !important;
+    gap: 0.75rem !important;
+}
+
+/* Section styling (reduce vertical padding & margin) */
+#paidModal .maint-modal__section {
+    padding: 0.75rem !important;
+    margin-bottom: 0 !important;
+}
+
+#paidModal .maint-modal__section-title {
+    margin-bottom: 0.5rem !important;
+    font-size: 0.75rem !important;
+}
+
+/* Compact Reports list: display side-by-side or in columns to save space */
+#paidModal .maint-modal__reports-list {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.25rem 1rem !important;
+    margin: 0.25rem 0 0 !important;
+    padding-left: 1rem !important;
+    font-size: 0.75rem !important;
+}
+
+#paidModal .maint-modal__reports-hint {
+    margin-bottom: 0.25rem !important;
+    font-size: 0.75rem !important;
+}
+
+/* Two-column grid on desktop */
+@media (min-width: 768px) {
+    #paidModal .maint-modal__body {
+        display: grid !important;
+        grid-template-columns: 1.2fr 0.8fr !important;
+        gap: 0.75rem !important;
+        align-items: start !important;
+    }
+
+    /* Left Column: Parts Replaced */
+    #paidModal .maint-modal__body > .maint-modal__section:nth-child(2) {
+        grid-column: 1 !important;
+        grid-row: 1 / 5 !important;
+        height: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+    
+    #paidModal #partsList {
+        flex: 1 !important;
+        overflow-y: auto !important;
+        max-height: 380px !important;
+        padding-right: 0.25rem !important;
+    }
+
+    /* Right Column: Reports Note */
+    #paidModal .maint-modal__body > .maint-modal__section--reports-note {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+    }
+
+    /* Right Column: Total Cost */
+    #paidModal .maint-modal__body > .maint-modal__section:nth-child(3) {
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+    }
+
+    /* Right Column: Receipt */
+    #paidModal .maint-modal__body > .maint-modal__section:nth-child(4) {
+        grid-column: 2 !important;
+        grid-row: 3 !important;
+    }
+
+    /* Right Column: Confirmed review section */
+    #paidModal .maint-modal__body > #paidReviewSection {
+        grid-column: 2 !important;
+        grid-row: 4 !important;
+    }
+}
+
+/* Parts rows: tighter padding, fits perfectly without overflow */
+#paidModal .maint-part-row {
+    padding: 0.5rem !important;
+    gap: 0.375rem !important;
+    margin-bottom: 0.375rem !important;
+}
+
+#paidModal .maint-part-row input {
+    padding: 0.25rem 0.375rem !important;
+    font-size: 0.75rem !important;
+}
+
+#paidModal .maint-part-row label {
+    font-size: 0.6rem !important;
+    margin-bottom: 0.15rem !important;
+}
+
+@media (max-width: 480px) {
+    #paidModal .maint-part-row {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 0.5rem !important;
+    }
+    #paidModal .maint-part-row__name {
+        grid-column: span 2 !important;
+    }
+    #paidModal .maint-part-row .remove-part {
+        grid-column: span 2 !important;
+        width: 100% !important;
+        height: 2rem !important;
+        margin-top: 0.25rem !important;
+    }
+}
+
+/* Footer layout settings */
+#paidForm .maint-modal__footer {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+    padding: 0.75rem 1.25rem !important;
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 10 !important;
+    background: #fff !important;
+}
+
+#paidForm .maint-modal__footer button {
+    margin: 0 !important;
+    white-space: nowrap !important;
+}
+
+@media (max-width: 640px) {
+    #paidForm .maint-modal__footer {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.5rem !important;
+        padding: 0.75rem 1rem !important;
+    }
+
+    #paidForm .maint-modal__footer button,
+    #paidForm .maint-modal__footer a {
+        width: 100% !important;
+        justify-content: center !important;
+    }
 }
