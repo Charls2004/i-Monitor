@@ -46,9 +46,7 @@
         <div class="maint-form-card">
             <div class="maint-form-card__header">
                 <div class="maint-form-card__icon" aria-hidden="true">
-                    <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                    </svg>
+                    <i class="fa-solid fa-screwdriver-wrench"></i>
                 </div>
                 <div>
                     <h3>Record Activity</h3>
