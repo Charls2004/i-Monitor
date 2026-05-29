@@ -38,6 +38,7 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin,staff1')->group(function (): void {
         Route::get('/scanner', [VehicleController::class, 'scanner'])->name('scanner.index');
         Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
+        Route::get('/vehicles/archived', [VehicleController::class, 'archived'])->name('vehicles.archived');
         Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
         Route::get('/vehicles/{vehicle}/edit', [VehicleController::class, 'edit'])->name('vehicles.edit');
         Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');

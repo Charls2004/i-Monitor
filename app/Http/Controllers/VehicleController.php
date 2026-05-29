@@ -20,7 +20,7 @@ class VehicleController extends Controller
 
     public function index(Request $request)
     {
-        $query = Vehicle::with(['registrations', 'insurances']);
+        $query = Vehicle::with(['registrations', 'insurances'])->where('status', 'serviceable');
         
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -58,8 +58,57 @@ class VehicleController extends Controller
 
         return view('vehicles.index', [
             'vehicles' => $vehicles,
-            'activeVehicles' => $vehicles->where('status', 'serviceable')->values(),
-            'archivedVehicles' => $vehicles->where('status', 'unserviceable')->values(),
+            'activeVehicles' => $vehicles,
+            'archivedVehicles' => collect(),
+            'search' => $search,
+            'sort' => $sort,
+            'vehicleTypeFilter' => $vehicleTypeFilter,
+            'vehicleCompletenessChecks' => \App\Services\VehicleRegistrationCompleteness::checkDefinitions(),
+            'vehicleCompletenessFloaterExcluded' => \App\Services\VehicleRegistrationCompleteness::FLOATER_EXCLUDED_KEYS,
+        ]);
+    }
+
+    public function archived(Request $request)
+    {
+        $query = Vehicle::with(['registrations', 'insurances'])->where('status', 'unserviceable');
+        
+        if ($search = $request->input('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('plate_number', 'like', "%{$search}%")
+                  ->orWhere('vehicle_type', 'like', "%{$search}%")
+                  ->orWhere('classification_model', 'like', "%{$search}%")
+                  ->orWhere('assigned_to', 'like', "%{$search}%")
+                  ->orWhere('vehicle_id', $search);
+            });
+        }
+
+        $sort = $request->input('sort', 'latest');
+        $vehicleTypeFilter = $request->input('vehicle_type_filter');
+
+        // Apply vehicle type filter universally across all sort modes
+        if ($vehicleTypeFilter) {
+            $query->where('vehicle_type', $vehicleTypeFilter);
+        }
+
+        $vehicles = match($sort) {
+            'plate_number' => $query->orderBy('plate_number')->get(),
+            'vehicle_type' => $query->orderBy('vehicle_type')->get(),
+            'classification_model' => $query->orderBy('classification_model')->get(),
+            'assigned_to' => $query->orderBy('assigned_to')->get(),
+            default => $query->latest()->get()
+        };
+
+        if ($sort === 'registration') {
+            $vehicles = $vehicles->sortByDesc(fn($v) => optional($v->registrations->last())->expiry_date);
+        } elseif ($sort === 'insurance') {
+            $vehicles = $vehicles->sortByDesc(fn($v) => optional($v->insurances->last())->expiry_date);
+        }
+
+        $vehicles->each(fn (Vehicle $vehicle) => $this->vehicleQrService->ensureFor($vehicle));
+
+        return view('vehicles.archived', [
+            'vehicles' => $vehicles,
+            'archivedVehicles' => $vehicles,
             'search' => $search,
             'sort' => $sort,
             'vehicleTypeFilter' => $vehicleTypeFilter,

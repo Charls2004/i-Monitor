@@ -162,12 +162,12 @@ class NotificationControllerTest extends TestCase
         $response->assertJson(['count' => 2]);
     }
 
-    public function test_notifications_are_sorted_by_unread_first()
+    public function test_read_notifications_are_not_displayed_in_index()
     {
         Notification::create([
             'user_id' => $this->user->user_id,
             'vehicle_id' => $this->vehicle1->vehicle_id,
-            'title' => 'Read First',
+            'title' => 'Read Notification',
             'message' => 'Test',
             'is_read' => true,
         ]);
@@ -175,17 +175,14 @@ class NotificationControllerTest extends TestCase
         Notification::create([
             'user_id' => $this->user->user_id,
             'vehicle_id' => $this->vehicle2->vehicle_id,
-            'title' => 'Unread Last',
+            'title' => 'Unread Notification',
             'message' => 'Test',
             'is_read' => false,
         ]);
 
         $response = $this->actingAs($this->user)->get(route('notifications.index'));
 
-        $content = $response->getContent();
-        $unreadPos = strpos($content, 'Unread Last');
-        $readPos = strpos($content, 'Read First');
-
-        $this->assertLessThan($readPos, $unreadPos);
+        $response->assertSee('Unread Notification');
+        $response->assertDontSee('Read Notification');
     }
 }
