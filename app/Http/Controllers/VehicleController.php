@@ -96,9 +96,11 @@ class VehicleController extends Controller
             'classification_model' => ['required', 'string', 'max:255'],
             'assigned_to' => ['required', 'string', 'max:255'],
             'specifications' => ['nullable', 'string'],
+            'color' => ['nullable', 'string', 'max:255'],
             'status' => ['required', 'in:serviceable,unserviceable'],
             'vehicle_image' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
-            'registration_document' => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'or_document'   => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'cr_document'   => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
             'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
             'insurance_provider' => ['nullable', 'string', 'max:255'],
             'insurance_policy_number' => ['nullable', 'string', 'max:255'],
@@ -121,6 +123,7 @@ class VehicleController extends Controller
             'classification_model',
             'assigned_to',
             'specifications',
+            'color',
             'status',
         ])->all();
 
@@ -130,18 +133,23 @@ class VehicleController extends Controller
 
         $vehicle = Vehicle::create($vehiclePayload);
 
-        // Handle combined registration document (saves as both OR and CR)
-        if ($request->hasFile('registration_document')) {
-            $path = $request->file('registration_document')->store('documents', 'public');
-            foreach (['or_document', 'cr_document'] as $regDocType) {
-                Document::create([
-                    'vehicle_id' => $vehicle->vehicle_id,
-                    'document_type' => $regDocType,
-                    'file_path' => $path,
-                ]);
-            }
+        // Handle combined registration documents (saves as both OR and CR)
+        if ($request->hasFile('or_document')) {
+            $orPath = $request->file('or_document')->store('documents', 'public');
+            Document::create([
+                'vehicle_id' => $vehicle->vehicle_id,
+                'document_type' => 'or_document',
+                'file_path' => $orPath,
+            ]);
         }
-
+        if ($request->hasFile('cr_document')) {
+            $crPath = $request->file('cr_document')->store('documents', 'public');
+            Document::create([
+                'vehicle_id' => $vehicle->vehicle_id,
+                'document_type' => 'cr_document',
+                'file_path' => $crPath,
+            ]);
+        }
         if ($request->hasFile('insurance_document')) {
             $path = $request->file('insurance_document')->store('documents', 'public');
             Document::create([
@@ -230,10 +238,11 @@ class VehicleController extends Controller
             'classification_model' => ['required', 'string', 'max:255'],
             'assigned_to' => ['required', 'string', 'max:255'],
             'specifications' => ['nullable', 'string'],
+            'color' => ['nullable', 'string', 'max:255'],
             'status' => ['required', 'in:serviceable,unserviceable'],
             'vehicle_image' => ['nullable', 'image', 'max:2048'],
-            'registration_document' => ['nullable', 'file', 'max:2048'],
-            'lto_document' => ['nullable', 'file', 'max:2048'],
+            'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:2048'],
+            'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:2048'],
             'insurance_document' => ['nullable', 'file', 'max:2048'],
         ]);
 
@@ -243,6 +252,7 @@ class VehicleController extends Controller
             'classification_model',
             'assigned_to',
             'specifications',
+            'color',
             'status',
         ])->all();
 
@@ -255,18 +265,24 @@ class VehicleController extends Controller
 
         $vehicle->update($updatePayload);
         
-        // Handle combined registration document (saves as both OR and CR)
-        if ($request->hasFile('registration_document')) {
-            $path = $request->file('registration_document')->store('documents', 'public');
-            foreach (['or_document', 'cr_document'] as $regDocType) {
-                Document::create([
-                    'vehicle_id' => $vehicle->vehicle_id,
-                    'document_type' => $regDocType,
-                    'file_path' => $path,
-                ]);
-            }
+        // Handle combined registration documents (saves as both OR and CR)
+        if ($request->hasFile('or_document')) {
+            $orPath = $request->file('or_document')->store('documents', 'public');
+            Document::create([
+                'vehicle_id' => $vehicle->vehicle_id,
+                'document_type' => 'or_document',
+                'file_path' => $orPath,
+            ]);
         }
-
+        if ($request->hasFile('cr_document')) {
+            $crPath = $request->file('cr_document')->store('documents', 'public');
+            Document::create([
+                'vehicle_id' => $vehicle->vehicle_id,
+                'document_type' => 'cr_document',
+                'file_path' => $crPath,
+            ]);
+        }
+        // Handle other documents (insurance, LTO, etc.)
         $otherDocTypes = ['lto_document', 'insurance_document'];
         foreach ($otherDocTypes as $docType) {
             if ($request->hasFile($docType)) {

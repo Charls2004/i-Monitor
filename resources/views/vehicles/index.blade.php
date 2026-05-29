@@ -276,8 +276,13 @@
             </div>
 
             <div class="maint-field">
-                <label class="maint-field__label">Specifications</label>
-                <div class="maint-field__box"><textarea name="specifications" rows="2">{{ old('specifications') }}</textarea></div>
+                <label class="maint-field__label">Specifications (Engine & Chassis No.)</label>
+                <div class="maint-field__box"><input type="text" name="specifications" value="{{ old('specifications') }}" placeholder="Engine/Chassis Number"></div>
+            </div>
+
+            <div class="maint-field">
+                <label class="maint-field__label">Color</label>
+                <div class="maint-field__box"><input type="text" name="color" value="{{ old('color') }}" placeholder="Color"></div>
             </div>
 
             <div id="registrationInsuranceDates" class="maint-form-section">
@@ -338,11 +343,18 @@
                             <span class="maint-file-zone__name" data-file-hint-for="vehicle_image">No file chosen</span>
                         </div>
                     </div>
-                    <div class="maint-field" data-completeness-key="registration_document">
-                        <label class="maint-field__label text-xs">Registration Document (OR/CR)</label>
+                    <div class="maint-field" data-completeness-key="or_document">
+                        <label class="maint-field__label text-xs">Official Receipt (OR)</label>
                         <div class="maint-file-zone">
-                            <input type="file" id="addVehicleRegDocInput" name="registration_document" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.jpg,.jpeg,.png,.gif,.webp,application/pdf">
-                            <span class="maint-file-zone__name" data-file-hint-for="registration_document">No file chosen</span>
+                            <input type="file" name="or_document" accept="image/*,.pdf">
+                            <span class="maint-file-zone__name" data-file-hint-for="or_document">No file chosen</span>
+                        </div>
+                    </div>
+                    <div class="maint-field" data-completeness-key="cr_document">
+                        <label class="maint-field__label text-xs">Certificate of Registration (CR)</label>
+                        <div class="maint-file-zone">
+                            <input type="file" name="cr_document" accept="image/*,.pdf">
+                            <span class="maint-file-zone__name" data-file-hint-for="cr_document">No file chosen</span>
                         </div>
                     </div>
                     <div class="maint-field">
@@ -466,10 +478,11 @@
         const completenessChecks = @json($vehicleCompletenessChecks ?? []);
         const floaterExcludedKeys = @json($vehicleCompletenessFloaterExcluded ?? []);
         const invalidRegistrationTokens = ['PENDING', 'N/A', 'NA', 'TBD'];
-        const trackedFileFields = ['vehicle_image', 'registration_document'];
+        const trackedFileFields = ['vehicle_image', 'or_document', 'cr_document'];
         const fileSelectionState = {
             vehicle_image: false,
-            registration_document: false,
+            or_document: false,
+            cr_document: false,
         };
 
         function getFileInput(name) {
@@ -536,7 +549,8 @@
                 registration_number: isValidRegistrationText(getValue('registration_number')),
                 issue_date: Boolean(String(getValue('registration_issue_date')).trim()),
                 expiry_date: Boolean(String(getValue('registration_expiry_date')).trim()),
-                registration_document: fileFieldComplete('registration_document'),
+                or_document: fileFieldComplete('or_document'),
+                cr_document: fileFieldComplete('cr_document'),
             };
         }
 
@@ -614,7 +628,8 @@
                 });
             }
             if (isFloater) {
-                clearFileField('registration_document');
+                clearFileField('or_document');
+                clearFileField('cr_document');
             }
             if (registrationSectionHint) {
                 registrationSectionHint.innerHTML = isFloater

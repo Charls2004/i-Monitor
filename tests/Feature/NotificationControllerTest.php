@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Notification;
 use App\Models\User;
+use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,6 +13,9 @@ class NotificationControllerTest extends TestCase
     use RefreshDatabase;
     private User $user;
     private User $otherUser;
+    private Vehicle $vehicle1;
+    private Vehicle $vehicle2;
+    private Vehicle $vehicle3;
 
     protected function setUp(): void
     {
@@ -30,13 +34,34 @@ class NotificationControllerTest extends TestCase
             'password' => bcrypt('password'),
             'role' => 'admin',
         ]);
+
+        $this->vehicle1 = Vehicle::create([
+            'plate_number' => 'ABC-1111',
+            'vehicle_type' => 'four_wheels',
+            'classification_model' => 'SUV',
+            'assigned_to' => 'GSO Carmen',
+        ]);
+
+        $this->vehicle2 = Vehicle::create([
+            'plate_number' => 'ABC-2222',
+            'vehicle_type' => 'four_wheels',
+            'classification_model' => 'SUV',
+            'assigned_to' => 'GSO Carmen',
+        ]);
+
+        $this->vehicle3 = Vehicle::create([
+            'plate_number' => 'ABC-3333',
+            'vehicle_type' => 'four_wheels',
+            'classification_model' => 'SUV',
+            'assigned_to' => 'GSO Carmen',
+        ]);
     }
 
     public function test_user_can_view_their_notifications()
     {
         Notification::create([
-            'user_id' => $this->user->id,
-            'vehicle_id' => 1,
+            'user_id' => $this->user->user_id,
+            'vehicle_id' => $this->vehicle1->vehicle_id,
             'title' => 'Test Notification',
             'message' => 'This is a test',
             'is_read' => false,
@@ -51,16 +76,16 @@ class NotificationControllerTest extends TestCase
     public function test_user_can_only_see_their_own_notifications()
     {
         Notification::create([
-            'user_id' => $this->user->id,
-            'vehicle_id' => 1,
+            'user_id' => $this->user->user_id,
+            'vehicle_id' => $this->vehicle1->vehicle_id,
             'title' => 'My Notification',
             'message' => 'This is mine',
             'is_read' => false,
         ]);
 
         Notification::create([
-            'user_id' => $this->otherUser->id,
-            'vehicle_id' => 2,
+            'user_id' => $this->otherUser->user_id,
+            'vehicle_id' => $this->vehicle2->vehicle_id,
             'title' => 'Other Notification',
             'message' => 'This is theirs',
             'is_read' => false,
@@ -75,8 +100,8 @@ class NotificationControllerTest extends TestCase
     public function test_user_can_mark_notification_as_read()
     {
         $notification = Notification::create([
-            'user_id' => $this->user->id,
-            'vehicle_id' => 1,
+            'user_id' => $this->user->user_id,
+            'vehicle_id' => $this->vehicle1->vehicle_id,
             'title' => 'Test Notification',
             'message' => 'Mark me as read',
             'is_read' => false,
@@ -92,8 +117,8 @@ class NotificationControllerTest extends TestCase
     public function test_user_cannot_mark_other_users_notification_as_read()
     {
         $notification = Notification::create([
-            'user_id' => $this->otherUser->id,
-            'vehicle_id' => 1,
+            'user_id' => $this->otherUser->user_id,
+            'vehicle_id' => $this->vehicle1->vehicle_id,
             'title' => 'Other Notification',
             'message' => 'Not mine',
             'is_read' => false,
@@ -108,24 +133,24 @@ class NotificationControllerTest extends TestCase
     public function test_unread_count_returns_correct_count()
     {
         Notification::create([
-            'user_id' => $this->user->id,
-            'vehicle_id' => 1,
+            'user_id' => $this->user->user_id,
+            'vehicle_id' => $this->vehicle1->vehicle_id,
             'title' => 'Unread 1',
             'message' => 'Test',
             'is_read' => false,
         ]);
 
         Notification::create([
-            'user_id' => $this->user->id,
-            'vehicle_id' => 2,
+            'user_id' => $this->user->user_id,
+            'vehicle_id' => $this->vehicle2->vehicle_id,
             'title' => 'Unread 2',
             'message' => 'Test',
             'is_read' => false,
         ]);
 
         Notification::create([
-            'user_id' => $this->user->id,
-            'vehicle_id' => 3,
+            'user_id' => $this->user->user_id,
+            'vehicle_id' => $this->vehicle3->vehicle_id,
             'title' => 'Read',
             'message' => 'Test',
             'is_read' => true,
@@ -140,16 +165,16 @@ class NotificationControllerTest extends TestCase
     public function test_notifications_are_sorted_by_unread_first()
     {
         Notification::create([
-            'user_id' => $this->user->id,
-            'vehicle_id' => 1,
+            'user_id' => $this->user->user_id,
+            'vehicle_id' => $this->vehicle1->vehicle_id,
             'title' => 'Read First',
             'message' => 'Test',
             'is_read' => true,
         ]);
 
         Notification::create([
-            'user_id' => $this->user->id,
-            'vehicle_id' => 2,
+            'user_id' => $this->user->user_id,
+            'vehicle_id' => $this->vehicle2->vehicle_id,
             'title' => 'Unread Last',
             'message' => 'Test',
             'is_read' => false,

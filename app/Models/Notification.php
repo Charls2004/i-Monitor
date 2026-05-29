@@ -23,4 +23,8 @@ class Notification extends Model
         'due_date',
         'sent_at',
     ];
+
+    protected $casts = [
+        'is_read' => 'boolean',
+    ];
 }

@@ -21,6 +21,7 @@ class Vehicle extends Model
         'classification_model',
         'assigned_to',
         'specifications',
+        'color',
         'status',
         'image_path',
         'qr_code_path',

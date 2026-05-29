@@ -17,7 +17,7 @@ class CheckExpirationsCommand extends Command
     public function handle()
     {
         $today = Carbon::today();
-        $thirtyDaysLater = $today->addDays(30);
+        $thirtyDaysLater = Carbon::today()->addDays(30);
         $targetUsers = User::whereIn('role', ['admin', 'staff1'])->get();
 
         if ($targetUsers->isEmpty()) {

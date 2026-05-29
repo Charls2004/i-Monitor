@@ -12,7 +12,8 @@ class VehicleRegistrationCompleteness
         'registration_number',
         'issue_date',
         'expiry_date',
-        'registration_document',
+        'or_document',
+        'cr_document',
     ];
 
     /** @var array<string, array{label: string, group: string}> */
@@ -23,7 +24,8 @@ class VehicleRegistrationCompleteness
         'registration_number' => ['label' => 'Registration number', 'group' => 'LTO registration'],
         'issue_date' => ['label' => 'Issue date', 'group' => 'LTO registration'],
         'expiry_date' => ['label' => 'Expiry date', 'group' => 'LTO registration'],
-        'registration_document' => ['label' => 'Registration document upload', 'group' => 'Documents'],
+        'or_document' => ['label' => 'Official Receipt (OR) upload', 'group' => 'Documents'],
+        'cr_document' => ['label' => 'Certificate of Registration (CR) upload', 'group' => 'Documents'],
     ];
 
     /**
@@ -50,7 +52,8 @@ class VehicleRegistrationCompleteness
             'registration_number' => self::hasValidRegistrationField($registration?->or_number) || self::hasValidRegistrationField($registration?->cr_number),
             'issue_date' => filled($registration?->issue_date),
             'expiry_date' => filled($registration?->expiry_date),
-            'registration_document' => $documents->contains('document_type', 'or_document') || $documents->contains('document_type', 'cr_document'),
+            'or_document' => $documents->contains('document_type', 'or_document'),
+            'cr_document' => $documents->contains('document_type', 'cr_document'),
         ];
 
         return self::buildResult($status, $vehicle->vehicle_type === 'floater');

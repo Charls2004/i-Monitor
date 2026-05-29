@@ -68,6 +68,9 @@
                     @if($vehicle->specifications)
                         <p class="vehicle-profile__spec mt-3"><strong>Specifications:</strong> {{ $vehicle->specifications }}</p>
                     @endif
+                    @if($vehicle->color)
+                        <p class="vehicle-profile__spec mt-1"><strong>Color:</strong> {{ $vehicle->color }}</p>
+                    @endif
                 </div>
 
                 @if($vehicle->qr_code_url)

@@ -68,7 +68,7 @@ class VehicleExpiryNotificationTest extends TestCase
         $this->artisan('check:expirations');
 
         $adminNotification = Notification::where([
-            'user_id' => $this->adminUser->id,
+            'user_id' => $this->adminUser->user_id,
             'vehicle_id' => $this->vehicle->vehicle_id,
             'expiry_type' => 'registration',
             'due_date' => $expiryDate,
@@ -95,7 +95,7 @@ class VehicleExpiryNotificationTest extends TestCase
         $this->artisan('check:expirations');
 
         $staff1Notification = Notification::where([
-            'user_id' => $this->staff1User->id,
+            'user_id' => $this->staff1User->user_id,
             'vehicle_id' => $this->vehicle->vehicle_id,
             'expiry_type' => 'insurance',
             'due_date' => $expiryDate,
@@ -144,7 +144,7 @@ class VehicleExpiryNotificationTest extends TestCase
         $this->artisan('check:expirations');
 
         $notificationCount = Notification::where([
-            'user_id' => $this->adminUser->id,
+            'user_id' => $this->adminUser->user_id,
             'vehicle_id' => $this->vehicle->vehicle_id,
             'expiry_type' => 'registration',
             'due_date' => $expiryDate,
@@ -167,7 +167,7 @@ class VehicleExpiryNotificationTest extends TestCase
 
         $this->artisan('check:expirations');
 
-        $staff2Notifications = Notification::where('user_id', $this->staff2User->id)->count();
+        $staff2Notifications = Notification::where('user_id', $this->staff2User->user_id)->count();
 
         $this->assertEquals(0, $staff2Notifications);
     }
@@ -187,12 +187,12 @@ class VehicleExpiryNotificationTest extends TestCase
         $this->artisan('check:expirations');
 
         $adminNotification = Notification::where([
-            'user_id' => $this->adminUser->id,
+            'user_id' => $this->adminUser->user_id,
             'vehicle_id' => $this->vehicle->vehicle_id,
         ])->exists();
 
         $staff1Notification = Notification::where([
-            'user_id' => $this->staff1User->id,
+            'user_id' => $this->staff1User->user_id,
             'vehicle_id' => $this->vehicle->vehicle_id,
         ])->exists();
 
