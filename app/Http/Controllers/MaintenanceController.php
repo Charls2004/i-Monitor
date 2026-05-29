@@ -24,7 +24,7 @@ class MaintenanceController extends Controller
             'documents' => function ($q) {
                 $q->where('document_type', 'approved_receipt');
             },
-        ]);
+        ])->whereNull('archived_at');
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -67,6 +67,75 @@ class MaintenanceController extends Controller
             'search' => $search ?? '',
             'sort' => $sort,
         ]);
+    }
+
+    public function archive(Request $request)
+    {
+        $query = Maintenance::with([
+            'vehicle',
+            'parts',
+            'documents' => function ($q) {
+                $q->where('document_type', 'approved_receipt');
+            },
+        ])->whereNotNull('archived_at');
+
+        if ($search = $request->input('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('vehicle', function ($vq) use ($search) {
+                    $vq->where('plate_number', 'like', "%{$search}%");
+                })->orWhere('description', 'like', "%{$search}%")
+                  ->orWhere('maintenance_id', $search);
+            });
+        }
+
+        $sort = $request->input('sort', 'latest');
+
+        // Apply filters based on the sort parameter
+        if ($sort === 'paid') {
+            $query->where('is_paid', true);
+        } elseif ($sort === 'unpaid') {
+            $query->where('is_paid', false);
+        }
+
+        // Apply sorting based on the sort parameter
+        if ($sort === 'oldest') {
+            $query->oldest('maintenance_date');
+        } elseif ($sort === 'plate_number') {
+            $query->join('vehicles', 'maintenances.vehicle_id', '=', 'vehicles.vehicle_id')
+                  ->orderBy('vehicles.plate_number', 'asc')
+                  ->select('maintenances.*');
+        } elseif ($sort === 'cost_desc') {
+            $query->orderBy('total_cost', 'desc');
+        } elseif ($sort === 'cost_asc') {
+            $query->orderBy('total_cost', 'asc');
+        } else {
+            $query->latest('maintenance_date');
+        }
+
+        return view('maintenance.archive', [
+            'maintenances' => $query->get(),
+            'vehicles' => Vehicle::orderBy('plate_number')->get(),
+            'search' => $search ?? '',
+            'sort' => $sort,
+        ]);
+    }
+
+    public function archiveRecord(Maintenance $maintenance)
+    {
+        if (!$maintenance->is_paid) {
+            return redirect()->back()->with('error', 'Only paid maintenance records can be archived.');
+        }
+
+        $maintenance->update(['archived_at' => now()]);
+
+        return redirect()->route('maintenance.index')->with('success', 'Maintenance record archived successfully.');
+    }
+
+    public function restore(Maintenance $maintenance)
+    {
+        $maintenance->update(['archived_at' => null]);
+
+        return redirect()->route('maintenance.archive')->with('success', 'Maintenance record restored successfully.');
     }
 
     public function store(Request $request)

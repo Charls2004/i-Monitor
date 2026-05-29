@@ -1,0 +1,282 @@
+@extends('layouts.app')
+@section('title', 'Maintenance Archive')
+
+@section('content')
+@if(session('error'))
+    <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div>
+@endif
+@if(session('success'))
+    <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>
+@endif
+
+<div class="mb-6">
+    <div class="im-page-header mb-0">
+        <div class="im-page-header__intro">
+            <h2 class="text-2xl font-bold text-gray-900">Maintenance Archive</h2>
+            <p class="text-sm text-gray-500">Manage and restore archived maintenance records.</p>
+        </div>
+    </div>
+
+    <div class="im-page-action-row">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <a href="{{ route('maintenance.index') }}" class="w-full sm:w-auto maint-btn-inline flex items-center justify-center gap-1.5" style="background: linear-gradient(180deg, #475569 0%, #334155 100%); box-shadow: 0 2px 8px rgba(71, 85, 105, 0.35);">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+                Back to Directory
+            </a>
+
+            <div class="w-full sm:w-auto flex-1 sm:flex-none">
+                @include('partials.list-filter-open', [
+                    'action' => route('maintenance.archive'),
+                    'search' => $search ?? '',
+                    'searchPlaceholder' => 'Search plate or ID...',
+                    'wide' => true,
+                ])
+                    <select name="sort" onchange="this.form.submit()" class="im-filter-select">
+                        <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Date</option>
+                        <option value="oldest" {{ ($sort ?? '') == 'oldest' ? 'selected' : '' }}>Oldest Date</option>
+                        <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
+                        <option value="cost_desc" {{ ($sort ?? '') == 'cost_desc' ? 'selected' : '' }}>Cost: High to Low</option>
+                        <option value="cost_asc" {{ ($sort ?? '') == 'cost_asc' ? 'selected' : '' }}>Cost: Low to High</option>
+                        <option value="paid" {{ ($sort ?? '') == 'paid' ? 'selected' : '' }}>Paid</option>
+                        <option value="unpaid" {{ ($sort ?? '') == 'unpaid' ? 'selected' : '' }}>Unpaid</option>
+                    </select>
+                @include('partials.list-filter-close', [
+                    'action' => route('maintenance.archive'),
+                    'search' => $search ?? '',
+                    'clearUrl' => route('maintenance.archive'),
+                ])
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="maint-table-card opacity-95">
+    <div class="maint-table-card__header bg-gray-50 border-b border-gray-200">
+        <h3 class="text-gray-700">Archived Maintenance Records</h3>
+        <span class="maint-badge maint-badge--info">{{ $maintenances->count() }} archived</span>
+    </div>
+    <div class="maint-table-card__scroll overflow-x-auto w-full">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Details</th>
+                    <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200 text-gray-500">
+                @foreach($maintenances as $row)
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-semibold text-gray-900">{{ $row->vehicle->plate_number ?? '—' }}</div>
+                        </td>
+                        <td class="px-6 py-4 im-table-wrap-cell">
+                            <div class="text-sm text-gray-900 line-clamp-2 max-w-xs" title="{{ $row->description }}">{{ Str::limit($row->description, 60) }}</div>
+                            @if($row->is_paid)
+                                <div class="text-xs font-medium text-emerald-700 mt-0.5">₱{{ number_format($row->total_cost, 2) }}</div>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                            @if($row->is_paid)
+                                <span class="maint-badge maint-badge--paid">
+                                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    Paid
+                                </span>
+                            @else
+                                <span class="maint-badge maint-badge--repair">
+                                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                    Unpaid
+                                </span>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right">
+                            <div class="maint-row-actions">
+                                <button type="button"
+                                        class="maint-icon-btn maint-icon-btn--view"
+                                        title="View details"
+                                        aria-label="View details for {{ $row->vehicle->plate_number ?? 'Unknown' }}"
+                                        onclick="openMaintenanceDetailsModal({{ $row->maintenance_id }})">
+                                    @include('partials.action-icons', ['name' => 'view'])
+                                </button>
+                                @if($row->is_paid)
+                                    <a href="{{ route('maintenance.export', $row) }}" class="maint-icon-btn maint-icon-btn--download" title="Download all 4 reports (Excel)" aria-label="Download all reports">@include('partials.action-icons', ['name' => 'download'])</a>
+                                @endif
+                                <form method="POST" action="{{ route('maintenance.restore', $row) }}" class="confirm-action inline" data-title="Restore Maintenance Record" data-message="Are you sure you want to restore this maintenance record to the active list?" data-confirm-text="Restore" data-record="{{ $row->vehicle->plate_number ?? 'Record' }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="maint-icon-btn maint-icon-btn--serviceable" title="Restore record">
+                                        @include('partials.action-icons', ['name' => 'serviceable'])
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                @endforeach
+                @if($maintenances->isEmpty())
+                    <tr>
+                        <td colspan="4" class="px-6 py-10 text-center text-gray-400 text-sm">
+                            No archived maintenance records found.
+                        </td>
+                    </tr>
+                @endif
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="maintenanceDetailsModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="maintenanceDetailsModalTitle">
+    <div class="maint-modal__backdrop" onclick="closeMaintenanceDetailsModal()"></div>
+    <div class="maint-modal__panel" style="max-width: 44rem;">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div>
+                    <h3 id="maintenanceDetailsModalTitle" class="maint-modal__title">Transaction Details</h3>
+                    <p class="maint-modal__subtitle" id="maintenanceDetailsModalSubtitle">—</p>
+                </div>
+                <button type="button" class="maint-modal__close" onclick="closeMaintenanceDetailsModal()" aria-label="Close">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="maint-modal__body">
+            <div class="maint-modal__section">
+                <h4 class="maint-modal__section-title">Parts used</h4>
+                <div class="maint-table-card" style="box-shadow: none;">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider">Parts</th>
+                                    <th scope="col" class="px-4 py-2 text-right text-xs font-medium uppercase tracking-wider">Qty</th>
+                                    <th scope="col" class="px-4 py-2 text-right text-xs font-medium uppercase tracking-wider">Price / item</th>
+                                    <th scope="col" class="px-4 py-2 text-right text-xs font-medium uppercase tracking-wider">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody id="maintenanceDetailsPartsBody" class="bg-white divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <p id="maintenanceDetailsNoParts" class="maint-field__hint mt-2 mb-0 hidden">No parts recorded.</p>
+            </div>
+
+            <div class="maint-modal__section">
+                <h4 class="maint-modal__section-title">Total cost</h4>
+                <div class="text-2xl font-bold text-gray-900" id="maintenanceDetailsTotalCost">₱0.00</div>
+            </div>
+
+            <div class="maint-modal__section">
+                <h4 class="maint-modal__section-title">Receipt / proof of payment</h4>
+                <div id="maintenanceDetailsReceiptSection" class="maint-field__hint mt-1"></div>
+            </div>
+        </div>
+
+        <div class="maint-modal__footer">
+            <button type="button" onclick="closeMaintenanceDetailsModal()" class="maint-btn-cancel">Close</button>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('scripts')
+@php
+    $maintenanceDetailsData = $maintenances->mapWithKeys(function ($m) {
+        $receiptDoc = $m->documents?->first();
+
+        return [
+            $m->maintenance_id => [
+                'vehiclePlate' => $m->vehicle->plate_number ?? 'Unknown',
+                'totalCost' => (float) ($m->total_cost ?? 0),
+                'parts' => $m->parts->map(function ($p) {
+                    return [
+                        'partName' => $p->part_name,
+                        'quantity' => (int) ($p->quantity ?? 0),
+                        'cost' => (float) ($p->cost ?? 0),
+                    ];
+                })->values(),
+                'receiptUrl' => $receiptDoc?->file_url,
+            ],
+        ];
+    })->toArray();
+@endphp
+<script>
+    const maintenanceDetailsData = @json($maintenanceDetailsData);
+
+    function openMaintenanceDetailsModal(maintenanceId) {
+        const modal = document.getElementById('maintenanceDetailsModal');
+        if (!modal) return;
+
+        const data = maintenanceDetailsData?.[maintenanceId];
+        if (!data) return;
+
+        const titleSub = document.getElementById('maintenanceDetailsModalSubtitle');
+        const partsBody = document.getElementById('maintenanceDetailsPartsBody');
+        const noPartsEl = document.getElementById('maintenanceDetailsNoParts');
+        const totalCostEl = document.getElementById('maintenanceDetailsTotalCost');
+        const receiptSection = document.getElementById('maintenanceDetailsReceiptSection');
+
+        if (titleSub) titleSub.textContent = `Vehicle: ${data.vehiclePlate}`;
+
+        if (totalCostEl) totalCostEl.textContent = `₱${Number(data.totalCost).toFixed(2)}`;
+
+        if (partsBody) {
+            partsBody.innerHTML = '';
+            const parts = Array.isArray(data.parts) ? data.parts : [];
+
+            if (parts.length === 0) {
+                partsBody.innerHTML = '';
+                if (noPartsEl) noPartsEl.classList.remove('hidden');
+            } else {
+                if (noPartsEl) noPartsEl.classList.add('hidden');
+                parts.forEach((p) => {
+                    const qty = Number(p.quantity ?? 0);
+                    const cost = Number(p.cost ?? 0);
+                    const pricePerItem = qty > 0 ? (cost / qty) : cost;
+                    const subtotal = cost;
+
+                    partsBody.insertAdjacentHTML('beforeend',
+                        `<tr>
+                            <td class="px-4 py-2 text-sm text-gray-900">${p.partName ?? '—'}</td>
+                            <td class="px-4 py-2 text-sm text-right text-gray-900">${qty}</td>
+                            <td class="px-4 py-2 text-sm text-right text-gray-900">₱${pricePerItem.toFixed(2)}</td>
+                            <td class="px-4 py-2 text-sm text-right text-gray-900">₱${subtotal.toFixed(2)}</td>
+                        </tr>`
+                    );
+                });
+            }
+        }
+
+        if (receiptSection) {
+            if (data.receiptUrl) {
+                receiptSection.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <a href="${data.receiptUrl}" target="_blank" rel="noopener"
+                           class="inline-flex items-center justify-center px-3 py-2 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                           View receipt
+                        </a>
+                    </div>
+                `;
+            } else {
+                receiptSection.textContent = 'No receipt uploaded.';
+            }
+        }
+
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+    }
+
+    function closeMaintenanceDetailsModal() {
+        const modal = document.getElementById('maintenanceDetailsModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeMaintenanceDetailsModal(); }
+    });
+</script>
+@endsection

@@ -23,12 +23,14 @@ class Maintenance extends Model
         'maintenance_date',
         'is_done',
         'is_paid',
+        'archived_at',
     ];
 
     protected $casts = [
         'maintenance_date' => 'date',
         'is_done' => 'boolean',
         'is_paid' => 'boolean',
+        'archived_at' => 'datetime',
     ];
 
     public function vehicle(): BelongsTo

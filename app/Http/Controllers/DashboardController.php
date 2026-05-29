@@ -24,7 +24,7 @@ class DashboardController extends Controller
 
         // Maintenance staff (staff2) + admin
         $pendingMaintenances = $user->hasAnyRole(['admin', 'staff2'])
-            ? \App\Models\Maintenance::with('vehicle')->where('is_paid', false)->latest()->get()
+            ? \App\Models\Maintenance::with('vehicle')->where('is_paid', false)->whereNull('archived_at')->latest()->get()
             : collect();
 
         // Registration staff (staff1) + admin: expiring registrations within 30 days

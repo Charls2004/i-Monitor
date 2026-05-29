@@ -38,6 +38,9 @@
         'action' => route('maintenance.index'),
         'search' => $search ?? '',
         'clearUrl' => route('maintenance.index'),
+        'showArchiveButton' => true,
+        'archiveRoute' => route('maintenance.archive'),
+        'archiveLabel' => 'Maintenance Archive',
     ])
 </div>
 
@@ -164,8 +167,18 @@
                                                 onclick="openPaidModal({{ $row->maintenance_id }}, @js($row->vehicle->plate_number ?? 'Unknown'))">
                                             @include('partials.action-icons', ['name' => 'pay'])
                                         </button>
+                                        <button type="button" class="maint-icon-btn" style="opacity: 0.4; cursor: not-allowed;" title="Only paid records can be archived" disabled>
+                                            @include('partials.action-icons', ['name' => 'archive'])
+                                        </button>
                                     @else
                                         <a href="{{ route('maintenance.export', $row) }}" class="maint-icon-btn maint-icon-btn--download" title="Download all 4 reports (Excel)" aria-label="Download all reports">@include('partials.action-icons', ['name' => 'download'])</a>
+                                        <form method="POST" action="{{ route('maintenance.archiveRecord', $row) }}" class="confirm-action inline" data-title="Archive Maintenance Record" data-message="Are you sure you want to archive this paid maintenance record?" data-confirm-text="Archive" data-record="{{ $row->vehicle->plate_number ?? 'Record' }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="maint-icon-btn maint-icon-btn--unserviceable" title="Archive record">
+                                                @include('partials.action-icons', ['name' => 'archive'])
+                                            </button>
+                                        </form>
                                     @endunless
 
                                     </div>

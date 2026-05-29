@@ -69,7 +69,10 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('role:admin,staff2')->group(function (): void {
         Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
+        Route::get('/maintenance/archive', [MaintenanceController::class, 'archive'])->name('maintenance.archive');
         Route::post('/maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');
+        Route::patch('/maintenance/{maintenance}/archive', [MaintenanceController::class, 'archiveRecord'])->name('maintenance.archiveRecord');
+        Route::patch('/maintenance/{maintenance}/restore', [MaintenanceController::class, 'restore'])->name('maintenance.restore');
         Route::get('/maintenance/{maintenance}/edit', [MaintenanceController::class, 'edit'])->name('maintenance.edit');
         Route::put('/maintenance/{maintenance}', [MaintenanceController::class, 'update'])->name('maintenance.update');
         Route::delete('/maintenance/{maintenance}', [MaintenanceController::class, 'destroy'])->name('maintenance.destroy');
