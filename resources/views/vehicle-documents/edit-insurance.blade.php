@@ -7,7 +7,7 @@
         <h2 class="text-2xl font-bold text-gray-900">Edit Insurance</h2>
         <p class="text-sm text-gray-500 mt-1">Update policy details for {{ $insurance->vehicle->plate_number ?? 'Unknown Vehicle' }}</p>
     </div>
-    <a href="{{ route('insurances.index') }}" class="maint-btn-action">← Back to Insurances</a>
+    <a href="{{ route('vehicle-documents.index') }}" class="maint-btn-action">← Back to Vehicle Documents</a>
 </div>
 
 <div class="maint-panel-card w-full">
@@ -17,7 +17,7 @@
             <p>{{ $insurance->vehicle->plate_number ?? 'Unknown' }} ({{ $insurance->vehicle->vehicle_type ?? 'Unknown Type' }})</p>
         </div>
     </div>
-    <form method="POST" action="{{ route('insurances.update', $insurance) }}" enctype="multipart/form-data">
+    <form method="POST" action="{{ route('vehicle-documents.insurance.update', $insurance) }}" enctype="multipart/form-data">
         <div class="maint-panel-card__body space-y-4">
         @csrf
         @method('PUT')

@@ -1,0 +1,264 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityLog;
+use App\Models\Expense;
+use App\Models\Registration;
+use App\Models\Insurance;
+use App\Models\Vehicle;
+use App\Models\Document;
+use App\Services\VehicleDocumentService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class VehicleDocumentController extends Controller
+{
+    private const REGISTRATION_DOCUMENTS = [
+        'registration_document' => 'registration_document',
+    ];
+
+    private const INSURANCE_DOCUMENTS = [
+        'insurance_document' => 'insurance_document',
+    ];
+
+    public function __construct(private VehicleDocumentService $vehicleDocuments)
+    {
+    }
+
+    public function index(Request $request)
+    {
+        $search = $request->input('search');
+        $sort = $request->input('sort', 'plate_number');
+        $type = $request->input('type', 'registration'); // registration or insurance
+
+        if (!in_array($type, ['registration', 'insurance'])) {
+            $type = 'registration';
+        }
+
+        // Get vehicles for dropdown select lists
+        $vehicles = Vehicle::orderBy('plate_number')->get();
+
+        $merged = collect();
+
+        if ($type === 'registration') {
+            $registrationsQuery = Registration::with(['vehicle.documents']);
+            if ($search) {
+                $registrationsQuery->where(function ($query) use ($search) {
+                    $query->whereHas('vehicle', function ($q) use ($search) {
+                        $q->where('plate_number', 'like', "%{$search}%");
+                    })->orWhere('or_number', 'like', "%{$search}%")
+                      ->orWhere('cr_number', 'like', "%{$search}%");
+                });
+            }
+            $merged = $registrationsQuery->get()->map(function ($reg) {
+                $reg->doc_type = 'Registration';
+                $reg->doc_id = 'registration_' . $reg->registration_id;
+                $reg->ref_number = $reg->or_number;
+                if ($reg->or_number === $reg->cr_number) {
+                    $reg->details = 'OR/CR: ' . $reg->or_number;
+                } else {
+                    $reg->details = 'OR No: ' . $reg->or_number . ' | CR No: ' . $reg->cr_number;
+                }
+                return $reg;
+            });
+        } else {
+            $insurancesQuery = Insurance::with(['vehicle.documents']);
+            if ($search) {
+                $insurancesQuery->where(function ($query) use ($search) {
+                    $query->whereHas('vehicle', function ($q) use ($search) {
+                        $q->where('plate_number', 'like', "%{$search}%");
+                    })->orWhere('provider', 'like', "%{$search}%")
+                      ->orWhere('policy_number', 'like', "%{$search}%");
+                });
+            }
+            $merged = $insurancesQuery->get()->map(function ($ins) {
+                $ins->doc_type = 'Insurance';
+                $ins->doc_id = 'insurance_' . $ins->insurance_id;
+                $ins->ref_number = $ins->policy_number;
+                $ins->details = $ins->provider . ' (Policy: ' . $ins->policy_number . ')';
+                return $ins;
+            });
+        }
+
+        // Sorting
+        if ($sort === 'expiry_date') {
+            $merged = $merged->sortBy(fn($item) => $item->expiry_date);
+        } elseif ($sort === 'amount') {
+            $merged = $merged->sortByDesc(fn($item) => $item->amount);
+        } else {
+            // Default sort: plate number
+            $merged = $merged->sortBy(fn($item) => $item->vehicle->plate_number ?? '');
+        }
+
+        return view('vehicle-documents.index', [
+            'documents' => $merged,
+            'vehicles' => $vehicles,
+            'search' => $search ?? '',
+            'sort' => $sort,
+            'type' => $type,
+        ]);
+    }
+
+    public function storeRegistration(Request $request)
+    {
+        $validated = $request->validate([
+            'vehicle_id' => ['required', 'exists:vehicles,vehicle_id'],
+            'or_number' => ['required', 'string', 'max:255'],
+            'cr_number' => ['required', 'string', 'max:255'],
+            'issue_date' => ['required', 'date'],
+            'expiry_date' => ['required', 'date', 'after:issue_date'],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+        ]);
+
+        $vehicle = Vehicle::findOrFail($validated['vehicle_id']);
+        if ($vehicle->vehicle_type === 'floater') {
+            return back()->withErrors(['Floaters do not require registration.']);
+        }
+
+        $registration = Registration::create([
+            'vehicle_id' => $validated['vehicle_id'],
+            'or_number' => $validated['or_number'],
+            'cr_number' => $validated['cr_number'],
+            'issue_date' => $validated['issue_date'],
+            'expiry_date' => $validated['expiry_date'],
+            'amount' => $validated['amount'],
+        ]);
+
+        if ($request->hasFile('or_document')) {
+            $this->vehicleDocuments->upload($vehicle->vehicle_id, 'or_document', $request->file('or_document'));
+        }
+
+        if ($request->hasFile('cr_document')) {
+            $this->vehicleDocuments->upload($vehicle->vehicle_id, 'cr_document', $request->file('cr_document'));
+        }
+
+        Expense::create([
+            'vehicle_id' => $registration->vehicle_id,
+            'category' => 'registration',
+            'amount' => $registration->amount,
+            'expense_date' => $registration->issue_date,
+            'remarks' => 'Registration expense',
+        ]);
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'registration_create',
+            'description' => "Registration saved for {$vehicle->plate_number}.",
+        ]);
+
+        return back()->with('success', 'Registration and documents saved.');
+    }
+
+    public function editRegistration(Registration $registration)
+    {
+        $registration->load(['vehicle.documents']);
+        return view('vehicle-documents.edit-registration', compact('registration'));
+    }
+
+    public function updateRegistration(Request $request, Registration $registration)
+    {
+        $validated = $request->validate([
+            'or_number' => ['required', 'string', 'max:255'],
+            'cr_number' => ['required', 'string', 'max:255'],
+            'issue_date' => ['required', 'date'],
+            'expiry_date' => ['required', 'date', 'after:issue_date'],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+        ]);
+
+        $registration->update([
+            'or_number' => $validated['or_number'],
+            'cr_number' => $validated['cr_number'],
+            'issue_date' => $validated['issue_date'],
+            'expiry_date' => $validated['expiry_date'],
+            'amount' => $validated['amount'],
+        ]);
+
+        if ($request->hasFile('or_document')) {
+            $this->vehicleDocuments->upload($registration->vehicle_id, 'or_document', $request->file('or_document'));
+        }
+
+        if ($request->hasFile('cr_document')) {
+            $this->vehicleDocuments->upload($registration->vehicle_id, 'cr_document', $request->file('cr_document'));
+        }
+
+        return redirect()->route('vehicle-documents.index')->with('success', 'Registration updated.');
+    }
+
+    public function destroyRegistration(Registration $registration)
+    {
+        $registration->delete();
+        return back()->with('success', 'Registration deleted.');
+    }
+
+    public function storeInsurance(Request $request)
+    {
+        $validated = $request->validate([
+            'vehicle_id' => ['required', 'exists:vehicles,vehicle_id'],
+            'provider' => ['required', 'string', 'max:255'],
+            'policy_number' => ['required', 'string', 'max:255'],
+            'issue_date' => ['required', 'date'],
+            'expiry_date' => ['required', 'date', 'after:issue_date'],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+        ]);
+
+        $insurance = Insurance::create(collect($validated)->only([
+            'vehicle_id', 'provider', 'policy_number', 'issue_date', 'expiry_date', 'amount',
+        ])->all());
+
+        $this->vehicleDocuments->uploadFromRequest($request, $insurance->vehicle_id, self::INSURANCE_DOCUMENTS);
+
+        Expense::create([
+            'vehicle_id' => $insurance->vehicle_id,
+            'category' => 'insurance',
+            'amount' => $insurance->amount,
+            'expense_date' => $insurance->issue_date,
+            'remarks' => 'Insurance expense',
+        ]);
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'insurance_create',
+            'description' => "Insurance record #{$insurance->insurance_id} created.",
+        ]);
+
+        return back()->with('success', 'Insurance and document saved.');
+    }
+
+    public function editInsurance(Insurance $insurance)
+    {
+        $insurance->load(['vehicle.documents']);
+        return view('vehicle-documents.edit-insurance', compact('insurance'));
+    }
+
+    public function updateInsurance(Request $request, Insurance $insurance)
+    {
+        $validated = $request->validate([
+            'provider' => ['required', 'string', 'max:255'],
+            'policy_number' => ['required', 'string', 'max:255'],
+            'issue_date' => ['required', 'date'],
+            'expiry_date' => ['required', 'date', 'after:issue_date'],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+        ]);
+
+        $insurance->update(collect($validated)->only([
+            'provider', 'policy_number', 'issue_date', 'expiry_date', 'amount',
+        ])->all());
+
+        $this->vehicleDocuments->uploadFromRequest($request, $insurance->vehicle_id, self::INSURANCE_DOCUMENTS);
+
+        return redirect()->route('vehicle-documents.index')->with('success', 'Insurance updated.');
+    }
+
+    public function destroyInsurance(Insurance $insurance)
+    {
+        $insurance->delete();
+        return back()->with('success', 'Insurance deleted.');
+    }
+}

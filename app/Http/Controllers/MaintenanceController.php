@@ -25,26 +25,43 @@ class MaintenanceController extends Controller
                 $q->where('document_type', 'approved_receipt');
             },
         ]);
+
         if ($search = $request->input('search')) {
-            $query->whereHas('vehicle', function($q) use ($search) {
-                $q->where('plate_number', 'like', "%{$search}%")
-                  ->orWhere('vehicle_id', $search);
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('vehicle', function ($vq) use ($search) {
+                    $vq->where('plate_number', 'like', "%{$search}%");
+                })->orWhere('description', 'like', "%{$search}%")
+                  ->orWhere('maintenance_id', $search);
             });
         }
 
         $sort = $request->input('sort', 'latest');
+
+        // Apply filters based on the sort parameter
+        if ($sort === 'paid') {
+            $query->where('is_paid', true);
+        } elseif ($sort === 'unpaid') {
+            $query->where('is_paid', false);
+        }
+
+        // Apply sorting based on the sort parameter
         if ($sort === 'oldest') {
-            $query->oldest();
-        } elseif ($sort === 'plate_number') {
+            $query->oldest('maintenance_date');
+        } elseif ($sort === 'plate_asc') {
             $query->join('vehicles', 'maintenances.vehicle_id', '=', 'vehicles.vehicle_id')
-                  ->orderBy('vehicles.plate_number')
+                  ->orderBy('vehicles.plate_number', 'asc')
+                  ->select('maintenances.*');
+        } elseif ($sort === 'plate_desc') {
+            $query->join('vehicles', 'maintenances.vehicle_id', '=', 'vehicles.vehicle_id')
+                  ->orderBy('vehicles.plate_number', 'desc')
                   ->select('maintenances.*');
         } elseif ($sort === 'cost_desc') {
             $query->orderBy('total_cost', 'desc');
         } elseif ($sort === 'cost_asc') {
             $query->orderBy('total_cost', 'asc');
         } else {
-            $query->latest();
+            // Default and filters sort by latest date
+            $query->latest('maintenance_date');
         }
 
         return view('maintenance.index', [

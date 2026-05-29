@@ -3,10 +3,9 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\InsuranceController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\VehicleDocumentController;
 use App\Http\Controllers\ProfileSettingsController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserManagementController;
@@ -46,17 +45,22 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/vehicles/{vehicle}/mark-unserviceable', [VehicleController::class, 'markUnserviceable'])->name('vehicles.mark-unserviceable');
         Route::post('/vehicles/{vehicle}/mark-serviceable', [VehicleController::class, 'markServiceable'])->name('vehicles.mark-serviceable');
 
-        Route::get('/registrations', [RegistrationController::class, 'index'])->name('registrations.index');
-        Route::post('/registrations', [RegistrationController::class, 'store'])->name('registrations.store');
-        Route::get('/registrations/{registration}/edit', [RegistrationController::class, 'edit'])->name('registrations.edit');
-        Route::put('/registrations/{registration}', [RegistrationController::class, 'update'])->name('registrations.update');
-        Route::delete('/registrations/{registration}', [RegistrationController::class, 'destroy'])->name('registrations.destroy');
-
-        Route::get('/insurances', [InsuranceController::class, 'index'])->name('insurances.index');
-        Route::post('/insurances', [InsuranceController::class, 'store'])->name('insurances.store');
-        Route::get('/insurances/{insurance}/edit', [InsuranceController::class, 'edit'])->name('insurances.edit');
-        Route::put('/insurances/{insurance}', [InsuranceController::class, 'update'])->name('insurances.update');
-        Route::delete('/insurances/{insurance}', [InsuranceController::class, 'destroy'])->name('insurances.destroy');
+        // Vehicle Documents (unified registrations & insurances)
+        Route::prefix('vehicle-documents')->name('vehicle-documents.')->group(function (): void {
+            Route::get('/', [VehicleDocumentController::class, 'index'])->name('index');
+            
+            // Registration-specific endpoints
+            Route::post('/registration', [VehicleDocumentController::class, 'storeRegistration'])->name('registration.store');
+            Route::get('/registration/{registration}/edit', [VehicleDocumentController::class, 'editRegistration'])->name('registration.edit');
+            Route::put('/registration/{registration}', [VehicleDocumentController::class, 'updateRegistration'])->name('registration.update');
+            Route::delete('/registration/{registration}', [VehicleDocumentController::class, 'destroyRegistration'])->name('registration.destroy');
+            
+            // Insurance-specific endpoints
+            Route::post('/insurance', [VehicleDocumentController::class, 'storeInsurance'])->name('insurance.store');
+            Route::get('/insurance/{insurance}/edit', [VehicleDocumentController::class, 'editInsurance'])->name('insurance.edit');
+            Route::put('/insurance/{insurance}', [VehicleDocumentController::class, 'updateInsurance'])->name('insurance.update');
+            Route::delete('/insurance/{insurance}', [VehicleDocumentController::class, 'destroyInsurance'])->name('insurance.destroy');
+        });
 
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');

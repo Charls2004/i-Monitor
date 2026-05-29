@@ -354,7 +354,7 @@
                                 <td class="px-6 py-4 text-sm text-red-600 font-medium">{{ $reg->expiry_date }}</td>
                                 <td class="px-6 py-4 text-right">
                                     <div class="maint-row-actions">
-                                        <a href="{{ route('registrations.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View registration">@include('partials.action-icons', ['name' => 'view'])</a>
+                                        <a href="{{ route('vehicle-documents.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View registration">@include('partials.action-icons', ['name' => 'view'])</a>
                                     </div>
                                 </td>
                             </tr>
@@ -388,7 +388,7 @@
                                 <td class="px-6 py-4 text-sm text-red-600 font-medium">{{ $ins->expiry_date }}</td>
                                 <td class="px-6 py-4 text-right">
                                     <div class="maint-row-actions">
-                                        <a href="{{ route('insurances.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View insurance">@include('partials.action-icons', ['name' => 'view'])</a>
+                                        <a href="{{ route('vehicle-documents.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View insurance">@include('partials.action-icons', ['name' => 'view'])</a>
                                     </div>
                                 </td>
                             </tr>
