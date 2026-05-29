@@ -212,118 +212,15 @@
             gap: 0.5rem;
         }
 
-        /* ========== MODERN LOGOUT MODAL STYLES ========== */
-        #logoutModal {
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            bottom: 0 !important;
-            width: 100% !important;
-            height: 100% !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            background-color: rgba(0, 0, 0, 0.6) !important;
-            backdrop-filter: blur(8px) !important;
-            z-index: 99999 !important;
+        /* ========== DANGER CONFIRM BUTTON STYLES ========== */
+        .maint-btn-confirm--danger {
+            background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%) !important;
+            box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35) !important;
         }
-        #logoutModal.hidden {
-            display: none !important;
-        }
-
-        /* ========== REUSABLE CONFIRM MODAL STYLES ========== */
-        #confirmModal {
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            bottom: 0 !important;
-            width: 100% !important;
-            height: 100% !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            background-color: rgba(0, 0, 0, 0.6) !important;
-            backdrop-filter: blur(8px) !important;
-            z-index: 99999 !important;
-        }
-        #confirmModal.hidden {
-            display: none !important;
-        }
-        .modal-card {
-            position: relative !important;
-            z-index: 10 !important;
-            background: #ffffff;
-            border-radius: 2rem;
-            max-width: 28rem;
-            width: 90%;
-            padding: 2rem 1.5rem;
-            text-align: center;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-            transition: all 0.2s ease;
-        }
-        .modal-card h3 {
-            font-size: 1.75rem;
-            font-weight: 700;
-            color: #0f172a;
-            margin-bottom: 0.75rem;
-        }
-        .modal-card p {
-            font-size: 1rem;
-            color: #475569;
-            margin-bottom: 2rem;
-        }
-        .button-group {
-            display: flex;
-            gap: 1rem;
-            justify-content: center;
-        }
-        .btn-cancel {
-            background-color: #f1f5f9;
-            color: #1e293b;
-            font-weight: 600;
-            padding: 0.75rem 1.5rem;
-            border-radius: 9999px;
-            border: none;
-            cursor: pointer;
-            transition: all 0.2s;
-            flex: 1;
-            font-size: 0.95rem;
-        }
-        .btn-cancel:hover {
-            background-color: #e2e8f0;
+        .maint-btn-confirm--danger:hover {
+            background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%) !important;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4) !important;
             transform: translateY(-1px);
-        }
-        .btn-confirm {
-            background-color: #dc2626;
-            color: white;
-            font-weight: 600;
-            padding: 0.75rem 1.5rem;
-            border-radius: 9999px;
-            border: none;
-            cursor: pointer;
-            transition: all 0.2s;
-            flex: 1;
-            font-size: 0.95rem;
-        }
-        .btn-confirm:hover {
-            background-color: #b91c1c;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
-        }
-        .modal-scale-in {
-            animation: modalPopIn 0.2s cubic-bezier(0.34, 1.2, 0.64, 1);
-        }
-        @keyframes modalPopIn {
-            from {
-                opacity: 0;
-                transform: scale(0.95);
-            }
-            to {
-                opacity: 1;
-                transform: scale(1);
-            }
         }
     </style>
 
@@ -334,31 +231,35 @@
 
 <body class="@yield('body_class', 'bg-gray-50') text-gray-900 antialiased h-screen overflow-y-auto">
 
-<!-- =========================================================
-    LOGOUT MODAL (centered + background blur)
-    ========================================================= -->
-<!-- LOGOUT MODAL (centered + background blur) -->
-<div id="logoutModal" class="hidden">
-    <div class="absolute inset-0" onclick="closeCenteredLogoutModal()"></div>
-    <div id="logoutModalPanel" class="modal-card modal-scale-in">
-        <h3>Logout Confirmation</h3>
-        <p>Are you sure you want to do logout?</p>
-        <div class="button-group">
-            <button onclick="closeCenteredLogoutModal()" class="btn-cancel">Cancel</button>
-            <button id="confirmLogoutBtn" class="btn-confirm">Confirm</button>
-        </div>
-    </div>
-</div>
-
 <!-- REUSABLE CONFIRMATION MODAL -->
-<div id="confirmModal" class="hidden">
-    <div class="absolute inset-0" onclick="closeConfirmModal()"></div>
-    <div id="confirmModalPanel" class="modal-card modal-scale-in">
-        <h3 id="confirmModalTitle">Confirm Action</h3>
-        <p id="confirmModalMessage">Are you sure?</p>
-        <div class="button-group">
-            <button onclick="closeConfirmModal()" class="btn-cancel">Cancel</button>
-            <button id="confirmModalConfirmBtn" class="btn-confirm">Confirm</button>
+<div id="confirmModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="maint-modal__backdrop" onclick="closeConfirmModal()"></div>
+    <div id="confirmModalPanel" class="maint-modal__panel" style="max-width: 28rem;">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div>
+                    <h3 id="confirmModalTitle" class="maint-modal__title">Confirm Action</h3>
+                    <p id="confirmModalSubtitle" class="maint-modal__subtitle">Please confirm this action.</p>
+                    <span id="confirmModalBadgeContainer" class="maint-modal__plate hidden">
+                        <span id="confirmModalBadgeText"></span>
+                    </span>
+                </div>
+                <button type="button" class="maint-modal__close" onclick="closeConfirmModal()" aria-label="Close">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="maint-modal__body">
+            <p id="confirmModalMessage" class="text-sm text-gray-700"></p>
+        </div>
+        <div class="maint-modal__footer">
+            <button type="button" onclick="closeConfirmModal()" class="maint-btn-cancel">Cancel</button>
+            <button type="button" id="confirmModalConfirmBtn" class="maint-btn-confirm">
+                <span id="confirmModalBtnIcon" class="inline-flex items-center">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                </span>
+                <span id="confirmModalBtnText">Confirm</span>
+            </button>
         </div>
     </div>
 </div>
@@ -371,26 +272,60 @@
     function openConfirmModal(form) {
         if (!form) return;
         pendingForm = form;
+
         const title = form.dataset.title || 'Confirm Action';
+        const subtitle = form.dataset.subtitle || 'Please confirm this action.';
         const message = form.dataset.message || 'Are you sure you want to proceed?';
         const confirmText = form.dataset.confirmText || 'Confirm';
+        const recordName = form.dataset.record || form.dataset.badge || '';
+
         document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalSubtitle').textContent = subtitle;
         document.getElementById('confirmModalMessage').textContent = message;
+        document.getElementById('confirmModalBtnText').textContent = confirmText;
+
+        // Badge / Record name handling
+        const badgeContainer = document.getElementById('confirmModalBadgeContainer');
+        const badgeText = document.getElementById('confirmModalBadgeText');
+        if (recordName) {
+            badgeText.textContent = recordName;
+            badgeContainer.classList.remove('hidden');
+        } else {
+            badgeContainer.classList.add('hidden');
+        }
+
+        // Determine if action is dangerous/destructive
         const confirmBtn = document.getElementById('confirmModalConfirmBtn');
-        confirmBtn.textContent = confirmText;
+        const isDelete = (form.querySelector('input[name="_method"][value="DELETE"]') !== null);
+        const isDanger = (form.dataset.type === 'danger') || isDelete ||
+                         (confirmText.toLowerCase().includes('delete') || confirmText.toLowerCase().includes('archive') || confirmText.toLowerCase().includes('logout'));
+
+        const btnIconContainer = document.getElementById('confirmModalBtnIcon');
+        if (isDanger) {
+            confirmBtn.classList.add('maint-btn-confirm--danger');
+            if (confirmText.toLowerCase().includes('logout')) {
+                // Logout icon
+                btnIconContainer.innerHTML = '<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>';
+            } else {
+                // Trash icon for danger/delete
+                btnIconContainer.innerHTML = '<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>';
+            }
+        } else {
+            confirmBtn.classList.remove('maint-btn-confirm--danger');
+            // Checkmark icon
+            btnIconContainer.innerHTML = '<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+        }
+
         const modal = document.getElementById('confirmModal');
         modal.classList.remove('hidden');
-        // Trigger animation
-        const panel = document.getElementById('confirmModalPanel');
-        panel.classList.remove('modal-scale-in');
-        void panel.offsetWidth;
-        panel.classList.add('modal-scale-in');
         document.body.classList.add('overflow-hidden');
     }
 
     function closeConfirmModal() {
         const modal = document.getElementById('confirmModal');
-        modal.classList.add('hidden');
+        if (modal) {
+            modal.classList.add('hidden');
+        }
         document.body.classList.remove('overflow-hidden');
         pendingForm = null;
     }
@@ -418,7 +353,7 @@
     });
 </script>
 
-<form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
+<form id="logout-form" action="{{ route('logout') }}" method="POST" class="confirm-action hidden" data-title="Confirm Logout" data-message="Are you sure you want to log out of your i-Monitor account?" data-confirm-text="Logout">
     @csrf
 </form>
 
@@ -622,30 +557,6 @@
         document.body.style.overflow = '';
     }
 
-    // ===================== LOGOUT MODAL =====================
-    const modal = document.getElementById('logoutModal');
-    const modalPanel = document.getElementById('logoutModalPanel');
-
-    function openCenteredLogoutModal() {
-        if (!modal || !modalPanel) return;
-        modal.classList.remove('hidden');
-        modalPanel.classList.remove('modal-scale-in');
-        void modalPanel.offsetWidth;
-        modalPanel.classList.add('modal-scale-in');
-        document.body.classList.add('overflow-hidden');
-    }
-
-    function closeCenteredLogoutModal() {
-        if (!modal) return;
-        modal.classList.add('hidden');
-        document.body.classList.remove('overflow-hidden');
-    }
-
-    // Perform logout by submitting the hidden form
-    function performLogout() {
-        document.getElementById('logout-form').submit();
-    }
-
     // ===================== EVENT LISTENERS =====================
     document.addEventListener('DOMContentLoaded', function() {
 
@@ -672,32 +583,25 @@
             });
         });
 
-        // Sidebar logout button opens modal (and closes drawer first on mobile)
+        // Sidebar logout button opens the unified confirm modal
         const logoutBtn = document.getElementById('logoutSidebarBtn');
         if (logoutBtn) {
             logoutBtn.addEventListener('click', function(e) {
                 e.preventDefault();
                 if (window.innerWidth < 1024) closeSidebar();
-                openCenteredLogoutModal();
+                const form = document.getElementById('logout-form');
+                if (form) {
+                    form.requestSubmit();
+                }
             });
         }
 
-        // Confirm button: call performLogout and close modal
-        const confirmBtn = document.getElementById('confirmLogoutBtn');
-        if (confirmBtn) {
-            confirmBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                confirmBtn.disabled = true;
-                confirmBtn.innerHTML = 'Logging out...';
-                performLogout();
-            });
-        }
-
-        // Escape key closes sidebar or logout modal
+        // Escape key closes sidebar or confirmation modal
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
-                if (modal && !modal.classList.contains('hidden')) {
-                    closeCenteredLogoutModal();
+                const confirmModal = document.getElementById('confirmModal');
+                if (confirmModal && !confirmModal.classList.contains('hidden')) {
+                    closeConfirmModal();
                 } else {
                     closeSidebar();
                 }

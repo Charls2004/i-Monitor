@@ -122,6 +122,7 @@
                                                 data-title="Confirm Delete"
                                                 data-message="Are you sure you want to delete {{ $u->name }}? This action cannot be undone."
                                                 data-confirm-text="Delete"
+                                                data-record="{{ $u->name }}"
                                             >
                                                 @csrf @method('DELETE')
                                                 <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Delete user" aria-label="Delete {{ $u->name }}">
