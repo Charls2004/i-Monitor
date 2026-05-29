@@ -47,13 +47,10 @@ class MaintenanceController extends Controller
         // Apply sorting based on the sort parameter
         if ($sort === 'oldest') {
             $query->oldest('maintenance_date');
-        } elseif ($sort === 'plate_asc') {
+        } elseif ($sort === 'plate_number') {
+            // Sort by vehicle plate number ascending using a join
             $query->join('vehicles', 'maintenances.vehicle_id', '=', 'vehicles.vehicle_id')
                   ->orderBy('vehicles.plate_number', 'asc')
-                  ->select('maintenances.*');
-        } elseif ($sort === 'plate_desc') {
-            $query->join('vehicles', 'maintenances.vehicle_id', '=', 'vehicles.vehicle_id')
-                  ->orderBy('vehicles.plate_number', 'desc')
                   ->select('maintenances.*');
         } elseif ($sort === 'cost_desc') {
             $query->orderBy('total_cost', 'desc');
