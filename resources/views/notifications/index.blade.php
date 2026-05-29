@@ -10,7 +10,7 @@
 <div class="maint-table-card">
     <div class="maint-table-card__header">
         <h3>Alerts &amp; Messages</h3>
-        <span class="maint-badge maint-badge--info">{{ $notifications->where('is_read', false)->count() }} unread</span>
+        <span class="maint-badge maint-badge--info">{{ $unreadCount }} unread</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
         <table class="min-w-full divide-y divide-gray-200">
@@ -25,16 +25,12 @@
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
                 @foreach($notifications as $notification)
-                    <tr class="hover:bg-gray-50 transition-colors {{ !$notification->is_read ? 'bg-blue-50/50' : '' }}">
+                    <tr class="hover:bg-gray-50 transition-colors bg-blue-50/50">
                         <td class="px-6 py-4 whitespace-nowrap">
-                            @if($notification->is_read)
-                                <span class="maint-badge maint-badge--info">Read</span>
-                            @else
-                                <span class="maint-badge maint-badge--repair">Unread</span>
-                            @endif
+                            <span class="maint-badge maint-badge--repair">Unread</span>
                         </td>
                         <td class="px-6 py-4">
-                            <div class="text-sm font-medium {{ !$notification->is_read ? 'text-gray-900 font-bold' : 'text-gray-900' }}">{{ $notification->title }}</div>
+                            <div class="text-sm font-bold text-gray-900">{{ $notification->title }}</div>
                             <div class="text-sm text-gray-500 mt-1">{!! $notification->message !!}</div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
@@ -48,25 +44,22 @@
                             {{ $notification->created_at->diffForHumans() }}
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-right">
-                            @if(!$notification->is_read)
-                                <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
-                                    @csrf
-                                    <div class="maint-row-actions">
+                            <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
+                                @csrf
+                                <div class="maint-row-actions">
                                     <button type="submit" class="maint-icon-btn maint-icon-btn--read" title="Mark as read" aria-label="Mark as read">@include('partials.action-icons', ['name' => 'read'])</button>
-                                    </div>
-                                </form>
-                            @else
-                                <span class="text-gray-400 italic">Dismissed</span>
-                            @endif
+                                </div>
+                            </form>
                         </td>
                     </tr>
                 @endforeach
 
                 @if($notifications->isEmpty())
                     <tr>
-                        <td colspan="5" class="px-6 py-8 text-center text-gray-500 text-sm">
+                        <td colspan="5" class="px-6 py-12 text-center text-gray-500 text-sm">
                             <svg class="mx-auto h-12 w-12 text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-                            You have no notifications.
+                            <p class="font-medium text-gray-600">No active notifications.</p>
+                            <p class="text-gray-400 mt-1 text-xs">You're all caught up! New alerts will appear here when documents are due.</p>
                         </td>
                     </tr>
                 @endif

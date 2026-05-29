@@ -14,12 +14,17 @@ class NotificationController extends Controller
     public function index()
     {
         $notifications = Notification::where('user_id', Auth::id())
-            ->orderBy('is_read', 'asc')
+            ->where('is_read', false)
             ->orderBy('created_at', 'desc')
             ->paginate(15);
 
+        $unreadCount = Notification::where('user_id', Auth::id())
+            ->where('is_read', false)
+            ->count();
+
         return view('notifications.index', [
             'notifications' => $notifications,
+            'unreadCount'   => $unreadCount,
         ]);
     }
 

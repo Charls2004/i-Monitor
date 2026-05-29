@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title') - i-Monitor</title>
+    <title>i-Monitor - @yield('title', 'Dashboard')</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-navbar.png') }}">
+    <link rel="shortcut icon" type="image/png" href="{{ asset('images/logo-navbar.png') }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
