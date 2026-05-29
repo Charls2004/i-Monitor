@@ -42,15 +42,24 @@ class VehicleDocumentController extends Controller
         $merged = collect();
 
         if ($type === 'registration') {
-            $registrationsQuery = Registration::with(['vehicle.documents']);
+            // Get latest registration record per vehicle
+            $latestRegistrationIds = Registration::selectRaw('MAX(registration_id) as registration_id')
+                ->groupBy('vehicle_id')
+                ->pluck('registration_id');
+
+            $registrationsQuery = Registration::with(['vehicle.documents'])
+                ->whereIn('registration_id', $latestRegistrationIds);
+
             if ($search) {
                 $registrationsQuery->where(function ($query) use ($search) {
                     $query->whereHas('vehicle', function ($q) use ($search) {
                         $q->where('plate_number', 'like', "%{$search}%");
-                    })->orWhere('or_number', 'like', "%{$search}%")
-                      ->orWhere('cr_number', 'like', "%{$search}%");
+                    })
+                    ->orWhere('or_number', 'like', "%{$search}%")
+                    ->orWhere('cr_number', 'like', "%{$search}%");
                 });
             }
+
             $merged = $registrationsQuery->get()->map(function ($reg) {
                 $reg->doc_type = 'Registration';
                 $reg->doc_id = 'registration_' . $reg->registration_id;
@@ -63,15 +72,24 @@ class VehicleDocumentController extends Controller
                 return $reg;
             });
         } else {
-            $insurancesQuery = Insurance::with(['vehicle.documents']);
+            // Get latest insurance record per vehicle
+            $latestInsuranceIds = Insurance::selectRaw('MAX(insurance_id) as insurance_id')
+                ->groupBy('vehicle_id')
+                ->pluck('insurance_id');
+
+            $insurancesQuery = Insurance::with(['vehicle.documents'])
+                ->whereIn('insurance_id', $latestInsuranceIds);
+
             if ($search) {
                 $insurancesQuery->where(function ($query) use ($search) {
                     $query->whereHas('vehicle', function ($q) use ($search) {
                         $q->where('plate_number', 'like', "%{$search}%");
-                    })->orWhere('provider', 'like', "%{$search}%")
-                      ->orWhere('policy_number', 'like', "%{$search}%");
+                    })
+                    ->orWhere('provider', 'like', "%{$search}%")
+                    ->orWhere('policy_number', 'like', "%{$search}%");
                 });
             }
+
             $merged = $insurancesQuery->get()->map(function ($ins) {
                 $ins->doc_type = 'Insurance';
                 $ins->doc_id = 'insurance_' . $ins->insurance_id;
