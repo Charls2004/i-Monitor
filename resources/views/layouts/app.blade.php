@@ -231,6 +231,26 @@
         #logoutModal.hidden {
             display: none !important;
         }
+
+        /* ========== REUSABLE CONFIRM MODAL STYLES ========== */
+        #confirmModal {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background-color: rgba(0, 0, 0, 0.6) !important;
+            backdrop-filter: blur(8px) !important;
+            z-index: 99999 !important;
+        }
+        #confirmModal.hidden {
+            display: none !important;
+        }
         .modal-card {
             position: relative !important;
             z-index: 10 !important;
@@ -317,6 +337,7 @@
 <!-- =========================================================
     LOGOUT MODAL (centered + background blur)
     ========================================================= -->
+<!-- LOGOUT MODAL (centered + background blur) -->
 <div id="logoutModal" class="hidden">
     <div class="absolute inset-0" onclick="closeCenteredLogoutModal()"></div>
     <div id="logoutModalPanel" class="modal-card modal-scale-in">
@@ -328,6 +349,74 @@
         </div>
     </div>
 </div>
+
+<!-- REUSABLE CONFIRMATION MODAL -->
+<div id="confirmModal" class="hidden">
+    <div class="absolute inset-0" onclick="closeConfirmModal()"></div>
+    <div id="confirmModalPanel" class="modal-card modal-scale-in">
+        <h3 id="confirmModalTitle">Confirm Action</h3>
+        <p id="confirmModalMessage">Are you sure?</p>
+        <div class="button-group">
+            <button onclick="closeConfirmModal()" class="btn-cancel">Cancel</button>
+            <button id="confirmModalConfirmBtn" class="btn-confirm">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts for modals -->
+<script>
+    // Global reference to form awaiting confirmation
+    let pendingForm = null;
+
+    function openConfirmModal(form) {
+        if (!form) return;
+        pendingForm = form;
+        const title = form.dataset.title || 'Confirm Action';
+        const message = form.dataset.message || 'Are you sure you want to proceed?';
+        const confirmText = form.dataset.confirmText || 'Confirm';
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMessage').textContent = message;
+        const confirmBtn = document.getElementById('confirmModalConfirmBtn');
+        confirmBtn.textContent = confirmText;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.remove('hidden');
+        // Trigger animation
+        const panel = document.getElementById('confirmModalPanel');
+        panel.classList.remove('modal-scale-in');
+        void panel.offsetWidth;
+        panel.classList.add('modal-scale-in');
+        document.body.classList.add('overflow-hidden');
+    }
+
+    function closeConfirmModal() {
+        const modal = document.getElementById('confirmModal');
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+        pendingForm = null;
+    }
+
+    // Attach listeners after DOM ready
+    document.addEventListener('DOMContentLoaded', function() {
+        // Find all forms that require confirmation
+        const confirmForms = document.querySelectorAll('form.confirm-action');
+        confirmForms.forEach(function(form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                openConfirmModal(form);
+            });
+        });
+        // Confirm button triggers actual submit
+        const confirmBtn = document.getElementById('confirmModalConfirmBtn');
+        if (confirmBtn) {
+            confirmBtn.addEventListener('click', function(e) {
+                if (pendingForm) {
+                    pendingForm.submit();
+                }
+                closeConfirmModal();
+            });
+        }
+    });
+</script>
 
 <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
     @csrf

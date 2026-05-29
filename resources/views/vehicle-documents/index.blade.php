@@ -294,28 +294,10 @@
                                             <a href="{{ route('vehicle-documents.registration.edit', $doc->registration_id) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit Registration">
                                                 @include('partials.action-icons', ['name' => 'edit'])
                                             </a>
-                                            <form action="{{ route('vehicle-documents.registration.destroy', $doc->registration_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this registration record?');" style="display:inline-block;">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Delete Registration">
-                                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                                    </svg>
-                                                </button>
-                                            </form>
                                         @else
                                             <a href="{{ route('vehicle-documents.insurance.edit', $doc->insurance_id) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit Insurance">
                                                 @include('partials.action-icons', ['name' => 'edit'])
                                             </a>
-                                            <form action="{{ route('vehicle-documents.insurance.destroy', $doc->insurance_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this insurance record?');" style="display:inline-block;">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Delete Insurance">
-                                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                                    </svg>
-                                                </button>
-                                            </form>
                                         @endif
                                     </div>
                                 </td>
