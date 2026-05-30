@@ -59,7 +59,12 @@
                             </div>
                             <div class="ml-4">
                                 <div class="text-sm font-medium text-gray-900">{{ $vehicle->plate_number }}</div>
-                                <div class="text-xs text-gray-500">{{ $vehicle->classification_model }}</div>
+                                <div class="text-xs text-gray-500">
+                                    {{ $vehicle->specific_vehicle_type ?: $vehicle->classification_model }}
+                                    @if($vehicle->remarks)
+                                        <span class="maint-badge maint-badge--info ml-1">{{ $vehicle->remarks }}</span>
+                                    @endif
+                                </div>
                             </div>
                         </div>
                     </td>

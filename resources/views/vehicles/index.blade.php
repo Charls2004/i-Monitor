@@ -21,6 +21,15 @@
         margin: 0;
         align-items: center;
     }
+
+    .vd-type-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+    @media (max-width: 480px) {
+        .vd-type-row { grid-template-columns: 1fr; }
+    }
 </style>
 @endsection
 
@@ -59,8 +68,8 @@
                     <select name="vehicle_type_filter" id="vehicleTypeFilterSelect" onchange="this.form.submit()" class="im-filter-select">
                         <option value="" {{ empty($vehicleTypeFilter) ? 'selected' : '' }}>All Types</option>
                         <option value="motorcycle" {{ ($vehicleTypeFilter ?? '') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
-                        <option value="four_wheels" {{ ($vehicleTypeFilter ?? '') === 'four_wheels' ? 'selected' : '' }}>Four Wheels</option>
-                        <option value="floater" {{ ($vehicleTypeFilter ?? '') === 'floater' ? 'selected' : '' }}>Floater</option>
+                        <option value="four_wheels" {{ ($vehicleTypeFilter ?? '') === 'four_wheels' ? 'selected' : '' }}>Four-Wheel</option>
+                        <option value="floater" {{ ($vehicleTypeFilter ?? '') === 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
                     </select>
                 @include('partials.list-filter-close', [
                     'action' => route('vehicles.index'),
@@ -82,40 +91,99 @@
         <table class="min-w-full divide-y divide-gray-200">
             <thead>
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider im-table-wrap-cell">Vehicle</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">QR Code</th>
-                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plate No.</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Model</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type of Vehicle</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reg. Issue</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reg. Due</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned To</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Insurance Due</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Remarks</th>
+                    <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">QR Code</th>
+                    <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
                 @foreach($activeVehicles as $vehicle)
+                    @php
+                        $isFloater = $vehicle->vehicle_type === 'floater';
+                        $latestReg = $vehicle->latestRegistration;
+                        $latestIns = $vehicle->latestInsurance;
+                    @endphp
                     <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="flex items-center"><div class="flex-shrink-0 h-10 w-10 bg-gray-100 rounded flex items-center justify-center overflow-hidden">
-                                    @if($vehicle->image_url)
-                                        <img src="{{ $vehicle->image_url }}" alt="" class="h-10 w-10 object-cover">
-                                    @else
-                                        <svg class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-                                    @endif
-                                </div>
-                                <div class="ml-4">
-                                    <div class="text-sm font-medium text-gray-900">{{ $vehicle->plate_number }}</div><div class="text-sm text-gray-500">{{ $vehicle->classification_model }} &bull; {{ ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }}</div></div>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <div class="flex items-center gap-2">
+                                @if($vehicle->image_url)
+                                    <img src="{{ $vehicle->image_url }}" alt="" class="h-8 w-8 object-cover rounded flex-shrink-0">
+                                @else
+                                    <div class="h-8 w-8 bg-gray-100 rounded flex items-center justify-center flex-shrink-0">
+                                        <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                                    </div>
+                                @endif
+                                <span class="text-sm font-medium text-gray-900">
+                                    {{ $isFloater ? 'N/A' : $vehicle->plate_number }}
+                                </span>
                             </div>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="maint-badge maint-badge--success">
-                                Serviceable
-                            </span>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">{{ $vehicle->classification_model }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">
+                            {{ $vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }}
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                            @if($isFloater)
+                                <span class="text-gray-300">N/A</span>
+                            @elseif($latestReg)
+                                {{ \Carbon\Carbon::parse($latestReg->issue_date)->format('M d, Y') }}
+                            @else
+                                <span class="text-gray-300">—</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm">
+                            @if($isFloater)
+                                <span class="text-gray-300">N/A</span>
+                            @elseif($latestReg)
+                                @php $regDays = \Carbon\Carbon::parse($latestReg->expiry_date)->diffInDays(now(), false); @endphp
+                                @if($regDays > 0)
+                                    <span class="maint-badge maint-badge--danger">Expired</span>
+                                @elseif($regDays > -30)
+                                    <span class="maint-badge maint-badge--repair">{{ \Carbon\Carbon::parse($latestReg->expiry_date)->format('M d, Y') }}</span>
+                                @else
+                                    <span class="text-gray-600">{{ \Carbon\Carbon::parse($latestReg->expiry_date)->format('M d, Y') }}</span>
+                                @endif
+                            @else
+                                <span class="text-gray-300">—</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">{{ $vehicle->assigned_to }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm">
+                            @if($latestIns)
+                                @php $insDays = \Carbon\Carbon::parse($latestIns->expiry_date)->diffInDays(now(), false); @endphp
+                                @if($insDays > 0)
+                                    <span class="maint-badge maint-badge--danger">Expired</span>
+                                @elseif($insDays > -30)
+                                    <span class="maint-badge maint-badge--repair">{{ \Carbon\Carbon::parse($latestIns->expiry_date)->format('M d, Y') }}</span>
+                                @else
+                                    <span class="text-gray-600">{{ \Carbon\Carbon::parse($latestIns->expiry_date)->format('M d, Y') }}</span>
+                                @endif
+                            @else
+                                <span class="text-gray-300">—</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm">
+                            @if($vehicle->remarks)
+                                <span class="maint-badge maint-badge--info">{{ $vehicle->remarks }}</span>
+                            @else
+                                <span class="maint-badge maint-badge--success">Serviceable</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-center">
                             @if($vehicle->qr_code_url)
                                 <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->plate_number }}" class="h-10 w-10 mx-auto inline-block border border-gray-200 p-0.5 rounded bg-white object-contain" loading="lazy">
                             @else
                                 <span class="text-xs text-gray-400">No QR</span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
+                        <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
                             <div class="vehicle-actions maint-row-actions">
                                 <button type="button"
                                     class="maint-icon-btn maint-icon-btn--unserviceable"
@@ -136,7 +204,7 @@
                 @endforeach
                 @if($activeVehicles->isEmpty())
                     <tr>
-                        <td colspan="4" class="px-6 py-8 text-center text-gray-500 text-sm">
+                        <td colspan="10" class="px-6 py-8 text-center text-gray-500 text-sm">
                             No active vehicles found.
                         </td>
                     </tr>
@@ -150,7 +218,7 @@
 
 <div id="addVehicleModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="addVehicleTitle">
     <div class="maint-modal__backdrop" id="addVehicleBackdrop"></div>
-    <div class="maint-modal__panel" style="max-width: 36rem;">
+    <div class="maint-modal__panel" style="max-width: 40rem;">
         <div class="maint-modal__header">
             <div class="maint-modal__header-top">
                 <div class="maint-modal__header-main">
@@ -169,20 +237,32 @@
             <div class="maint-modal__body" style="max-height: 60vh; overflow-y: auto;">
             @csrf
 
-            <div class="maint-field">
-                <label class="maint-field__label">Plate Number <span class="text-red-500">*</span></label>
-                <div class="maint-field__box"><input type="text" name="plate_number" value="{{ old('plate_number') }}" required></div>
+            {{-- Vehicle Category + Specific Type row --}}
+            <div class="vd-type-row">
+                <div class="maint-field">
+                    <label class="maint-field__label">Vehicle Category <span class="text-red-500">*</span></label>
+                    <div class="maint-field__box maint-field__box--plain">
+                        <select name="vehicle_type" id="addVehicleTypeSelect" required>
+                            <option value="motorcycle" {{ old('vehicle_type', 'motorcycle') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
+                            <option value="four_wheels" {{ old('vehicle_type') === 'four_wheels' ? 'selected' : '' }}>Four-Wheel</option>
+                            <option value="floater" {{ old('vehicle_type') === 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="maint-field">
+                    <label class="maint-field__label">Specific Vehicle Type</label>
+                    <div class="maint-field__box">
+                        <input type="text" name="specific_vehicle_type" id="addSpecificVehicleType"
+                            value="{{ old('specific_vehicle_type') }}"
+                            placeholder="e.g. XRM 125, Pickup, Backhoe">
+                    </div>
+                </div>
             </div>
 
-            <div class="maint-field">
-                <label class="maint-field__label">Vehicle Type <span class="text-red-500">*</span></label>
-                <div class="maint-field__box maint-field__box--plain">
-                <select name="vehicle_type" required>
-                    <option value="motorcycle" {{ old('vehicle_type') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
-                    <option value="four_wheels" {{ old('vehicle_type') === 'four_wheels' ? 'selected' : '' }}>Four Wheels</option>
-                    <option value="floater" {{ old('vehicle_type') === 'floater' ? 'selected' : '' }}>Floater</option>
-                </select>
-                </div>
+            {{-- Plate Number (hidden for floaters) --}}
+            <div class="maint-field" id="addPlateNumberField">
+                <label class="maint-field__label">Plate Number <span class="text-red-500">*</span></label>
+                <div class="maint-field__box"><input type="text" name="plate_number" id="addPlateNumberInput" value="{{ old('plate_number') }}"></div>
             </div>
 
             <div class="maint-field" data-completeness-key="classification_model">
@@ -195,18 +275,30 @@
                 <div class="maint-field__box"><input type="text" name="assigned_to" value="{{ old('assigned_to') }}" required></div>
             </div>
 
-            <div class="maint-field">
-                <label class="maint-field__label">Status <span class="text-red-500">*</span></label>
-                <div class="maint-field__box maint-field__box--plain">
-                <select name="status" required>
-                    <option value="serviceable" {{ old('status', 'serviceable') === 'serviceable' ? 'selected' : '' }}>Serviceable</option>
-                    <option value="unserviceable" {{ old('status') === 'unserviceable' ? 'selected' : '' }}>Unserviceable</option>
-                </select>
+            {{-- Status + Remarks row --}}
+            <div class="vd-type-row">
+                <div class="maint-field">
+                    <label class="maint-field__label">Status <span class="text-red-500">*</span></label>
+                    <div class="maint-field__box maint-field__box--plain">
+                        <select name="status" id="addVehicleStatusSelect" required>
+                            <option value="serviceable" {{ old('status', 'serviceable') === 'serviceable' ? 'selected' : '' }}>Serviceable</option>
+                            <option value="unserviceable" {{ old('status') === 'unserviceable' ? 'selected' : '' }}>Unserviceable</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="maint-field">
+                    <label class="maint-field__label">Remarks</label>
+                    <div class="maint-field__box maint-field__box--plain">
+                        <select name="remarks" id="addVehicleRemarksSelect">
+                            <option value="">— None —</option>
+                            {{-- Options populated dynamically by JS --}}
+                        </select>
+                    </div>
                 </div>
             </div>
 
             <div class="maint-field">
-                <label class="maint-field__label">Specifications (Engine & Chassis No.)</label>
+                <label class="maint-field__label">Specifications (Engine &amp; Chassis No.)</label>
                 <div class="maint-field__box"><input type="text" name="specifications" value="{{ old('specifications') }}" placeholder="Engine/Chassis Number"></div>
             </div>
 
@@ -222,16 +314,16 @@
                 <div id="registrationLtoFields" class="space-y-4">
                     <div class="maint-field" data-completeness-key="registration_number">
                         <label class="maint-field__label">Registration Number <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box"><input type="text" name="registration_number" id="addVehicleRegistrationNumberInput" value="{{ old('registration_number') }}" placeholder="Registration No. (OR/CR)" required></div>
+                        <div class="maint-field__box"><input type="text" name="registration_number" id="addVehicleRegistrationNumberInput" value="{{ old('registration_number') }}" placeholder="Registration No. (OR/CR)"></div>
                     </div>
                     <div id="registrationDateFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="maint-field" data-completeness-key="issue_date">
                             <label class="maint-field__label">Registration Issue Date <span class="text-red-500">*</span></label>
-                            <div class="maint-field__box"><input type="date" name="registration_issue_date" value="{{ old('registration_issue_date') }}" required></div>
+                            <div class="maint-field__box"><input type="date" name="registration_issue_date" value="{{ old('registration_issue_date') }}"></div>
                         </div>
                         <div class="maint-field" data-completeness-key="expiry_date">
                             <label class="maint-field__label">Registration Due Date <span class="text-red-500">*</span></label>
-                            <div class="maint-field__box"><input type="date" name="registration_expiry_date" value="{{ old('registration_expiry_date') }}" required></div>
+                            <div class="maint-field__box"><input type="date" name="registration_expiry_date" value="{{ old('registration_expiry_date') }}"></div>
                         </div>
                     </div>
                 </div>
@@ -273,14 +365,14 @@
                             <span class="maint-file-zone__name" data-file-hint-for="vehicle_image">No file chosen</span>
                         </div>
                     </div>
-                    <div class="maint-field" data-completeness-key="or_document">
+                    <div class="maint-field" data-completeness-key="or_document" id="orDocumentField">
                         <label class="maint-field__label text-xs">Official Receipt (OR)</label>
                         <div class="maint-file-zone">
                             <input type="file" name="or_document" accept="image/*,.pdf">
                             <span class="maint-file-zone__name" data-file-hint-for="or_document">No file chosen</span>
                         </div>
                     </div>
-                    <div class="maint-field" data-completeness-key="cr_document">
+                    <div class="maint-field" data-completeness-key="cr_document" id="crDocumentField">
                         <label class="maint-field__label text-xs">Certificate of Registration (CR)</label>
                         <div class="maint-file-zone">
                             <input type="file" name="cr_document" accept="image/*,.pdf">
@@ -375,45 +467,48 @@
         }
 
         const form = document.getElementById('addVehicleForm');
-        const completenessPanel = document.getElementById('addVehicleCompletenessPanel');
-        const vehicleTypeSelect = document.querySelector('#addVehicleModal select[name="vehicle_type"]');
-        const saveBtn = document.getElementById('saveAddVehicleBtn');
-        const completenessPercentEl = document.getElementById('addVehicleCompletenessPercent');
+        const vehicleTypeSelect = document.getElementById('addVehicleTypeSelect');
+        const plateNumberField  = document.getElementById('addPlateNumberField');
+        const plateNumberInput  = document.getElementById('addPlateNumberInput');
+        const remarksSelect     = document.getElementById('addVehicleRemarksSelect');
         const completenessBarEl = document.getElementById('addVehicleCompletenessBar');
         const hasValidationErrors = @json($errors->any());
 
-        function resetAddVehicleForm() {
-            if (!form) return;
-            form.reset();
-            resetFileInputs();
-            form.querySelectorAll('.maint-field--invalid').forEach((el) => el.classList.remove('maint-field--invalid'));
-            if (vehicleTypeSelect) {
-                vehicleTypeSelect.value = 'motorcycle';
-            }
-            toggleRegistrationFields();
+        // Remarks options by vehicle category
+        const remarksOptions = {
+            motorcycle: ['Due', 'Subject for Repair'],
+            four_wheels: ['Due', 'Subject for Repair', 'PTV1', 'PTV2', 'PTV3'],
+            floater: [],
+        };
+
+        function updateRemarksOptions() {
+            const type = vehicleTypeSelect?.value || 'motorcycle';
+            const oldVal = remarksSelect ? remarksSelect.value : '';
+            if (!remarksSelect) return;
+            // Keep first empty option
+            while (remarksSelect.options.length > 1) remarksSelect.remove(1);
+            // Serviceable / Unserviceable always present
+            const sharedOptions = ['Serviceable', 'Unserviceable'];
+            sharedOptions.concat(remarksOptions[type] || []).forEach(opt => {
+                const el = document.createElement('option');
+                el.value = opt;
+                el.textContent = opt;
+                if (opt === oldVal) el.selected = true;
+                remarksSelect.appendChild(el);
+            });
         }
 
-
-
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
-                closeModal();
-            }
-        });
-
-        const registrationLtoFields = document.getElementById('registrationLtoFields');
+        const registrationLtoFields   = document.getElementById('registrationLtoFields');
         const registrationSectionHint = document.getElementById('registrationSectionHint');
-        const documentsSectionHint = document.getElementById('documentsSectionHint');
+        const documentsSectionHint    = document.getElementById('documentsSectionHint');
+        const orDocumentField         = document.getElementById('orDocumentField');
+        const crDocumentField         = document.getElementById('crDocumentField');
 
-        const completenessChecks = @json($vehicleCompletenessChecks ?? []);
-        const floaterExcludedKeys = @json($vehicleCompletenessFloaterExcluded ?? []);
+        const completenessChecks      = @json($vehicleCompletenessChecks ?? []);
+        const floaterExcludedKeys     = @json($vehicleCompletenessFloaterExcluded ?? []);
         const invalidRegistrationTokens = ['PENDING', 'N/A', 'NA', 'TBD'];
         const trackedFileFields = ['vehicle_image', 'or_document', 'cr_document'];
-        const fileSelectionState = {
-            vehicle_image: false,
-            or_document: false,
-            cr_document: false,
-        };
+        const fileSelectionState = { vehicle_image: false, or_document: false, cr_document: false };
 
         function getFileInput(name) {
             return form?.querySelector(`input[type="file"][name="${name}"]`);
@@ -431,22 +526,18 @@
         function syncFileSelectionState(name) {
             const input = getFileInput(name);
             const selected = Boolean(input?.files?.length);
-            if (name in fileSelectionState) {
-                fileSelectionState[name] = selected;
-            }
+            if (name in fileSelectionState) fileSelectionState[name] = selected;
             updateFileHint(input);
             return selected;
         }
 
         function resetFileInputs() {
-            trackedFileFields.forEach((name) => {
-                fileSelectionState[name] = false;
-            });
-            form?.querySelectorAll('input[type="file"]').forEach((input) => {
+            trackedFileFields.forEach(name => { fileSelectionState[name] = false; });
+            form?.querySelectorAll('input[type="file"]').forEach(input => {
                 const clone = input.cloneNode(true);
                 input.replaceWith(clone);
             });
-            form?.querySelectorAll('[data-file-hint-for]').forEach((hint) => {
+            form?.querySelectorAll('[data-file-hint-for]').forEach(hint => {
                 hint.textContent = 'No file chosen';
                 hint.classList.remove('maint-file-zone__name--selected');
             });
@@ -468,10 +559,8 @@
         }
 
         function readFormStatus() {
-            const formEl = form;
-            if (!formEl) return {};
-
-            const getValue = (name) => formEl.querySelector(`[name="${name}"]`)?.value ?? '';
+            if (!form) return {};
+            const getValue = name => form.querySelector(`[name="${name}"]`)?.value ?? '';
             return {
                 classification_model: Boolean(String(getValue('classification_model')).trim()),
                 assigned_to: Boolean(String(getValue('assigned_to')).trim()),
@@ -486,30 +575,15 @@
 
         function buildCompletenessResult(status, isFloater) {
             const missing = [];
-            let applicable = 0;
-            let complete = 0;
-
-            Object.keys(completenessChecks).forEach((key) => {
+            let applicable = 0, complete = 0;
+            Object.keys(completenessChecks).forEach(key => {
                 if (isFloater && floaterExcludedKeys.includes(key)) return;
                 applicable++;
-                if (status[key]) {
-                    complete++;
-                } else {
-                    missing.push({
-                        key,
-                        label: completenessChecks[key].label,
-                        group: completenessChecks[key].group,
-                    });
-                }
+                if (status[key]) complete++;
+                else missing.push({ key, label: completenessChecks[key].label, group: completenessChecks[key].group });
             });
-
             const percent = applicable > 0 ? Math.round((complete / applicable) * 100) : 100;
-
-            return {
-                percent,
-                is_complete: missing.length === 0,
-                missing,
-            };
+            return { percent, is_complete: missing.length === 0, missing };
         }
 
         function getCompletenessBarClass(percent, isComplete) {
@@ -522,12 +596,6 @@
             const isFloater = isFloaterType();
             const data = buildCompletenessResult(readFormStatus(), isFloater);
             const barClass = getCompletenessBarClass(data.percent, data.is_complete);
-
-            if (completenessPercentEl) {
-                completenessPercentEl.textContent = `${data.percent}%`;
-                completenessPercentEl.classList.toggle('text-emerald-700', data.is_complete);
-                completenessPercentEl.classList.toggle('text-amber-700', !data.is_complete);
-            }
             if (completenessBarEl) {
                 completenessBarEl.style.width = `${data.percent}%`;
                 completenessBarEl.className = `reg-complete__bar ${barClass}`;
@@ -537,33 +605,44 @@
         function clearFileField(name) {
             fileSelectionState[name] = false;
             const input = getFileInput(name);
-            if (input) {
-                const clone = input.cloneNode(true);
-                input.replaceWith(clone);
-            }
+            if (input) { const clone = input.cloneNode(true); input.replaceWith(clone); }
             const hint = form?.querySelector(`[data-file-hint-for="${name}"]`);
-            if (hint) {
-                hint.textContent = 'No file chosen';
-                hint.classList.remove('maint-file-zone__name--selected');
-            }
+            if (hint) { hint.textContent = 'No file chosen'; hint.classList.remove('maint-file-zone__name--selected'); }
         }
 
         function toggleRegistrationFields() {
             const isFloater = isFloaterType();
+
+            // Plate number visibility
+            if (plateNumberField) {
+                plateNumberField.classList.toggle('hidden', isFloater);
+            }
+            if (plateNumberInput) {
+                plateNumberInput.required = !isFloater;
+                if (isFloater) plateNumberInput.value = '';
+            }
+
+            // Registration fields
             if (registrationLtoFields) {
                 registrationLtoFields.classList.toggle('hidden', isFloater);
-                registrationLtoFields.querySelectorAll('input:not([type="file"])').forEach((input) => {
+                registrationLtoFields.querySelectorAll('input:not([type="file"])').forEach(input => {
                     input.disabled = isFloater;
                     if (isFloater) input.value = '';
                 });
             }
+
+            // OR/CR document fields
+            if (orDocumentField) orDocumentField.classList.toggle('hidden', isFloater);
+            if (crDocumentField) crDocumentField.classList.toggle('hidden', isFloater);
+
             if (isFloater) {
                 clearFileField('or_document');
                 clearFileField('cr_document');
             }
+
             if (registrationSectionHint) {
                 registrationSectionHint.innerHTML = isFloater
-                    ? 'Floaters do not require LTO registration.'
+                    ? 'Floaters / Heavy Equipment do not require LTO registration.'
                     : 'Required for non-floater vehicles. No payment here—record renewal fees under <strong>Registrations</strong> in the sidebar.';
             }
             if (documentsSectionHint) {
@@ -571,18 +650,23 @@
                     ? 'Only a vehicle photo is required for floaters. Insurance document is optional.'
                     : 'Vehicle photo and registration document are required for non-floater vehicles. Insurance document is optional.';
             }
+
+            updateRemarksOptions();
             renderCompletenessPanel();
         }
 
-        function highlightMissingFields(missingKeys) {
+        function resetAddVehicleForm() {
             if (!form) return;
-            form.querySelectorAll('.maint-field--invalid').forEach((el) => el.classList.remove('maint-field--invalid'));
-            missingKeys.forEach((key) => {
-                const field = form.querySelector(`[data-completeness-key="${key}"]`);
-                if (field) field.classList.add('maint-field--invalid');
-            });
-            form.querySelector('.maint-field--invalid')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            form.reset();
+            resetFileInputs();
+            form.querySelectorAll('.maint-field--invalid').forEach(el => el.classList.remove('maint-field--invalid'));
+            if (vehicleTypeSelect) vehicleTypeSelect.value = 'motorcycle';
+            toggleRegistrationFields();
         }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) closeModal();
+        });
 
         if (vehicleTypeSelect) {
             vehicleTypeSelect.addEventListener('change', toggleRegistrationFields);
@@ -590,15 +674,9 @@
         }
 
         if (form) {
-            form.addEventListener('submit', function (e) {
-                trackedFileFields.forEach((name) => syncFileSelectionState(name));
-                const data = buildCompletenessResult(readFormStatus(), isFloaterType());
-
-                if (!form.checkValidity()) {
-                    return; // Let native HTML5 validation show the errors
-                }
+            form.addEventListener('submit', function () {
+                trackedFileFields.forEach(name => syncFileSelectionState(name));
             });
-
             form.addEventListener('change', function (e) {
                 const target = e.target;
                 if (target.type === 'file') {
@@ -612,7 +690,6 @@
                     renderCompletenessPanel();
                 }
             });
-
             form.addEventListener('input', function (e) {
                 if (e.target.type === 'file') return;
                 if (e.target.matches('input, textarea, select')) {
@@ -624,9 +701,7 @@
 
         if (openBtn) {
             openBtn.addEventListener('click', function () {
-                if (!hasValidationErrors) {
-                    resetAddVehicleForm();
-                }
+                if (!hasValidationErrors) resetAddVehicleForm();
                 openModal();
             });
         }

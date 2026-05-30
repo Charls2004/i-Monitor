@@ -18,14 +18,17 @@ class Vehicle extends Model
     protected $fillable = [
         'plate_number',
         'vehicle_type',
+        'specific_vehicle_type',
         'classification_model',
         'assigned_to',
         'specifications',
         'color',
         'status',
+        'remarks',
         'image_path',
         'qr_code_path',
     ];
+
 
     public function registrations(): HasMany
     {

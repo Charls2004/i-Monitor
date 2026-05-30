@@ -20,7 +20,7 @@ class VehicleController extends Controller
 
     public function index(Request $request)
     {
-        $query = Vehicle::with(['registrations', 'insurances'])->where('status', 'serviceable');
+        $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance'])->where('status', 'serviceable');
         
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -70,7 +70,7 @@ class VehicleController extends Controller
 
     public function archived(Request $request)
     {
-        $query = Vehicle::with(['registrations', 'insurances'])->where('status', 'unserviceable');
+        $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance'])->where('status', 'unserviceable');
         
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -140,13 +140,15 @@ class VehicleController extends Controller
         $isFloater = $request->input('vehicle_type') === 'floater';
 
         $validated = $request->validate([
-            'plate_number' => ['required', 'string', 'max:255', 'unique:vehicles,plate_number'],
+            'plate_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255', 'unique:vehicles,plate_number'],
             'vehicle_type' => ['required', 'in:motorcycle,four_wheels,floater'],
+            'specific_vehicle_type' => ['nullable', 'string', 'max:255'],
             'classification_model' => ['required', 'string', 'max:255'],
             'assigned_to' => ['required', 'string', 'max:255'],
             'specifications' => ['nullable', 'string'],
             'color' => ['nullable', 'string', 'max:255'],
             'status' => ['required', 'in:serviceable,unserviceable'],
+            'remarks' => ['nullable', 'string', 'max:255'],
             'vehicle_image' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
             'or_document'   => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
             'cr_document'   => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
@@ -169,11 +171,13 @@ class VehicleController extends Controller
         $vehiclePayload = collect($validated)->only([
             'plate_number',
             'vehicle_type',
+            'specific_vehicle_type',
             'classification_model',
             'assigned_to',
             'specifications',
             'color',
             'status',
+            'remarks',
         ])->all();
 
         if ($request->hasFile('vehicle_image')) {
@@ -286,14 +290,18 @@ class VehicleController extends Controller
 
     public function update(Request $request, Vehicle $vehicle)
     {
+        $isFloater = $request->input('vehicle_type') === 'floater';
+
         $validated = $request->validate([
-            'plate_number' => ['required', 'string', 'max:255', 'unique:vehicles,plate_number,'.$vehicle->vehicle_id.',vehicle_id'],
+            'plate_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255', 'unique:vehicles,plate_number,'.$vehicle->vehicle_id.',vehicle_id'],
             'vehicle_type' => ['required', 'in:motorcycle,four_wheels,floater'],
+            'specific_vehicle_type' => ['nullable', 'string', 'max:255'],
             'classification_model' => ['required', 'string', 'max:255'],
             'assigned_to' => ['required', 'string', 'max:255'],
             'specifications' => ['nullable', 'string'],
             'color' => ['nullable', 'string', 'max:255'],
             'status' => ['required', 'in:serviceable,unserviceable'],
+            'remarks' => ['nullable', 'string', 'max:255'],
             'vehicle_image' => ['nullable', 'image', 'max:2048'],
             'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:2048'],
             'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:2048'],
@@ -303,11 +311,13 @@ class VehicleController extends Controller
         $updatePayload = collect($validated)->only([
             'plate_number',
             'vehicle_type',
+            'specific_vehicle_type',
             'classification_model',
             'assigned_to',
             'specifications',
             'color',
             'status',
+            'remarks',
         ])->all();
 
         if ($request->hasFile('vehicle_image')) {

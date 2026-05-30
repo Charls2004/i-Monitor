@@ -83,43 +83,81 @@
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider im-table-wrap-cell">Vehicle</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">QR Code</th>
-                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plate No.</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Model</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type of Vehicle</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reg. Issue</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reg. Due</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned To</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Insurance Due</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Remarks</th>
+                    <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">QR Code</th>
+                    <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200 text-gray-500">
                 @foreach($archivedVehicles as $vehicle)
+                    @php
+                        $isFloater = $vehicle->vehicle_type === 'floater';
+                        $latestReg = $vehicle->latestRegistration;
+                        $latestIns = $vehicle->latestInsurance;
+                    @endphp
                     <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="flex items-center">
-                                <div class="flex-shrink-0 h-10 w-10 bg-gray-100 rounded flex items-center justify-center overflow-hidden grayscale">
-                                    @if($vehicle->image_url)
-                                        <img src="{{ $vehicle->image_url }}" alt="" class="h-10 w-10 object-cover">
-                                    @else
-                                        <svg class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-                                    @endif
-                                </div>
-                                <div class="ml-4">
-                                    <div class="text-sm font-medium text-gray-700">{{ $vehicle->plate_number }}</div>
-                                    <div class="text-sm text-gray-400">{{ $vehicle->classification_model }} &bull; {{ ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }}</div>
-                                </div>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <div class="flex items-center gap-2">
+                                @if($vehicle->image_url)
+                                    <img src="{{ $vehicle->image_url }}" alt="" class="h-8 w-8 object-cover rounded flex-shrink-0 grayscale">
+                                @else
+                                    <div class="h-8 w-8 bg-gray-100 rounded flex items-center justify-center flex-shrink-0">
+                                        <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                                    </div>
+                                @endif
+                                <span class="text-sm font-medium text-gray-700">
+                                    {{ $isFloater ? 'N/A' : $vehicle->plate_number }}
+                                </span>
                             </div>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="maint-badge maint-badge--danger">
-                                Unserviceable
-                            </span>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $vehicle->classification_model }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                            {{ $vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }}
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-400">
+                            @if($isFloater)
+                                <span class="text-gray-300">N/A</span>
+                            @elseif($latestReg)
+                                {{ \Carbon\Carbon::parse($latestReg->issue_date)->format('M d, Y') }}
+                            @else
+                                <span class="text-gray-300">—</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-400">
+                            @if($isFloater)
+                                <span class="text-gray-300">N/A</span>
+                            @elseif($latestReg)
+                                {{ \Carbon\Carbon::parse($latestReg->expiry_date)->format('M d, Y') }}
+                            @else
+                                <span class="text-gray-300">—</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $vehicle->assigned_to }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-400">
+                            {{ $latestIns ? \Carbon\Carbon::parse($latestIns->expiry_date)->format('M d, Y') : '—' }}
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm">
+                            @if($vehicle->remarks)
+                                <span class="maint-badge maint-badge--info">{{ $vehicle->remarks }}</span>
+                            @else
+                                <span class="maint-badge maint-badge--danger">Unserviceable</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-center">
                             @if($vehicle->qr_code_url)
                                 <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->plate_number }}" class="h-10 w-10 mx-auto inline-block border border-gray-200 p-0.5 rounded bg-gray-50 object-contain grayscale" loading="lazy">
                             @else
                                 <span class="text-xs text-gray-400">No QR</span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
+                        <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
                             <div class="vehicle-actions maint-row-actions">
                                 <button type="button"
                                     class="maint-icon-btn maint-icon-btn--serviceable"
@@ -140,7 +178,7 @@
                 @endforeach
                 @if($archivedVehicles->isEmpty())
                     <tr>
-                        <td colspan="4" class="px-6 py-8 text-center text-gray-400 text-sm">
+                        <td colspan="10" class="px-6 py-8 text-center text-gray-400 text-sm">
                             No archived vehicles found.
                         </td>
                     </tr>
@@ -149,6 +187,7 @@
         </table>
     </div>
 </div>
+
 
 {{-- Vehicle Status Confirmation Modal --}}
 <div id="statusModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle">

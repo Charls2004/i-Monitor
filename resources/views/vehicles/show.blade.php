@@ -45,15 +45,18 @@
                 @endif
 
                 <div>
-                    <h1 class="vehicle-profile__plate">{{ $vehicle->plate_number }}</h1>
+                    <h1 class="vehicle-profile__plate">{{ $vehicle->plate_number ?: ($vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type))) }}</h1>
                     <p class="vehicle-profile__meta">
-                        {{ ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }} · {{ $vehicle->classification_model }}<br>
+                        {{ $vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }} · {{ $vehicle->classification_model }}<br>
                         Assigned to <strong>{{ $vehicle->assigned_to }}</strong>
                     </p>
                     <div class="vehicle-profile__badges">
                         <span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--success' : 'maint-badge--danger' }}">
                             {{ ucfirst($vehicle->status) }}
                         </span>
+                        @if($vehicle->remarks)
+                            <span class="maint-badge maint-badge--info">{{ $vehicle->remarks }}</span>
+                        @endif
                         <span class="maint-badge maint-badge--info">{{ $vehicle->registrations->count() }} registrations</span>
                         <span class="maint-badge maint-badge--info">{{ $vehicle->insurances->count() }} policies</span>
                         <span class="maint-badge maint-badge--info">{{ $vehicle->maintenances->count() }} maintenance</span>
