@@ -249,14 +249,19 @@ class VehicleController extends Controller
         $this->vehicleQrService->ensureFor($vehicle);
 
         $maintenanceIds = $vehicle->maintenances->pluck('maintenance_id');
-        $profileDocuments = $vehicle->documents
-            ->concat(
-                $maintenanceIds->isEmpty()
-                    ? collect()
-                    : Document::whereIn('maintenance_id', $maintenanceIds)->get()
-            )
-            ->unique('document_id')
-            ->sortByDesc('created_at')
+        $profileDocuments = Document::where(function ($query) use ($vehicle, $maintenanceIds) {
+                $query->where('vehicle_id', $vehicle->vehicle_id);
+                if ($maintenanceIds->isNotEmpty()) {
+                    $query->orWhereIn('maintenance_id', $maintenanceIds);
+                }
+            })
+            ->orderBy('updated_at', 'desc')
+            ->orderBy('created_at', 'desc')
+            ->orderBy('document_id', 'desc')
+            ->get()
+            ->groupBy('document_type')
+            ->map(fn($group) => $group->first())
+            ->sortByDesc(fn($doc) => $doc->updated_at ?? $doc->created_at)
             ->values();
 
         if (auth()->check()) {
