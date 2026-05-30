@@ -33,7 +33,9 @@
                         <option value="maintenance">Maintenance Logs</option>
                         <option value="expense">Expense Reports</option>
                         @endif
+                        @if(auth()->user()->hasRole('admin'))
                         <option value="all">All Types (Multi-sheet Excel)</option>
+                        @endif
                     </select>
                 </div>
             </div>
@@ -47,9 +49,18 @@
                         <option value="all">All Time</option>
                     </select>
                 </div>
-                @if(auth()->user()->hasRole('staff1'))
-                <p class="maint-field__hint">Filtered by the selected time frame.</p>
-                @endif
+            </div>
+            
+            <div class="maint-field" id="vehicle-category-field">
+                <label class="maint-field__label">Vehicle Category</label>
+                <div class="maint-field__box maint-field__box--plain">
+                    <select id="vehicle-category" onchange="previewReport()">
+                        <option value="all">All Type of Vehicle</option>
+                        <option value="motorcycle">Motorcycle</option>
+                        <option value="four_wheels">Four-Wheel</option>
+                        <option value="floater">Heavy Equipment / Floater</option>
+                    </select>
+                </div>
             </div>
         </div>
 
@@ -84,32 +95,58 @@
     function generateReport() {
         const type = document.getElementById('report-type').value;
         const period = document.getElementById('report-period').value;
-        window.location.href = `{{ url('/reports') }}/${type}?period=${period}`;
+        const category = document.getElementById('vehicle-category').value;
+        window.location.href = `{{ url('/reports') }}/${type}?period=${period}&category=${category}`;
     }
 
     async function previewReport() {
         const type = document.getElementById('report-type').value;
         const period = document.getElementById('report-period').value;
+        const category = document.getElementById('vehicle-category').value;
         const container = document.getElementById('previewContainer');
         const head = document.getElementById('previewHead');
         const body = document.getElementById('previewBody');
+        const catField = document.getElementById('vehicle-category-field');
+        
+        if (type === 'vehicle') {
+            catField.style.display = '';
+        } else {
+            catField.style.display = 'none';
+        }
 
         container.classList.remove('hidden');
         head.innerHTML = '<tr><th class="px-6 py-4 text-center text-sm text-gray-400">Loading preview…</th></tr>';
         body.innerHTML = '';
 
         try {
-            const response = await fetch(`{{ url('/reports/preview') }}/${type}?period=${period}`);
+            const response = await fetch(`{{ url('/reports/preview') }}/${type}?period=${period}&category=${category}`);
             const data = await response.json();
 
-            head.innerHTML = '<tr>' + data.headings.map(h => `<th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">${h}</th>`).join('') + '</tr>';
-
-            if (data.rows.length === 0) {
-                body.innerHTML = '<tr><td colspan="100" class="px-6 py-10 text-center text-gray-500">No records for this period.</td></tr>';
+            if (data.grouped) {
+                let html = '';
+                data.groups.forEach(group => {
+                    html += `<tr><td colspan="${group.headings.length}" class="px-6 py-3 text-left text-sm font-bold bg-gray-100 uppercase tracking-wider">${group.title}</td></tr>`;
+                    html += '<tr>' + group.headings.map(h => `<th class="px-6 py-2 text-left text-xs font-medium bg-gray-50 uppercase tracking-wider">${h}</th>`).join('') + '</tr>';
+                    if (group.rows.length === 0) {
+                        html += `<tr><td colspan="${group.headings.length}" class="px-6 py-6 text-center text-gray-500">No records found.</td></tr>`;
+                    } else {
+                        html += group.rows.map(row =>
+                            '<tr class="hover:bg-gray-50/80">' + row.map(cell => `<td class="px-6 py-2 whitespace-nowrap">${cell ?? '-'}</td>`).join('') + '</tr>'
+                        ).join('');
+                    }
+                });
+                head.innerHTML = ''; // Hide global head
+                body.innerHTML = html;
             } else {
-                body.innerHTML = data.rows.map(row =>
-                    '<tr class="hover:bg-gray-50/80">' + row.map(cell => `<td class="px-6 py-3 whitespace-nowrap">${cell ?? '-'}</td>`).join('') + '</tr>'
-                ).join('');
+                head.innerHTML = '<tr>' + data.headings.map(h => `<th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">${h}</th>`).join('') + '</tr>';
+
+                if (data.rows.length === 0) {
+                    body.innerHTML = `<tr><td colspan="${data.headings.length}" class="px-6 py-10 text-center text-gray-500">No records found.</td></tr>`;
+                } else {
+                    body.innerHTML = data.rows.map(row =>
+                        '<tr class="hover:bg-gray-50/80">' + row.map(cell => `<td class="px-6 py-3 whitespace-nowrap">${cell ?? '-'}</td>`).join('') + '</tr>'
+                    ).join('');
+                }
             }
         } catch (error) {
             head.innerHTML = '<tr><th class="px-6 py-4 text-center text-sm text-red-500">Failed to load preview.</th></tr>';

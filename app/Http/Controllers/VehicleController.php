@@ -306,7 +306,20 @@ class VehicleController extends Controller
             'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:2048'],
             'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:2048'],
             'insurance_document' => ['nullable', 'file', 'max:2048'],
+            'registration_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
+            'registration_issue_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date'],
+            'registration_expiry_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date', 'after:registration_issue_date'],
+            'insurance_provider' => ['nullable', 'string', 'max:255'],
+            'insurance_policy_number' => ['nullable', 'string', 'max:255'],
+            'insurance_issue_date' => ['nullable', 'date'],
+            'insurance_expiry_date' => ['nullable', 'date', 'after:insurance_issue_date'],
         ]);
+
+        if ($request->filled('registration_expiry_date') && $validated['vehicle_type'] === 'floater') {
+            return back()
+                ->withErrors(['registration_expiry_date' => 'Floaters do not require LTO registration.'])
+                ->withInput();
+        }
 
         $updatePayload = collect($validated)->only([
             'plate_number',
@@ -360,6 +373,24 @@ class VehicleController extends Controller
         }
 
         $this->vehicleQrService->generateFor($vehicle);
+
+        if ($vehicle->vehicle_type !== 'floater' && $request->filled('registration_expiry_date')) {
+            $reg = $vehicle->latestRegistration ?: new Registration(['vehicle_id' => $vehicle->vehicle_id, 'amount' => 0]);
+            $reg->or_number = $request->input('registration_number');
+            $reg->cr_number = $request->input('registration_number');
+            $reg->issue_date = $request->input('registration_issue_date', now()->toDateString());
+            $reg->expiry_date = $request->input('registration_expiry_date');
+            $reg->save();
+        }
+
+        if ($request->filled('insurance_expiry_date')) {
+            $ins = $vehicle->latestInsurance ?: new Insurance(['vehicle_id' => $vehicle->vehicle_id, 'amount' => 0]);
+            $ins->provider = $request->input('insurance_provider') ?: 'PENDING';
+            $ins->policy_number = $request->input('insurance_policy_number') ?: 'PENDING';
+            $ins->issue_date = $request->input('insurance_issue_date', now()->toDateString());
+            $ins->expiry_date = $request->input('insurance_expiry_date');
+            $ins->save();
+        }
 
         ActivityLog::create([
             'user_id' => auth()->id(),

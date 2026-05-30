@@ -17,18 +17,7 @@ class GenericReportExport implements FromCollection, WithHeadings, WithTitle
 
     public function collection(): Collection
     {
-        return $this->rows->map(function ($row) {
-            $flat = [];
-            foreach ($this->config['columns'] as $column) {
-                if ($column === 'vehicle_id' && isset($row->vehicle)) {
-                    $flat[] = $row->vehicle->plate_number;
-                } else {
-                    $flat[] = $row->{$column} ?? '';
-                }
-            }
-
-            return collect($flat);
-        });
+        return $this->rows;
     }
 
     public function headings(): array

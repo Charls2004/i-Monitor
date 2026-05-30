@@ -170,10 +170,10 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm">
-                            @if($vehicle->remarks)
+                            @if($vehicle->status === 'unserviceable')
+                                <span class="maint-badge maint-badge--danger">Unserviceable</span>
+                            @elseif($vehicle->remarks)
                                 <span class="maint-badge maint-badge--info">{{ $vehicle->remarks }}</span>
-                            @else
-                                <span class="maint-badge maint-badge--success">Serviceable</span>
                             @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-center">
@@ -267,7 +267,7 @@
 
             <div class="maint-field" data-completeness-key="classification_model">
                 <label class="maint-field__label">Classification / Model <span class="text-red-500">*</span></label>
-                <div class="maint-field__box"><input type="text" name="classification_model" value="{{ old('classification_model') }}" required></div>
+                <div class="maint-field__box"><input type="text" name="classification_model" value="{{ old('classification_model') }}" placeholder="e.g. Honda XRM 125, Toyota Hilux, Backhoe Loader" required></div>
             </div>
 
             <div class="maint-field" data-completeness-key="assigned_to">
@@ -288,23 +288,24 @@
                 </div>
                 <div class="maint-field">
                     <label class="maint-field__label">Remarks</label>
-                    <div class="maint-field__box maint-field__box--plain">
-                        <select name="remarks" id="addVehicleRemarksSelect">
-                            <option value="">— None —</option>
-                            {{-- Options populated dynamically by JS --}}
-                        </select>
+                    <div class="maint-field__box">
+                        <input type="text" name="remarks" id="addVehicleRemarksInput" value="{{ old('remarks') }}" placeholder="e.g. Due, Subject for Repair">
                     </div>
                 </div>
             </div>
 
             <div class="maint-field">
-                <label class="maint-field__label">Specifications (Engine &amp; Chassis No.)</label>
-                <div class="maint-field__box"><input type="text" name="specifications" value="{{ old('specifications') }}" placeholder="Engine/Chassis Number"></div>
-            </div>
-
-            <div class="maint-field">
-                <label class="maint-field__label">Color</label>
-                <div class="maint-field__box"><input type="text" name="color" value="{{ old('color') }}" placeholder="Color"></div>
+                <p class="text-sm font-medium text-gray-700 mb-2">Specification:</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="maint-field" style="margin-bottom: 0;">
+                        <label class="maint-field__label">Engine &amp; Chassis No.</label>
+                        <div class="maint-field__box"><input type="text" name="specifications" value="{{ old('specifications') }}" placeholder="Engine/Chassis Number"></div>
+                    </div>
+                    <div class="maint-field" style="margin-bottom: 0;">
+                        <label class="maint-field__label">Color</label>
+                        <div class="maint-field__box"><input type="text" name="color" value="{{ old('color') }}" placeholder="Color"></div>
+                    </div>
+                </div>
             </div>
 
             <div id="registrationInsuranceDates" class="maint-form-section">
@@ -316,13 +317,13 @@
                         <label class="maint-field__label">Registration Number <span class="text-red-500">*</span></label>
                         <div class="maint-field__box"><input type="text" name="registration_number" id="addVehicleRegistrationNumberInput" value="{{ old('registration_number') }}" placeholder="Registration No. (OR/CR)"></div>
                     </div>
-                    <div id="registrationDateFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div id="registrationDateFields" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="maint-field" data-completeness-key="issue_date">
-                            <label class="maint-field__label">Registration Issue Date <span class="text-red-500">*</span></label>
+                            <label class="maint-field__label">Issue Date <span class="text-red-500">*</span></label>
                             <div class="maint-field__box"><input type="date" name="registration_issue_date" value="{{ old('registration_issue_date') }}"></div>
                         </div>
                         <div class="maint-field" data-completeness-key="expiry_date">
-                            <label class="maint-field__label">Registration Due Date <span class="text-red-500">*</span></label>
+                            <label class="maint-field__label">Due Date <span class="text-red-500">*</span></label>
                             <div class="maint-field__box"><input type="date" name="registration_expiry_date" value="{{ old('registration_expiry_date') }}"></div>
                         </div>
                     </div>
@@ -341,13 +342,13 @@
                             <div class="maint-field__box"><input type="text" name="insurance_policy_number" value="{{ old('insurance_policy_number') }}" placeholder="Policy no."></div>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="maint-field">
-                            <label class="maint-field__label">Insurance Issue Date</label>
+                            <label class="maint-field__label">Issue Date</label>
                             <div class="maint-field__box"><input type="date" name="insurance_issue_date" value="{{ old('insurance_issue_date') }}"></div>
                         </div>
                         <div class="maint-field">
-                            <label class="maint-field__label">Insurance Due Date</label>
+                            <label class="maint-field__label">Due Date</label>
                             <div class="maint-field__box"><input type="date" name="insurance_expiry_date" value="{{ old('insurance_expiry_date') }}"></div>
                         </div>
                     </div>
@@ -470,33 +471,8 @@
         const vehicleTypeSelect = document.getElementById('addVehicleTypeSelect');
         const plateNumberField  = document.getElementById('addPlateNumberField');
         const plateNumberInput  = document.getElementById('addPlateNumberInput');
-        const remarksSelect     = document.getElementById('addVehicleRemarksSelect');
         const completenessBarEl = document.getElementById('addVehicleCompletenessBar');
         const hasValidationErrors = @json($errors->any());
-
-        // Remarks options by vehicle category
-        const remarksOptions = {
-            motorcycle: ['Due', 'Subject for Repair'],
-            four_wheels: ['Due', 'Subject for Repair', 'PTV1', 'PTV2', 'PTV3'],
-            floater: [],
-        };
-
-        function updateRemarksOptions() {
-            const type = vehicleTypeSelect?.value || 'motorcycle';
-            const oldVal = remarksSelect ? remarksSelect.value : '';
-            if (!remarksSelect) return;
-            // Keep first empty option
-            while (remarksSelect.options.length > 1) remarksSelect.remove(1);
-            // Serviceable / Unserviceable always present
-            const sharedOptions = ['Serviceable', 'Unserviceable'];
-            sharedOptions.concat(remarksOptions[type] || []).forEach(opt => {
-                const el = document.createElement('option');
-                el.value = opt;
-                el.textContent = opt;
-                if (opt === oldVal) el.selected = true;
-                remarksSelect.appendChild(el);
-            });
-        }
 
         const registrationLtoFields   = document.getElementById('registrationLtoFields');
         const registrationSectionHint = document.getElementById('registrationSectionHint');
@@ -651,7 +627,6 @@
                     : 'Vehicle photo and registration document are required for non-floater vehicles. Insurance document is optional.';
             }
 
-            updateRemarksOptions();
             renderCompletenessPanel();
         }
 

@@ -23,12 +23,22 @@ class ReportController extends Controller
     public function export(string $type)
     {
         $period = request('period', 'yearly');
+        $category = request('category', 'all');
+
+        $this->checkRole($type);
 
         if ($type === 'all') {
             $data = [];
             $types = ['vehicle', 'registration', 'insurance', 'maintenance', 'expense'];
             foreach ($types as $t) {
-                $data[$t] = $this->getDataFor($t, $period);
+                // If the user doesn't have access, skip
+                $user = auth()->user();
+                if ($user->hasRole('staff1') && !in_array($t, ['vehicle', 'registration', 'insurance'], true)) continue;
+                if ($user->hasRole('staff2') && !in_array($t, ['vehicle', 'maintenance', 'expense'], true)) continue;
+
+                $config = ReportConfig::for($t, $category);
+                $rows = $this->getDataFor($t, $period, $category);
+                $data[$t] = collect(['headings' => $config['headings'], 'rows' => $rows->map(fn($r, $idx) => $this->formatRow($r, $config, $idx))]);
             }
 
             return Excel::download(
@@ -37,58 +47,103 @@ class ReportController extends Controller
             );
         }
 
-        $allowed = ['vehicle', 'registration', 'insurance', 'maintenance', 'expense'];
-        abort_unless(in_array($type, $allowed, true), 404);
-
-        $config = ReportConfig::for($type);
-        $rows = $this->getDataFor($type, $period);
+        $config = ReportConfig::for($type, $category);
+        $rows = $this->getDataFor($type, $period, $category);
+        
+        if (isset($config['grouped']) && $config['grouped']) {
+            $formattedRows = collect();
+            // Determine which groups to process based on selected category
+            $groupMap = [
+                'motorcycle' => 'motorcycle',
+                'four_wheels' => 'four_wheels',
+                'floater' => 'heavy',
+                'all' => ['motorcycle', 'four_wheels', 'heavy'],
+            ];
+            $selected = $groupMap[$category] ?? $groupMap['all'];
+            $selected = is_array($selected) ? $selected : [$selected];
+            foreach ($selected as $gKey) {
+                $groupConfig = $config['groups'][$gKey];
+                // Filter rows for this group
+                $groupRows = match ($gKey) {
+                    'motorcycle' => $rows->filter(fn($r) => $r->vehicle_type === 'motorcycle'),
+                    'four_wheels' => $rows->filter(fn($r) => $r->vehicle_type === 'four_wheels'),
+                    'heavy' => $rows->filter(fn($r) => $r->vehicle_type === 'floater'),
+                };
+                $formattedRows->push(collect([$groupConfig['title']]));
+                $formattedRows->push(collect($groupConfig['headings']));
+                $groupRows->values()->each(function($row, $idx) use ($formattedRows, $groupConfig) {
+                    $formattedRows->push(collect($this->formatRow($row, $groupConfig, $idx)));
+                });
+                // Add blank separator except after last group
+                if ($gKey !== end($selected)) {
+                    $formattedRows->push(collect(['']));
+                }
+            }
+            $config['headings'] = [];
+        } else {
+            $formattedRows = collect($rows)->map(fn($row, $idx) => collect($this->formatRow($row, $config, $idx)));
+        }
 
         return Excel::download(
-            new GenericReportExport($rows, $config),
+            new GenericReportExport($formattedRows, $config),
             "{$type}_{$period}_report.xlsx"
         );
     }
 
     public function preview(string $type)
     {
-        $allowed = ['vehicle', 'registration', 'insurance', 'maintenance', 'expense', 'all'];
-        abort_unless(in_array($type, $allowed, true), 404);
-
         $period = request('period', 'yearly');
-        
+        $category = request('category', 'all');
+
+        $this->checkRole($type);
+
         if ($type === 'all') {
-            // Preview just the vehicles for "All Types"
             $type = 'vehicle';
         }
 
-        $config = ReportConfig::for($type);
-        $rows = $this->getDataFor($type, $period)->take(5);
-
-        $formattedRows = $rows->map(function ($row) use ($config) {
-            $flat = [];
-            foreach ($config['columns'] as $column) {
-                if ($column === 'vehicle_id' && isset($row->vehicle)) {
-                    $flat[] = $row->vehicle->plate_number;
-                } else {
-                    $val = $row->{$column} ?? '';
-                    if ($val instanceof \DateTime) {
-                        $val = $val->format('Y-m-d');
-                    }
-                    $flat[] = $val;
-                }
+        $config = ReportConfig::for($type, $category);
+        $rows = $this->getDataFor($type, $period, $category);
+        
+        if (isset($config['grouped']) && $config['grouped']) {
+            $groupMap = [
+                'motorcycle' => 'motorcycle',
+                'four_wheels' => 'four_wheels',
+                'floater' => 'heavy',
+                'all' => ['motorcycle', 'four_wheels', 'heavy'],
+            ];
+            $selected = $groupMap[$category] ?? $groupMap['all'];
+            $selected = is_array($selected) ? $selected : [$selected];
+            $groupsData = [];
+            foreach ($selected as $gKey) {
+                $groupConfig = $config['groups'][$gKey];
+                $groupRows = match ($gKey) {
+                    'motorcycle' => $rows->filter(fn($r) => $r->vehicle_type === 'motorcycle')->take(5),
+                    'four_wheels' => $rows->filter(fn($r) => $r->vehicle_type === 'four_wheels')->take(5),
+                    'heavy' => $rows->filter(fn($r) => $r->vehicle_type === 'floater')->take(5),
+                };
+                $formatted = $groupRows->values()->map(fn($row, $idx) => $this->formatRow($row, $groupConfig, $idx));
+                $groupsData[] = [
+                    'title' => $groupConfig['title'],
+                    'headings' => $groupConfig['headings'],
+                    'rows' => $formatted,
+                ];
             }
-            return $flat;
-        });
-
+            return response()->json([
+                'grouped' => true,
+                'groups' => $groupsData,
+            ]);
+        }
+        
+        $formattedRows = $rows->take(5)->values()->map(fn($row, $idx) => $this->formatRow($row, $config, $idx));
+        
         return response()->json([
             'headings' => $config['headings'],
-            'rows' => $formattedRows
+            'rows' => $formattedRows,
         ]);
     }
 
-    private function getDataFor(string $type, string $period): Collection
+    private function getDataFor(string $type, string $period, string $category = 'all'): Collection
     {
-        $config = ReportConfig::for($type);
         $dateFilter = function ($query) use ($period): void {
             if ($period === 'all') {
                 return;
@@ -101,12 +156,97 @@ class ReportController extends Controller
             }
         };
 
-        return match ($type) {
-            'vehicle' => Vehicle::query()->tap($dateFilter)->get(),
-            'registration' => Registration::with('vehicle')->tap($dateFilter)->get(),
-            'insurance' => Insurance::with('vehicle')->tap($dateFilter)->get(),
-            'maintenance' => Maintenance::with('vehicle')->tap($dateFilter)->get(),
-            'expense' => Expense::with('vehicle')->tap($dateFilter)->get(),
+        if ($type === 'expense') {
+            return \App\Models\MaintenancePart::with('maintenance.vehicle')
+                ->whereHas('maintenance', function($q) use ($dateFilter) {
+                    $dateFilter($q);
+                })
+                ->get();
+        }
+
+        $query = match ($type) {
+            'vehicle' => Vehicle::query(),
+            'registration' => Registration::with('vehicle'),
+            'insurance' => Insurance::with('vehicle'),
+            'maintenance' => Maintenance::with('vehicle'),
+            default => collect(),
         };
+
+        if ($type === 'vehicle' && $category !== 'all') {
+            if ($category === 'motorcycle') $query->where('vehicle_type', 'motorcycle');
+            if ($category === 'four_wheels') $query->where('vehicle_type', 'four_wheels');
+            if ($category === 'floater') $query->where('vehicle_type', 'floater');
+        }
+
+        if (is_object($query) && method_exists($query, 'tap')) {
+            $query->tap($dateFilter);
+            return collect($query->get());
+        }
+
+        return collect();
+    }
+
+    private function checkRole(string $type)
+    {
+        $allowed = ['vehicle', 'registration', 'insurance', 'maintenance', 'expense', 'all'];
+        abort_unless(in_array($type, $allowed, true), 404);
+
+        $user = auth()->user();
+        if ($user->hasRole('admin')) return;
+
+        if ($type === 'all') {
+            abort(403, 'Unauthorized access to full report.');
+        }
+
+        if ($user->hasRole('staff1')) {
+            abort_unless(in_array($type, ['vehicle', 'registration', 'insurance'], true), 403, 'Unauthorized');
+        }
+
+        if ($user->hasRole('staff2')) {
+            abort_unless(in_array($type, ['vehicle', 'maintenance', 'expense'], true), 403, 'Unauthorized');
+        }
+    }
+
+    private function formatRow($row, array $config, int $idx): array
+    {
+        $flat = [];
+        foreach ($config['columns'] as $column) {
+            if ($column === 'index') {
+                $flat[] = $idx + 1;
+            } elseif ($column === 'vehicle_id' && isset($row->vehicle)) {
+                $flat[] = $row->vehicle->plate_number;
+            } elseif ($config['type'] === 'expense') {
+                $m = $row->maintenance;
+                $v = $m ? $m->vehicle : null;
+                $val = match ($column) {
+                    'vehicle' => $v ? ucfirst(str_replace('_', ' ', $v->vehicle_type)) : '',
+                    'plate_or_serial' => $v ? ($v->vehicle_type === 'floater' ? trim($v->specifications) : $v->plate_number) : '',
+                    'maintenance_activity' => $m ? $m->description : '',
+                    'part_name' => $row->part_name,
+                    'quantity' => $row->quantity,
+                    'cost' => $row->cost,
+                    'total_cost' => $row->quantity * $row->cost,
+                    'is_paid' => $m ? ($m->is_paid ? 'Paid' : 'Pending') : '',
+                    'maintenance_date' => $m && $m->maintenance_date ? $m->maintenance_date->format('Y-m-d') : '',
+                    default => '',
+                };
+                $flat[] = $val;
+            } elseif (isset($config['type']) && $config['type'] === 'vehicle') {
+                $val = match ($column) {
+                    'reg_issue_date' => optional($row->latestRegistration)->issue_date ? \Carbon\Carbon::parse($row->latestRegistration->issue_date)->format('Y-m-d') : '',
+                    'reg_expiry_date' => optional($row->latestRegistration)->expiry_date ? \Carbon\Carbon::parse($row->latestRegistration->expiry_date)->format('Y-m-d') : '',
+                    'ins_expiry_date' => optional($row->latestInsurance)->expiry_date ? \Carbon\Carbon::parse($row->latestInsurance->expiry_date)->format('Y-m-d') : '',
+                    'plate_number' => $row->plate_number,
+                    'serial_engine' => trim($row->specifications) ?: 'N/A',
+                    'remarks' => $row->status === 'unserviceable' ? 'Unserviceable' : ($row->remarks ?: ''),
+                    default => $row->{$column} ?? '',
+                };
+                $flat[] = $val instanceof \DateTime ? $val->format('Y-m-d') : $val;
+            } else {
+                $val = $row->{$column} ?? '';
+                $flat[] = $val instanceof \DateTime ? $val->format('Y-m-d') : $val;
+            }
+        }
+        return $flat;
     }
 }

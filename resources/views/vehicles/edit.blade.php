@@ -77,36 +77,72 @@
             {{-- Remarks --}}
             <div>
                 <label class="block text-sm font-medium text-gray-700">Remarks</label>
-                <select name="remarks" id="editVehicleRemarksSelect"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
-                    <option value="">— None —</option>
-                    {{-- Options filled by JS; we also render a pre-selected static list so old value persists without JS --}}
-                    @php
-                        $remarksMap = [
-                            'motorcycle'  => ['Serviceable', 'Unserviceable', 'Due', 'Subject for Repair'],
-                            'four_wheels' => ['Serviceable', 'Unserviceable', 'Due', 'Subject for Repair', 'PTV1', 'PTV2', 'PTV3'],
-                            'floater'     => ['Serviceable', 'Unserviceable'],
-                        ];
-                        $currentRemarks = $remarksMap[$vehicle->vehicle_type] ?? ['Serviceable', 'Unserviceable'];
-                    @endphp
-                    @foreach($currentRemarks as $rem)
-                        <option value="{{ $rem }}" {{ $vehicle->remarks === $rem ? 'selected' : '' }}>{{ $rem }}</option>
-                    @endforeach
-                </select>
+                <input type="text" name="remarks" value="{{ $vehicle->remarks }}"
+                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border"
+                    placeholder="e.g. Due, Subject for Repair">
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Specifications (Engine &amp; Chassis No.)</label>
-                <input type="text" name="specifications" value="{{ $vehicle->specifications }}"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border"
-                    placeholder="Engine/Chassis Number">
+            {{-- Specifications --}}
+            <div class="col-span-1 md:col-span-2">
+                <p class="text-sm font-medium text-gray-700 mb-2">Specification:</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500">Engine &amp; Chassis No.</label>
+                        <input type="text" name="specifications" value="{{ $vehicle->specifications }}"
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border"
+                            placeholder="Engine/Chassis Number">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500">Color</label>
+                        <input type="text" name="color" value="{{ $vehicle->color }}"
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border"
+                            placeholder="Color">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="registrationInsuranceDates" class="col-span-1 md:col-span-2 mt-4 pt-4 border-t border-gray-200">
+            <h4 class="text-sm font-semibold text-gray-800 mb-2">LTO Registration (OR / CR)</h4>
+            <div id="registrationLtoFields" class="grid grid-cols-1 gap-4 mb-6">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700">Registration Number</label>
+                    <input type="text" name="registration_number" id="editRegistrationNumberInput" value="{{ optional($vehicle->latestRegistration)->or_number }}" placeholder="Registration No. (OR/CR)" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Issue Date</label>
+                        <input type="date" name="registration_issue_date" value="{{ optional($vehicle->latestRegistration)->issue_date }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Due Date</label>
+                        <input type="date" name="registration_expiry_date" value="{{ optional($vehicle->latestRegistration)->expiry_date }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                    </div>
+                </div>
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Color</label>
-                <input type="text" name="color" value="{{ $vehicle->color }}"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border"
-                    placeholder="Color">
+            <h4 class="text-sm font-semibold text-gray-800 mb-2">Insurance</h4>
+            <div id="insuranceFields" class="grid grid-cols-1 gap-4 mb-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Provider</label>
+                        <input type="text" name="insurance_provider" value="{{ optional($vehicle->latestInsurance)->provider }}" placeholder="Insurance company" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Policy Number</label>
+                        <input type="text" name="insurance_policy_number" value="{{ optional($vehicle->latestInsurance)->policy_number }}" placeholder="Policy no." class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Issue Date</label>
+                        <input type="date" name="insurance_issue_date" value="{{ optional($vehicle->latestInsurance)->issue_date }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">Due Date</label>
+                        <input type="date" name="insurance_expiry_date" value="{{ optional($vehicle->latestInsurance)->expiry_date }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -161,16 +197,9 @@
 <script>
 (function () {
     const typeSelect    = document.getElementById('editVehicleTypeSelect');
-    const remarksSelect = document.getElementById('editVehicleRemarksSelect');
     const plateField    = document.getElementById('editPlateNumberField');
     const plateInput    = document.getElementById('editPlateNumberInput');
     const orCrColumn    = document.getElementById('editOrCrColumn');
-
-    const remarksOptions = {
-        motorcycle:  ['Serviceable', 'Unserviceable', 'Due', 'Subject for Repair'],
-        four_wheels: ['Serviceable', 'Unserviceable', 'Due', 'Subject for Repair', 'PTV1', 'PTV2', 'PTV3'],
-        floater:     ['Serviceable', 'Unserviceable'],
-    };
 
     function updateFields() {
         const type = typeSelect.value;
@@ -183,21 +212,18 @@
             if (isFloater) plateInput.value = '';
         }
 
-        // OR / CR column
-        if (orCrColumn) orCrColumn.style.display = isFloater ? 'none' : '';
-
-        // Remarks
-        if (remarksSelect) {
-            const oldVal = remarksSelect.value;
-            while (remarksSelect.options.length > 1) remarksSelect.remove(1);
-            (remarksOptions[type] || []).forEach(opt => {
-                const el = document.createElement('option');
-                el.value = opt;
-                el.textContent = opt;
-                if (opt === oldVal) el.selected = true;
-                remarksSelect.appendChild(el);
+        // Registration Date Fields
+        const registrationLtoFields = document.getElementById('registrationLtoFields');
+        const registrationNumberInput = document.getElementById('editRegistrationNumberInput');
+        if (registrationLtoFields) {
+            registrationLtoFields.style.display = isFloater ? 'none' : '';
+            registrationLtoFields.querySelectorAll('input').forEach(input => {
+                input.disabled = isFloater;
             });
         }
+
+        // OR / CR column
+        if (orCrColumn) orCrColumn.style.display = isFloater ? 'none' : '';
     }
 
     if (typeSelect) {
