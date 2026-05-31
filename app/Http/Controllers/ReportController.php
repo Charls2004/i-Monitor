@@ -188,7 +188,7 @@ class ReportController extends Controller
 
     private function checkRole(string $type)
     {
-        $allowed = ['vehicle', 'registration', 'insurance', 'maintenance', 'expense', 'all'];
+                $allowed = ['vehicle', 'registration', 'insurance', 'maintenance', 'expense', 'all'];
         abort_unless(in_array($type, $allowed, true), 404);
 
         $user = auth()->user();
@@ -199,11 +199,13 @@ class ReportController extends Controller
         }
 
         if ($user->hasRole('staff1')) {
-            abort_unless(in_array($type, ['vehicle', 'registration', 'insurance'], true), 403, 'Unauthorized');
+            // Staff1 can access vehicle list, registrations, insurance, and expense reports
+            abort_unless(in_array($type, ['vehicle', 'registration', 'insurance', 'expense'], true), 403, 'Unauthorized');
         }
 
         if ($user->hasRole('staff2')) {
-            abort_unless(in_array($type, ['vehicle', 'maintenance', 'expense'], true), 403, 'Unauthorized');
+            // Staff2 can access maintenance logs and expense reports only
+            abort_unless(in_array($type, ['maintenance', 'expense'], true), 403, 'Unauthorized');
         }
     }
 

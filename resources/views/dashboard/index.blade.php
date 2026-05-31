@@ -70,16 +70,23 @@
         </div>
     </div>
 
-    {{-- Admin: Expense Chart --}}
+    <!-- Staff Expense Comparison Chart Card -->
     <div class="maint-table-card maint-table-card--fluid mb-8 p-6">
         <div class="maint-table-card__header">
             <h3>Staff Expense Comparison</h3>
-            <span class="text-sm text-gray-500">Registrations & Insurances (Staff 1) vs Maintenance (Staff 2)</span>
         </div>
-        <div class="dashboard-chart-scroll">
-            <div class="dashboard-chart-inner" style="height: 300px;">
-                <canvas id="expenseChart"></canvas>
-            </div>
+        <div class="dashboard-chart-scroll" style="height: 300px;">
+            <canvas id="staffExpenseChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Monthly Vehicle Activity Summary Chart Card -->
+    <div class="maint-table-card maint-table-card--fluid mb-8 p-6">
+        <div class="maint-table-card__header">
+            <h3>Monthly Vehicle Activity Summary</h3>
+        </div>
+        <div class="dashboard-chart-scroll" style="height: 300px;">
+            <canvas id="activityChart"></canvas>
         </div>
     </div>
 
@@ -417,98 +424,89 @@
 
 @section('scripts')
 @if(auth()->user()->hasRole('admin'))
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const ctx = document.getElementById('expenseChart').getContext('2d');
-    
-    // Formatting numbers to peso
-    const formatCurrency = (value) => {
-        return '₱' + value.toLocaleString('en-PH', { minimumFractionDigits: 2 });
-    };
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Destroy existing charts if any
+        const existingExpenseChart = Chart.getChart('staffExpenseChart');
+        if (existingExpenseChart) existingExpenseChart.destroy();
+        const existingActivityChart = Chart.getChart('activityChart');
+        if (existingActivityChart) existingActivityChart.destroy();
 
-    const monthlyData = @json($monthlyExpenses ?? []);
-    const labels = monthlyData.map(d => d.month);
-    const staff1Data = monthlyData.map(d => d.staff1);
-    const staff2Data = monthlyData.map(d => d.staff2);
-
-    Chart.register(ChartDataLabels);
-
-    new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: labels,
-            datasets: [
-                {
-                    label: 'Staff 1 (Regs & Insurances)',
-                    data: staff1Data,
-                    backgroundColor: 'rgba(59, 130, 246, 0.7)', // blue-500
-                    borderColor: 'rgb(37, 99, 235)', // blue-600
+        // Staff Expense Comparison Chart
+        const expenseCtx = document.getElementById('staffExpenseChart').getContext('2d');
+        const staffData = @json($staffExpenseComparison ?? []);
+        const expenseLabels = staffData.map(d => d.staff);
+        const expenseValues = staffData.map(d => d.amount);
+        const formatCurrency = (value) => '₱' + Number(value).toLocaleString('en-PH', {minimumFractionDigits: 2});
+        new Chart(expenseCtx, {
+            type: 'bar',
+            data: {
+                labels: expenseLabels,
+                datasets: [{
+                    label: 'Total Expenses',
+                    data: expenseValues,
+                    backgroundColor: ['rgba(59,130,246,0.7)','rgba(239,68,68,0.7)'],
+                    borderColor: ['rgb(37,99,235)','rgb(220,38,38)'],
                     borderWidth: 1,
-                    borderRadius: 4
-                },
-                {
-                    label: 'Staff 2 (Maintenance)',
-                    data: staff2Data,
-                    backgroundColor: 'rgba(239, 68, 68, 0.7)', // red-500
-                    borderColor: 'rgb(220, 38, 38)', // red-600
-                    borderWidth: 1,
-                    borderRadius: 4
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    display: true,
-                    position: 'top'
-                },
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            return formatCurrency(context.raw);
-                        }
+                    borderRadius: 4,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {display: false},
+                    tooltip: {callbacks: {label: ctx => formatCurrency(ctx.raw)}},
+                    datalabels: {
+                        anchor: 'end',
+                        align: 'end',
+                        offset: 2,
+                        formatter: (value) => value ? formatCurrency(value) : '',
+                        font: {size: 10, weight: '600'},
+                        color: 'rgb(29,78,216)'
                     }
                 },
-                datalabels: {
-                    anchor: 'end',
-                    align: 'end',
-                    offset: 2,
-                    formatter: function(value) {
-                        if (!value || value === 0) return '';
-                        return '₱' + value.toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-                    },
-                    font: {
-                        size: 10,
-                        weight: '600'
-                    },
-                    color: function(context) {
-                        return context.datasetIndex === 0 ? 'rgb(29, 78, 216)' : 'rgb(185, 28, 28)';
-                    },
-                    clip: false
-                }
-            },
-            layout: {
-                padding: {
-                    top: 24
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        callback: function(value) {
-                            return '₱' + value.toLocaleString();
-                        }
-                    }
+                scales: {
+                    y: {beginAtZero: true, ticks: {callback: v => formatCurrency(v)}}
                 }
             }
+        });
+
+        // Monthly Vehicle Activity Summary Chart
+const activityCtx = document.getElementById('activityChart').getContext('2d');
+const activityData = @json($monthlyActivity ?? []);
+const activityLabels = activityData.map(d => d.month);
+const regData = activityData.map(d => d.registration);
+const insData = activityData.map(d => d.insurance);
+const maintData = activityData.map(d => d.maintenance);
+new Chart(activityCtx, {
+    type: 'line',
+    data: {
+        labels: activityLabels,
+        datasets: [
+            {label: 'Registration Renewals', data: regData, borderColor: 'rgb(21,128,61)', backgroundColor: 'rgba(34,197,94,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
+            {label: 'Insurance Renewals', data: insData, borderColor: 'rgb(190,24,93)', backgroundColor: 'rgba(236,72,153,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
+            {label: 'Maintenance Completed', data: maintData, borderColor: 'rgb(194,65,12)', backgroundColor: 'rgba(249,115,22,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6}
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {position: 'top'},
+            tooltip: {callbacks: {label: ctx => ctx.dataset.label + ': ' + ctx.raw}}
+        },
+        scales: {
+            x: {stacked: false},
+            y: {beginAtZero: true, stacked: false}
         }
-    });
+    }
 });
-</script>
+    });
+    </script>
 @endif
 @endsection
+
+

@@ -51,42 +51,73 @@ class NotificationController extends Controller
 
     public function generateDueNotifications(): void
     {
-        $cutoff = Carbon::today()->addMonth();
+        $today = Carbon::today();
+        $thirtyDaysLater = Carbon::today()->addDays(30);
+        $targetUsers = \App\Models\User::whereIn('role', ['admin', 'staff1'])->get();
+
+        if ($targetUsers->isEmpty()) return;
 
         $dueRegistrations = Registration::with('vehicle')
-            ->whereDate('expiry_date', '<=', $cutoff)
+            ->whereHas('vehicle', function ($query) {
+                $query->where('vehicle_type', '!=', 'floater');
+            })
+            ->whereIn('registration_id', function ($query) {
+                $query->selectRaw('MAX(registration_id)')->from('registrations')->groupBy('vehicle_id');
+            })
+            ->whereDate('expiry_date', '>=', $today)
+            ->whereDate('expiry_date', '<=', $thirtyDaysLater)
             ->get();
 
         foreach ($dueRegistrations as $registration) {
             $plate = $registration->vehicle?->plate_number ?? ('Vehicle ID ' . $registration->vehicle_id);
             $expiry = $registration->expiry_date instanceof \Carbon\Carbon ? $registration->expiry_date->toDateString() : $registration->expiry_date;
 
-            Notification::firstOrCreate(
-                [
-                    'vehicle_id' => $registration->vehicle_id,
-                    'title' => 'Registration Due',
-                    'message' => "Registration for {$plate} expires on {$expiry}.",
-                ],
-                ['is_read' => false]
-            );
+            foreach ($targetUsers as $user) {
+                Notification::firstOrCreate(
+                    [
+                        'user_id' => $user->user_id,
+                        'vehicle_id' => $registration->vehicle_id,
+                        'expiry_type' => 'registration',
+                        'due_date' => $expiry,
+                    ],
+                    [
+                        'title' => 'Registration Expiring Soon',
+                        'message' => "The registration (LTO) for vehicle <strong>{$plate}</strong> will expire on <strong>{$expiry}</strong>.",
+                        'is_read' => false,
+                        'sent_at' => now(),
+                    ]
+                );
+            }
         }
 
         $dueInsurances = Insurance::with('vehicle')
-            ->whereDate('expiry_date', '<=', $cutoff)
+            ->whereIn('insurance_id', function ($query) {
+                $query->selectRaw('MAX(insurance_id)')->from('insurances')->groupBy('vehicle_id');
+            })
+            ->whereDate('expiry_date', '>=', $today)
+            ->whereDate('expiry_date', '<=', $thirtyDaysLater)
             ->get();
 
         foreach ($dueInsurances as $insurance) {
             $plate = $insurance->vehicle?->plate_number ?? ('Vehicle ID ' . $insurance->vehicle_id);
             $expiry = $insurance->expiry_date instanceof \Carbon\Carbon ? $insurance->expiry_date->toDateString() : $insurance->expiry_date;
 
-            Notification::firstOrCreate(
-                [
-                    'vehicle_id' => $insurance->vehicle_id,
-                    'title' => 'Insurance Due',
-                    'message' => "Insurance for {$plate} expires on {$expiry}.",
-                ],
-                ['is_read' => false]
-            );
+            foreach ($targetUsers as $user) {
+                Notification::firstOrCreate(
+                    [
+                        'user_id' => $user->user_id,
+                        'vehicle_id' => $insurance->vehicle_id,
+                        'expiry_type' => 'insurance',
+                        'due_date' => $expiry,
+                    ],
+                    [
+                        'title' => 'Insurance Expiring Soon',
+                        'message' => "The insurance policy (<strong>" . ($insurance->policy_number ?? 'N/A') . "</strong>) for vehicle <strong>{$plate}</strong> will expire on <strong>{$expiry}</strong>.",
+                        'is_read' => false,
+                        'sent_at' => now(),
+                    ]
+                );
+            }
         }
     }
 }

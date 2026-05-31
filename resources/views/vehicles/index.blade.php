@@ -428,7 +428,15 @@
                 </button>
             </div>
         </div>
-        <form id="statusForm" method="POST">
+        <form id="statusForm" method="POST" onsubmit="
+            const btn = document.getElementById('statusModalConfirmBtn');
+            if (btn) {
+                if (btn.disabled) return false;
+                btn.disabled = true;
+                btn.classList.add('opacity-75', 'cursor-not-allowed');
+                btn.innerHTML = 'Processing...';
+            }
+        ">
             @csrf
             <div class="maint-modal__body">
                 <p id="statusModalMessage" class="text-sm text-gray-700"></p>
@@ -649,7 +657,17 @@
         }
 
         if (form) {
-            form.addEventListener('submit', function () {
+            form.addEventListener('submit', function (e) {
+                const submitBtn = document.getElementById('saveAddVehicleBtn');
+                if (submitBtn) {
+                    if (submitBtn.disabled) {
+                        e.preventDefault();
+                        return;
+                    }
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = 'Saving...';
+                    submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+                }
                 trackedFileFields.forEach(name => syncFileSelectionState(name));
             });
             form.addEventListener('change', function (e) {

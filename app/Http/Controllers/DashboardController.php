@@ -27,13 +27,20 @@ class DashboardController extends Controller
             ? \App\Models\Maintenance::with('vehicle')->where('is_paid', false)->whereNull('archived_at')->latest()->get()
             : collect();
 
+        $today = \Carbon\Carbon::today();
+        $thirtyDaysLater = \Carbon\Carbon::today()->addDays(30);
+
         // Registration staff (staff1) + admin: expiring registrations within 30 days
         $expiringRegistrations = $user->hasAnyRole(['admin', 'staff1'])
             ? \App\Models\Registration::with('vehicle')
+                ->whereHas('vehicle', function ($query) {
+                    $query->where('vehicle_type', '!=', 'floater');
+                })
                 ->whereIn('registration_id', function ($query) {
                     $query->selectRaw('MAX(registration_id)')->from('registrations')->groupBy('vehicle_id');
                 })
-                ->whereDate('expiry_date', '<=', now()->addDays(30))
+                ->whereDate('expiry_date', '>=', $today)
+                ->whereDate('expiry_date', '<=', $thirtyDaysLater)
                 ->orderBy('expiry_date')
                 ->get()
             : collect();
@@ -44,7 +51,8 @@ class DashboardController extends Controller
                 ->whereIn('insurance_id', function ($query) {
                     $query->selectRaw('MAX(insurance_id)')->from('insurances')->groupBy('vehicle_id');
                 })
-                ->whereDate('expiry_date', '<=', now()->addDays(30))
+                ->whereDate('expiry_date', '>=', $today)
+                ->whereDate('expiry_date', '<=', $thirtyDaysLater)
                 ->orderBy('expiry_date')
                 ->get()
             : collect();
@@ -71,6 +79,56 @@ class DashboardController extends Controller
             })->values()->toArray();
         }
 
+        // Staff expense comparison totals
+        $staff1Total = Expense::whereIn('category', ['registration', 'insurance'])->sum('amount');
+        $staff2Total = Expense::where('category', 'maintenance')->sum('amount');
+        $staffExpenseComparison = [
+            ['staff' => 'Staff 1', 'amount' => $staff1Total],
+            ['staff' => 'Staff 2', 'amount' => $staff2Total],
+        ];
+
+        // Monthly vehicle activity summary for current year
+        $currentYear = now()->year;
+        $months = collect(range(1,12))->mapWithKeys(function($m) use ($currentYear){
+            return [sprintf('%02d', $m) => ['month' => date('M Y', mktime(0,0,0,$m,1,$currentYear)), 'registration' => 0, 'insurance' => 0, 'maintenance' => 0]];
+        });
+        // Registrations completed per month
+        \App\Models\Registration::selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
+            ->whereYear('created_at', $currentYear)
+            ->groupBy('m')
+            ->get()
+            ->each(function($r) use (&$months){
+                $key = sprintf('%02d', $r->m);
+                $months->put($key, array_merge($months->get($key), ['registration' => $r->cnt]));
+            });
+        // Insurances completed per month
+        \App\Models\Insurance::selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
+            ->whereYear('created_at', $currentYear)
+            ->groupBy('m')
+            ->get()
+            ->each(function($i) use (&$months){
+                $key = sprintf('%02d', $i->m);
+                $months->put($key, array_merge($months->get($key), ['insurance' => $i->cnt]));
+            });
+        // Maintenance completed per month (is_paid true?)
+        \App\Models\Maintenance::where('is_paid', true)
+            ->selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
+            ->whereYear('created_at', $currentYear)
+            ->groupBy('m')
+            ->get()
+            ->each(function($m) use (&$months){
+                $key = sprintf('%02d', $m->m);
+                $months->put($key, array_merge($months->get($key), ['maintenance' => $m->cnt]));
+            });
+        $monthlyActivity = $months->values()->map(function($item){
+            return [
+                'month' => $item['month'],
+                'registration' => $item['registration'],
+                'insurance' => $item['insurance'],
+                'maintenance' => $item['maintenance'],
+            ];
+        })->toArray();
+
         return view('dashboard.index', [
             'user'                  => $user,
             'totalVehicles'         => Vehicle::count(),
@@ -82,6 +140,8 @@ class DashboardController extends Controller
             'pendingMaintenances'   => $pendingMaintenances,
             'expiringRegistrations' => $expiringRegistrations,
             'expiringInsurances'    => $expiringInsurances,
+            'staffExpenseComparison' => $staffExpenseComparison,
+            'monthlyActivity'       => $monthlyActivity,
             'monthlyExpenses'       => $monthlyExpenses,
         ]);
     }

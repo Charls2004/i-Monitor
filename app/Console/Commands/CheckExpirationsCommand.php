@@ -34,6 +34,12 @@ class CheckExpirationsCommand extends Command
     private function notifyExpiringRegistrations($targetUsers, $today, $thirtyDaysLater)
     {
         $expiringRegistrations = Registration::with('vehicle')
+            ->whereHas('vehicle', function ($query) {
+                $query->where('vehicle_type', '!=', 'floater');
+            })
+            ->whereIn('registration_id', function ($query) {
+                $query->selectRaw('MAX(registration_id)')->from('registrations')->groupBy('vehicle_id');
+            })
             ->whereDate('expiry_date', '>=', $today)
             ->whereDate('expiry_date', '<=', $thirtyDaysLater)
             ->get();
@@ -66,6 +72,9 @@ class CheckExpirationsCommand extends Command
     private function notifyExpiringInsurances($targetUsers, $today, $thirtyDaysLater)
     {
         $expiringInsurances = Insurance::with('vehicle')
+            ->whereIn('insurance_id', function ($query) {
+                $query->selectRaw('MAX(insurance_id)')->from('insurances')->groupBy('vehicle_id');
+            })
             ->whereDate('expiry_date', '>=', $today)
             ->whereDate('expiry_date', '<=', $thirtyDaysLater)
             ->get();
