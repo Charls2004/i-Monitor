@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
     {
         // Default demo users for Phase 1 testing.
         User::updateOrCreate(
-            ['email' => 'admin@imonitor.local'],
+            ['email' => 'admin@imonitor.com'],
             [
                 'name' => 'System Admin',
                 'password' => Hash::make('password123'),
