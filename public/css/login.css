@@ -19,13 +19,16 @@
 
 body.auth-page-login {
     margin: 0;
-    font-family:
-        "DM Sans",
-        system-ui,
-        -apple-system,
-        sans-serif;
+    font-family: 'Poppins', sans-serif;
     background: var(--surface);
     color: var(--text);
+}
+
+body.auth-page-login input,
+body.auth-page-login select,
+body.auth-page-login textarea,
+body.auth-page-login button {
+    font-family: 'Poppins', sans-serif;
 }
 
 /* ── Split layout ───────────────────────────────────────── */

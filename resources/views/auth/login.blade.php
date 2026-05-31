@@ -9,7 +9,7 @@
 @section('head_extras')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 @endsection
 
 @section('login_header')
@@ -60,7 +60,22 @@
 
             <div class="auth-field">
                 <label for="password">Password</label>
-                <input type="password" name="password" id="password" placeholder="••••••••" required autocomplete="current-password">
+                <div class="auth-password-wrap">
+                    <input type="password" name="password" id="password" placeholder="••••••••" required autocomplete="current-password">
+                    <button type="button" id="togglePassword" class="auth-password-toggle" aria-label="Toggle password visibility">
+                        {{-- Eye icon (shown when password is hidden) --}}
+                        <svg id="icon-eye" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        {{-- Eye-off icon (shown when password is visible) --}}
+                        <svg id="icon-eye-off" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                            <line x1="1" y1="1" x2="23" y2="23"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
 
             <label class="checkbox">
@@ -77,3 +92,77 @@
         <p class="auth-login-footnote">GSO Carmen · Secure fleet monitoring</p>
     </div>
 @endsection
+
+@push('styles')
+<style>
+/* ── Password toggle wrapper ─────────────────────────────── */
+.auth-password-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.auth-password-wrap input[type="password"],
+.auth-password-wrap input[type="text"] {
+    width: 100%;
+    padding-right: 2.75rem; /* room for the toggle button */
+}
+
+.auth-password-toggle {
+    position: absolute;
+    right: 0.6rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: #94a3b8;
+    border-radius: 6px;
+    transition: color 0.18s ease, background 0.18s ease;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.auth-password-toggle:hover {
+    color: var(--secondary, #0f6e8c);
+    background: rgba(15, 110, 140, 0.08);
+}
+
+.auth-password-toggle:focus-visible {
+    outline: 2px solid var(--secondary, #0f6e8c);
+    outline-offset: 2px;
+}
+
+.auth-password-toggle svg {
+    display: block;
+    pointer-events: none;
+}
+</style>
+@endpush
+
+@push('scripts')
+<script>
+(function () {
+    var btn   = document.getElementById('togglePassword');
+    var input = document.getElementById('password');
+    var eyeOn  = document.getElementById('icon-eye');
+    var eyeOff = document.getElementById('icon-eye-off');
+
+    if (!btn || !input) return;
+
+    btn.addEventListener('click', function () {
+        var isHidden = input.type === 'password';
+        input.type   = isHidden ? 'text' : 'password';
+        eyeOn.style.display  = isHidden ? 'none'  : '';
+        eyeOff.style.display = isHidden ? ''      : 'none';
+        btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+    });
+})();
+</script>
+@endpush

@@ -6,6 +6,13 @@
     <title>@yield('title') - i-Monitor</title>
     <link rel="stylesheet" href="@yield('css_file')">
     @yield('head_extras')
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body, input, select, textarea, button { font-family: 'Poppins', sans-serif; }
+    </style>
+    @stack('styles')
 </head>
 <body @hasSection('body_class') class="@yield('body_class')" @endif>
     <div class="auth-wrapper @yield('wrapper_class')">
@@ -47,5 +54,6 @@
         </div>
         @endif
     </div>
+    @stack('scripts')
 </body>
 </html>
