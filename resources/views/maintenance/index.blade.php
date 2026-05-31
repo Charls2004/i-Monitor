@@ -52,7 +52,7 @@
                     <i class="fa-solid fa-screwdriver-wrench"></i>
                 </div>
                 <div>
-                    <h3>Record Activity</h3>
+                    <h3>Record Maintenance</h3>
                     <p>Submit a new maintenance or repair request for a vehicle.</p>
                 </div>
             </div>
