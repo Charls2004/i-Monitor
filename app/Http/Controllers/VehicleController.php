@@ -155,7 +155,8 @@ class VehicleController extends Controller
             'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
             'insurance_provider' => ['nullable', 'string', 'max:255'],
             'insurance_policy_number' => ['nullable', 'string', 'max:255'],
-            'registration_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
+            'or_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
+            'cr_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
             'registration_issue_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date'],
             'registration_expiry_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date', 'after:registration_issue_date'],
             'insurance_issue_date' => ['nullable', 'date'],
@@ -215,12 +216,12 @@ class VehicleController extends Controller
         if ($vehicle->vehicle_type !== 'floater') {
             $issueDate = $request->input('registration_issue_date', now()->toDateString());
             Registration::create([
-                'vehicle_id' => $vehicle->vehicle_id,
-                'or_number' => $request->input('registration_number'),
-                'cr_number' => $request->input('registration_number'),
-                'issue_date' => $issueDate,
+                'vehicle_id'  => $vehicle->vehicle_id,
+                'or_number'   => $request->input('or_number'),
+                'cr_number'   => $request->input('cr_number'),
+                'issue_date'  => $issueDate,
                 'expiry_date' => $request->input('registration_expiry_date'),
-                'amount' => 0,
+                'amount'      => 0,
             ]);
         }
 
@@ -306,7 +307,8 @@ class VehicleController extends Controller
             'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:2048'],
             'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:2048'],
             'insurance_document' => ['nullable', 'file', 'max:2048'],
-            'registration_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
+            'or_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
+            'cr_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
             'registration_issue_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date'],
             'registration_expiry_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date', 'after:registration_issue_date'],
             'insurance_provider' => ['nullable', 'string', 'max:255'],
@@ -376,8 +378,8 @@ class VehicleController extends Controller
 
         if ($vehicle->vehicle_type !== 'floater' && $request->filled('registration_expiry_date')) {
             $reg = $vehicle->latestRegistration ?: new Registration(['vehicle_id' => $vehicle->vehicle_id, 'amount' => 0]);
-            $reg->or_number = $request->input('registration_number');
-            $reg->cr_number = $request->input('registration_number');
+            $reg->or_number  = $request->input('or_number');
+            $reg->cr_number  = $request->input('cr_number');
             $reg->issue_date = $request->input('registration_issue_date', now()->toDateString());
             $reg->expiry_date = $request->input('registration_expiry_date');
             $reg->save();

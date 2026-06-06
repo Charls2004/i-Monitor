@@ -21,7 +21,7 @@ class Vehicle extends Model
         'specific_vehicle_type',
         'classification_model',
         'assigned_to',
-        'specifications',
+        'specification',
         'color',
         'status',
         'remarks',

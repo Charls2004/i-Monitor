@@ -185,7 +185,7 @@ class MaintenanceController extends Controller
             'total_cost' => ['required', 'numeric', 'min:0'],
             'is_done' => ['nullable', 'boolean'],
             'is_paid' => ['nullable', 'boolean'],
-            'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
+            'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
         ]);
 
         $maintenance->update([
@@ -274,7 +274,7 @@ class MaintenanceController extends Controller
 
         $validated = $request->validate([
             'total_cost' => ['required', 'numeric', 'min:0'],
-            'receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
+            'receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
             'parts' => ['required', 'array', 'min:1'],
             'parts.*.part_name' => ['required', 'string', 'max:255'],
             'parts.*.quantity' => ['nullable', 'integer', 'min:1'],

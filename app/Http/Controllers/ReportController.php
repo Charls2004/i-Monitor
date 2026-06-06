@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\GenericReportExport;
 use App\Exports\MultiReportExport;
 use App\Exports\ReportConfig;
 use App\Models\Expense;

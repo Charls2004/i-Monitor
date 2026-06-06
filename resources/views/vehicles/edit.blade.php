@@ -105,9 +105,15 @@
         <div id="registrationInsuranceDates" class="col-span-1 md:col-span-2 mt-4 pt-4 border-t border-gray-200">
             <h4 class="text-sm font-semibold text-gray-800 mb-2">LTO Registration (OR / CR)</h4>
             <div id="registrationLtoFields" class="grid grid-cols-1 gap-4 mb-6">
-                <div>
-                    <label class="block text-xs font-medium text-gray-700">Registration Number</label>
-                    <input type="text" name="registration_number" id="editRegistrationNumberInput" value="{{ optional($vehicle->latestRegistration)->or_number }}" placeholder="Registration No. (OR/CR)" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">OR Number</label>
+                        <input type="text" name="or_number" id="editOrNumberInput" value="{{ optional($vehicle->latestRegistration)->or_number }}" placeholder="e.g. OR No. 123456789" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700">CR Number</label>
+                        <input type="text" name="cr_number" id="editCrNumberInput" value="{{ optional($vehicle->latestRegistration)->cr_number }}" placeholder="e.g. CR No. 987654321" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                    </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -212,9 +218,7 @@
             if (isFloater) plateInput.value = '';
         }
 
-        // Registration Date Fields
         const registrationLtoFields = document.getElementById('registrationLtoFields');
-        const registrationNumberInput = document.getElementById('editRegistrationNumberInput');
         if (registrationLtoFields) {
             registrationLtoFields.style.display = isFloater ? 'none' : '';
             registrationLtoFields.querySelectorAll('input').forEach(input => {

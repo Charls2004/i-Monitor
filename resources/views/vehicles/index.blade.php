@@ -254,7 +254,7 @@
                     <div class="maint-field__box">
                         <input type="text" name="specific_vehicle_type" id="addSpecificVehicleType"
                             value="{{ old('specific_vehicle_type') }}"
-                            placeholder="e.g. XRM 125, Pickup, Backhoe">
+                            placeholder="e.g. Recompact,Tamaraw FX, Traviz Lite, Dump Truck, Backhoe Loader">
                     </div>
                 </div>
             </div>
@@ -313,9 +313,15 @@
                 <p class="maint-form-section__hint" id="registrationSectionHint">Required for non-floater vehicles. No payment here—record renewal fees under <strong>Registrations</strong> in the sidebar.</p>
 
                 <div id="registrationLtoFields" class="space-y-4">
-                    <div class="maint-field" data-completeness-key="registration_number">
-                        <label class="maint-field__label">Registration Number <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box"><input type="text" name="registration_number" id="addVehicleRegistrationNumberInput" value="{{ old('registration_number') }}" placeholder="Registration No. (OR/CR)"></div>
+                    <div id="registrationNumberFields" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="maint-field" data-completeness-key="or_number" style="margin-bottom:0;">
+                            <label class="maint-field__label">OR Number <span class="text-red-500">*</span></label>
+                            <div class="maint-field__box"><input type="text" name="or_number" id="addVehicleOrNumberInput" value="{{ old('or_number') }}" placeholder="e.g. OR No. 123456789"></div>
+                        </div>
+                        <div class="maint-field" data-completeness-key="cr_number" style="margin-bottom:0;">
+                            <label class="maint-field__label">CR Number <span class="text-red-500">*</span></label>
+                            <div class="maint-field__box"><input type="text" name="cr_number" id="addVehicleCrNumberInput" value="{{ old('cr_number') }}" placeholder="e.g. CR No. 987654321"></div>
+                        </div>
                     </div>
                     <div id="registrationDateFields" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="maint-field" data-completeness-key="issue_date">
@@ -491,8 +497,8 @@
         const completenessChecks      = @json($vehicleCompletenessChecks ?? []);
         const floaterExcludedKeys     = @json($vehicleCompletenessFloaterExcluded ?? []);
         const invalidRegistrationTokens = ['PENDING', 'N/A', 'NA', 'TBD'];
-        const trackedFileFields = ['vehicle_image', 'or_document', 'cr_document'];
-        const fileSelectionState = { vehicle_image: false, or_document: false, cr_document: false };
+        const trackedFileFields = ['vehicle_image', 'or_document', 'cr_document', 'insurance_document'];
+        const fileSelectionState = { vehicle_image: false, or_document: false, cr_document: false, insurance_document: false };
 
         function getFileInput(name) {
             return form?.querySelector(`input[type="file"][name="${name}"]`);
@@ -545,16 +551,35 @@
         function readFormStatus() {
             if (!form) return {};
             const getValue = name => form.querySelector(`[name="${name}"]`)?.value ?? '';
-            return {
+            const isFloater = isFloaterType();
+            
+            const status = {
+                plate_number: Boolean(String(getValue('plate_number')).trim()) || isFloater,
+                specific_vehicle_type: Boolean(String(getValue('specific_vehicle_type')).trim()),
                 classification_model: Boolean(String(getValue('classification_model')).trim()),
                 assigned_to: Boolean(String(getValue('assigned_to')).trim()),
                 vehicle_image: fileFieldComplete('vehicle_image'),
-                registration_number: isValidRegistrationText(getValue('registration_number')),
-                issue_date: Boolean(String(getValue('registration_issue_date')).trim()),
-                expiry_date: Boolean(String(getValue('registration_expiry_date')).trim()),
-                or_document: fileFieldComplete('or_document'),
-                cr_document: fileFieldComplete('cr_document'),
+                or_number: isFloater ? true : Boolean(String(getValue('or_number')).trim()),
+                cr_number: isFloater ? true : Boolean(String(getValue('cr_number')).trim()),
+                issue_date: isFloater ? true : Boolean(String(getValue('registration_issue_date')).trim()),
+                expiry_date: isFloater ? true : Boolean(String(getValue('registration_expiry_date')).trim()),
+                or_document: isFloater ? true : fileFieldComplete('or_document'),
+                cr_document: isFloater ? true : fileFieldComplete('cr_document'),
+                insurance_provider: Boolean(String(getValue('insurance_provider')).trim()),
+                insurance_policy_number: Boolean(String(getValue('insurance_policy_number')).trim()),
+                insurance_issue_date: Boolean(String(getValue('insurance_issue_date')).trim()),
+                insurance_expiry_date: Boolean(String(getValue('insurance_expiry_date')).trim()),
+                insurance_document: isFloater ? true : fileFieldComplete('insurance_document'),
             };
+            
+            // Debug logging
+            console.table(status);
+            const incompleteFields = Object.entries(status)
+                .filter(([key, value]) => value === false)
+                .map(([key]) => key);
+            console.log('Incomplete fields:', incompleteFields);
+            
+            return status;
         }
 
         function buildCompletenessResult(status, isFloater) {
@@ -670,6 +695,8 @@
                 }
                 trackedFileFields.forEach(name => syncFileSelectionState(name));
             });
+            
+            // Comprehensive event listeners for progress bar updates
             form.addEventListener('change', function (e) {
                 const target = e.target;
                 if (target.type === 'file') {
@@ -683,12 +710,33 @@
                     renderCompletenessPanel();
                 }
             });
+            
             form.addEventListener('input', function (e) {
                 if (e.target.type === 'file') return;
                 if (e.target.matches('input, textarea, select')) {
                     e.target.closest('[data-completeness-key]')?.classList.remove('maint-field--invalid');
                     renderCompletenessPanel();
                 }
+            });
+            
+            // Specific listeners for date inputs (they may need explicit 'input' event)
+            const dateInputs = form.querySelectorAll('input[type="date"]');
+            dateInputs.forEach(input => {
+                input.addEventListener('change', renderCompletenessPanel);
+                input.addEventListener('input', renderCompletenessPanel);
+            });
+            
+            // Specific listeners for select dropdowns
+            const selects = form.querySelectorAll('select');
+            selects.forEach(select => {
+                select.addEventListener('change', renderCompletenessPanel);
+            });
+            
+            // Specific listeners for text/email inputs
+            const textInputs = form.querySelectorAll('input[type="text"]');
+            textInputs.forEach(input => {
+                input.addEventListener('input', renderCompletenessPanel);
+                input.addEventListener('change', renderCompletenessPanel);
             });
         }
 
