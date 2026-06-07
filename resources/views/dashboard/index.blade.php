@@ -142,7 +142,7 @@
             <div class="dashboard-expiring-documents-grid grid grid-cols-1 gap-6 items-start md:grid-cols-2">
                 <div class="maint-table-card maint-table-card--fluid">
                     <div class="maint-table-card__header">
-                        <h3>Expiring Registrations (30 days)</h3>
+                        <h3>Expiring Registrations</h3>
                         <span class="maint-badge maint-badge--danger">{{ $expiringRegistrations->count() }} Expiring</span>
                     </div>
                     <div class="dashboard-expiring-documents-scroll w-full">
@@ -169,7 +169,7 @@
                                     </tr>
                                 @endforeach
                                 @if($expiringRegistrations->isEmpty())
-                                    <tr><td colspan="3" class="px-3 py-8 text-center text-gray-500 text-sm">No registrations expiring within 30 days.</td></tr>
+                                    <tr><td colspan="3" class="px-3 py-8 text-center text-gray-500 text-sm">No registrations expiring.</td></tr>
                                 @endif
                             </tbody>
                         </table>
@@ -178,7 +178,7 @@
 
                 <div class="maint-table-card maint-table-card--fluid">
                     <div class="maint-table-card__header">
-                        <h3>Expiring Insurances (30 days)</h3>
+                        <h3>Expiring Insurances</h3>
                         <span class="maint-badge maint-badge--danger">{{ $expiringInsurances->count() }} Expiring</span>
                     </div>
                     <div class="dashboard-expiring-documents-scroll w-full">
@@ -205,7 +205,7 @@
                                     </tr>
                                 @endforeach
                                 @if($expiringInsurances->isEmpty())
-                                    <tr><td colspan="3" class="px-3 py-8 text-center text-gray-500 text-sm">No insurances expiring within 30 days.</td></tr>
+                                    <tr><td colspan="3" class="px-3 py-8 text-center text-gray-500 text-sm">No insurances expiring.</td></tr>
                                 @endif
                             </tbody>
                         </table>

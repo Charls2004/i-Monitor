@@ -240,9 +240,6 @@
                                     <div class="text-sm font-semibold text-gray-900">{{ $doc->vehicle->plate_number ?? '—' }}</div>
                                     <div class="text-xs text-gray-500">
                                         {{ str_replace('_', ' ', $doc->vehicle->vehicle_type ?? '') }}
-                                        @if($isSelectedVehicle)
-                                            <span class="ml-2 inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Selected</span>
-                                        @endif
                                     </div>
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">

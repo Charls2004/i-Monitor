@@ -1,12 +1,19 @@
 <div class="overflow-x-auto w-full maint-table-card__scroll">
-    <table class="maint-dashboard-table divide-y divide-gray-200">
+    <table class="maint-dashboard-table w-full table-fixed divide-y divide-gray-200">
+        <colgroup>
+            <col style="width: 28%;">
+            <col style="width: 16%;">
+            <col style="width: 23%;">
+            <col style="width: 23%;">
+            <col style="width: 10%;">
+        </colgroup>
         <thead>
             <tr>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider w-[22%]">Vehicle</th>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider w-[12%]">Status</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Remarks</th>
                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Latest Registration (LTO)</th>
                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Latest Insurance</th>
-                <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider w-[8%]">Action</th>
+                <th scope="col" class="pl-6 pr-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Action</th>
             </tr>
         </thead>
         <tbody class="bg-white divide-y divide-gray-200">
@@ -48,8 +55,8 @@
                     }
                 @endphp
                 <tr class="hover:bg-gray-50 transition-colors">
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <div class="flex items-center">
+                    <td class="px-6 py-4">
+                        <div class="flex items-start min-w-0">
                             <div class="flex-shrink-0 h-10 w-10 bg-gray-100 rounded flex items-center justify-center overflow-hidden">
                                 @if($vehicle->image_url)
                                     <img src="{{ $vehicle->image_url }}" class="h-10 w-10 object-cover">
@@ -57,21 +64,24 @@
                                     <svg class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
                                 @endif
                             </div>
-                            <div class="ml-4">
+                            <div class="ml-4 min-w-0">
                                 <div class="text-sm font-medium text-gray-900">{{ $vehicle->plate_number }}</div>
-                                <div class="text-xs text-gray-500">
-                                    {{ $vehicle->specific_vehicle_type ?: $vehicle->classification_model }}
-                                    @if($vehicle->remarks)
-                                        <span class="maint-badge maint-badge--info ml-1">{{ $vehicle->remarks }}</span>
-                                    @endif
-                                </div>
+                                <div class="text-xs text-gray-500 break-words">{{ $vehicle->specific_vehicle_type ?: $vehicle->classification_model }}</div>
                             </div>
                         </div>
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--success' : 'maint-badge--danger' }}">
-                            {{ ucfirst($vehicle->status) }}
-                        </span>
+                    <td class="px-6 py-4 align-top">
+                        <div class="pl-3">
+                            @if($vehicle->remarks)
+                                <span class="maint-badge maint-badge--info inline-flex max-w-full align-middle" title="{{ $vehicle->remarks }}">
+                                    <span class="truncate">{{ $vehicle->remarks }}</span>
+                                </span>
+                            @else
+                                <span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--success' : 'maint-badge--danger' }}">
+                                    {{ strtoupper($vehicle->status) }}
+                                </span>
+                            @endif
+                        </div>
                     </td>
                     <td class="px-6 py-4 text-sm {{ $regColor }}">
                         {{ $regStatus }}
@@ -79,8 +89,8 @@
                     <td class="px-6 py-4 text-sm {{ $insColor }}">
                         {{ $insStatus }}
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-right">
-                        <div class="maint-row-actions">
+                    <td class="pl-6 pr-4 py-4 whitespace-nowrap text-left">
+                        <div class="maint-row-actions" style="justify-content: flex-start;">
                             <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View vehicle profile" aria-label="View {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'view'])</a>
                         </div>
                     </td>
