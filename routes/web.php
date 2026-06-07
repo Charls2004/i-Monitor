@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/settings', [ProfileSettingsController::class, 'update'])->name('settings.update');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/document-updates/{type}/{vehicleId}', [DashboardController::class, 'updateDocument'])->name('dashboard.update-document');
 
     Route::middleware('role:admin')->group(function (): void {
         Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
@@ -63,6 +64,7 @@ Route::middleware('auth')->group(function (): void {
         });
 
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::get('/notifications/{notification}/update', [NotificationController::class, 'updateDocument'])->name('notifications.update-document');
         Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
         Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
     });

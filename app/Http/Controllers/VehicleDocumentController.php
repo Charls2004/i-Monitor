@@ -31,6 +31,7 @@ class VehicleDocumentController extends Controller
         $search = $request->input('search');
         $sort = $request->input('sort', 'plate_number');
         $type = $request->input('type', 'registration'); // registration or insurance
+        $selectedVehicleId = $request->input('vehicle_id');
 
         if (!in_array($type, ['registration', 'insurance'])) {
             $type = 'registration';
@@ -115,6 +116,7 @@ class VehicleDocumentController extends Controller
             'search' => $search ?? '',
             'sort' => $sort,
             'type' => $type,
+            'selectedVehicleId' => $selectedVehicleId,
         ]);
     }
 

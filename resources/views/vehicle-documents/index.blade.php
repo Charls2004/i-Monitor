@@ -49,10 +49,10 @@
             <div class="px-6 pt-4">
                 <label class="maint-field__label block mb-2 font-semibold text-gray-700">Document Type</label>
                 <div class="grid grid-cols-2 gap-2">
-                    <a href="{{ route('vehicle-documents.index', ['type' => 'registration', 'search' => $search, 'sort' => $sort]) }}" id="typeBtnRegistration" class="py-2 px-4 rounded-lg font-medium text-sm text-center transition-all duration-200 {{ $type === 'registration' ? 'bg-blue-600 text-white shadow-sm border border-blue-600' : 'bg-gray-100 text-gray-700 border border-gray-200 hover:bg-gray-200' }}">
+                    <a href="{{ route('vehicle-documents.index', ['type' => 'registration', 'search' => $search, 'sort' => $sort, 'vehicle_id' => $selectedVehicleId]) }}" id="typeBtnRegistration" class="py-2 px-4 rounded-lg font-medium text-sm text-center transition-all duration-200 {{ $type === 'registration' ? 'bg-blue-600 text-white shadow-sm border border-blue-600' : 'bg-gray-100 text-gray-700 border border-gray-200 hover:bg-gray-200' }}">
                         Registration
                     </a>
-                    <a href="{{ route('vehicle-documents.index', ['type' => 'insurance', 'search' => $search, 'sort' => $sort]) }}" id="typeBtnInsurance" class="py-2 px-4 rounded-lg font-medium text-sm text-center transition-all duration-200 {{ $type === 'insurance' ? 'bg-blue-600 text-white shadow-sm border border-blue-600' : 'bg-gray-100 text-gray-700 border border-gray-200 hover:bg-gray-200' }}">
+                    <a href="{{ route('vehicle-documents.index', ['type' => 'insurance', 'search' => $search, 'sort' => $sort, 'vehicle_id' => $selectedVehicleId]) }}" id="typeBtnInsurance" class="py-2 px-4 rounded-lg font-medium text-sm text-center transition-all duration-200 {{ $type === 'insurance' ? 'bg-blue-600 text-white shadow-sm border border-blue-600' : 'bg-gray-100 text-gray-700 border border-gray-200 hover:bg-gray-200' }}">
                         Insurance
                     </a>
                 </div>
@@ -72,7 +72,7 @@
                         <select name="vehicle_id" id="vehicleSelectReg" required size="5">
                             @foreach($vehicles as $vehicle)
                                 @if($vehicle->vehicle_type !== 'floater')
-                                    <option value="{{ $vehicle->vehicle_id }}">{{ $vehicle->plate_number }}</option>
+                                    <option value="{{ $vehicle->vehicle_id }}" {{ (string)($selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $vehicle->plate_number }}</option>
                                 @endif
                             @endforeach
                         </select>
@@ -156,7 +156,7 @@
                         <input type="text" id="vehicleSearchIns" onkeyup="filterVehiclesIns()" placeholder="Search plate...">
                         <select name="vehicle_id" id="vehicleSelectIns" required size="5">
                             @foreach($vehicles as $vehicle)
-                                <option value="{{ $vehicle->vehicle_id }}">{{ $vehicle->plate_number }} ({{ str_replace('_', ' ', $vehicle->vehicle_type) }})</option>
+                                <option value="{{ $vehicle->vehicle_id }}" {{ (string)($selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $vehicle->plate_number }} ({{ str_replace('_', ' ', $vehicle->vehicle_type) }})</option>
                             @endforeach
                         </select>
                     </div>
@@ -234,10 +234,16 @@
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
                         @foreach($documents as $doc)
-                            <tr class="hover:bg-gray-50/80 transition-colors">
+                            @php $isSelectedVehicle = (string)($selectedVehicleId ?? '') === (string)$doc->vehicle_id; @endphp
+                            <tr data-vehicle-row="{{ $doc->vehicle_id }}" class="hover:bg-gray-50/80 transition-colors {{ $isSelectedVehicle ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-200' : '' }}">
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     <div class="text-sm font-semibold text-gray-900">{{ $doc->vehicle->plate_number ?? '—' }}</div>
-                                    <div class="text-xs text-gray-500">{{ str_replace('_', ' ', $doc->vehicle->vehicle_type ?? '') }}</div>
+                                    <div class="text-xs text-gray-500">
+                                        {{ str_replace('_', ' ', $doc->vehicle->vehicle_type ?? '') }}
+                                        @if($isSelectedVehicle)
+                                            <span class="ml-2 inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Selected</span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     @if($doc->doc_type === 'Registration')
@@ -368,10 +374,18 @@
             const docType = '{{ $type }}';
             const formId = docType === 'registration' ? 'vehicleSelectReg' : 'vehicleSelectIns';
             const select = document.getElementById(formId);
+            const selectedRow = document.querySelector(`[data-vehicle-row="${String(vehicleId)}"]`);
             if (select) {
                 select.value = String(vehicleId);
+                const selectedOption = select.querySelector(`option[value="${String(vehicleId)}"]`);
+                if (selectedOption) {
+                    selectedOption.scrollIntoView({ block: 'nearest' });
+                }
                 document.getElementById('record-document-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 select.focus();
+            }
+            if (selectedRow) {
+                selectedRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
         }
     });

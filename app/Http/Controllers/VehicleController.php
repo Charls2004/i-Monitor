@@ -63,6 +63,7 @@ class VehicleController extends Controller
             'search' => $search,
             'sort' => $sort,
             'vehicleTypeFilter' => $vehicleTypeFilter,
+            'vehicleFormOptions' => $this->getVehicleFormOptions(),
             'vehicleCompletenessChecks' => \App\Services\VehicleRegistrationCompleteness::checkDefinitions(),
             'vehicleCompletenessFloaterExcluded' => \App\Services\VehicleRegistrationCompleteness::FLOATER_EXCLUDED_KEYS,
         ]);
@@ -119,7 +120,10 @@ class VehicleController extends Controller
 
     public function edit(Vehicle $vehicle)
     {
-        return view('vehicles.edit', compact('vehicle'));
+        return view('vehicles.edit', [
+            'vehicle' => $vehicle,
+            'vehicleFormOptions' => $this->getVehicleFormOptions(),
+        ]);
     }
 
     public function scanner()
@@ -129,6 +133,8 @@ class VehicleController extends Controller
 
     public function store(Request $request)
     {
+        $this->normalizeVehicleFormOptionInputs($request);
+
         if ($request->filled('registration_expiry_date') && ! $request->filled('registration_issue_date')) {
             $request->merge(['registration_issue_date' => now()->toDateString()]);
         }
@@ -291,6 +297,8 @@ class VehicleController extends Controller
 
     public function update(Request $request, Vehicle $vehicle)
     {
+        $this->normalizeVehicleFormOptionInputs($request);
+
         $isFloater = $request->input('vehicle_type') === 'floater';
 
         $validated = $request->validate([
@@ -453,6 +461,45 @@ class VehicleController extends Controller
         ]);
 
         return back()->with('success', 'Vehicle deleted.');
+    }
+
+    private function getVehicleFormOptions(): array
+    {
+        return [
+            'classification_model' => $this->pluckVehicleFormOptions('classification_model'),
+            'assigned_to' => $this->pluckVehicleFormOptions('assigned_to'),
+            'remarks' => $this->pluckVehicleFormOptions('remarks'),
+        ];
+    }
+
+    private function normalizeVehicleFormOptionInputs(Request $request): void
+    {
+        $request->merge([
+            'classification_model' => $this->normalizeVehicleFormOptionValue($request->input('classification_model')),
+            'assigned_to' => $this->normalizeVehicleFormOptionValue($request->input('assigned_to')),
+            'remarks' => $this->normalizeVehicleFormOptionValue($request->input('remarks')),
+        ]);
+    }
+
+    private function normalizeVehicleFormOptionValue(mixed $value): ?string
+    {
+        $normalized = preg_replace('/\s+/', ' ', trim((string) $value));
+
+        return $normalized !== '' ? $normalized : null;
+    }
+
+    private function pluckVehicleFormOptions(string $column): array
+    {
+        return Vehicle::query()
+            ->whereNotNull($column)
+            ->select($column)
+            ->distinct()
+            ->orderBy($column)
+            ->pluck($column)
+            ->map(fn ($value) => $this->normalizeVehicleFormOptionValue($value))
+            ->filter()
+            ->values()
+            ->all();
     }
 
 }

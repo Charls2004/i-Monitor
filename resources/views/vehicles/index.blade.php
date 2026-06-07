@@ -27,8 +27,62 @@
         grid-template-columns: 1fr 1fr;
         gap: 1rem;
     }
+
+    .vehicle-managed-field-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        align-items: start;
+    }
+
+    .vehicle-option-manager__controls {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 0.5rem;
+        align-items: center;
+    }
+
+    .vehicle-option-manager__search-row {
+        margin-bottom: 0.5rem;
+    }
+
+    .vehicle-option-manager__controls .maint-btn-inline {
+        width: auto;
+        min-width: 5rem;
+        justify-content: center;
+    }
+
+    .vehicle-option-manager__feedback {
+        margin-top: 0.5rem;
+        font-size: 0.75rem;
+        line-height: 1.4;
+    }
+
+    .vehicle-option-manager__feedback--success {
+        color: #166534;
+    }
+
+    .vehicle-option-manager__feedback--error {
+        color: #b91c1c;
+    }
+
+    .vehicle-option-manager__empty {
+        margin-top: 0.5rem;
+        font-size: 0.75rem;
+        color: #6b7280;
+    }
+
     @media (max-width: 480px) {
         .vd-type-row { grid-template-columns: 1fr; }
+        .vehicle-managed-field-row { grid-template-columns: 1fr; }
+        .vehicle-option-manager__controls {
+            grid-template-columns: 1fr;
+        }
+
+        .vehicle-option-manager__controls .maint-btn-inline,
+        .vehicle-option-manager__controls .maint-icon-btn {
+            width: 100%;
+        }
     }
 </style>
 @endsection
@@ -265,14 +319,34 @@
                 <div class="maint-field__box"><input type="text" name="plate_number" id="addPlateNumberInput" value="{{ old('plate_number') }}"></div>
             </div>
 
-            <div class="maint-field" data-completeness-key="classification_model">
-                <label class="maint-field__label">Classification / Model <span class="text-red-500">*</span></label>
-                <div class="maint-field__box"><input type="text" name="classification_model" value="{{ old('classification_model') }}" placeholder="e.g. Honda XRM 125, Toyota Hilux, Backhoe Loader" required></div>
-            </div>
+            <div class="vehicle-managed-field-row">
+                @include('vehicles._managed_option_field', [
+                    'name' => 'classification_model',
+                    'id' => 'addVehicleClassificationModelSelect',
+                    'label' => 'Classification / Model',
+                    'required' => true,
+                    'category' => 'classification_model',
+                    'options' => $vehicleFormOptions['classification_model'] ?? collect(),
+                    'value' => old('classification_model'),
+                    'placeholder' => 'Select a classification / model',
+                    'inputPlaceholder' => 'Add a new classification / model',
+                    'hint' => 'Select an existing classification or add a new one for future vehicle entries.',
+                    'completenessKey' => 'classification_model',
+                ])
 
-            <div class="maint-field" data-completeness-key="assigned_to">
-                <label class="maint-field__label">Assigned To <span class="text-red-500">*</span></label>
-                <div class="maint-field__box"><input type="text" name="assigned_to" value="{{ old('assigned_to') }}" required></div>
+                @include('vehicles._managed_option_field', [
+                    'name' => 'assigned_to',
+                    'id' => 'addVehicleAssignedToSelect',
+                    'label' => 'Assigned To',
+                    'required' => true,
+                'category' => 'assigned_to',
+                'options' => $vehicleFormOptions['assigned_to'] ?? collect(),
+                'value' => old('assigned_to'),
+                'placeholder' => 'Select a department / person',
+                'inputPlaceholder' => 'Add a new assigned-to option',
+                'hint' => 'Keep assignment choices organized without mixing them with remarks or models.',
+                'completenessKey' => 'assigned_to',
+            ])
             </div>
 
             {{-- Status + Remarks row --}}
@@ -286,12 +360,19 @@
                         </select>
                     </div>
                 </div>
-                <div class="maint-field">
-                    <label class="maint-field__label">Remarks</label>
-                    <div class="maint-field__box">
-                        <input type="text" name="remarks" id="addVehicleRemarksInput" value="{{ old('remarks') }}" placeholder="e.g. Due, Subject for Repair">
-                    </div>
-                </div>
+                @include('vehicles._managed_option_field', [
+                    'name' => 'remarks',
+                    'id' => 'addVehicleRemarksInput',
+                    'label' => 'Remarks',
+                    'required' => false,
+                    'category' => 'remarks',
+                    'options' => $vehicleFormOptions['remarks'] ?? collect(),
+                    'value' => old('remarks'),
+                    'placeholder' => 'Select a remark',
+                    'inputPlaceholder' => 'Add a new remark',
+                    'hint' => 'Optional notes stay in their own list and can be reused later.',
+                    'wrapperClass' => 'mb-0',
+                ])
             </div>
 
             <div class="maint-field">
@@ -559,8 +640,9 @@
                 classification_model: Boolean(String(getValue('classification_model')).trim()),
                 assigned_to: Boolean(String(getValue('assigned_to')).trim()),
                 vehicle_image: fileFieldComplete('vehicle_image'),
-                or_number: isFloater ? true : Boolean(String(getValue('or_number')).trim()),
-                cr_number: isFloater ? true : Boolean(String(getValue('cr_number')).trim()),
+                registration_number: isFloater
+                    ? true
+                    : (isValidRegistrationText(getValue('or_number')) || isValidRegistrationText(getValue('cr_number'))),
                 issue_date: isFloater ? true : Boolean(String(getValue('registration_issue_date')).trim()),
                 expiry_date: isFloater ? true : Boolean(String(getValue('registration_expiry_date')).trim()),
                 or_document: isFloater ? true : fileFieldComplete('or_document'),
@@ -569,16 +651,9 @@
                 insurance_policy_number: Boolean(String(getValue('insurance_policy_number')).trim()),
                 insurance_issue_date: Boolean(String(getValue('insurance_issue_date')).trim()),
                 insurance_expiry_date: Boolean(String(getValue('insurance_expiry_date')).trim()),
-                insurance_document: isFloater ? true : fileFieldComplete('insurance_document'),
+                insurance_document: fileFieldComplete('insurance_document'),
             };
-            
-            // Debug logging
-            console.table(status);
-            const incompleteFields = Object.entries(status)
-                .filter(([key, value]) => value === false)
-                .map(([key]) => key);
-            console.log('Incomplete fields:', incompleteFields);
-            
+
             return status;
         }
 
@@ -796,4 +871,5 @@
         if (e.key === 'Escape') closeStatusModal();
     });
 </script>
+@include('vehicles._managed_option_script')
 @endsection

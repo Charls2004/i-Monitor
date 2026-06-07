@@ -145,4 +145,40 @@ class DashboardController extends Controller
             'monthlyExpenses'       => $monthlyExpenses,
         ]);
     }
+
+    public function updateDocument(Request $request, string $type, string $vehicleId)
+    {
+        $user = $request->user();
+
+        if (! $user || ! $user->hasAnyRole(['admin', 'staff1'])) {
+            return redirect()
+                ->route('dashboard')
+                ->with('error', 'You are not authorized to update vehicle documents.');
+        }
+
+        if (! in_array($type, ['registration', 'insurance'], true)) {
+            return redirect()
+                ->route('dashboard')
+                ->with('error', 'This dashboard alert does not have a matching vehicle document update.');
+        }
+
+        if (! ctype_digit($vehicleId)) {
+            return redirect()
+                ->route('dashboard')
+                ->with('error', 'The related vehicle could not be found.');
+        }
+
+        $vehicle = Vehicle::find((int) $vehicleId);
+
+        if (! $vehicle) {
+            return redirect()
+                ->route('dashboard')
+                ->with('error', 'The related vehicle could not be found.');
+        }
+
+        return redirect()->route('vehicle-documents.index', [
+            'type' => $type,
+            'vehicle_id' => $vehicle->vehicle_id,
+        ]);
+    }
 }

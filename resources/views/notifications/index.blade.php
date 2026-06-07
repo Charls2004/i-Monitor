@@ -44,12 +44,17 @@
                             {{ $notification->created_at->diffForHumans() }}
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-right">
-                            <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
-                                @csrf
-                                <div class="maint-row-actions">
+                            <div class="maint-row-actions justify-end">
+                                @if(in_array($notification->expiry_type, ['registration', 'insurance'], true) && $notification->vehicle_id)
+                                    <a href="{{ route('notifications.update-document', $notification) }}" class="maint-icon-btn maint-icon-btn--edit" title="Update vehicle document" aria-label="Update vehicle document">
+                                        @include('partials.action-icons', ['name' => 'edit'])
+                                    </a>
+                                @endif
+                                <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
+                                    @csrf
                                     <button type="submit" class="maint-icon-btn maint-icon-btn--read" title="Mark as read" aria-label="Mark as read">@include('partials.action-icons', ['name' => 'read'])</button>
-                                </div>
-                            </form>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 @endforeach
@@ -73,4 +78,3 @@
     @endif
 </div>
 @endsection
-

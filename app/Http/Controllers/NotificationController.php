@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Insurance;
 use App\Models\Notification;
 use App\Models\Registration;
+use App\Models\Vehicle;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -47,6 +48,39 @@ class NotificationController extends Controller
         $notification->save();
 
         return back()->with('success', 'Notification marked as read.');
+    }
+
+    public function updateDocument(Notification $notification)
+    {
+        if ($notification->user_id !== Auth::id()) {
+            abort(403, 'Unauthorized');
+        }
+
+        if (!in_array($notification->expiry_type, ['registration', 'insurance'], true)) {
+            return back()->with('error', 'This notification does not have a matching vehicle document update.');
+        }
+
+        if (! $notification->vehicle_id) {
+            return back()->with('error', 'This notification is missing a related vehicle.');
+        }
+
+        $vehicle = Vehicle::find($notification->vehicle_id);
+
+        if (! $vehicle) {
+            return back()->with('error', 'The related vehicle could not be found.');
+        }
+
+        if ($notification->expiry_type === 'registration') {
+            return redirect()->route('vehicle-documents.index', [
+                'type' => 'registration',
+                'vehicle_id' => $vehicle->vehicle_id,
+            ]);
+        }
+
+        return redirect()->route('vehicle-documents.index', [
+            'type' => 'insurance',
+            'vehicle_id' => $vehicle->vehicle_id,
+        ]);
     }
 
     public function generateDueNotifications(): void
@@ -121,4 +155,3 @@ class NotificationController extends Controller
         }
     }
 }
-

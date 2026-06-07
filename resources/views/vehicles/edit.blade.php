@@ -1,6 +1,69 @@
 @extends('layouts.app')
 @section('title', 'Edit Vehicle')
 
+@section('page_css')
+<style>
+    .vehicle-option-manager__controls {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 0.5rem;
+        align-items: center;
+    }
+
+    .vehicle-option-manager__search-row {
+        margin-bottom: 0.5rem;
+    }
+
+    .vehicle-option-manager__controls .maint-btn-inline {
+        width: auto;
+        min-width: 5rem;
+        justify-content: center;
+    }
+
+    .vehicle-option-manager__feedback {
+        margin-top: 0.5rem;
+        font-size: 0.75rem;
+        line-height: 1.4;
+    }
+
+    .vehicle-option-manager__feedback--success {
+        color: #166534;
+    }
+
+    .vehicle-option-manager__feedback--error {
+        color: #b91c1c;
+    }
+
+    .vehicle-option-manager__empty {
+        margin-top: 0.5rem;
+        font-size: 0.75rem;
+        color: #6b7280;
+    }
+
+    .vehicle-managed-field-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        align-items: start;
+    }
+
+    @media (max-width: 640px) {
+        .vehicle-option-manager__controls {
+            grid-template-columns: 1fr;
+        }
+
+        .vehicle-managed-field-row {
+            grid-template-columns: 1fr;
+        }
+
+        .vehicle-option-manager__controls .maint-btn-inline,
+        .vehicle-option-manager__controls .maint-icon-btn {
+            width: 100%;
+        }
+    }
+</style>
+@endsection
+
 @section('content')
 <div class="mb-6 flex justify-between items-center">
     <div>
@@ -53,16 +116,32 @@
                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Classification / Model</label>
-                <input type="text" name="classification_model" value="{{ $vehicle->classification_model }}" required
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
-            </div>
+            <div class="vehicle-managed-field-row">
+                @include('vehicles._managed_option_field', [
+                    'name' => 'classification_model',
+                    'id' => 'editVehicleClassificationModelSelect',
+                    'label' => 'Classification / Model',
+                    'required' => true,
+                    'category' => 'classification_model',
+                    'options' => $vehicleFormOptions['classification_model'] ?? collect(),
+                    'value' => $vehicle->classification_model,
+                    'placeholder' => 'Select a classification / model',
+                    'inputPlaceholder' => 'Add a new classification / model',
+                    'hint' => 'Choose an existing model or add one for future vehicle entries.',
+                ])
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Assigned To (Driver/Department)</label>
-                <input type="text" name="assigned_to" value="{{ $vehicle->assigned_to }}" required
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                @include('vehicles._managed_option_field', [
+                    'name' => 'assigned_to',
+                    'id' => 'editVehicleAssignedToSelect',
+                    'label' => 'Assigned To (Driver/Department)',
+                    'required' => true,
+                'category' => 'assigned_to',
+                'options' => $vehicleFormOptions['assigned_to'] ?? collect(),
+                'value' => $vehicle->assigned_to,
+                'placeholder' => 'Select a department / person',
+                'inputPlaceholder' => 'Add a new assigned-to option',
+                'hint' => 'Assigned-to choices stay separate from remarks and classifications.',
+            ])
             </div>
 
             <div>
@@ -75,12 +154,18 @@
             </div>
 
             {{-- Remarks --}}
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Remarks</label>
-                <input type="text" name="remarks" value="{{ $vehicle->remarks }}"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border"
-                    placeholder="e.g. Due, Subject for Repair">
-            </div>
+            @include('vehicles._managed_option_field', [
+                'name' => 'remarks',
+                'id' => 'editVehicleRemarksSelect',
+                'label' => 'Remarks',
+                'required' => false,
+                'category' => 'remarks',
+                'options' => $vehicleFormOptions['remarks'] ?? collect(),
+                'value' => $vehicle->remarks,
+                'placeholder' => 'Select a remark',
+                'inputPlaceholder' => 'Add a new remark',
+                'hint' => 'Optional notes have their own list and can be cleaned up safely later.',
+            ])
 
             {{-- Specifications --}}
             <div class="col-span-1 md:col-span-2">
@@ -235,4 +320,5 @@
     }
 })();
 </script>
+@include('vehicles._managed_option_script')
 @endsection

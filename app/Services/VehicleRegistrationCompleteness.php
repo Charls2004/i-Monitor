@@ -26,6 +26,11 @@ class VehicleRegistrationCompleteness
         'expiry_date' => ['label' => 'Expiry date', 'group' => 'LTO registration'],
         'or_document' => ['label' => 'Official Receipt (OR) upload', 'group' => 'Documents'],
         'cr_document' => ['label' => 'Certificate of Registration (CR) upload', 'group' => 'Documents'],
+        'insurance_provider' => ['label' => 'Insurance provider', 'group' => 'Insurance'],
+        'insurance_policy_number' => ['label' => 'Policy number', 'group' => 'Insurance'],
+        'insurance_issue_date' => ['label' => 'Insurance issue date', 'group' => 'Insurance'],
+        'insurance_expiry_date' => ['label' => 'Insurance expiry date', 'group' => 'Insurance'],
+        'insurance_document' => ['label' => 'Insurance document upload', 'group' => 'Documents'],
     ];
 
     /**
@@ -54,6 +59,11 @@ class VehicleRegistrationCompleteness
             'expiry_date' => filled($registration?->expiry_date),
             'or_document' => $documents->contains('document_type', 'or_document'),
             'cr_document' => $documents->contains('document_type', 'cr_document'),
+            'insurance_provider' => filled($vehicle->latestInsurance?->provider),
+            'insurance_policy_number' => filled($vehicle->latestInsurance?->policy_number),
+            'insurance_issue_date' => filled($vehicle->latestInsurance?->issue_date),
+            'insurance_expiry_date' => filled($vehicle->latestInsurance?->expiry_date),
+            'insurance_document' => $documents->contains('document_type', 'insurance_document'),
         ];
 
         return self::buildResult($status, $vehicle->vehicle_type === 'floater');

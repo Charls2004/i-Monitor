@@ -2,75 +2,219 @@
 @section('title', 'Dashboard')
 
 @section('content')
+<style>
+    .dashboard-expiring-documents-scroll {
+        overflow-x: hidden;
+    }
+
+    .dashboard-expiring-documents-table {
+        width: 100%;
+        table-layout: fixed;
+    }
+
+    .dashboard-expiring-documents-table th,
+    .dashboard-expiring-documents-table td {
+        padding: 0.45rem 0.625rem;
+        font-size: 0.8125rem;
+    }
+
+    .dashboard-expiring-documents-table .vehicle-cell {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .dashboard-expiring-documents-table .expiry-cell,
+    .dashboard-expiring-documents-table .action-cell {
+        white-space: nowrap;
+    }
+
+    .dashboard-expiring-documents-table .action-cell {
+        width: 5rem;
+        min-width: 5rem;
+    }
+
+    .dashboard-expiring-documents-table .action-cell,
+    .dashboard-expiring-documents-table .action-cell * {
+        overflow: visible;
+    }
+
+    .dashboard-expiring-documents-table .action-cell {
+        padding-right: 0.875rem;
+    }
+
+    .dashboard-expiring-documents-table .vehicle-cell {
+        width: 42%;
+    }
+
+    .dashboard-expiring-documents-table .expiry-cell {
+        width: 32%;
+    }
+
+    .dashboard-expiring-action-btn {
+        width: 1.75rem;
+        height: 1.75rem;
+        padding: 0;
+        flex: 0 0 auto;
+    }
+
+    .dashboard-expiring-action-btn svg {
+        width: 0.875rem;
+        height: 0.875rem;
+    }
+
+    @media (max-width: 767px) {
+        .dashboard-expiring-documents-scroll {
+            overflow-x: auto;
+        }
+
+        .dashboard-expiring-documents-table {
+            min-width: 22rem;
+        }
+    }
+
+    .dashboard-expiring-documents-grid .maint-table-card--fluid {
+        padding-right: 0.35rem;
+    }
+</style>
 <div class="mb-6">
     <h2 class="text-2xl font-bold text-gray-900">Dashboard Overview</h2>
     <p class="text-sm text-gray-500 mt-1">Welcome back, {{ $user->name }}. Here is the latest update on your fleet.</p>
 </div>
 
 {{-- =========================================================
-     ADMIN DASHBOARD — sees everything
+     ADMIN DASHBOARD - sees everything
      ========================================================= --}}
 @if(auth()->user()->hasRole('admin'))
 
-    {{-- Stat Cards --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 dashboard-stat-grid">
-        <div class="maint-stat-card">
-            <div class="maint-stat-card__label">Total Vehicles</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--vehicles" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
-                </span>
-                <span class="maint-stat-card__value">{{ $totalVehicles }}</span>
+    <div class="grid grid-cols-1 gap-6 mb-8 lg:grid-cols-12">
+        <div class="order-1 lg:order-2 lg:col-span-4">
+            <div class="grid grid-cols-1 gap-4 dashboard-stat-grid">
+                <div class="maint-stat-card">
+                    <div class="maint-stat-card__label">Total Vehicles</div>
+                    <div class="maint-stat-card__value-row">
+                        <span class="maint-stat-card__icon maint-stat-card__icon--vehicles" aria-hidden="true">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+                        </span>
+                        <span class="maint-stat-card__value">{{ $totalVehicles }}</span>
+                    </div>
+                </div>
+                <div class="maint-stat-card">
+                    <div class="maint-stat-card__label">Serviceable</div>
+                    <div class="maint-stat-card__value-row">
+                        <span class="maint-stat-card__icon maint-stat-card__icon--success" aria-hidden="true">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+                        </span>
+                        <span class="maint-stat-card__value text-green-600">{{ $serviceableVehicles }}</span>
+                    </div>
+                </div>
+                <div class="maint-stat-card">
+                    <div class="maint-stat-card__label">Unserviceable</div>
+                    <div class="maint-stat-card__value-row">
+                        <span class="maint-stat-card__icon maint-stat-card__icon--danger" aria-hidden="true">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                        </span>
+                        <span class="maint-stat-card__value text-red-600">{{ $unserviceableVehicles }}</span>
+                    </div>
+                </div>
+                <div class="maint-stat-card">
+                    <div class="maint-stat-card__label">Pending Maintenance</div>
+                    <div class="maint-stat-card__value-row">
+                        <span class="maint-stat-card__icon maint-stat-card__icon--repair" aria-hidden="true">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                        </span>
+                        <span class="maint-stat-card__value {{ $pendingMaintenances->count() > 0 ? 'text-orange-500' : '' }}">{{ $pendingMaintenances->count() }}</span>
+                    </div>
+                </div>
+                <div class="maint-stat-card">
+                    <div class="maint-stat-card__label">Total Expenses</div>
+                    <div class="maint-stat-card__value-row">
+                        <span class="maint-stat-card__icon maint-stat-card__icon--expense" aria-hidden="true">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+                        </span>
+                        <span class="maint-stat-card__value maint-stat-card__value--currency">&#8369;{{ number_format($totalExpenses, 2) }}</span>
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="maint-stat-card">
-            <div class="maint-stat-card__label">Serviceable</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--success" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
-                </span>
-                <span class="maint-stat-card__value text-green-600">{{ $serviceableVehicles }}</span>
-            </div>
-        </div>
-        <div class="maint-stat-card">
-            <div class="maint-stat-card__label">Unserviceable</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--danger" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                </span>
-                <span class="maint-stat-card__value text-red-600">{{ $unserviceableVehicles }}</span>
-            </div>
-        </div>
-        <div class="maint-stat-card">
-            <div class="maint-stat-card__label">Total Expenses</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--expense" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
-                </span>
-                <span class="maint-stat-card__value maint-stat-card__value--currency">₱{{ number_format($totalExpenses, 2) }}</span>
-            </div>
-        </div>
-        <div class="maint-stat-card col-span-2 lg:col-span-1">
-            <div class="maint-stat-card__label">Pending Maintenance</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--repair" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-                </span>
-                <span class="maint-stat-card__value {{ $pendingMaintenances->count() > 0 ? 'text-orange-500' : '' }}">{{ $pendingMaintenances->count() }}</span>
-            </div>
-        </div>
-        <div class="maint-stat-card col-span-2 lg:col-span-1">
-            <div class="maint-stat-card__label">Expiring Registrations</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--alert" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                </span>
-                <span class="maint-stat-card__value {{ $expiringRegistrations->count() > 0 ? 'text-red-500' : '' }}">{{ $expiringRegistrations->count() }}</span>
+
+        <div class="order-2 lg:order-1 lg:col-span-8">
+            <div class="dashboard-expiring-documents-grid grid grid-cols-1 gap-6 items-start md:grid-cols-2">
+                <div class="maint-table-card maint-table-card--fluid">
+                    <div class="maint-table-card__header">
+                        <h3>Expiring Registrations (30 days)</h3>
+                        <span class="maint-badge maint-badge--danger">{{ $expiringRegistrations->count() }} Expiring</span>
+                    </div>
+                    <div class="dashboard-expiring-documents-scroll w-full">
+                        <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="vehicle-cell w-[46%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                                    <th scope="col" class="expiry-cell w-[34%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                @foreach($expiringRegistrations as $reg)
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="vehicle-cell text-sm font-medium text-gray-900">
+                                            <div class="truncate" title="{{ $reg->vehicle->plate_number ?? 'N/A' }}">{{ $reg->vehicle->plate_number ?? 'N/A' }}</div>
+                                        </td>
+                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ $reg->expiry_date }}</td>
+                                        <td class="action-cell text-right">
+                                            <div class="maint-row-actions justify-end">
+                                                <a href="{{ route('dashboard.update-document', ['type' => 'registration', 'vehicleId' => $reg->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update registration" aria-label="Update registration for {{ $reg->vehicle->plate_number ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                                @if($expiringRegistrations->isEmpty())
+                                    <tr><td colspan="3" class="px-3 py-8 text-center text-gray-500 text-sm">No registrations expiring within 30 days.</td></tr>
+                                @endif
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="maint-table-card maint-table-card--fluid">
+                    <div class="maint-table-card__header">
+                        <h3>Expiring Insurances (30 days)</h3>
+                        <span class="maint-badge maint-badge--danger">{{ $expiringInsurances->count() }} Expiring</span>
+                    </div>
+                    <div class="dashboard-expiring-documents-scroll w-full">
+                        <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="vehicle-cell w-[46%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                                    <th scope="col" class="expiry-cell w-[34%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                @foreach($expiringInsurances as $ins)
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="vehicle-cell text-sm font-medium text-gray-900">
+                                            <div class="truncate" title="{{ $ins->vehicle->plate_number ?? 'N/A' }}">{{ $ins->vehicle->plate_number ?? 'N/A' }}</div>
+                                        </td>
+                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ $ins->expiry_date }}</td>
+                                        <td class="action-cell text-right">
+                                            <div class="maint-row-actions justify-end">
+                                                <a href="{{ route('dashboard.update-document', ['type' => 'insurance', 'vehicleId' => $ins->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update insurance" aria-label="Update insurance for {{ $ins->vehicle->plate_number ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                                @if($expiringInsurances->isEmpty())
+                                    <tr><td colspan="3" class="px-3 py-8 text-center text-gray-500 text-sm">No insurances expiring within 30 days.</td></tr>
+                                @endif
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Staff Expense Comparison Chart Card -->
     <div class="maint-table-card maint-table-card--fluid mb-8 p-6">
         <div class="maint-table-card__header">
             <h3>Staff Expense Comparison</h3>
@@ -80,7 +224,6 @@
         </div>
     </div>
 
-    <!-- Monthly Vehicle Activity Summary Chart Card -->
     <div class="maint-table-card maint-table-card--fluid mb-8 p-6">
         <div class="maint-table-card__header">
             <h3>Monthly Vehicle Activity Summary</h3>
@@ -90,7 +233,6 @@
         </div>
     </div>
 
-    {{-- Admin: Pending Maintenance Table --}}
     <div class="maint-table-card maint-table-card--fluid mb-8">
         <div class="maint-table-card__header">
             <h3>Pending Maintenance</h3>
@@ -110,7 +252,7 @@
                     @foreach($pendingMaintenances as $maintenance)
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->plate_number ?? '—' }}</div>
+                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->plate_number ?? 'N/A' }}</div>
                             </td>
                             <td class="px-6 py-4">
                                 <div class="text-sm text-gray-900 line-clamp-2" title="{{ $maintenance->description }}">{{ $maintenance->description }}</div>
@@ -133,66 +275,6 @@
         </div>
     </div>
 
-    {{-- Admin: Expiring Registrations & Insurances --}}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        <div class="maint-table-card maint-table-card--fluid">
-            <div class="maint-table-card__header">
-                <h3>Expiring Registrations (30 days)</h3>
-                <span class="maint-badge maint-badge--danger">{{ $expiringRegistrations->count() }} Expiring</span>
-            </div>
-            <div class="overflow-x-auto w-full maint-table-card__scroll">
-                <table class="maint-dashboard-table divide-y divide-gray-200">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        @foreach($expiringRegistrations as $reg)
-                            <tr class="hover:bg-gray-50 transition-colors">
-                                <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $reg->vehicle->plate_number ?? '—' }}</td>
-                                <td class="px-6 py-4 text-sm text-red-600 font-medium">{{ $reg->expiry_date }}</td>
-                            </tr>
-                        @endforeach
-                        @if($expiringRegistrations->isEmpty())
-                            <tr><td colspan="2" class="px-6 py-8 text-center text-gray-500 text-sm">No registrations expiring within 30 days.</td></tr>
-                        @endif
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="maint-table-card maint-table-card--fluid">
-            <div class="maint-table-card__header">
-                <h3>Expiring Insurances (30 days)</h3>
-                <span class="maint-badge maint-badge--danger">{{ $expiringInsurances->count() }} Expiring</span>
-            </div>
-            <div class="overflow-x-auto w-full maint-table-card__scroll">
-                <table class="maint-dashboard-table divide-y divide-gray-200">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        @foreach($expiringInsurances as $ins)
-                            <tr class="hover:bg-gray-50 transition-colors">
-                                <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $ins->vehicle->plate_number ?? '—' }}</td>
-                                <td class="px-6 py-4 text-sm text-red-600 font-medium">{{ $ins->expiry_date }}</td>
-                            </tr>
-                        @endforeach
-                        @if($expiringInsurances->isEmpty())
-                            <tr><td colspan="2" class="px-6 py-8 text-center text-gray-500 text-sm">No insurances expiring within 30 days.</td></tr>
-                        @endif
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    {{-- Admin: Full Fleet Status --}}
     <div class="maint-table-card maint-table-card--fluid">
         <div class="maint-table-card__header">
             <h3>Comprehensive Fleet Status</h3>
@@ -201,13 +283,11 @@
         @include('dashboard._fleet_table', ['vehicles' => $vehicles])
     </div>
 
-
 {{-- =========================================================
-     MAINTENANCE STAFF (staff2) — maintenance only
+     MAINTENANCE STAFF (staff2) - maintenance only
      ========================================================= --}}
 @elseif(auth()->user()->hasRole('staff2'))
 
-    {{-- Stat Cards --}}
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 dashboard-stat-grid">
         <div class="maint-stat-card">
             <div class="maint-stat-card__label">Total Vehicles</div>
@@ -242,12 +322,11 @@
                 <span class="maint-stat-card__icon maint-stat-card__icon--expense" aria-hidden="true">
                     <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
                 </span>
-                <span class="maint-stat-card__value maint-stat-card__value--currency">₱{{ number_format($totalExpenses, 2) }}</span>
+                <span class="maint-stat-card__value maint-stat-card__value--currency">&#8369;{{ number_format($totalExpenses, 2) }}</span>
             </div>
         </div>
     </div>
 
-    {{-- Maintenance Staff: Pending Maintenance Table --}}
     <div class="maint-table-card maint-table-card--fluid mb-8">
         <div class="maint-table-card__header">
             <h3>Maintenance For Repair</h3>
@@ -267,7 +346,7 @@
                     @foreach($pendingMaintenances as $maintenance)
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->plate_number ?? '—' }}</div>
+                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->plate_number ?? 'N/A' }}</div>
                             </td>
                             <td class="px-6 py-4">
                                 <div class="text-sm text-gray-900 line-clamp-2" title="{{ $maintenance->description }}">{{ $maintenance->description }}</div>
@@ -290,126 +369,130 @@
         </div>
     </div>
 
-
 {{-- =========================================================
-     REGISTRATION STAFF (staff1) — registration & insurance only
+     REGISTRATION STAFF (staff1) - registration and insurance only
      ========================================================= --}}
 @elseif(auth()->user()->hasRole('staff1'))
 
-    {{-- Stat Cards --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 dashboard-stat-grid">
-        <div class="maint-stat-card">
-            <div class="maint-stat-card__label">Total Vehicles</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--vehicles" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
-                </span>
-                <span class="maint-stat-card__value">{{ $totalVehicles }}</span>
+    <div class="grid grid-cols-1 gap-6 mb-8 lg:grid-cols-12">
+        <div class="order-1 lg:order-2 lg:col-span-4">
+            <div class="grid grid-cols-1 gap-4 dashboard-stat-grid">
+                <div class="maint-stat-card">
+                    <div class="maint-stat-card__label">Total Vehicles</div>
+                    <div class="maint-stat-card__value-row">
+                        <span class="maint-stat-card__icon maint-stat-card__icon--vehicles" aria-hidden="true">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+                        </span>
+                        <span class="maint-stat-card__value">{{ $totalVehicles }}</span>
+                    </div>
+                </div>
+                <div class="maint-stat-card">
+                    <div class="maint-stat-card__label">Expiring Registrations</div>
+                    <div class="maint-stat-card__value-row">
+                        <span class="maint-stat-card__icon maint-stat-card__icon--alert" aria-hidden="true">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                        </span>
+                        <span class="maint-stat-card__value {{ $expiringRegistrations->count() > 0 ? 'text-red-500' : '' }}">{{ $expiringRegistrations->count() }}</span>
+                    </div>
+                </div>
+                <div class="maint-stat-card">
+                    <div class="maint-stat-card__label">Expiring Insurances</div>
+                    <div class="maint-stat-card__value-row">
+                        <span class="maint-stat-card__icon maint-stat-card__icon--danger" aria-hidden="true">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2-1 4-3 5.98-5.352A1 1 0 0 1 12 0a1 1 0 0 1 .9.65C15 3.05 17 5 19 6a1 1 0 0 1 1 1Z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                        </span>
+                        <span class="maint-stat-card__value {{ $expiringInsurances->count() > 0 ? 'text-red-500' : '' }}">{{ $expiringInsurances->count() }}</span>
+                    </div>
+                </div>
+                <div class="maint-stat-card">
+                    <div class="maint-stat-card__label">Vehicles Serviceable</div>
+                    <div class="maint-stat-card__value-row">
+                        <span class="maint-stat-card__icon maint-stat-card__icon--success" aria-hidden="true">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+                        </span>
+                        <span class="maint-stat-card__value text-green-600">{{ $serviceableVehicles }}</span>
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="maint-stat-card">
-            <div class="maint-stat-card__label">Expiring Registrations</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--alert" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                </span>
-                <span class="maint-stat-card__value {{ $expiringRegistrations->count() > 0 ? 'text-red-500' : '' }}">{{ $expiringRegistrations->count() }}</span>
-            </div>
-        </div>
-        <div class="maint-stat-card">
-            <div class="maint-stat-card__label">Expiring Insurances</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--danger" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2-1 4-3 5.98-5.352A1 1 0 0 1 12 0a1 1 0 0 1 .9.65C15 3.05 17 5 19 6a1 1 0 0 1 1 1Z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-                </span>
-                <span class="maint-stat-card__value {{ $expiringInsurances->count() > 0 ? 'text-red-500' : '' }}">{{ $expiringInsurances->count() }}</span>
-            </div>
-        </div>
-        <div class="maint-stat-card">
-            <div class="maint-stat-card__label">Vehicles Serviceable</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--success" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
-                </span>
-                <span class="maint-stat-card__value text-green-600">{{ $serviceableVehicles }}</span>
+
+        <div class="order-2 lg:order-1 lg:col-span-8">
+            <div class="dashboard-expiring-documents-grid grid grid-cols-1 gap-6 items-start md:grid-cols-2">
+                <div class="maint-table-card maint-table-card--fluid">
+                    <div class="maint-table-card__header">
+                        <h3>Expiring Registrations (30 days)</h3>
+                        <span class="maint-badge maint-badge--danger">{{ $expiringRegistrations->count() }} Expiring</span>
+                    </div>
+                    <div class="dashboard-expiring-documents-scroll w-full">
+                        <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="vehicle-cell w-[46%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                                    <th scope="col" class="expiry-cell w-[34%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                @foreach($expiringRegistrations as $reg)
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="vehicle-cell text-sm font-medium text-gray-900">
+                                            <div class="truncate" title="{{ $reg->vehicle->plate_number ?? 'N/A' }}">{{ $reg->vehicle->plate_number ?? 'N/A' }}</div>
+                                        </td>
+                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ $reg->expiry_date }}</td>
+                                        <td class="action-cell text-right">
+                                            <div class="maint-row-actions justify-end">
+                                                <a href="{{ route('dashboard.update-document', ['type' => 'registration', 'vehicleId' => $reg->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update registration" aria-label="Update registration for {{ $reg->vehicle->plate_number ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                                @if($expiringRegistrations->isEmpty())
+                                    <tr><td colspan="3" class="px-3 py-8 text-center text-gray-500 text-sm">No registrations expiring within 30 days.</td></tr>
+                                @endif
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="maint-table-card maint-table-card--fluid">
+                    <div class="maint-table-card__header">
+                        <h3>Expiring Insurances (30 days)</h3>
+                        <span class="maint-badge maint-badge--danger">{{ $expiringInsurances->count() }} Expiring</span>
+                    </div>
+                    <div class="dashboard-expiring-documents-scroll w-full">
+                        <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="vehicle-cell w-[46%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                                    <th scope="col" class="expiry-cell w-[34%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                @foreach($expiringInsurances as $ins)
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="vehicle-cell text-sm font-medium text-gray-900">
+                                            <div class="truncate" title="{{ $ins->vehicle->plate_number ?? 'N/A' }}">{{ $ins->vehicle->plate_number ?? 'N/A' }}</div>
+                                        </td>
+                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ $ins->expiry_date }}</td>
+                                        <td class="action-cell text-right">
+                                            <div class="maint-row-actions justify-end">
+                                                <a href="{{ route('dashboard.update-document', ['type' => 'insurance', 'vehicleId' => $ins->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update insurance" aria-label="Update insurance for {{ $ins->vehicle->plate_number ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                                @if($expiringInsurances->isEmpty())
+                                    <tr><td colspan="3" class="px-3 py-8 text-center text-gray-500 text-sm">No insurances expiring within 30 days.</td></tr>
+                                @endif
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
-    {{-- Registration Staff: Expiring Registrations & Insurances --}}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        <div class="maint-table-card maint-table-card--fluid">
-            <div class="maint-table-card__header">
-                <h3>Expiring Registrations (30 days)</h3>
-                <span class="maint-badge maint-badge--danger">{{ $expiringRegistrations->count() }} Expiring</span>
-            </div>
-            <div class="overflow-x-auto w-full maint-table-card__scroll">
-                <table class="maint-dashboard-table divide-y divide-gray-200">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">OR Number</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
-                            <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider w-[8%]">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        @foreach($expiringRegistrations as $reg)
-                            <tr class="hover:bg-gray-50 transition-colors">
-                                <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $reg->vehicle->plate_number ?? '—' }}</td>
-                                <td class="px-6 py-4 text-sm text-gray-600">{{ $reg->or_number ?? '—' }}</td>
-                                <td class="px-6 py-4 text-sm text-red-600 font-medium">{{ $reg->expiry_date }}</td>
-                                <td class="px-6 py-4 text-right">
-                                    <div class="maint-row-actions">
-                                        <a href="{{ route('vehicle-documents.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View registration">@include('partials.action-icons', ['name' => 'view'])</a>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                        @if($expiringRegistrations->isEmpty())
-                            <tr><td colspan="4" class="px-6 py-8 text-center text-gray-500 text-sm">No registrations expiring within 30 days.</td></tr>
-                        @endif
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="maint-table-card maint-table-card--fluid">
-            <div class="maint-table-card__header">
-                <h3>Expiring Insurances (30 days)</h3>
-                <span class="maint-badge maint-badge--danger">{{ $expiringInsurances->count() }} Expiring</span>
-            </div>
-            <div class="overflow-x-auto w-full maint-table-card__scroll">
-                <table class="maint-dashboard-table divide-y divide-gray-200">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
-                            <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider w-[8%]">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        @foreach($expiringInsurances as $ins)
-                            <tr class="hover:bg-gray-50 transition-colors">
-                                <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $ins->vehicle->plate_number ?? '—' }}</td>
-                                <td class="px-6 py-4 text-sm text-red-600 font-medium">{{ $ins->expiry_date }}</td>
-                                <td class="px-6 py-4 text-right">
-                                    <div class="maint-row-actions">
-                                        <a href="{{ route('vehicle-documents.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View insurance">@include('partials.action-icons', ['name' => 'view'])</a>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                        @if($expiringInsurances->isEmpty())
-                            <tr><td colspan="3" class="px-6 py-8 text-center text-gray-500 text-sm">No insurances expiring within 30 days.</td></tr>
-                        @endif
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    {{-- Registration Staff: Fleet Status (registrations & insurance columns only) --}}
     <div class="maint-table-card maint-table-card--fluid">
         <div class="maint-table-card__header">
             <h3>Fleet Registration & Insurance Status</h3>
@@ -439,7 +522,7 @@
         const staffData = @json($staffExpenseComparison ?? []);
         const expenseLabels = staffData.map(d => d.staff);
         const expenseValues = staffData.map(d => d.amount);
-        const formatCurrency = (value) => '₱' + Number(value).toLocaleString('en-PH', {minimumFractionDigits: 2});
+        const formatCurrency = (value) => 'PHP ' + Number(value).toLocaleString('en-PH', {minimumFractionDigits: 2});
         new Chart(expenseCtx, {
             type: 'bar',
             data: {
@@ -475,38 +558,36 @@
         });
 
         // Monthly Vehicle Activity Summary Chart
-const activityCtx = document.getElementById('activityChart').getContext('2d');
-const activityData = @json($monthlyActivity ?? []);
-const activityLabels = activityData.map(d => d.month);
-const regData = activityData.map(d => d.registration);
-const insData = activityData.map(d => d.insurance);
-const maintData = activityData.map(d => d.maintenance);
-new Chart(activityCtx, {
-    type: 'line',
-    data: {
-        labels: activityLabels,
-        datasets: [
-            {label: 'Registration Renewals', data: regData, borderColor: 'rgb(21,128,61)', backgroundColor: 'rgba(34,197,94,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
-            {label: 'Insurance Renewals', data: insData, borderColor: 'rgb(190,24,93)', backgroundColor: 'rgba(236,72,153,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
-            {label: 'Maintenance Completed', data: maintData, borderColor: 'rgb(194,65,12)', backgroundColor: 'rgba(249,115,22,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6}
-        ]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: {position: 'top'},
-            tooltip: {callbacks: {label: ctx => ctx.dataset.label + ': ' + ctx.raw}}
-        },
-        scales: {
-            x: {stacked: false},
-            y: {beginAtZero: true, stacked: false}
-        }
-    }
-});
+        const activityCtx = document.getElementById('activityChart').getContext('2d');
+        const activityData = @json($monthlyActivity ?? []);
+        const activityLabels = activityData.map(d => d.month);
+        const regData = activityData.map(d => d.registration);
+        const insData = activityData.map(d => d.insurance);
+        const maintData = activityData.map(d => d.maintenance);
+        new Chart(activityCtx, {
+            type: 'line',
+            data: {
+                labels: activityLabels,
+                datasets: [
+                    {label: 'Registration Renewals', data: regData, borderColor: 'rgb(21,128,61)', backgroundColor: 'rgba(34,197,94,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
+                    {label: 'Insurance Renewals', data: insData, borderColor: 'rgb(190,24,93)', backgroundColor: 'rgba(236,72,153,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
+                    {label: 'Maintenance Completed', data: maintData, borderColor: 'rgb(194,65,12)', backgroundColor: 'rgba(249,115,22,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6}
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {position: 'top'},
+                    tooltip: {callbacks: {label: ctx => ctx.dataset.label + ': ' + ctx.raw}}
+                },
+                scales: {
+                    x: {stacked: false},
+                    y: {beginAtZero: true, stacked: false}
+                }
+            }
+        });
     });
     </script>
 @endif
 @endsection
-
-
