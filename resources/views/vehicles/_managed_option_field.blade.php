@@ -16,8 +16,11 @@
 <style>
     .vehicle-option-manager {
         position: relative;
-        isolation: isolate;
         width: 100%;
+    }
+
+    .vehicle-option-manager.is-open {
+        z-index: 60;
     }
 
     .vehicle-option-manager__toggle {
@@ -99,7 +102,7 @@
     }
 
     .vehicle-option-manager.is-open .vehicle-option-manager__panel {
-        max-height: 28rem;
+        max-height: 18rem;
         opacity: 1;
         transform: translateY(0) scale(1);
         pointer-events: auto;
@@ -144,7 +147,7 @@
     }
 
     .vehicle-option-manager__list {
-        max-height: 11.5rem;
+        max-height: 10rem;
         overflow-y: auto;
         padding: 0.35rem;
     }
@@ -220,7 +223,7 @@
 
 <div class="maint-field {{ $wrapperClass ?? '' }}" @if(!empty($completenessKey)) data-completeness-key="{{ $completenessKey }}" @endif>
     <label class="maint-field__label">{{ $label }} @if(!empty($required))<span class="text-red-500">*</span>@endif</label>
-    <div class="vehicle-option-manager" data-option-category="{{ $category }}" data-field-name="{{ $fieldName }}" data-selected-value="{{ $selectedValue }}" data-base-options='@json($optionItems->values())' data-placeholder-text="{{ $placeholder ?? 'Select an option' }}">
+    <div class="vehicle-option-manager h-11" data-option-category="{{ $category }}" data-field-name="{{ $fieldName }}" data-selected-value="{{ $selectedValue }}" data-base-options='@json($optionItems->values())' data-placeholder-text="{{ $placeholder ?? 'Select an option' }}">
         <input type="hidden" name="{{ $fieldName }}" class="vehicle-option-manager__value" value="{{ $selectedValue }}">
 
         <button type="button" class="vehicle-option-manager__toggle @if($selectedValue === '') is-placeholder @endif" aria-haspopup="listbox" aria-expanded="false">
@@ -260,17 +263,14 @@
                         >
                     </div>
                     <button type="button" class="maint-btn-inline vehicle-option-manager__add">Add</button>
-                    <button type="button" class="maint-icon-btn maint-icon-btn--delete vehicle-option-manager__delete" title="Delete selected option" aria-label="Delete selected option">
-                        @include('partials.action-icons', ['name' => 'delete'])
-                    </button>
                 </div>
             </div>
 
             <p class="vehicle-option-manager__feedback hidden" aria-live="polite"></p>
         </div>
-
-        @if(!empty($hint))
-            <p class="maint-field__hint">{{ $hint }}</p>
-        @endif
     </div>
+
+    @if(!empty($hint))
+        <p class="maint-field__hint">{{ $hint }}</p>
+    @endif
 </div>

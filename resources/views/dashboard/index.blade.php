@@ -158,12 +158,12 @@
                                 @foreach($expiringRegistrations as $reg)
                                     <tr class="hover:bg-gray-50 transition-colors">
                                         <td class="vehicle-cell text-sm font-medium text-gray-900">
-                                            <div class="truncate" title="{{ $reg->vehicle->plate_number ?? 'N/A' }}">{{ $reg->vehicle->plate_number ?? 'N/A' }}</div>
+                                            <div class="truncate" title="{{ $reg->vehicle->display_identifier ?? 'N/A' }}">{{ $reg->vehicle->display_identifier ?? 'N/A' }}</div>
                                         </td>
                                         <td class="expiry-cell text-sm text-red-600 font-medium">{{ $reg->expiry_date }}</td>
                                         <td class="action-cell text-right">
                                             <div class="maint-row-actions justify-end">
-                                                <a href="{{ route('dashboard.update-document', ['type' => 'registration', 'vehicleId' => $reg->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update registration" aria-label="Update registration for {{ $reg->vehicle->plate_number ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                                <a href="{{ route('dashboard.update-document', ['type' => 'registration', 'vehicleId' => $reg->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update registration" aria-label="Update registration for {{ $reg->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                             </div>
                                         </td>
                                     </tr>
@@ -194,12 +194,12 @@
                                 @foreach($expiringInsurances as $ins)
                                     <tr class="hover:bg-gray-50 transition-colors">
                                         <td class="vehicle-cell text-sm font-medium text-gray-900">
-                                            <div class="truncate" title="{{ $ins->vehicle->plate_number ?? 'N/A' }}">{{ $ins->vehicle->plate_number ?? 'N/A' }}</div>
+                                            <div class="truncate" title="{{ $ins->vehicle->display_identifier ?? 'N/A' }}">{{ $ins->vehicle->display_identifier ?? 'N/A' }}</div>
                                         </td>
                                         <td class="expiry-cell text-sm text-red-600 font-medium">{{ $ins->expiry_date }}</td>
                                         <td class="action-cell text-right">
                                             <div class="maint-row-actions justify-end">
-                                                <a href="{{ route('dashboard.update-document', ['type' => 'insurance', 'vehicleId' => $ins->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update insurance" aria-label="Update insurance for {{ $ins->vehicle->plate_number ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                                <a href="{{ route('dashboard.update-document', ['type' => 'insurance', 'vehicleId' => $ins->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update insurance" aria-label="Update insurance for {{ $ins->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                             </div>
                                         </td>
                                     </tr>
@@ -252,7 +252,7 @@
                     @foreach($pendingMaintenances as $maintenance)
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->plate_number ?? 'N/A' }}</div>
+                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->display_identifier ?? 'N/A' }}</div>
                             </td>
                             <td class="px-6 py-4">
                                 <div class="text-sm text-gray-900 line-clamp-2" title="{{ $maintenance->description }}">{{ $maintenance->description }}</div>
@@ -262,7 +262,7 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right">
                                 <div class="maint-row-actions">
-                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View maintenance" aria-label="View maintenance for {{ $maintenance->vehicle->plate_number ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'view'])</a>
+                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View maintenance" aria-label="View maintenance for {{ $maintenance->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'view'])</a>
                                 </div>
                             </td>
                         </tr>
@@ -346,7 +346,7 @@
                     @foreach($pendingMaintenances as $maintenance)
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->plate_number ?? 'N/A' }}</div>
+                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->display_identifier ?? 'N/A' }}</div>
                             </td>
                             <td class="px-6 py-4">
                                 <div class="text-sm text-gray-900 line-clamp-2" title="{{ $maintenance->description }}">{{ $maintenance->description }}</div>
@@ -356,7 +356,7 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right">
                                 <div class="maint-row-actions">
-                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--pay" title="Record payment" aria-label="Record payment for {{ $maintenance->vehicle->plate_number ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'pay'])</a>
+                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--pay" title="Record payment" aria-label="Record payment for {{ $maintenance->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'pay'])</a>
                                 </div>
                             </td>
                         </tr>
@@ -436,12 +436,12 @@
                                 @foreach($expiringRegistrations as $reg)
                                     <tr class="hover:bg-gray-50 transition-colors">
                                         <td class="vehicle-cell text-sm font-medium text-gray-900">
-                                            <div class="truncate" title="{{ $reg->vehicle->plate_number ?? 'N/A' }}">{{ $reg->vehicle->plate_number ?? 'N/A' }}</div>
+                                            <div class="truncate" title="{{ $reg->vehicle->display_identifier ?? 'N/A' }}">{{ $reg->vehicle->display_identifier ?? 'N/A' }}</div>
                                         </td>
                                         <td class="expiry-cell text-sm text-red-600 font-medium">{{ $reg->expiry_date }}</td>
                                         <td class="action-cell text-right">
                                             <div class="maint-row-actions justify-end">
-                                                <a href="{{ route('dashboard.update-document', ['type' => 'registration', 'vehicleId' => $reg->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update registration" aria-label="Update registration for {{ $reg->vehicle->plate_number ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                                <a href="{{ route('dashboard.update-document', ['type' => 'registration', 'vehicleId' => $reg->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update registration" aria-label="Update registration for {{ $reg->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                             </div>
                                         </td>
                                     </tr>
@@ -472,12 +472,12 @@
                                 @foreach($expiringInsurances as $ins)
                                     <tr class="hover:bg-gray-50 transition-colors">
                                         <td class="vehicle-cell text-sm font-medium text-gray-900">
-                                            <div class="truncate" title="{{ $ins->vehicle->plate_number ?? 'N/A' }}">{{ $ins->vehicle->plate_number ?? 'N/A' }}</div>
+                                            <div class="truncate" title="{{ $ins->vehicle->display_identifier ?? 'N/A' }}">{{ $ins->vehicle->display_identifier ?? 'N/A' }}</div>
                                         </td>
                                         <td class="expiry-cell text-sm text-red-600 font-medium">{{ $ins->expiry_date }}</td>
                                         <td class="action-cell text-right">
                                             <div class="maint-row-actions justify-end">
-                                                <a href="{{ route('dashboard.update-document', ['type' => 'insurance', 'vehicleId' => $ins->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update insurance" aria-label="Update insurance for {{ $ins->vehicle->plate_number ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                                <a href="{{ route('dashboard.update-document', ['type' => 'insurance', 'vehicleId' => $ins->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update insurance" aria-label="Update insurance for {{ $ins->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                             </div>
                                         </td>
                                     </tr>

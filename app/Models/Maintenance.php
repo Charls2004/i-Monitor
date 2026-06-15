@@ -24,6 +24,7 @@ class Maintenance extends Model
         'is_done',
         'is_paid',
         'archived_at',
+
     ];
 
     protected $casts = [

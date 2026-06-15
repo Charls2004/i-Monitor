@@ -296,21 +296,25 @@
                 <div class="maint-field">
                     <label class="maint-field__label">Vehicle Category <span class="text-red-500">*</span></label>
                     <div class="maint-field__box maint-field__box--plain">
-                        <select name="vehicle_type" id="addVehicleTypeSelect" required>
+                        <select name="vehicle_type" id="addVehicleTypeSelect" required class="mt-1 block w-full h-11">
                             <option value="motorcycle" {{ old('vehicle_type', 'motorcycle') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
                             <option value="four_wheels" {{ old('vehicle_type') === 'four_wheels' ? 'selected' : '' }}>Four-Wheel</option>
                             <option value="floater" {{ old('vehicle_type') === 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
                         </select>
                     </div>
                 </div>
-                <div class="maint-field">
-                    <label class="maint-field__label">Specific Vehicle Type</label>
-                    <div class="maint-field__box">
-                        <input type="text" name="specific_vehicle_type" id="addSpecificVehicleType"
-                            value="{{ old('specific_vehicle_type') }}"
-                            placeholder="e.g. Recompact,Tamaraw FX, Traviz Lite, Dump Truck, Backhoe Loader">
-                    </div>
-                </div>
+                @include('vehicles._managed_option_field', [
+                    'name' => 'specific_vehicle_type',
+                    'id' => 'addSpecificVehicleType',
+                    'label' => 'Specific Vehicle Type',
+                    'required' => true,
+                    'category' => 'specific_vehicle_type',
+                    'options' => $vehicleFormOptions['specific_vehicle_type'] ?? collect(),
+                    'value' => old('specific_vehicle_type'),
+                    'placeholder' => 'Select a specific vehicle type',
+                    'inputPlaceholder' => 'Add a new specific vehicle type',
+                    'completenessKey' => 'specific_vehicle_type',
+                ])
             </div>
 
             {{-- Plate Number (hidden for floaters) --}}
@@ -330,7 +334,7 @@
                     'value' => old('classification_model'),
                     'placeholder' => 'Select a classification / model',
                     'inputPlaceholder' => 'Add a new classification / model',
-                    'hint' => 'Select an existing classification or add a new one for future vehicle entries.',
+            
                     'completenessKey' => 'classification_model',
                 ])
 
@@ -344,7 +348,7 @@
                 'value' => old('assigned_to'),
                 'placeholder' => 'Select a department / person',
                 'inputPlaceholder' => 'Add a new assigned-to option',
-                'hint' => 'Keep assignment choices organized without mixing them with remarks or models.',
+        
                 'completenessKey' => 'assigned_to',
             ])
             </div>
@@ -370,7 +374,6 @@
                     'value' => old('remarks'),
                     'placeholder' => 'Select a remark',
                     'inputPlaceholder' => 'Add a new remark',
-                    'hint' => 'Optional notes stay in their own list and can be reused later.',
                     'wrapperClass' => 'mb-0',
                 ])
             </div>

@@ -54,7 +54,10 @@ class VehicleDocumentController extends Controller
             if ($search) {
                 $registrationsQuery->where(function ($query) use ($search) {
                     $query->whereHas('vehicle', function ($q) use ($search) {
-                        $q->where('plate_number', 'like', "%{$search}%");
+                        $q->where('plate_number', 'like', "%{$search}%")
+                          ->orWhere('specifications', 'like', "%{$search}%")
+                          ->orWhere('specific_vehicle_type', 'like', "%{$search}%")
+                          ->orWhere('classification_model', 'like', "%{$search}%");
                     })
                     ->orWhere('or_number', 'like', "%{$search}%")
                     ->orWhere('cr_number', 'like', "%{$search}%");
@@ -84,7 +87,10 @@ class VehicleDocumentController extends Controller
             if ($search) {
                 $insurancesQuery->where(function ($query) use ($search) {
                     $query->whereHas('vehicle', function ($q) use ($search) {
-                        $q->where('plate_number', 'like', "%{$search}%");
+                        $q->where('plate_number', 'like', "%{$search}%")
+                          ->orWhere('specifications', 'like', "%{$search}%")
+                          ->orWhere('specific_vehicle_type', 'like', "%{$search}%")
+                          ->orWhere('classification_model', 'like', "%{$search}%");
                     })
                     ->orWhere('provider', 'like', "%{$search}%")
                     ->orWhere('policy_number', 'like', "%{$search}%");

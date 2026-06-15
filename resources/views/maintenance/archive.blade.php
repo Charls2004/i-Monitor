@@ -71,7 +71,7 @@
                 @foreach($maintenances as $row)
                     <tr class="hover:bg-gray-50 transition-colors">
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="text-sm font-semibold text-gray-900">{{ $row->vehicle->plate_number ?? '—' }}</div>
+                            <div class="text-sm font-semibold text-gray-900">{{ $row->vehicle->maintenance_identifier ?? '—' }}</div>
                         </td>
                         <td class="px-6 py-4 im-table-wrap-cell">
                             <div class="text-sm text-gray-900 line-clamp-2 max-w-xs" title="{{ $row->description }}">{{ Str::limit($row->description, 60) }}</div>
@@ -97,14 +97,14 @@
                                 <button type="button"
                                         class="maint-icon-btn maint-icon-btn--view"
                                         title="View details"
-                                        aria-label="View details for {{ $row->vehicle->plate_number ?? 'Unknown' }}"
+                                        aria-label="View details for {{ $row->vehicle->maintenance_identifier ?? 'Unknown' }}"
                                         onclick="openMaintenanceDetailsModal({{ $row->maintenance_id }})">
                                     @include('partials.action-icons', ['name' => 'view'])
                                 </button>
                                 @if($row->is_paid)
                                     <a href="{{ route('maintenance.export', $row) }}" class="maint-icon-btn maint-icon-btn--download" title="Download all 4 reports (Excel)" aria-label="Download all reports">@include('partials.action-icons', ['name' => 'download'])</a>
                                 @endif
-                                <form method="POST" action="{{ route('maintenance.restore', $row) }}" class="confirm-action inline" data-title="Restore Maintenance Record" data-message="Are you sure you want to restore this maintenance record to the active list?" data-confirm-text="Restore" data-record="{{ $row->vehicle->plate_number ?? 'Record' }}">
+                                <form method="POST" action="{{ route('maintenance.restore', $row) }}" class="confirm-action inline" data-title="Restore Maintenance Record" data-message="Are you sure you want to restore this maintenance record to the active list?" data-confirm-text="Restore" data-record="{{ $row->vehicle->maintenance_identifier ?? 'Record' }}">
                                     @csrf
                                     @method('PATCH')
                                     <button type="submit" class="maint-icon-btn maint-icon-btn--serviceable" title="Restore record">
@@ -188,7 +188,7 @@
 
         return [
             $m->maintenance_id => [
-                'vehiclePlate' => $m->vehicle->plate_number ?? 'Unknown',
+                'vehiclePlate' => $m->vehicle->maintenance_identifier ?? 'Unknown',
                 'totalCost' => (float) ($m->total_cost ?? 0),
                 'parts' => $m->parts->map(function ($p) {
                     return [

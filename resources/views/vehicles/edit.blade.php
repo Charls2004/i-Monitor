@@ -99,13 +99,18 @@
             </div>
 
             {{-- Specific Vehicle Type --}}
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Specific Vehicle Type</label>
-                <input type="text" name="specific_vehicle_type"
-                    value="{{ $vehicle->specific_vehicle_type }}"
-                    placeholder="e.g. XRM 125, Pickup, Backhoe"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
-            </div>
+            @include('vehicles._managed_option_field', [
+                'name' => 'specific_vehicle_type',
+                'id' => 'editSpecificVehicleType',
+                'label' => 'Specific Vehicle Type',
+                'required' => true,
+                'category' => 'specific_vehicle_type',
+                'options' => $vehicleFormOptions['specific_vehicle_type'] ?? collect(),
+                'value' => $vehicle->specific_vehicle_type,
+                'placeholder' => 'Select a specific vehicle type',
+                'inputPlaceholder' => 'Add a new specific vehicle type',
+                'completenessKey' => 'specific_vehicle_type',
+            ])
 
             {{-- Plate Number (hidden for floaters) --}}
             <div id="editPlateNumberField" {{ $vehicle->vehicle_type === 'floater' ? 'style=display:none' : '' }}>
@@ -127,20 +132,18 @@
                     'value' => $vehicle->classification_model,
                     'placeholder' => 'Select a classification / model',
                     'inputPlaceholder' => 'Add a new classification / model',
-                    'hint' => 'Choose an existing model or add one for future vehicle entries.',
                 ])
 
                 @include('vehicles._managed_option_field', [
-                    'name' => 'assigned_to',
-                    'id' => 'editVehicleAssignedToSelect',
-                    'label' => 'Assigned To (Driver/Department)',
-                    'required' => true,
+                'name' => 'assigned_to',
+                'id' => 'editVehicleAssignedToSelect',
+                'label' => 'Assigned To (Driver/Department)',
+                'required' => true,
                 'category' => 'assigned_to',
                 'options' => $vehicleFormOptions['assigned_to'] ?? collect(),
                 'value' => $vehicle->assigned_to,
                 'placeholder' => 'Select a department / person',
                 'inputPlaceholder' => 'Add a new assigned-to option',
-                'hint' => 'Assigned-to choices stay separate from remarks and classifications.',
             ])
             </div>
 
@@ -164,7 +167,6 @@
                 'value' => $vehicle->remarks,
                 'placeholder' => 'Select a remark',
                 'inputPlaceholder' => 'Add a new remark',
-                'hint' => 'Optional notes have their own list and can be cleaned up safely later.',
             ])
 
             {{-- Specifications --}}

@@ -5,7 +5,7 @@
 <div class="mb-6 flex justify-between items-center">
     <div>
         <h2 class="text-2xl font-bold text-gray-900">Edit Registration</h2>
-        <p class="text-sm text-gray-500 mt-1">Update LTO registration details for {{ $registration->vehicle ? $registration->vehicle->plate_number : 'Unknown Vehicle' }}</p>
+        <p class="text-sm text-gray-500 mt-1">Update LTO registration details for {{ $registration->vehicle ? $registration->vehicle->display_identifier : 'Unknown Vehicle' }}</p>
     </div>
     <a href="{{ route('vehicle-documents.index') }}" class="maint-btn-action">← Back to Vehicle Documents</a>
 </div>
@@ -14,7 +14,7 @@
     <div class="maint-panel-card__header">
         <div>
             <h3>Edit Registration</h3>
-            <p>{{ $registration->vehicle->plate_number ?? 'Unknown Vehicle' }}</p>
+            <p>{{ $registration->vehicle->display_identifier ?? 'Unknown Vehicle' }}</p>
         </div>
     </div>
     <form method="POST" action="{{ route('vehicle-documents.registration.update', $registration) }}" enctype="multipart/form-data">
@@ -24,7 +24,7 @@
         
         <div class="maint-field">
             <label class="maint-field__label">Vehicle</label>
-            <div class="maint-field__box"><input type="text" disabled value="{{ $registration->vehicle->plate_number ?? 'Unknown Vehicle' }}"></div>
+            <div class="maint-field__box"><input type="text" disabled value="{{ $registration->vehicle->display_identifier ?? 'Unknown Vehicle' }}"></div>
         </div>
         <div class="maint-field-row-2">
             <div class="maint-field">

@@ -466,6 +466,7 @@ class VehicleController extends Controller
     private function getVehicleFormOptions(): array
     {
         return [
+            'specific_vehicle_type' => $this->pluckVehicleFormOptions('specific_vehicle_type'),
             'classification_model' => $this->pluckVehicleFormOptions('classification_model'),
             'assigned_to' => $this->pluckVehicleFormOptions('assigned_to'),
             'remarks' => $this->pluckVehicleFormOptions('remarks'),

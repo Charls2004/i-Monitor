@@ -69,4 +69,46 @@ class Vehicle extends Model
     {
         return storage_public_url($this->qr_code_path);
     }
+
+    public function getDisplayIdentifierAttribute(): string
+    {
+        if ($this->vehicle_type !== 'floater') {
+            return $this->plate_number ?? 'No plate number';
+        }
+
+        $specs = trim($this->specifications ?? '');
+        if (empty($specs)) {
+            return 'No identifier available';
+        }
+
+        $parts = array_map('trim', explode(',', $specs));
+        if (count($parts) > 0 && !empty($parts[0])) {
+            return $parts[0];
+        }
+
+        if (count($parts) > 1 && !empty($parts[1])) {
+            return $parts[1];
+        }
+
+        return $specs;
+    }
+
+    public function getMaintenanceIdentifierAttribute(): string
+    {
+        if ($this->vehicle_type !== 'floater') {
+            return $this->plate_number ?? 'No plate number';
+        }
+
+        $specs = trim($this->specifications ?? '');
+        if (empty($specs)) {
+            return 'No engine number available';
+        }
+
+        $parts = array_map('trim', explode(',', $specs));
+        if (count($parts) > 1 && !empty($parts[1])) {
+            return $parts[1]; // Engine Number
+        }
+
+        return 'No engine number available';
+    }
 }

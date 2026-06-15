@@ -142,19 +142,6 @@
             return normalizeValue(manager.querySelector('.vehicle-option-manager__search')?.value).toLowerCase();
         }
 
-        function updateDeleteState(manager) {
-            const deleteButton = manager.querySelector('.vehicle-option-manager__delete');
-            const selectedValue = getManagerValue(manager);
-
-            if (!deleteButton) {
-                return;
-            }
-
-            deleteButton.disabled = !selectedValue;
-            deleteButton.classList.toggle('opacity-50', deleteButton.disabled);
-            deleteButton.classList.toggle('cursor-not-allowed', deleteButton.disabled);
-        }
-
         function positionPanel(manager) {
             const panel = manager.querySelector('.vehicle-option-manager__panel');
             const toggle = manager.querySelector('.vehicle-option-manager__toggle');
@@ -213,9 +200,12 @@
             } else {
                 emptyState.classList.add('hidden');
                 visibleValues.forEach(value => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center gap-1 mb-1';
+
                     const optionButton = document.createElement('button');
                     optionButton.type = 'button';
-                    optionButton.className = 'vehicle-option-manager__option';
+                    optionButton.className = 'vehicle-option-manager__option flex-1';
                     optionButton.dataset.optionValue = value;
                     optionButton.setAttribute('role', 'option');
                     optionButton.setAttribute('aria-selected', sameValue(value, selectedValue) ? 'true' : 'false');
@@ -236,17 +226,43 @@
                     optionButton.addEventListener('click', function () {
                         selectOption(manager, value);
                     });
-                    list.appendChild(optionButton);
+
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.type = 'button';
+                    deleteBtn.className = 'flex-shrink-0 text-red-400 hover:text-red-600 p-1.5 rounded hover:bg-red-50 transition-colors ml-1';
+                    deleteBtn.innerHTML = '<svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>';
+                    deleteBtn.title = 'Delete option';
+                    
+                    deleteBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const dummyForm = document.createElement('form');
+                        dummyForm.dataset.title = 'Delete Option';
+                        dummyForm.dataset.message = `Are you sure you want to remove "${value}" from future choices? This will not affect existing vehicle records.`;
+                        dummyForm.dataset.confirmText = 'Delete';
+                        dummyForm.dataset.type = 'danger';
+                        dummyForm.submit = function() {
+                            deleteOptionValue(manager, value);
+                        };
+                        
+                        if (typeof openConfirmModal === 'function') {
+                            openConfirmModal(dummyForm);
+                        } else {
+                            if (confirm(`Are you sure you want to remove "${value}" from future choices?`)) {
+                                deleteOptionValue(manager, value);
+                            }
+                        }
+                    });
+
+                    row.appendChild(optionButton);
+                    row.appendChild(deleteBtn);
+                    list.appendChild(row);
                 });
             }
-
-            updateDeleteState(manager);
         }
 
         function refreshManager(manager) {
             renderOptions(manager);
             setManagerValue(manager, getManagerValue(manager));
-            updateDeleteState(manager);
             if (isOpen(manager)) {
                 positionPanel(manager);
             }
@@ -285,7 +301,7 @@
                     input.value = '';
                 }
                 clearFeedback(manager);
-                renderOptions(manager);
+    
                 setOpenState(manager, true);
                 return;
             }
@@ -306,9 +322,8 @@
             setFeedback(manager, 'Option added for this browser.', 'success');
         }
 
-        function deleteOption(manager) {
+        function deleteOptionValue(manager, value) {
             const category = manager.dataset.optionCategory;
-            const value = getManagerValue(manager);
 
             if (!value) {
                 return;
@@ -320,23 +335,26 @@
             state.removed.push(value);
             writeState(category, state);
 
-            setManagerValue(manager, '');
-            const searchInput = manager.querySelector('.vehicle-option-manager__search');
-            if (searchInput) {
-                searchInput.value = '';
+            if (sameValue(getManagerValue(manager), value)) {
+                setManagerValue(manager, '');
+                const searchInput = manager.querySelector('.vehicle-option-manager__search');
+                if (searchInput) {
+                    searchInput.value = '';
+                }
             }
 
             clearFeedback(manager);
             renderOptions(manager);
-            setFeedback(manager, `"${value}" removed from future choices on this browser.`, 'success');
             setOpenState(manager, true);
+            // After the list is re-rendered and panel is open, recalculate panel position to avoid misalignment
+            positionPanel(manager);
+            setFeedback(manager, `"${value}" removed from future choices.`, 'success');
         }
 
         document.querySelectorAll('.vehicle-option-manager').forEach(manager => {
             const toggle = manager.querySelector('.vehicle-option-manager__toggle');
             const searchInput = manager.querySelector('.vehicle-option-manager__search');
             const addButton = manager.querySelector('.vehicle-option-manager__add');
-            const deleteButton = manager.querySelector('.vehicle-option-manager__delete');
             const selectedValue = normalizeValue(manager.dataset.selectedValue);
 
             setManagerValue(manager, selectedValue);
@@ -345,6 +363,13 @@
 
             toggle?.addEventListener('click', function () {
                 const nextState = !isOpen(manager);
+                
+                if (nextState) {
+                    document.querySelectorAll('.vehicle-option-manager.is-open').forEach(other => {
+                        if (other !== manager) setOpenState(other, false);
+                    });
+                }
+                
                 setOpenState(manager, nextState);
                 if (nextState) {
                     refreshManager(manager);
@@ -364,10 +389,6 @@
                     event.preventDefault();
                     addOption(manager);
                 }
-            });
-
-            deleteButton?.addEventListener('click', function () {
-                deleteOption(manager);
             });
 
             const parentForm = manager.closest('form');

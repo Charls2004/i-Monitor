@@ -29,7 +29,10 @@ class MaintenanceController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->whereHas('vehicle', function ($vq) use ($search) {
-                    $vq->where('plate_number', 'like', "%{$search}%");
+                    $vq->where('plate_number', 'like', "%{$search}%")
+                       ->orWhere('specifications', 'like', "%{$search}%")
+                       ->orWhere('specific_vehicle_type', 'like', "%{$search}%")
+                       ->orWhere('classification_model', 'like', "%{$search}%");
                 })->orWhere('description', 'like', "%{$search}%")
                   ->orWhere('maintenance_id', $search);
             });
@@ -61,12 +64,16 @@ class MaintenanceController extends Controller
             $query->latest('maintenance_date');
         }
 
+
+        $vehicles = Vehicle::orderBy('vehicle_id')->get();
+
         return view('maintenance.index', [
             'maintenances' => $query->get(),
-            'vehicles' => Vehicle::orderBy('plate_number')->get(),
+            'vehicles' => $vehicles,
             'search' => $search ?? '',
             'sort' => $sort,
         ]);
+
     }
 
     public function archive(Request $request)
@@ -82,7 +89,10 @@ class MaintenanceController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->whereHas('vehicle', function ($vq) use ($search) {
-                    $vq->where('plate_number', 'like', "%{$search}%");
+                    $vq->where('plate_number', 'like', "%{$search}%")
+                       ->orWhere('specifications', 'like', "%{$search}%")
+                       ->orWhere('specific_vehicle_type', 'like', "%{$search}%")
+                       ->orWhere('classification_model', 'like', "%{$search}%");
                 })->orWhere('description', 'like', "%{$search}%")
                   ->orWhere('maintenance_id', $search);
             });
@@ -233,7 +243,7 @@ class MaintenanceController extends Controller
 
         $maintenance->load(['vehicle', 'parts']);
         $label = ReportConfig::maintenanceInspectionTypes()[$reportType];
-        $plate = Str::slug($maintenance->vehicle->plate_number, '_');
+        $plate = Str::slug($maintenance->vehicle->maintenance_identifier, '_');
 
         return Excel::download(
             new MaintenanceInspectionSheetExport($maintenance, $reportType, $label),
@@ -244,7 +254,7 @@ class MaintenanceController extends Controller
     private function downloadAllReports(Maintenance $maintenance)
     {
         $maintenance->load(['vehicle', 'parts']);
-        $plate = Str::slug($maintenance->vehicle->plate_number, '_');
+        $plate = Str::slug($maintenance->vehicle->maintenance_identifier, '_');
 
         return Excel::download(
             new MaintenancePaidReportsExport($maintenance),
@@ -255,7 +265,7 @@ class MaintenanceController extends Controller
     private function generateAndStoreReports(Maintenance $maintenance): void
     {
         $maintenance->load(['vehicle', 'parts']);
-        $plate = Str::slug($maintenance->vehicle->plate_number, '_');
+        $plate = Str::slug($maintenance->vehicle->maintenance_identifier, '_');
         $path = "maintenance_reports/maintenance_{$maintenance->maintenance_id}_{$plate}_all_reports.xlsx";
 
         Excel::store(
@@ -280,6 +290,7 @@ class MaintenanceController extends Controller
             'parts.*.quantity' => ['nullable', 'integer', 'min:1'],
             'parts.*.unit_price' => ['nullable', 'numeric', 'min:0'],
             'parts.*.cost' => ['nullable', 'numeric', 'min:0'],
+
         ]);
 
         $maintenance->parts()->delete();
@@ -312,7 +323,9 @@ class MaintenanceController extends Controller
             'total_cost' => round($totalCost, 2),
             'is_paid' => true,
             'is_done' => true,
+
         ]);
+
 
         Expense::create([
             'vehicle_id' => $maintenance->vehicle_id,

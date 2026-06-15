@@ -8,7 +8,7 @@
         <span>&rsaquo;</span>
         <span class="text-gray-900 font-medium">Edit Record</span>
     </div>
-    <h2 class="text-2xl font-bold text-gray-900 mt-2">Update Maintenance: {{ $maintenance->vehicle->plate_number ?? 'Unknown' }}</h2>
+    <h2 class="text-2xl font-bold text-gray-900 mt-2">Update Maintenance: {{ $maintenance->vehicle->maintenance_identifier ?? 'Unknown' }}</h2>
 </div>
 
 <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden w-full">

@@ -232,39 +232,6 @@
 
 <body class="@yield('body_class', 'bg-gray-50') text-gray-900 antialiased h-screen overflow-y-auto">
 
-<!-- REUSABLE CONFIRMATION MODAL -->
-<div id="confirmModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
-    <div class="maint-modal__backdrop" onclick="closeConfirmModal()"></div>
-    <div id="confirmModalPanel" class="maint-modal__panel" style="max-width: 28rem;">
-        <div class="maint-modal__header">
-            <div class="maint-modal__header-top">
-                <div>
-                    <h3 id="confirmModalTitle" class="maint-modal__title">Confirm Action</h3>
-                    <p id="confirmModalSubtitle" class="maint-modal__subtitle">Please confirm this action.</p>
-                    <span id="confirmModalBadgeContainer" class="maint-modal__plate hidden">
-                        <span id="confirmModalBadgeText"></span>
-                    </span>
-                </div>
-                <button type="button" class="maint-modal__close" onclick="closeConfirmModal()" aria-label="Close">
-                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-        </div>
-        <div class="maint-modal__body">
-            <p id="confirmModalMessage" class="text-sm text-gray-700"></p>
-        </div>
-        <div class="maint-modal__footer">
-            <button type="button" onclick="closeConfirmModal()" class="maint-btn-cancel">Cancel</button>
-            <button type="button" id="confirmModalConfirmBtn" class="maint-btn-confirm">
-                <span id="confirmModalBtnIcon" class="inline-flex items-center">
-                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                </span>
-                <span id="confirmModalBtnText">Confirm</span>
-            </button>
-        </div>
-    </div>
-</div>
-
 <!-- Scripts for modals -->
 <script>
     // Global reference to form awaiting confirmation
@@ -622,5 +589,36 @@
 
 @yield('scripts')
 
+<div id="confirmModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" style="z-index: 999999;">
+    <div class="maint-modal__backdrop" onclick="closeConfirmModal()"></div>
+    <div id="confirmModalPanel" class="maint-modal__panel" style="max-width: 28rem;">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div>
+                    <h3 id="confirmModalTitle" class="maint-modal__title">Confirm Action</h3>
+                    <p id="confirmModalSubtitle" class="maint-modal__subtitle">Please confirm this action.</p>
+                    <span id="confirmModalBadgeContainer" class="maint-modal__plate hidden">
+                        <span id="confirmModalBadgeText"></span>
+                    </span>
+                </div>
+                <button type="button" class="maint-modal__close" onclick="closeConfirmModal()" aria-label="Close">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="maint-modal__body">
+            <p id="confirmModalMessage" class="text-sm text-gray-700"></p>
+        </div>
+        <div class="maint-modal__footer">
+            <button type="button" onclick="closeConfirmModal()" class="maint-btn-cancel">Cancel</button>
+            <button type="button" id="confirmModalConfirmBtn" class="maint-btn-confirm">
+                <span id="confirmModalBtnIcon" class="inline-flex items-center">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                </span>
+                <span id="confirmModalBtnText">Confirm</span>
+            </button>
+        </div>
+    </div>
+</div>
 </body>
 </html>

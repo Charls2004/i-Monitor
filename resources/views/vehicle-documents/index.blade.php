@@ -156,7 +156,15 @@
                         <input type="text" id="vehicleSearchIns" onkeyup="filterVehiclesIns()" placeholder="Search plate...">
                         <select name="vehicle_id" id="vehicleSelectIns" required size="5">
                             @foreach($vehicles as $vehicle)
-                                <option value="{{ $vehicle->vehicle_id }}" {{ (string)($selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $vehicle->plate_number }} ({{ str_replace('_', ' ', $vehicle->vehicle_type) }})</option>
+                                @php
+                                    $label = $vehicle->display_identifier;
+                                    if ($vehicle->vehicle_type === 'floater') {
+                                        $label .= ' (' . str_replace('_', ' ', $vehicle->specific_vehicle_type ?: 'floater') . ')';
+                                    } else {
+                                        $label .= ' (' . str_replace('_', ' ', $vehicle->vehicle_type) . ')';
+                                    }
+                                @endphp
+                                <option value="{{ $vehicle->vehicle_id }}" {{ (string)($selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -237,9 +245,9 @@
                             @php $isSelectedVehicle = (string)($selectedVehicleId ?? '') === (string)$doc->vehicle_id; @endphp
                             <tr data-vehicle-row="{{ $doc->vehicle_id }}" class="hover:bg-gray-50/80 transition-colors {{ $isSelectedVehicle ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-200' : '' }}">
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    <div class="text-sm font-semibold text-gray-900">{{ $doc->vehicle->plate_number ?? '—' }}</div>
+                                    <div class="text-sm font-semibold text-gray-900">{{ $doc->vehicle->display_identifier ?? '—' }}</div>
                                     <div class="text-xs text-gray-500">
-                                        {{ str_replace('_', ' ', $doc->vehicle->vehicle_type ?? '') }}
+                                        {{ str_replace('_', ' ', $doc->vehicle->specific_vehicle_type ?: $doc->vehicle->vehicle_type ?? '') }}
                                     </div>
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
