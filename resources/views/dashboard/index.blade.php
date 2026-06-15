@@ -217,7 +217,7 @@
 
     <div class="maint-table-card maint-table-card--fluid mb-8 p-6">
         <div class="maint-table-card__header">
-            <h3>Staff Expense Comparison</h3>
+            <h3> Vehicle Expense</h3>
         </div>
         <div class="dashboard-chart-scroll" style="height: 300px;">
             <canvas id="staffExpenseChart"></canvas>
@@ -517,7 +517,7 @@
         const existingActivityChart = Chart.getChart('activityChart');
         if (existingActivityChart) existingActivityChart.destroy();
 
-        // Staff Expense Comparison Chart
+        // Vehicle Expense Comparison Chart
         const expenseCtx = document.getElementById('staffExpenseChart').getContext('2d');
         const staffData = @json($staffExpenseComparison ?? []);
         const expenseLabels = staffData.map(d => d.staff);
