@@ -9,25 +9,27 @@ use Illuminate\Validation\Rule;
 
 class UserManagementController extends Controller
 {
+    private const ROLES = 'admin,staff1,staff2,fuel_staff';
+
     public function index(Request $request)
     {
         $query = User::query();
 
         if ($search = $request->input('search')) {
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('role', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('role', 'like', "%{$search}%");
             });
         }
 
         $sort = $request->input('sort', 'name_asc');
-        $query = match($sort) {
+        $query = match ($sort) {
             'name_desc' => $query->orderBy('name', 'desc'),
             'email_asc' => $query->orderBy('email', 'asc'),
             'email_desc' => $query->orderBy('email', 'desc'),
             'role' => $query->orderBy('role', 'asc'),
-            default => $query->orderBy('name', 'asc')
+            default => $query->orderBy('name', 'asc'),
         };
 
         return view('users.index', [
@@ -43,7 +45,7 @@ class UserManagementController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
-            'role' => ['required', 'in:admin,staff1,staff2'],
+            'role' => ['required', 'in:' . self::ROLES],
         ]);
 
         User::create([
@@ -52,6 +54,7 @@ class UserManagementController extends Controller
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
             'must_change_password' => true,
+            'is_active' => true,
         ]);
 
         return back()->with('success', 'User created successfully.');
@@ -67,22 +70,43 @@ class UserManagementController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->user_id, 'user_id')],
-            'role' => ['required', 'in:admin,staff1,staff2'],
+            'role' => ['required', 'in:' . self::ROLES],
             'password' => ['nullable', 'string', 'min:8'],
+            'is_active' => ['sometimes', 'in:0,1'],
         ]);
 
         $user->name = $validated['name'];
         $user->email = $validated['email'];
         $user->role = $validated['role'];
+
+        if (array_key_exists('is_active', $validated)) {
+            $user->is_active = (bool) $validated['is_active'];
+        }
+
         if (! empty($validated['password'])) {
             $user->password = Hash::make($validated['password']);
             if (auth()->id() !== $user->user_id) {
                 $user->must_change_password = true;
             }
         }
+
         $user->save();
 
         return redirect()->route('users.index')->with('success', 'User updated successfully.');
+    }
+
+    public function toggleActive(User $user)
+    {
+        if (auth()->id() === $user->user_id) {
+            return back()->withErrors(['You cannot deactivate your own account.']);
+        }
+
+        $user->is_active = ! $user->is_active;
+        $user->save();
+
+        $status = $user->is_active ? 'activated' : 'deactivated';
+
+        return back()->with('success', "User {$user->name} has been {$status}.");
     }
 
     public function destroy(User $user)

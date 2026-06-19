@@ -68,6 +68,7 @@
                             <option value="admin">Administrator</option>
                             <option value="staff1">Staff 1 (Registration)</option>
                             <option value="staff2">Staff 2 (Maintenance)</option>
+                            <option value="fuel_staff">Fuel Staff</option>
                         </select>
                     </div>
                 </div>
@@ -89,6 +90,7 @@
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Name</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Email</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Role</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Status</th>
                             <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Action</th>
                         </tr>
                     </thead>
@@ -109,12 +111,31 @@
                                         <span class="maint-badge maint-badge--paid">Staff 1</span>
                                     @elseif($u->role === 'staff2')
                                         <span class="maint-badge maint-badge--success">Staff 2</span>
+                                    @elseif($u->role === 'fuel_staff')
+                                        <span class="maint-badge maint-badge--repair">Fuel Staff</span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    @if($u->is_active)
+                                        <span class="maint-badge maint-badge--success">Active</span>
+                                    @else
+                                        <span class="maint-badge maint-badge--danger">Inactive</span>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right">
                                     <div class="maint-row-actions">
                                         <a href="{{ route('users.edit', $u) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit user" aria-label="Edit {{ $u->name }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                         @if(auth()->id() !== $u->user_id)
+                                            <form method="POST" action="{{ route('users.toggle-active', $u) }}" class="inline">
+                                                @csrf @method('PATCH')
+                                                <button type="submit" class="maint-icon-btn" title="{{ $u->is_active ? 'Deactivate' : 'Activate' }} user" aria-label="{{ $u->is_active ? 'Deactivate' : 'Activate' }} {{ $u->name }}">
+                                                    @if($u->is_active)
+                                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                                                    @else
+                                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                    @endif
+                                                </button>
+                                            </form>
                                             <form
                                                 method="POST"
                                                 action="{{ route('users.destroy', $u) }}"

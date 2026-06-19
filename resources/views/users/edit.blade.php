@@ -59,6 +59,7 @@
                         <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>Administrator</option>
                         <option value="staff1" {{ old('role', $user->role) === 'staff1' ? 'selected' : '' }}>Staff 1 (Registration)</option>
                         <option value="staff2" {{ old('role', $user->role) === 'staff2' ? 'selected' : '' }}>Staff 2 (Maintenance)</option>
+                        <option value="fuel_staff" {{ old('role', $user->role) === 'fuel_staff' ? 'selected' : '' }}>Fuel Staff</option>
                     </select>
                 </div>
                 @if(auth()->id() === $user->user_id)
@@ -66,6 +67,17 @@
                     <p class="maint-field__hint">You cannot change your own role.</p>
                 @endif
             </div>
+            @if(auth()->id() !== $user->user_id)
+            <div class="maint-field">
+                <label class="maint-field__label">Account Status</label>
+                <div class="maint-field__box maint-field__box--plain">
+                    <select name="is_active">
+                        <option value="1" {{ old('is_active', $user->is_active ? '1' : '0') == '1' ? 'selected' : '' }}>Active</option>
+                        <option value="0" {{ old('is_active', $user->is_active ? '1' : '0') == '0' ? 'selected' : '' }}>Inactive</option>
+                    </select>
+                </div>
+            </div>
+            @endif
         </div>
         <div class="maint-modal__footer">
             <a href="{{ route('users.index') }}" class="maint-btn-cancel">Cancel</a>

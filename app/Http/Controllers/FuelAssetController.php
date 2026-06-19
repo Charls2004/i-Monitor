@@ -1,0 +1,300 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\FuelStaffAsset;
+use App\Models\Vehicle;
+use App\Support\FuelServiceCategories;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+class FuelAssetController extends FuelController
+{
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $managedIds = $this->managedVehicleIds($request);
+
+        $categoryFilter = $request->input('category');
+        $assetTypeFilter = $request->input('asset_type');
+        $search = $request->input('search');
+        $sort = $request->input('sort', 'identifier_asc');
+
+        $managedQuery = $user->managedFuelAssets();
+
+        if ($categoryFilter) {
+            $managedQuery->where('fuel_service_category', $categoryFilter);
+        }
+
+        if ($assetTypeFilter === 'vehicle') {
+            $managedQuery->where('fuel_service_category', '!=', FuelServiceCategories::MACHINERY)
+                ->where('vehicle_type', '!=', 'floater');
+        } elseif ($assetTypeFilter === 'machinery') {
+            $managedQuery->where(function ($q) {
+                $q->where('fuel_service_category', FuelServiceCategories::MACHINERY)
+                    ->orWhere('vehicle_type', 'floater');
+            });
+        }
+
+        if ($search) {
+            $managedQuery->where(function ($q) use ($search) {
+                $q->where('plate_number', 'like', "%{$search}%")
+                    ->orWhere('engine_number', 'like', "%{$search}%")
+                    ->orWhere('serial_number', 'like', "%{$search}%")
+                    ->orWhere('body_number', 'like', "%{$search}%")
+                    ->orWhere('classification_model', 'like', "%{$search}%")
+                    ->orWhere('specific_vehicle_type', 'like', "%{$search}%");
+            });
+        }
+
+        $managedAssets = $managedQuery->get();
+
+        if ($sort === 'identifier_desc') {
+            $managedAssets = $managedAssets->sortByDesc(fn (Vehicle $v) => $v->fuel_identifier)->values();
+        } elseif ($sort === 'category') {
+            $managedAssets = $managedAssets->sortBy(fn (Vehicle $v) => $v->fuel_service_category ?? '')->values();
+        } else {
+            $managedAssets = $managedAssets->sortBy(fn (Vehicle $v) => $v->fuel_identifier)->values();
+        }
+
+        $categoryCounts = $user->managedFuelAssets()
+            ->selectRaw('fuel_service_category, COUNT(*) as total')
+            ->groupBy('fuel_service_category')
+            ->orderBy('fuel_service_category')
+            ->pluck('total', 'fuel_service_category');
+
+        $availableQuery = Vehicle::query()
+            ->where('status', 'serviceable')
+            ->whereNotIn('vehicle_id', $managedIds);
+
+        if ($categoryFilter) {
+            $availableQuery->where('fuel_service_category', $categoryFilter);
+        }
+
+        if ($assetTypeFilter === 'vehicle') {
+            $availableQuery->where(function ($q) {
+                $q->whereNull('fuel_service_category')
+                    ->orWhere('fuel_service_category', '!=', FuelServiceCategories::MACHINERY);
+            })->where('vehicle_type', '!=', 'floater');
+        } elseif ($assetTypeFilter === 'machinery') {
+            $availableQuery->where(function ($q) {
+                $q->where('fuel_service_category', FuelServiceCategories::MACHINERY)
+                    ->orWhere('vehicle_type', 'floater');
+            });
+        }
+
+        if ($search) {
+            $availableQuery->where(function ($q) use ($search) {
+                $q->where('plate_number', 'like', "%{$search}%")
+                    ->orWhere('engine_number', 'like', "%{$search}%")
+                    ->orWhere('serial_number', 'like', "%{$search}%")
+                    ->orWhere('body_number', 'like', "%{$search}%")
+                    ->orWhere('classification_model', 'like', "%{$search}%");
+            });
+        }
+
+        $availableAssets = $availableQuery
+            ->orderBy('plate_number')
+            ->orderBy('engine_number')
+            ->get()
+            ->sortBy(fn (Vehicle $v) => $v->fuel_identifier)
+            ->values();
+
+        return view('fuel.assets.index', [
+            'managedAssets' => $managedAssets,
+            'availableAssets' => $availableAssets,
+            'categoryCounts' => $categoryCounts,
+            'categories' => FuelServiceCategories::all(),
+            'search' => $search ?? '',
+            'sort' => $sort,
+            'categoryFilter' => $categoryFilter,
+            'assetTypeFilter' => $assetTypeFilter,
+        ]);
+    }
+
+    public function assign(Request $request)
+    {
+        $validated = $request->validate([
+            'vehicle_ids' => ['required', 'array', 'min:1'],
+            'vehicle_ids.*' => ['integer', 'exists:vehicles,vehicle_id'],
+        ]);
+
+        $user = $request->user();
+        $assigned = 0;
+
+        foreach ($validated['vehicle_ids'] as $vehicleId) {
+            $exists = FuelStaffAsset::where('user_id', $user->user_id)
+                ->where('vehicle_id', $vehicleId)
+                ->exists();
+
+            if ($exists) {
+                continue;
+            }
+
+            FuelStaffAsset::create([
+                'user_id' => $user->user_id,
+                'vehicle_id' => $vehicleId,
+                'assigned_by_user_id' => $user->user_id,
+            ]);
+
+            $vehicle = Vehicle::find($vehicleId);
+            $this->logFuelActivity(
+                'fuel_asset_assign',
+                "Assigned vehicle #{$vehicleId} ({$vehicle?->fuel_identifier}) to fuel staff {$user->name}"
+            );
+            $assigned++;
+        }
+
+        return back()->with('success', $assigned > 0
+            ? "{$assigned} asset(s) added to your managed list."
+            : 'Selected assets are already in your managed list.');
+    }
+
+    public function unassign(Request $request, Vehicle $vehicle)
+    {
+        $this->ensureManagesVehicle($request, $vehicle->vehicle_id);
+
+        FuelStaffAsset::where('user_id', $request->user()->user_id)
+            ->where('vehicle_id', $vehicle->vehicle_id)
+            ->delete();
+
+        $this->logFuelActivity(
+            'fuel_asset_unassign',
+            "Removed vehicle #{$vehicle->vehicle_id} ({$vehicle->fuel_identifier}) from managed list"
+        );
+
+        return back()->with('success', 'Asset removed from your managed list. Fuel history is preserved.');
+    }
+
+    public function create()
+    {
+        return view('fuel.assets.create', [
+            'categories' => FuelServiceCategories::all(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $isMachinery = $request->input('fuel_service_category') === FuelServiceCategories::MACHINERY
+            || $request->boolean('is_machinery');
+
+        $validated = $request->validate([
+            'fuel_service_category' => ['required', Rule::in(FuelServiceCategories::all())],
+            'plate_number' => [Rule::requiredIf(! $isMachinery), 'nullable', 'string', 'max:255', 'unique:vehicles,plate_number'],
+            'vehicle_type' => ['required', 'in:motorcycle,four_wheels,floater'],
+            'specific_vehicle_type' => ['nullable', 'string', 'max:255'],
+            'classification_model' => ['required', 'string', 'max:255'],
+            'assigned_to' => ['required', 'string', 'max:255'],
+            'engine_number' => ['nullable', 'string', 'max:255'],
+            'serial_number' => ['nullable', 'string', 'max:255'],
+            'body_number' => ['nullable', 'string', 'max:255'],
+            'specifications' => ['nullable', 'string'],
+            'status' => ['required', 'in:serviceable,unserviceable'],
+            'remarks' => ['nullable', 'string'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+        ]);
+
+        if ($isMachinery) {
+            $validated['vehicle_type'] = 'floater';
+            if (empty($validated['engine_number']) && empty($validated['serial_number']) && empty($validated['body_number'])) {
+                return back()->withInput()->withErrors([
+                    'engine_number' => 'Machinery requires an engine number, serial number, or body number.',
+                ]);
+            }
+        }
+
+        $user = $request->user();
+
+        if ($request->hasFile('image')) {
+            $validated['image_path'] = $request->file('image')->store('vehicles', 'public');
+        }
+
+        unset($validated['image']);
+
+        $vehicle = Vehicle::create([
+            ...$validated,
+            'created_by_user_id' => $user->user_id,
+        ]);
+
+        FuelStaffAsset::create([
+            'user_id' => $user->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'assigned_by_user_id' => $user->user_id,
+        ]);
+
+        $this->logFuelActivity(
+            'fuel_asset_create',
+            "Created fuel asset #{$vehicle->vehicle_id} ({$vehicle->fuel_identifier})"
+        );
+
+        return redirect()
+            ->route('fuel.assets.index')
+            ->with('success', 'Asset created and added to your managed list.');
+    }
+
+    public function edit(Request $request, Vehicle $vehicle)
+    {
+        $this->ensureManagesVehicle($request, $vehicle->vehicle_id);
+
+        return view('fuel.assets.edit', [
+            'vehicle' => $vehicle,
+            'categories' => FuelServiceCategories::all(),
+        ]);
+    }
+
+    public function update(Request $request, Vehicle $vehicle)
+    {
+        $this->ensureManagesVehicle($request, $vehicle->vehicle_id);
+
+        $isMachinery = $request->input('fuel_service_category') === FuelServiceCategories::MACHINERY
+            || $vehicle->isMachinery();
+
+        $validated = $request->validate([
+            'fuel_service_category' => ['required', Rule::in(FuelServiceCategories::all())],
+            'plate_number' => [
+                Rule::requiredIf(! $isMachinery),
+                'nullable',
+                'string',
+                'max:255',
+                Rule::unique('vehicles', 'plate_number')->ignore($vehicle->vehicle_id, 'vehicle_id'),
+            ],
+            'specific_vehicle_type' => ['nullable', 'string', 'max:255'],
+            'classification_model' => ['required', 'string', 'max:255'],
+            'assigned_to' => ['required', 'string', 'max:255'],
+            'engine_number' => ['nullable', 'string', 'max:255'],
+            'serial_number' => ['nullable', 'string', 'max:255'],
+            'body_number' => ['nullable', 'string', 'max:255'],
+            'specifications' => ['nullable', 'string'],
+            'status' => ['required', 'in:serviceable,unserviceable'],
+            'remarks' => ['nullable', 'string'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+        ]);
+
+        if ($request->hasFile('image')) {
+            if ($vehicle->image_path) {
+                Storage::disk('public')->delete($vehicle->image_path);
+            }
+            $validated['image_path'] = $request->file('image')->store('vehicles', 'public');
+        }
+
+        unset($validated['image']);
+
+        $original = $vehicle->only(array_keys($validated));
+        $vehicle->update($validated);
+
+        $changes = collect($validated)
+            ->filter(fn ($val, $key) => ($original[$key] ?? null) != $val)
+            ->map(fn ($val, $key) => "{$key}: " . ($original[$key] ?? 'null') . " → {$val}")
+            ->implode('; ');
+
+        $this->logFuelActivity(
+            'fuel_asset_update',
+            "Updated fuel asset #{$vehicle->vehicle_id}" . ($changes ? " ({$changes})" : '')
+        );
+
+        return redirect()
+            ->route('fuel.assets.index')
+            ->with('success', 'Asset updated successfully.');
+    }
+}

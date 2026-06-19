@@ -1,6 +1,11 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\FuelAssetController;
+use App\Http\Controllers\FuelDashboardController;
+use App\Http\Controllers\FuelDocumentController;
+use App\Http\Controllers\FuelRecordController;
+use App\Http\Controllers\FuelReportController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MaintenanceController;
@@ -33,6 +38,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/users/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');
         Route::put('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
         Route::delete('/users/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
+        Route::patch('/users/{user}/toggle-active', [UserManagementController::class, 'toggleActive'])->name('users.toggle-active');
     });
 
     Route::middleware('role:admin,staff1')->group(function (): void {
@@ -46,17 +52,12 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/vehicles/{vehicle}/mark-unserviceable', [VehicleController::class, 'markUnserviceable'])->name('vehicles.mark-unserviceable');
         Route::post('/vehicles/{vehicle}/mark-serviceable', [VehicleController::class, 'markServiceable'])->name('vehicles.mark-serviceable');
 
-        // Vehicle Documents (unified registrations & insurances)
         Route::prefix('vehicle-documents')->name('vehicle-documents.')->group(function (): void {
             Route::get('/', [VehicleDocumentController::class, 'index'])->name('index');
-            
-            // Registration-specific endpoints
             Route::post('/registration', [VehicleDocumentController::class, 'storeRegistration'])->name('registration.store');
             Route::get('/registration/{registration}/edit', [VehicleDocumentController::class, 'editRegistration'])->name('registration.edit');
             Route::put('/registration/{registration}', [VehicleDocumentController::class, 'updateRegistration'])->name('registration.update');
             Route::delete('/registration/{registration}', [VehicleDocumentController::class, 'destroyRegistration'])->name('registration.destroy');
-            
-            // Insurance-specific endpoints
             Route::post('/insurance', [VehicleDocumentController::class, 'storeInsurance'])->name('insurance.store');
             Route::get('/insurance/{insurance}/edit', [VehicleDocumentController::class, 'editInsurance'])->name('insurance.edit');
             Route::put('/insurance/{insurance}', [VehicleDocumentController::class, 'updateInsurance'])->name('insurance.update');
@@ -83,9 +84,34 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/maintenance/{maintenance}/mark-paid', [MaintenanceController::class, 'markPaid'])->name('maintenance.mark-paid');
     });
 
-    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
-    Route::get('/reports/preview/{type}', [ReportController::class, 'preview'])->name('reports.preview');
-    Route::get('/reports/{type}', [ReportController::class, 'export'])->name('reports.export');
+    Route::middleware('role:fuel_staff')->prefix('fuel')->name('fuel.')->group(function (): void {
+        Route::get('/dashboard', [FuelDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/assets', [FuelAssetController::class, 'index'])->name('assets.index');
+        Route::post('/assets/assign', [FuelAssetController::class, 'assign'])->name('assets.assign');
+        Route::delete('/assets/{vehicle}/unassign', [FuelAssetController::class, 'unassign'])->name('assets.unassign');
+        Route::get('/assets/create', [FuelAssetController::class, 'create'])->name('assets.create');
+        Route::post('/assets', [FuelAssetController::class, 'store'])->name('assets.store');
+        Route::get('/assets/{vehicle}/edit', [FuelAssetController::class, 'edit'])->name('assets.edit');
+        Route::put('/assets/{vehicle}', [FuelAssetController::class, 'update'])->name('assets.update');
+        Route::get('/records', [FuelRecordController::class, 'index'])->name('records.index');
+        Route::get('/records/create', [FuelRecordController::class, 'create'])->name('records.create');
+        Route::post('/records', [FuelRecordController::class, 'store'])->name('records.store');
+        Route::get('/records/{fuelRecord}/edit', [FuelRecordController::class, 'edit'])->name('records.edit');
+        Route::put('/records/{fuelRecord}', [FuelRecordController::class, 'update'])->name('records.update');
+        Route::patch('/records/{fuelRecord}/archive', [FuelRecordController::class, 'archive'])->name('records.archive');
+        Route::get('/documents', [FuelDocumentController::class, 'index'])->name('documents.index');
+        Route::post('/documents', [FuelDocumentController::class, 'store'])->name('documents.store');
+        Route::get('/documents/{fuelDocument}/download', [FuelDocumentController::class, 'download'])->name('documents.download');
+        Route::delete('/documents/{fuelDocument}', [FuelDocumentController::class, 'destroy'])->name('documents.destroy');
+        Route::get('/reports', [FuelReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export', [FuelReportController::class, 'export'])->name('reports.export');
+    });
+
+    Route::middleware('role:admin,staff1,staff2')->group(function (): void {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/preview/{type}', [ReportController::class, 'preview'])->name('reports.preview');
+        Route::get('/reports/{type}', [ReportController::class, 'export'])->name('reports.export');
+    });
 
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 });

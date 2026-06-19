@@ -506,6 +506,8 @@ CREATE TABLE `users` (
   `email_verified_at` timestamp NULL DEFAULT NULL,
   `password` varchar(255) NOT NULL,
   `role` varchar(255) NOT NULL DEFAULT 'staff1',
+  `must_change_password` tinyint(1) NOT NULL DEFAULT 0,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `remember_token` varchar(100) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -536,17 +538,28 @@ DROP TABLE IF EXISTS `vehicles`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `vehicles` (
   `vehicle_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `plate_number` varchar(255) NOT NULL,
+  `plate_number` varchar(255) DEFAULT NULL,
   `vehicle_type` enum('motorcycle','four_wheels','floater') NOT NULL,
+  `specific_vehicle_type` varchar(255) DEFAULT NULL,
   `classification_model` varchar(255) NOT NULL,
   `assigned_to` varchar(255) NOT NULL,
   `specifications` text DEFAULT NULL,
+  `color` varchar(255) DEFAULT NULL,
   `status` enum('serviceable','unserviceable') NOT NULL DEFAULT 'serviceable',
+  `remarks` text DEFAULT NULL,
+  `image_path` varchar(255) DEFAULT NULL,
   `qr_code_path` varchar(255) DEFAULT NULL,
+  `fuel_service_category` varchar(255) DEFAULT NULL,
+  `engine_number` varchar(255) DEFAULT NULL,
+  `serial_number` varchar(255) DEFAULT NULL,
+  `body_number` varchar(255) DEFAULT NULL,
+  `created_by_user_id` int(11) unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`vehicle_id`),
-  UNIQUE KEY `vehicles_plate_number_unique` (`plate_number`)
+  UNIQUE KEY `vehicles_plate_number_unique` (`plate_number`),
+  KEY `vehicles_created_by_user_id_foreign` (`created_by_user_id`),
+  CONSTRAINT `vehicles_created_by_user_id_foreign` FOREIGN KEY (`created_by_user_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -557,6 +570,100 @@ CREATE TABLE `vehicles` (
 LOCK TABLES `vehicles` WRITE;
 /*!40000 ALTER TABLE `vehicles` DISABLE KEYS */;
 /*!40000 ALTER TABLE `vehicles` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `fuel_staff_assets`
+--
+
+DROP TABLE IF EXISTS `fuel_staff_assets`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `fuel_staff_assets` (
+  `fuel_staff_asset_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) unsigned NOT NULL,
+  `vehicle_id` int(11) unsigned NOT NULL,
+  `assigned_by_user_id` int(11) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`fuel_staff_asset_id`),
+  UNIQUE KEY `fuel_staff_assets_user_id_vehicle_id_unique` (`user_id`,`vehicle_id`),
+  KEY `fuel_staff_assets_user_id_foreign` (`user_id`),
+  KEY `fuel_staff_assets_vehicle_id_foreign` (`vehicle_id`),
+  KEY `fuel_staff_assets_assigned_by_user_id_foreign` (`assigned_by_user_id`),
+  CONSTRAINT `fuel_staff_assets_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE,
+  CONSTRAINT `fuel_staff_assets_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`vehicle_id`) ON DELETE CASCADE,
+  CONSTRAINT `fuel_staff_assets_assigned_by_user_id_foreign` FOREIGN KEY (`assigned_by_user_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `fuel_staff_assets` WRITE;
+/*!40000 ALTER TABLE `fuel_staff_assets` DISABLE KEYS */;
+/*!40000 ALTER TABLE `fuel_staff_assets` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `fuel_records`
+--
+
+DROP TABLE IF EXISTS `fuel_records`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `fuel_records` (
+  `fuel_record_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) unsigned NOT NULL,
+  `vehicle_id` int(11) unsigned NOT NULL,
+  `record_year` smallint(5) unsigned NOT NULL,
+  `record_month` tinyint(3) unsigned NOT NULL,
+  `liters` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `expense_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `notes` text DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`fuel_record_id`),
+  UNIQUE KEY `fuel_records_user_vehicle_period_unique` (`user_id`,`vehicle_id`,`record_year`,`record_month`),
+  KEY `fuel_records_user_id_foreign` (`user_id`),
+  KEY `fuel_records_vehicle_id_foreign` (`vehicle_id`),
+  CONSTRAINT `fuel_records_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE,
+  CONSTRAINT `fuel_records_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`vehicle_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `fuel_records` WRITE;
+/*!40000 ALTER TABLE `fuel_records` DISABLE KEYS */;
+/*!40000 ALTER TABLE `fuel_records` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `fuel_documents`
+--
+
+DROP TABLE IF EXISTS `fuel_documents`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `fuel_documents` (
+  `fuel_document_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) unsigned NOT NULL,
+  `vehicle_id` int(11) unsigned NOT NULL,
+  `fuel_record_id` int(11) unsigned DEFAULT NULL,
+  `document_type` varchar(255) NOT NULL DEFAULT 'receipt',
+  `file_path` varchar(255) NOT NULL,
+  `original_filename` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`fuel_document_id`),
+  KEY `fuel_documents_user_id_foreign` (`user_id`),
+  KEY `fuel_documents_vehicle_id_foreign` (`vehicle_id`),
+  KEY `fuel_documents_fuel_record_id_foreign` (`fuel_record_id`),
+  CONSTRAINT `fuel_documents_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE,
+  CONSTRAINT `fuel_documents_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`vehicle_id`) ON DELETE CASCADE,
+  CONSTRAINT `fuel_documents_fuel_record_id_foreign` FOREIGN KEY (`fuel_record_id`) REFERENCES `fuel_records` (`fuel_record_id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `fuel_documents` WRITE;
+/*!40000 ALTER TABLE `fuel_documents` DISABLE KEYS */;
+/*!40000 ALTER TABLE `fuel_documents` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 

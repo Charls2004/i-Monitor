@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -21,12 +23,17 @@ class Vehicle extends Model
         'specific_vehicle_type',
         'classification_model',
         'assigned_to',
-        'specification',
+        'specifications',
         'color',
         'status',
         'remarks',
         'image_path',
         'qr_code_path',
+        'fuel_service_category',
+        'engine_number',
+        'serial_number',
+        'body_number',
+        'created_by_user_id',
     ];
 
 
@@ -58,6 +65,60 @@ class Vehicle extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(Document::class, 'vehicle_id');
+    }
+
+    public function createdByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id', 'user_id');
+    }
+
+    public function fuelStaffAssignments(): HasMany
+    {
+        return $this->hasMany(FuelStaffAsset::class, 'vehicle_id', 'vehicle_id');
+    }
+
+    public function managingFuelStaff(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'fuel_staff_assets', 'vehicle_id', 'user_id', 'vehicle_id', 'user_id')
+            ->withTimestamps()
+            ->withPivot(['fuel_staff_asset_id', 'assigned_by_user_id']);
+    }
+
+    public function fuelRecords(): HasMany
+    {
+        return $this->hasMany(FuelRecord::class, 'vehicle_id', 'vehicle_id');
+    }
+
+    public function fuelDocuments(): HasMany
+    {
+        return $this->hasMany(FuelDocument::class, 'vehicle_id', 'vehicle_id');
+    }
+
+    public function getFuelIdentifierAttribute(): string
+    {
+        if (! empty($this->plate_number)) {
+            return $this->plate_number;
+        }
+
+        if (! empty($this->engine_number)) {
+            return $this->engine_number;
+        }
+
+        if (! empty($this->serial_number)) {
+            return $this->serial_number;
+        }
+
+        if (! empty($this->body_number)) {
+            return $this->body_number;
+        }
+
+        return $this->display_identifier;
+    }
+
+    public function isMachinery(): bool
+    {
+        return $this->fuel_service_category === 'Machinery'
+            || $this->vehicle_type === 'floater';
     }
 
     public function getImageUrlAttribute(): ?string

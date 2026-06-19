@@ -11,11 +11,15 @@ use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): \Illuminate\View\View
+    public function index(Request $request): \Illuminate\View\View|\Illuminate\Http\RedirectResponse
     {
-        (new NotificationController())->generateDueNotifications();
-
         $user = $request->user();
+
+        if ($user->hasRole('fuel_staff')) {
+            return redirect()->route('fuel.dashboard');
+        }
+
+        (new NotificationController())->generateDueNotifications();
 
         $vehicles = Vehicle::with(['registrations', 'insurances'])
             ->where('status', 'serviceable')
