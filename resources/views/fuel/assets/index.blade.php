@@ -61,16 +61,28 @@
             <table class="min-w-full divide-y divide-gray-200">
                 <thead>
                     <tr>
-                        <th class="px-4 py-2 text-left text-xs font-medium uppercase">Identifier</th>
-                        <th class="px-4 py-2 text-left text-xs font-medium uppercase">Category</th>
+                        <th class="px-4 py-2 text-left text-xs font-medium uppercase">Vehicle Image</th>
+                        <th class="px-4 py-2 text-left text-xs font-medium uppercase">Plate No.</th>
+                        <th class="px-4 py-2 text-left text-xs font-medium uppercase">Model</th>
+                        <th class="px-4 py-2 text-left text-xs font-medium uppercase">Type of Vehicle</th>
+                        <th class="px-4 py-2 text-left text-xs font-medium uppercase">Assigned To</th>
                         <th class="px-4 py-2 text-right text-xs font-medium uppercase">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse($managedAssets as $asset)
                         <tr>
+                            <td class="px-4 py-3">
+                                @if($asset->image_url)
+                                    <img src="{{ $asset->image_url }}" alt="Vehicle Image" class="w-12 h-12 object-cover rounded" />
+                                @else
+                                    <span class="inline-block w-12 h-12 bg-gray-200 rounded flex items-center justify-center text-xs text-gray-500">No Image</span>
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-sm font-medium">{{ $asset->fuel_identifier }}</td>
-                            <td class="px-4 py-3 text-sm">{{ $asset->fuel_service_category ?? '—' }}</td>
+                            <td class="px-4 py-3 text-sm">{{ $asset->classification_model ?? '—' }}</td>
+                            <td class="px-4 py-3 text-sm capitalize">{{ $asset->specific_vehicle_type ?? $asset->vehicle_type ?? '—' }}</td>
+                            <td class="px-4 py-3 text-sm">{{ $asset->assigned_to ?? '—' }}</td>
                             <td class="px-4 py-3 text-right">
                                 <div class="maint-row-actions justify-end">
                                     <a href="{{ route('fuel.assets.edit', $asset) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit">@include('partials.action-icons', ['name' => 'edit'])</a>
@@ -85,7 +97,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="3" class="px-4 py-6 text-sm text-gray-500 text-center">No managed assets. Select from available assets below.</td></tr>
+                        <tr><td colspan="6" class="px-4 py-6 text-sm text-gray-500 text-center">No managed assets. Select from available assets below.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -104,28 +116,61 @@
         </div>
         <form method="POST" action="{{ route('fuel.assets.assign') }}" id="assignAssetsForm">
             @csrf
-            <div class="maint-field">
-                <label class="maint-field__label">Search Available Assets</label>
-                <div class="maint-field__box">
-                    <input type="text" id="availableSearch" placeholder="Filter visible results..." onkeyup="filterAvailableAssets()">
-                </div>
-            </div>
-            <div class="flex gap-2 mb-3">
+            <div class="im-filter-bar__search relative" style="margin-top:12px; max-width:460px; width:100%; margin-left:16px;">
+    <input type="text" id="availableSearch" placeholder="Filter visible results..." class="im-filter-input w-full h-10 rounded-md border border-gray-300 bg-white pl-10 pr-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" onkeyup="filterAvailableAssets()">
+    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+        <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+    </div>
+</div>
+            <div class="flex gap-2 mb-3" style="margin-left:16px;margin-top:8px;">
                 <button type="button" onclick="selectAllVisible()" class="maint-btn-action text-xs">Select All Visible</button>
                 <button type="button" onclick="clearSelection()" class="maint-btn-cancel text-xs">Clear Selection</button>
             </div>
-            <div class="border border-gray-200 rounded-lg max-h-64 overflow-y-auto p-2 space-y-1" id="availableAssetsList">
+            <div class="maint-table-card mt-4" style="margin-left:16px;">
+    <div class="maint-table-card__header">
+        <h3>Available Assets</h3>
+    </div>
+    <div class="maint-table-card__scroll overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead>
+                <tr>
+                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Select</th>
+                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Vehicle Image</th>
+                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Plate No.</th>
+                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Model</th>
+                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Type of Vehicle</th>
+                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Assigned To</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
                 @forelse($availableAssets as $asset)
-                    <label class="available-asset-item flex items-center gap-2 p-2 rounded hover:bg-gray-50 cursor-pointer" data-search="{{ strtolower($asset->fuel_identifier . ' ' . ($asset->fuel_service_category ?? '') . ' ' . $asset->classification_model) }}">
-                        <input type="checkbox" name="vehicle_ids[]" value="{{ $asset->vehicle_id }}" class="asset-checkbox">
-                        <span class="text-sm">
-                            <strong>{{ $asset->fuel_identifier }}</strong>
-                            <span class="text-gray-500">— {{ $asset->fuel_service_category ?? 'No category' }}</span>
-                        </span>
-                    </label>
+                    <tr data-search="{{ strtolower($asset->fuel_identifier . ' ' . ($asset->fuel_service_category ?? '') . ' ' . $asset->classification_model . ' ' . ($asset->specific_vehicle_type ?? $asset->vehicle_type) . ' ' . $asset->assigned_to) }}">
+                        <td class="px-4 py-3 text-center align-middle">
+                            <input type="checkbox" name="vehicle_ids[]" value="{{ $asset->vehicle_id }}" class="asset-checkbox">
+                        </td>
+                        <td class="px-4 py-3">
+                            @if($asset->image_url)
+                                <img src="{{ $asset->image_url }}" alt="Vehicle Image" class="w-12 h-12 object-cover rounded" />
+                            @else
+                                <span class="inline-block w-12 h-12 bg-gray-200 rounded flex items-center justify-center text-xs text-gray-500">No Image</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 text-sm font-medium">{{ $asset->fuel_identifier }}</td>
+                        <td class="px-4 py-3 text-sm">{{ $asset->classification_model ?? '—' }}</td>
+                        <td class="px-4 py-3 text-sm capitalize">{{ $asset->specific_vehicle_type ?? $asset->vehicle_type ?? '—' }}</td>
+                        <td class="px-4 py-3 text-sm">{{ $asset->assigned_to ?? '—' }}</td>
+                    </tr>
                 @empty
-                    <p class="text-sm text-gray-500 p-2">No additional assets available to assign.</p>
+                    <tr>
+                        <td colspan="6" class="px-4 py-2 text-sm text-gray-500 text-center">No additional assets available to assign.</td>
+                    </tr>
                 @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
             </div>
             @if($availableAssets->isNotEmpty())
                 <button type="submit" class="maint-btn-submit mt-4 w-full">Add Selected to Managed List</button>
@@ -137,14 +182,15 @@
 <script>
 function filterAvailableAssets() {
     const q = document.getElementById('availableSearch').value.toLowerCase();
-    document.querySelectorAll('.available-asset-item').forEach(el => {
-        el.style.display = el.dataset.search.includes(q) ? '' : 'none';
+    document.querySelectorAll('tr[data-search]').forEach(row => {
+        row.style.display = row.dataset.search.includes(q) ? '' : 'none';
     });
 }
 function selectAllVisible() {
-    document.querySelectorAll('.available-asset-item').forEach(el => {
-        if (el.style.display !== 'none') {
-            el.querySelector('.asset-checkbox').checked = true;
+    document.querySelectorAll('tr[data-search]').forEach(row => {
+        if (row.style.display !== 'none') {
+            const cb = row.querySelector('.asset-checkbox');
+            if (cb) cb.checked = true;
         }
     });
 }
