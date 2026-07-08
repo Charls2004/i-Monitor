@@ -3,7 +3,6 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FuelAssetController;
 use App\Http\Controllers\FuelDashboardController;
-use App\Http\Controllers\FuelDocumentController;
 use App\Http\Controllers\FuelRecordController;
 use App\Http\Controllers\FuelReportController;
 use App\Http\Controllers\Auth\LoginController;
@@ -101,10 +100,6 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/records/{fuelRecord}/edit', [FuelRecordController::class, 'edit'])->name('records.edit');
         Route::put('/records/{fuelRecord}', [FuelRecordController::class, 'update'])->name('records.update');
         Route::patch('/records/{fuelRecord}/archive', [FuelRecordController::class, 'archive'])->name('records.archive');
-        Route::get('/documents', [FuelDocumentController::class, 'index'])->name('documents.index');
-        Route::post('/documents', [FuelDocumentController::class, 'store'])->name('documents.store');
-        Route::get('/documents/{fuelDocument}/download', [FuelDocumentController::class, 'download'])->name('documents.download');
-        Route::delete('/documents/{fuelDocument}', [FuelDocumentController::class, 'destroy'])->name('documents.destroy');
         Route::get('/reports', [FuelReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [FuelReportController::class, 'export'])->name('reports.export');
     });

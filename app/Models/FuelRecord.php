@@ -19,9 +19,6 @@ class FuelRecord extends Model
         'expense_amount',
         'notes',
         'transaction_date',
-        'driver_name',
-        'particulars',
-        'receipt_reference',
         'is_archived',
     ];
 

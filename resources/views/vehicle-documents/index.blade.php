@@ -82,23 +82,21 @@
 
                 {{-- Upload Documents moved to be directly after vehicle selection --}}
                 <div class="maint-form-section mt-4 mb-4">
-                    <p class="maint-form-section__title">Upload Documents (OCR Auto-Fill)</p>
+                    <p class="maint-form-section__title">Upload Documents</p>
                     <p class="maint-form-section__hint">Upload OR/CR images to automatically fill the fields below.</p>
-                    <div class="maint-field-row-2">
-                        <div class="maint-field">
-                            <label class="maint-field__label text-xs">Official Receipt (OR)</label>
-                            <div class="maint-file-zone">
-                                <input type="file" name="or_document" accept="image/*,.pdf" onchange="runDocumentOcr(this, 'or_document')">
-                            </div>
-                            <div id="ocrStatusOr" class="text-xs mt-1 hidden font-medium"></div>
-                        </div>
-                        <div class="maint-field">
-                            <label class="maint-field__label text-xs">Certificate of Registration (CR)</label>
-                            <div class="maint-file-zone">
-                                <input type="file" name="cr_document" accept="image/*,.pdf" onchange="runDocumentOcr(this, 'cr_document')">
-                            </div>
-                            <div id="ocrStatusCr" class="text-xs mt-1 hidden font-medium"></div>
-                        </div>
+                    <div class="grid grid-cols-1 gap-4">
+                        @include('vehicles._document_upload_field', [
+                            'name' => 'cr_document',
+                            'label' => 'Certificate of Registration (CR)',
+                            'allowPdf' => true,
+                            'ocrEnabled' => true,
+                        ])
+                        @include('vehicles._document_upload_field', [
+                            'name' => 'or_document',
+                            'label' => 'Official Receipt (OR)',
+                            'allowPdf' => true,
+                            'ocrEnabled' => true,
+                        ])
                     </div>
                 </div>
 
@@ -213,8 +211,12 @@
                 <div class="maint-form-section">
                     <p class="maint-form-section__title">Upload Insurance Document</p>
                     <p class="maint-form-section__hint">Optional. Max 5MB. Replaces previous policy file.</p>
-                    <div class="maint-file-zone">
-                        <input type="file" name="insurance_document" accept="image/*,.pdf">
+                    <div class="grid grid-cols-1">
+                        @include('vehicles._document_upload_field', [
+                            'name' => 'insurance_document',
+                            'label' => 'Insurance Document',
+                            'allowPdf' => true,
+                        ])
                     </div>
                 </div>
 
@@ -330,6 +332,215 @@
         </div>
     </div>
 </div>
+
+{{-- Document camera capture --}}
+<div id="documentCameraModal" class="maint-modal document-camera-modal hidden" role="dialog" aria-modal="true" aria-labelledby="documentCameraTitle">
+    <div class="maint-modal__backdrop" id="documentCameraBackdrop"></div>
+    <div class="maint-modal__panel document-camera-modal__panel">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div class="maint-modal__header-main">
+                    <h3 id="documentCameraTitle" class="maint-modal__title">Take Photo</h3>
+                    <p class="maint-modal__subtitle">Allow camera access, then capture the document.</p>
+                </div>
+                <button type="button" id="documentCameraClose" class="maint-modal__close" aria-label="Close camera">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="maint-modal__body">
+            <div class="document-camera-modal__video-wrap">
+                <video id="documentCameraVideo" class="document-camera-modal__video" autoplay playsinline muted></video>
+            </div>
+            <p id="documentCameraError" class="document-camera-modal__error hidden"></p>
+        </div>
+        <div class="maint-modal__footer">
+            <button type="button" id="documentCameraCancel" class="maint-btn-cancel">Cancel</button>
+            <button type="button" id="documentCameraCapture" class="maint-btn-confirm">
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Take Photo
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .maint-file-zone--pick {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .maint-file-zone__input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .maint-file-pick {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    .maint-file-pick__btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        flex: 1 1 8rem;
+        min-height: 2.25rem;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid #bfdbfe;
+        border-radius: 0.375rem;
+        background: #fff;
+        color: #1d4ed8;
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+    }
+
+    .maint-file-pick__btn:hover {
+        background: #eff6ff;
+        border-color: #93c5fd;
+    }
+
+    .maint-file-zone__name--selected {
+        color: #047857;
+        font-weight: 600;
+    }
+
+    .maint-file-zone__name.hidden {
+        display: none;
+    }
+
+    .maint-file-preview {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        width: 100%;
+        padding: 0.625rem;
+        border: 1px solid #bbf7d0;
+        border-radius: 0.5rem;
+        background: #f0fdf4;
+    }
+
+    .maint-file-preview.hidden {
+        display: none;
+    }
+
+    .maint-file-preview__media {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .maint-file-preview__img {
+        display: block;
+        max-width: 100%;
+        max-height: 8rem;
+        border-radius: 0.375rem;
+        object-fit: contain;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+    }
+
+    .maint-file-preview__img.hidden,
+    .maint-file-preview__file.hidden {
+        display: none;
+    }
+
+    .maint-file-preview__file {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #334155;
+        font-size: 0.75rem;
+        font-weight: 600;
+        word-break: break-all;
+    }
+
+    .maint-file-preview__remove {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        flex-shrink: 0;
+        padding: 0.375rem 0.625rem;
+        border: 1px solid #fecaca;
+        border-radius: 0.375rem;
+        background: #fff;
+        color: #b91c1c;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .maint-file-preview__remove:hover {
+        background: #fef2f2;
+    }
+
+    .maint-file-zone__replace-hint {
+        flex: 1 1 100%;
+        margin: 0;
+        font-size: 0.6875rem;
+        color: #64748b;
+    }
+
+    .maint-file-zone__replace-hint.hidden {
+        display: none;
+    }
+
+    .maint-modal.document-camera-modal {
+        z-index: 9999;
+    }
+
+    .document-camera-modal__panel {
+        max-width: 32rem;
+        width: 100%;
+    }
+
+    .document-camera-modal__video-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: 0.5rem;
+        overflow: hidden;
+        background: #0f172a;
+    }
+
+    .document-camera-modal__video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .document-camera-modal__error {
+        margin: 0;
+        font-size: 0.8125rem;
+        color: #b91c1c;
+        text-align: center;
+    }
+
+    .maint-file-zone__ocr-status {
+        flex: 1 1 100%;
+        margin: 0;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        color: #1d4ed8;
+    }
+
+    .maint-file-zone__ocr-status.hidden {
+        display: none;
+    }
+</style>
+
 @endsection
 
 @section('scripts')
@@ -406,14 +617,253 @@
     });
     @endif
 
-    // OCR Logic
+    // --- FANCY UPLOADER JS LOGIC ---
+    const cameraModal = document.getElementById('documentCameraModal');
+    const cameraBackdrop = document.getElementById('documentCameraBackdrop');
+    const cameraCloseBtn = document.getElementById('documentCameraClose');
+    const cameraCancelBtn = document.getElementById('documentCameraCancel');
+    const cameraCaptureBtn = document.getElementById('documentCameraCapture');
+    const cameraVideo = document.getElementById('documentCameraVideo');
+    const cameraTitle = document.getElementById('documentCameraTitle');
+    const cameraError = document.getElementById('documentCameraError');
+    
+    let cameraStream = null;
+    let cameraTargetName = null;
+    const previewUrls = {};
+
+    function getFileInput(name) {
+        return document.querySelector(`input[type="file"][name="${name}"]`);
+    }
+
+    function revokePreviewUrl(name) {
+        if (previewUrls[name]) {
+            URL.revokeObjectURL(previewUrls[name]);
+            delete previewUrls[name];
+        }
+    }
+
+    function setFileOnInput(input, file) {
+        if (!input || !file) return;
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+    }
+
+    function updateFileUI(name) {
+        const input = getFileInput(name);
+        const container = input?.closest('.maint-file-zone');
+        if (!container) return;
+        
+        const hint = container.querySelector(`[data-file-hint-for="${name}"]`);
+        const replaceHint = container.querySelector(`[data-file-replace-hint-for="${name}"]`);
+        const preview = container.querySelector(`[data-file-preview-for="${name}"]`);
+        const previewImg = container.querySelector(`[data-file-preview-img="${name}"]`);
+        const previewFile = container.querySelector(`[data-file-preview-file="${name}"]`);
+        const previewFilename = container.querySelector(`[data-file-preview-filename="${name}"]`);
+        const hasFile = Boolean(input?.files?.length);
+        const file = hasFile ? input.files[0] : null;
+
+        revokePreviewUrl(name);
+
+        if (hint) {
+            hint.textContent = hasFile ? file.name : 'No file chosen';
+            hint.classList.toggle('maint-file-zone__name--selected', hasFile);
+            hint.classList.toggle('hidden', hasFile);
+        }
+
+        if (replaceHint) {
+            replaceHint.classList.toggle('hidden', !hasFile);
+        }
+
+        if (preview) {
+            preview.classList.toggle('hidden', !hasFile);
+        }
+
+        if (previewImg) {
+            previewImg.classList.add('hidden');
+            previewImg.removeAttribute('src');
+        }
+        if (previewFile) {
+            previewFile.classList.add('hidden');
+        }
+
+        if (hasFile && file) {
+            const isImage = file.type.startsWith('image/');
+            if (isImage && previewImg) {
+                previewUrls[name] = URL.createObjectURL(file);
+                previewImg.src = previewUrls[name];
+                previewImg.classList.remove('hidden');
+            } else if (previewFile) {
+                if (previewFilename) previewFilename.textContent = file.name;
+                previewFile.classList.remove('hidden');
+            }
+        }
+    }
+
+    function clearFileField(name) {
+        const input = getFileInput(name);
+        if (input) input.value = '';
+        updateFileUI(name);
+        
+        // Also clear OCR status if it exists
+        const statusEl = document.querySelector(`[data-ocr-status-for="${name}"]`);
+        if (statusEl) {
+            statusEl.textContent = '';
+            statusEl.classList.add('hidden');
+        }
+        
+        // Clear highlights
+        document.querySelectorAll('.ocr-field--filled, .ocr-field--missing').forEach(el => {
+            el.classList.remove('ocr-field--filled', 'ocr-field--missing');
+        });
+    }
+
+    function triggerFileUpload(name) {
+        const input = getFileInput(name);
+        if (!input) return;
+        input.removeAttribute('capture');
+        input.click();
+    }
+
+    function triggerCameraFallback(name) {
+        const input = getFileInput(name);
+        if (!input) return;
+        input.setAttribute('capture', 'environment');
+        input.accept = 'image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp';
+        input.click();
+    }
+
+    function stopCameraStream() {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(track => track.stop());
+            cameraStream = null;
+        }
+        if (cameraVideo) {
+            cameraVideo.srcObject = null;
+        }
+    }
+
+    function closeCameraModal() {
+        stopCameraStream();
+        cameraTargetName = null;
+        if (cameraError) {
+            cameraError.textContent = '';
+            cameraError.classList.add('hidden');
+        }
+        if (cameraModal) {
+            cameraModal.classList.add('hidden');
+        }
+    }
+
+    async function openCameraCapture(name, label) {
+        cameraTargetName = name;
+        if (cameraTitle) cameraTitle.textContent = label ? `Take Photo — ${label}` : 'Take Photo';
+        if (cameraError) {
+            cameraError.textContent = '';
+            cameraError.classList.add('hidden');
+        }
+        if (cameraModal) cameraModal.classList.remove('hidden');
+
+        if (!navigator.mediaDevices?.getUserMedia) {
+            closeCameraModal();
+            triggerCameraFallback(name);
+            return;
+        }
+
+        stopCameraStream();
+        try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                audio: false,
+            });
+            if (cameraVideo) {
+                cameraVideo.srcObject = cameraStream;
+                await cameraVideo.play();
+            }
+        } catch (err) {
+            closeCameraModal();
+            triggerCameraFallback(name);
+        }
+    }
+
+    function captureCameraPhoto() {
+        if (!cameraTargetName || !cameraVideo) return;
+
+        const width = cameraVideo.videoWidth;
+        const height = cameraVideo.videoHeight;
+        if (!width || !height) return;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d');
+        if (!context) return;
+
+        context.drawImage(cameraVideo, 0, 0, width, height);
+        canvas.toBlob(function (blob) {
+            if (!blob) return;
+            const input = getFileInput(cameraTargetName);
+            const fileName = `${cameraTargetName}-${Date.now()}.jpg`;
+            const file = new File([blob], fileName, { type: 'image/jpeg', lastModified: Date.now() });
+
+            if (input) {
+                setFileOnInput(input, file);
+                updateFileUI(cameraTargetName);
+                if (cameraTargetName === 'or_document' || cameraTargetName === 'cr_document') {
+                    runDocumentOcr(input, cameraTargetName);
+                }
+            }
+            closeCameraModal();
+        }, 'image/jpeg', 0.92);
+    }
+
+    // Event delegation for camera & upload buttons
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('[data-file-action]');
+        if (!btn) return;
+        
+        const action = btn.dataset.fileAction;
+        const target = btn.dataset.fileTarget;
+        if (!target) return;
+
+        e.preventDefault();
+        
+        if (action === 'camera') {
+            openCameraCapture(target, btn.dataset.fileLabel);
+        } else if (action === 'upload') {
+            triggerFileUpload(target);
+        } else if (action === 'remove') {
+            clearFileField(target);
+        }
+    });
+
+    // Handle standard file selection changes to update the UI
+    document.addEventListener('change', function(e) {
+        if (e.target.type === 'file' && ['or_document', 'cr_document', 'insurance_document'].includes(e.target.name)) {
+            updateFileUI(e.target.name);
+            if (e.target.name === 'or_document' || e.target.name === 'cr_document') {
+                runDocumentOcr(e.target, e.target.name);
+            }
+        }
+    });
+
+    // Camera Modal event listeners
+    if (cameraCaptureBtn) cameraCaptureBtn.addEventListener('click', captureCameraPhoto);
+    if (cameraCancelBtn) cameraCancelBtn.addEventListener('click', closeCameraModal);
+    if (cameraCloseBtn) cameraCloseBtn.addEventListener('click', closeCameraModal);
+    if (cameraBackdrop) cameraBackdrop.addEventListener('click', closeCameraModal);
+
+
+    // --- OCR LOGIC ---
     const OCR_ENDPOINT = '{{ route("vehicles.ocr.extract") }}';
     
     async function runDocumentOcr(input, documentType) {
         const file = input.files[0];
         if (!file) return;
 
-        const statusEl = documentType === 'or_document' ? document.getElementById('ocrStatusOr') : document.getElementById('ocrStatusCr');
+        const statusEl = document.querySelector(`[data-ocr-status-for="${documentType}"]`);
+        if (!statusEl) return;
+        
         statusEl.textContent = 'Reading document with OCR...';
         statusEl.classList.remove('hidden', 'text-green-600', 'text-red-600');
         statusEl.classList.add('text-blue-600');
@@ -440,18 +890,24 @@
                 let formField = field;
                 if (field === 'registration_issue_date') formField = 'issue_date';
                 
-                if (data.fields && data.fields[field]) {
-                    const inputEl = document.querySelector(`#formRegistration input[name="${formField}"]`);
-                    if (inputEl) {
+                const inputEl = document.querySelector(`#formRegistration input[name="${formField}"]`);
+                const containerEl = inputEl ? inputEl.closest('.maint-field') : null;
+                
+                if (containerEl) {
+                    // Clear previous highlights
+                    containerEl.classList.remove('ocr-field--filled', 'ocr-field--missing');
+                    
+                    if (data.fields && data.fields[field]) {
                         inputEl.value = data.fields[field];
-                        inputEl.classList.add('border-green-500', 'bg-green-50', 'text-green-700');
+                        containerEl.classList.add('ocr-field--filled');
                         filledCount++;
-                        setTimeout(() => inputEl.classList.remove('border-green-500', 'bg-green-50', 'text-green-700'), 2000);
+                    } else {
+                        containerEl.classList.add('ocr-field--missing');
                     }
                 }
             });
 
-            statusEl.textContent = `OCR completed: ${filledCount} field(s) auto-filled.`;
+            statusEl.textContent = `OCR completed: ${filledCount}/${targetFields.length} field(s) auto-filled.`;
             statusEl.classList.remove('text-blue-600');
             statusEl.classList.add('text-green-600');
         } catch (e) {

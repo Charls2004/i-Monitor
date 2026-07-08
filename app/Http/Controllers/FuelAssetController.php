@@ -101,11 +101,15 @@ class FuelAssetController extends FuelController
             ->sortBy(fn (Vehicle $v) => $v->fuel_identifier)
             ->values();
 
+        $dbCategories = Vehicle::query()->whereNotNull('fuel_service_category')->pluck('fuel_service_category')->toArray();
+        $allCategories = array_unique(array_merge(\App\Support\FuelServiceCategories::all(), $dbCategories));
+        sort($allCategories);
+
         return view('fuel.assets.index', [
             'managedAssets' => $managedAssets,
             'availableAssets' => $availableAssets,
             'categoryCounts' => $categoryCounts,
-            'categories' => FuelServiceCategories::all(),
+            'categories' => $allCategories,
             'search' => $search ?? '',
             'sort' => $sort,
             'categoryFilter' => $categoryFilter,
@@ -180,7 +184,7 @@ class FuelAssetController extends FuelController
             || $request->boolean('is_machinery');
 
         $validated = $request->validate([
-            'fuel_service_category' => ['required', Rule::in(FuelServiceCategories::all())],
+            'fuel_service_category' => ['required', 'string', 'max:255'],
             'plate_number' => [Rule::requiredIf(! $isMachinery), 'nullable', 'string', 'max:255', 'unique:vehicles,plate_number'],
             'vehicle_type' => ['required', 'in:motorcycle,four_wheels,floater'],
             'specific_vehicle_type' => ['nullable', 'string', 'max:255'],
@@ -237,9 +241,13 @@ class FuelAssetController extends FuelController
     {
         $this->ensureManagesVehicle($request, $vehicle->vehicle_id);
 
+        $dbCategories = Vehicle::query()->whereNotNull('fuel_service_category')->pluck('fuel_service_category')->toArray();
+        $allCategories = array_unique(array_merge(\App\Support\FuelServiceCategories::all(), $dbCategories));
+        sort($allCategories);
+
         return view('fuel.assets.edit', [
             'vehicle' => $vehicle,
-            'categories' => FuelServiceCategories::all(),
+            'categories' => $allCategories,
         ]);
     }
 
@@ -251,7 +259,7 @@ class FuelAssetController extends FuelController
             || $vehicle->isMachinery();
 
         $validated = $request->validate([
-            'fuel_service_category' => ['required', Rule::in(FuelServiceCategories::all())],
+            'fuel_service_category' => ['required', 'string', 'max:255'],
             'plate_number' => [
                 Rule::requiredIf(! $isMachinery),
                 'nullable',

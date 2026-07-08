@@ -120,8 +120,6 @@ class FuelRecordController extends FuelController
             'record_year' => ['required', 'integer', 'min:2000', 'max:2100'],
             'record_month' => ['required', 'integer', 'min:1', 'max:12'],
             'transaction_date' => ['required', 'date'],
-            'driver_name' => ['nullable', 'string', 'max:255'],
-            'particulars' => ['nullable', 'string', 'max:1000'],
             'liters' => ['required', 'numeric', 'min:0.01'],
             'expense_amount' => ['required', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -137,8 +135,6 @@ class FuelRecordController extends FuelController
             'record_year' => $validated['record_year'],
             'record_month' => $validated['record_month'],
             'transaction_date' => $validated['transaction_date'],
-            'driver_name' => $validated['driver_name'] ?? null,
-            'particulars' => $validated['particulars'] ?? null,
             'liters' => $validated['liters'],
             'expense_amount' => $validated['expense_amount'],
             'notes' => $validated['notes'] ?? null,
@@ -178,8 +174,6 @@ class FuelRecordController extends FuelController
             'record_year' => ['required', 'integer', 'min:2000', 'max:2100'],
             'record_month' => ['required', 'integer', 'min:1', 'max:12'],
             'transaction_date' => ['required', 'date'],
-            'driver_name' => ['nullable', 'string', 'max:255'],
-            'particulars' => ['nullable', 'string', 'max:1000'],
             'liters' => ['required', 'numeric', 'min:0.01'],
             'expense_amount' => ['required', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -192,8 +186,6 @@ class FuelRecordController extends FuelController
             'record_year' => $validated['record_year'],
             'record_month' => $validated['record_month'],
             'transaction_date' => $validated['transaction_date'],
-            'driver_name' => $validated['driver_name'] ?? null,
-            'particulars' => $validated['particulars'] ?? null,
             'liters' => $validated['liters'],
             'expense_amount' => $validated['expense_amount'],
             'notes' => $validated['notes'] ?? null,
@@ -208,29 +200,35 @@ class FuelRecordController extends FuelController
 
     protected function saveStructuredData(FuelRecord $record, Request $request)
     {
-        // 1. Receipt
-        if ($request->has('receipt')) {
-            $record->receipt()->updateOrCreate(
-                ['fuel_record_id' => $record->fuel_record_id],
-                $request->input('receipt')
-            );
-        }
+        // 1. Receipt — auto-fill amount and liters from parent record if not provided
+        $receiptData = $request->input('receipt', []);
+        $receiptData['amount'] = $receiptData['amount'] ?? $record->expense_amount;
+        $receiptData['liters'] = $receiptData['liters'] ?? $record->liters;
+        $record->receipt()->updateOrCreate(
+            ['fuel_record_id' => $record->fuel_record_id],
+            $receiptData
+        );
 
         // 2. Withdrawal Slip
-        if ($request->has('withdrawal_slip')) {
-            $record->withdrawalSlip()->updateOrCreate(
-                ['fuel_record_id' => $record->fuel_record_id],
-                $request->input('withdrawal_slip')
-            );
+        $slipData = $request->input('withdrawal_slip', []);
+        // Auto-fill quantity from parent record liters if not provided
+        if (empty($slipData['quantity'])) {
+            $slipData['quantity'] = $record->liters;
         }
+        $record->withdrawalSlip()->updateOrCreate(
+            ['fuel_record_id' => $record->fuel_record_id],
+            $slipData
+        );
 
-        // 3. Trip Ticket
-        if ($request->has('trip_ticket')) {
-            $record->tripTicket()->updateOrCreate(
-                ['fuel_record_id' => $record->fuel_record_id],
-                $request->input('trip_ticket')
-            );
-        }
+        // 3. Trip Ticket — auto-calculate gas_purchased_c = gas_balance_a + gas_issued_b
+        $tripData = $request->input('trip_ticket', []);
+        $a = (float) ($tripData['gas_balance_a'] ?? 0);
+        $b = (float) ($tripData['gas_issued_b'] ?? 0);
+        $tripData['gas_purchased_c'] = $a + $b;
+        $record->tripTicket()->updateOrCreate(
+            ['fuel_record_id' => $record->fuel_record_id],
+            $tripData
+        );
     }
 
     protected function saveFiles(FuelRecord $record, Request $request)
@@ -246,17 +244,17 @@ class FuelRecordController extends FuelController
             if ($request->hasFile($inputName)) {
                 $file = $request->file($inputName);
                 $path = $file->store('fuel-documents', 'public');
-                
+
                 FuelDocument::updateOrCreate(
                     [
                         'fuel_record_id' => $record->fuel_record_id,
                         'document_type' => $type,
                     ],
                     [
+                        'user_id' => $userId,
                         'vehicle_id' => $record->vehicle_id,
                         'file_path' => $path,
                         'original_filename' => $file->getClientOriginalName(),
-                        'uploaded_by' => $userId,
                     ]
                 );
             }

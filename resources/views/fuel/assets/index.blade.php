@@ -13,7 +13,7 @@
         <h2 class="text-2xl font-bold text-gray-900">Managed Assets</h2>
         <p class="text-sm text-gray-500">Select vehicles and machinery to manage fuel consumption.</p>
     </div>
-    <a href="{{ route('fuel.assets.create') }}" class="maint-btn-submit">+ Add Vehicle / Machinery</a>
+    <button type="button" id="openAddAssetModal" class="maint-btn-submit">Add Vehicle / Machinery</button>
 </div>
 
 @include('partials.list-filter-open', [
@@ -71,6 +71,39 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse($managedAssets as $asset)
+                        @php
+                            $recentRecords = $asset->fuelRecords()
+                                ->with(['tripTicket', 'withdrawalSlip'])
+                                ->where('user_id', auth()->id())
+                                ->orderByDesc('transaction_date')
+                                ->orderByDesc('created_at')
+                                ->take(5)
+                                ->get();
+                            $assetJson = json_encode([
+                                'identifier'   => $asset->fuel_identifier,
+                                'model'        => $asset->classification_model ?? '—',
+                                'type'         => ucwords(str_replace('_', ' ', $asset->specific_vehicle_type ?? $asset->vehicle_type ?? '—')),
+                                'category'     => $asset->fuel_service_category ?? '—',
+                                'assigned_to'  => $asset->assigned_to ?? '—',
+                                'plate'        => $asset->plate_number ?? '—',
+                                'engine'       => $asset->engine_number ?? '—',
+                                'serial'       => $asset->serial_number ?? '—',
+                                'image'        => $asset->image_url,
+                                'history'      => $recentRecords->map(fn($r) => [
+                                    'date'          => $r->transaction_date?->format('M d, Y') ?? '—',
+                                    'driver'        => $r->tripTicket?->driver_name ?? '—',
+                                    'liters'        => number_format($r->liters, 2),
+                                    'amount'        => number_format($r->expense_amount, 2),
+                                    'places'        => $r->tripTicket?->places_visited ?? '—',
+                                    'purpose'       => $r->tripTicket?->purpose ?? '—',
+                                    'distance'      => $r->tripTicket?->approx_distance ? number_format($r->tripTicket->approx_distance, 2).' km' : '—',
+                                    'departure'     => $r->tripTicket?->time_departure_office ?? '—',
+                                    'arrival'       => $r->tripTicket?->time_arrival_office ?? '—',
+                                    'issued_by'     => $r->withdrawalSlip?->issued_by ?? $r->tripTicket?->issued_by_office ?? '—',
+                                    'slip_number'   => $r->withdrawalSlip?->slip_number ?? '—',
+                                ])->values()->all(),
+                            ]);
+                        @endphp
                         <tr>
                             <td class="px-4 py-3">
                                 @if($asset->image_url)
@@ -85,6 +118,11 @@
                             <td class="px-4 py-3 text-sm">{{ $asset->assigned_to ?? '—' }}</td>
                             <td class="px-4 py-3 text-right">
                                 <div class="maint-row-actions justify-end">
+                                    <button type="button" class="maint-icon-btn maint-icon-btn--doc" title="View Details"
+                                        onclick="openAssetDetail(this)"
+                                        data-asset='{{ $assetJson }}'>
+                                        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    </button>
                                     <a href="{{ route('fuel.assets.edit', $asset) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit">@include('partials.action-icons', ['name' => 'edit'])</a>
                                     <form method="POST" action="{{ route('fuel.assets.unassign', $asset) }}" class="confirm-action inline"
                                         data-title="Remove from Managed List"
@@ -197,5 +235,373 @@ function selectAllVisible() {
 function clearSelection() {
     document.querySelectorAll('.asset-checkbox').forEach(cb => cb.checked = false);
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('addAssetModal');
+    const openBtn = document.getElementById('openAddAssetModal');
+    const closeBtn = document.getElementById('closeAddAssetModal');
+    const cancelBtn = document.getElementById('cancelAddAssetModal');
+    const backdrop = document.getElementById('addAssetBackdrop');
+
+    function openModal() { modal.classList.remove('hidden'); }
+    function closeModal() { modal.classList.add('hidden'); }
+
+    if (openBtn) openBtn.addEventListener('click', openModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+    if (backdrop) backdrop.addEventListener('click', closeModal);
+    
+    @if($errors->any())
+        openModal();
+    @endif
+});
+
+function toggleMachineryFields() {
+    const catInput = document.querySelector('input[name="fuel_service_category"]');
+    const cat = catInput ? catInput.value : '';
+    const isMachinery = cat === 'Machinery';
+    const plateField = document.getElementById('plateField');
+    if(plateField) plateField.style.display = isMachinery ? 'none' : '';
+    const vehicleType = document.getElementById('vehicleType');
+    if (isMachinery && vehicleType) {
+        vehicleType.value = 'floater';
+    }
+}
+toggleMachineryFields();
+
+document.addEventListener('change', function(e) {
+    if (e.target && e.target.name === 'fuel_service_category') {
+        toggleMachineryFields();
+    }
+});
+
+// ---- Asset Detail Modal ----
+function openAssetDetail(btn) {
+    const data = JSON.parse(btn.getAttribute('data-asset'));
+    const modal = document.getElementById('assetDetailModal');
+
+    // Header
+    document.getElementById('adm_identifier').textContent = data.identifier;
+    document.getElementById('adm_category').textContent = data.category;
+
+    // Image
+    const imgEl = document.getElementById('adm_image');
+    const imgWrap = document.getElementById('adm_image_wrap');
+    if (data.image) {
+        imgEl.src = data.image;
+        imgWrap.classList.remove('hidden');
+    } else {
+        imgWrap.classList.add('hidden');
+    }
+
+    // Info grid
+    document.getElementById('adm_model').textContent = data.model;
+    document.getElementById('adm_type').textContent = data.type;
+    document.getElementById('adm_plate').textContent = data.plate;
+    document.getElementById('adm_engine').textContent = data.engine;
+    document.getElementById('adm_serial').textContent = data.serial;
+    document.getElementById('adm_assigned').textContent = data.assigned_to;
+
+    // History
+    const tbody = document.getElementById('adm_history_body');
+    const empty = document.getElementById('adm_history_empty');
+    tbody.innerHTML = '';
+
+    if (!data.history || data.history.length === 0) {
+        empty.classList.remove('hidden');
+    } else {
+        empty.classList.add('hidden');
+        data.history.forEach(function(r) {
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-gray-50/60 transition-colors';
+            tr.innerHTML = `
+                <td class="px-3 py-2.5">
+                    <div class="text-xs font-semibold text-gray-800">${r.date}</div>
+                    <div class="text-[10px] text-gray-400">Slip: ${r.slip_number}</div>
+                </td>
+                <td class="px-3 py-2.5">
+                    <div class="text-xs font-semibold text-blue-700">${r.driver}</div>
+                    <div class="text-[10px] text-gray-400">${r.issued_by !== '—' ? 'Issued by: ' + r.issued_by : ''}</div>
+                </td>
+                <td class="px-3 py-2.5 text-center">
+                    <span class="inline-flex items-center gap-0.5 text-xs font-bold text-emerald-700">${r.liters} L</span>
+                    <div class="text-[10px] text-gray-500">₱${r.amount}</div>
+                </td>
+                <td class="px-3 py-2.5">
+                    <div class="text-xs text-gray-700 leading-snug">${r.places}</div>
+                    <div class="text-[10px] text-gray-500 italic">${r.purpose}</div>
+                </td>
+                <td class="px-3 py-2.5">
+                    <div class="text-xs text-gray-700">${r.distance}</div>
+                    <div class="text-[10px] text-gray-400">${r.departure !== '—' ? r.departure + ' – ' + r.arrival : '—'}</div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeAssetDetail() {
+    document.getElementById('assetDetailModal').classList.add('hidden');
+    document.body.style.overflow = '';
+}
+</script>
+
+<div id="addAssetModal" class="maint-modal hidden" role="dialog" aria-modal="true">
+    <div class="maint-modal__backdrop" id="addAssetBackdrop"></div>
+    <div class="maint-modal__panel" style="max-width: 40rem;">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div class="maint-modal__header-main">
+                    <h3 class="maint-modal__title">Add Vehicle or Machinery</h3>
+                    <p class="maint-modal__subtitle">New assets are automatically added to your managed list.</p>
+                </div>
+                <button type="button" id="closeAddAssetModal" class="maint-modal__close" aria-label="Close">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <form method="POST" action="{{ route('fuel.assets.store') }}" enctype="multipart/form-data">
+            @csrf
+            <div class="maint-modal__body" style="max-height: 60vh; overflow-y: auto;">
+                <div class="space-y-4">
+                    @include('vehicles._managed_option_field', [
+                        'name' => 'fuel_service_category',
+                        'id' => 'fuelCategory',
+                        'label' => 'Fuel Service Category',
+                        'required' => true,
+                        'category' => 'fuel_service_category',
+                        'options' => $categories,
+                        'value' => old('fuel_service_category'),
+                        'placeholder' => 'Select category',
+                        'inputPlaceholder' => 'Add a new category',
+                    ])
+                    <div class="maint-field" id="plateField">
+                        <label class="maint-field__label">Plate Number</label>
+                        <div class="maint-field__box"><input type="text" name="plate_number" value="{{ old('plate_number') }}"></div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label">Vehicle Type *</label>
+                        <div class="maint-field__box maint-field__box--plain">
+                            <select name="vehicle_type" id="vehicleType" class="w-full">
+                                <option value="four_wheels" {{ old('vehicle_type') === 'four_wheels' ? 'selected' : '' }}>Four Wheels</option>
+                                <option value="motorcycle" {{ old('vehicle_type') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
+                                <option value="floater" {{ old('vehicle_type') === 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label">Specific Vehicle Type</label>
+                        <div class="maint-field__box"><input type="text" name="specific_vehicle_type" value="{{ old('specific_vehicle_type') }}"></div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label">Classification / Model *</label>
+                        <div class="maint-field__box"><input type="text" name="classification_model" value="{{ old('classification_model') }}" required></div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label">Assigned Office / Department *</label>
+                        <div class="maint-field__box"><input type="text" name="assigned_to" value="{{ old('assigned_to') }}" required></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="machineryIds">
+                        <div class="maint-field">
+                            <label class="maint-field__label">Engine Number</label>
+                            <div class="maint-field__box"><input type="text" name="engine_number" value="{{ old('engine_number') }}"></div>
+                        </div>
+                        <div class="maint-field">
+                            <label class="maint-field__label">Serial Number</label>
+                            <div class="maint-field__box"><input type="text" name="serial_number" value="{{ old('serial_number') }}"></div>
+                        </div>
+                        <div class="maint-field">
+                            <label class="maint-field__label">Body Number</label>
+                            <div class="maint-field__box"><input type="text" name="body_number" value="{{ old('body_number') }}"></div>
+                        </div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label">Specifications</label>
+                        <div class="maint-field__box"><input type="text" name="specifications" value="{{ old('specifications') }}"></div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label">Status *</label>
+                        <div class="maint-field__box maint-field__box--plain">
+                            <select name="status" required class="w-full">
+                                <option value="serviceable" {{ old('status', 'serviceable') === 'serviceable' ? 'selected' : '' }}>Serviceable</option>
+                                <option value="unserviceable" {{ old('status') === 'unserviceable' ? 'selected' : '' }}>Unserviceable</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label">Remarks</label>
+                        <div class="maint-field__box"><textarea name="remarks" rows="2">{{ old('remarks') }}</textarea></div>
+                    </div>
+                    @include('vehicles._document_upload_field', [
+                        'name' => 'image',
+                        'label' => 'Vehicle / Machinery Photo',
+                        'allowPdf' => false,
+                    ])
+                </div>
+            </div>
+            <div class="maint-modal__footer">
+                <button type="button" id="cancelAddAssetModal" class="maint-btn-cancel">Cancel</button>
+                <button type="submit" class="maint-btn-confirm">Create Asset</button>
+            </div>
+        </form>
+    </div>
+</div>
+{{-- ====== Asset Detail Modal ====== --}}
+<div id="assetDetailModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="adm_title">
+    <div class="maint-modal__backdrop" onclick="closeAssetDetail()"></div>
+    <div class="maint-modal__panel" style="max-width: 58rem; width:100%;">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div class="maint-modal__header-main">
+                    <h3 id="adm_title" class="maint-modal__title flex items-center gap-2">
+                        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="text-blue-500"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        <span id="adm_identifier">Asset Details</span>
+                    </h3>
+                    <p class="maint-modal__subtitle" id="adm_category"></p>
+                </div>
+                <button type="button" onclick="closeAssetDetail()" class="maint-modal__close" aria-label="Close">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="maint-modal__body" style="max-height: 75vh; overflow-y: auto;">
+            {{-- Asset Info --}}
+            <div class="flex gap-4 mb-5 pb-4 border-b border-gray-100">
+                <div id="adm_image_wrap" class="hidden flex-shrink-0">
+                    <img id="adm_image" src="" alt="Asset" class="w-14 h-14 object-cover rounded-lg border border-gray-200 shadow-sm">
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 flex-1">
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Model</p>
+                        <p id="adm_model" class="text-sm font-semibold text-gray-800"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Type</p>
+                        <p id="adm_type" class="text-sm font-semibold text-gray-800"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Plate / ID</p>
+                        <p id="adm_plate" class="text-sm font-semibold text-gray-800"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Engine No.</p>
+                        <p id="adm_engine" class="text-sm font-semibold text-gray-800"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Serial No.</p>
+                        <p id="adm_serial" class="text-sm font-semibold text-gray-800"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Assigned To</p>
+                        <p id="adm_assigned" class="text-sm font-semibold text-gray-800"></p>
+                    </div>
+                </div>
+            </div>
+
+            {{-- History Table --}}
+            <div>
+                <h4 class="text-sm font-bold text-gray-700 mb-3 flex items-center gap-1.5">
+                    <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Recent Fuel Transactions (last 5)
+                </h4>
+                <div class="overflow-x-auto rounded-lg border border-gray-100">
+                    <table class="min-w-full divide-y divide-gray-100 text-xs">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-3 py-2 text-left font-semibold uppercase tracking-wider text-gray-500">Date</th>
+                                <th class="px-3 py-2 text-left font-semibold uppercase tracking-wider text-gray-500">Driver</th>
+                                <th class="px-3 py-2 text-center font-semibold uppercase tracking-wider text-gray-500">Issued</th>
+                                <th class="px-3 py-2 text-left font-semibold uppercase tracking-wider text-gray-500">Destination / Purpose</th>
+                                <th class="px-3 py-2 text-left font-semibold uppercase tracking-wider text-gray-500">Travel</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adm_history_body" class="bg-white divide-y divide-gray-50"></tbody>
+                    </table>
+                    <p id="adm_history_empty" class="hidden text-center text-xs text-gray-400 py-6">No fuel transactions recorded for this asset yet.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="maint-modal__footer">
+            <button type="button" onclick="closeAssetDetail()" class="maint-btn-cancel">Close</button>
+        </div>
+    </div>
+</div>
+
+@include('vehicles._document_upload_style')
+@include('vehicles._managed_option_script')
+<script>
+document.addEventListener('click', function(e) {
+    const btn = e.target.closest('[data-file-action]');
+    if (!btn) return;
+    const action = btn.dataset.fileAction;
+    const targetName = btn.dataset.fileTarget;
+    // In index, we might have multiple forms (e.g. Add modal), so we find the input within the closest form
+    const form = btn.closest('form');
+    if (!form) return;
+    const input = form.querySelector(`input[type="file"][name="${targetName}"]`);
+    if (!input) return;
+
+    if (action === 'upload') {
+        input.removeAttribute('capture');
+        input.click();
+    } else if (action === 'camera') {
+        input.setAttribute('capture', 'environment');
+        input.click();
+    } else if (action === 'remove') {
+        input.value = '';
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+});
+
+document.addEventListener('change', function(e) {
+    if (e.target.type === 'file' && e.target.closest('.maint-file-zone')) {
+        const zone = e.target.closest('.maint-file-zone');
+        const preview = zone.querySelector('.maint-file-preview');
+        const pick = zone.querySelector('.maint-file-pick');
+        const img = zone.querySelector('.maint-file-preview__img');
+        const filename = zone.querySelector('.maint-file-preview__filename');
+        const replaceHint = zone.querySelector('.maint-file-zone__replace-hint');
+        const nameHint = zone.querySelector('.maint-file-zone__name');
+
+        if (e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            if (pick) pick.classList.add('hidden');
+            if (preview) preview.classList.remove('hidden');
+            if (replaceHint) replaceHint.classList.remove('hidden');
+            if (nameHint) nameHint.classList.add('hidden');
+            if (filename) filename.textContent = file.name;
+
+            if (file.type.startsWith('image/') && img) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    img.src = evt.target.result;
+                    img.classList.remove('hidden');
+                    const fileIcon = zone.querySelector('.maint-file-preview__file');
+                    if (fileIcon) fileIcon.classList.add('hidden');
+                }
+                reader.readAsDataURL(file);
+            } else {
+                if (img) img.classList.add('hidden');
+                const fileIcon = zone.querySelector('.maint-file-preview__file');
+                if (fileIcon) fileIcon.classList.remove('hidden');
+            }
+        } else {
+            if (pick) pick.classList.remove('hidden');
+            if (preview) preview.classList.add('hidden');
+            if (replaceHint) replaceHint.classList.add('hidden');
+            if (nameHint) {
+                nameHint.classList.remove('hidden');
+                nameHint.textContent = 'No file chosen';
+            }
+            if (img) img.src = '';
+        }
+    }
+});
 </script>
 @endsection

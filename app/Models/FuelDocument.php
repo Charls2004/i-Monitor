@@ -35,6 +35,6 @@ class FuelDocument extends Model
 
     public function getFileUrlAttribute(): ?string
     {
-        return route('fuel.documents.download', $this->fuel_document_id);
+        return $this->file_path ? asset('storage/' . $this->file_path) : null;
     }
 }

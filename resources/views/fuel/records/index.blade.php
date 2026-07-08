@@ -149,7 +149,6 @@
                         <td class="px-3 py-3 text-sm">
                             <div class="font-medium text-gray-900">{{ $record->vehicle?->fuel_identifier }}</div>
                             <div class="text-xs text-gray-500">{{ $record->vehicle?->fuel_service_category }}</div>
-                            @if($record->driver_name)<div class="text-xs text-gray-600 mt-1">Op: {{ $record->driver_name }}</div>@endif
                         </td>
                         <td class="px-3 py-3 text-sm text-right font-medium text-blue-600">{{ number_format($record->liters, 2) }} L</td>
                         <td class="px-3 py-3 text-sm text-right font-medium text-green-600">₱{{ number_format($record->expense_amount, 2) }}</td>

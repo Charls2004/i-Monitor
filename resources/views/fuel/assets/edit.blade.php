@@ -19,17 +19,19 @@
 <div class="maint-panel-card w-full max-w-3xl">
     <form method="POST" action="{{ route('fuel.assets.update', $vehicle) }}" enctype="multipart/form-data">
         @csrf @method('PUT')
-        <div class="maint-panel-card__body space-y-4">
-            <div class="maint-field">
-                <label class="maint-field__label">Fuel Service Category *</label>
-                <div class="maint-field__box maint-field__box--plain">
-                    <select name="fuel_service_category" required>
-                        @foreach($categories as $cat)
-                            <option value="{{ $cat }}" {{ old('fuel_service_category', $vehicle->fuel_service_category) === $cat ? 'selected' : '' }}>{{ $cat }}</option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
+        <div class="maint-panel-card__body grid grid-cols-1 md:grid-cols-2 gap-4">
+            @include('vehicles._managed_option_field', [
+                'name' => 'fuel_service_category',
+                'id' => 'fuelCategoryEdit',
+                'label' => 'Fuel Service Category',
+                'required' => true,
+                'category' => 'fuel_service_category',
+                'options' => collect($categories),
+                'value' => old('fuel_service_category', $vehicle->fuel_service_category),
+                'placeholder' => 'Select category',
+                'inputPlaceholder' => 'Add a new category',
+                'wrapperClass' => 'md:col-span-2'
+            ])
             @if(!$vehicle->isMachinery())
             <div class="maint-field">
                 <label class="maint-field__label">Plate Number *</label>
@@ -53,7 +55,16 @@
                 <label class="maint-field__label">Assigned Office / Department *</label>
                 <div class="maint-field__box"><input type="text" name="assigned_to" value="{{ old('assigned_to', $vehicle->assigned_to) }}" required></div>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="maint-field">
+                <label class="maint-field__label">Status *</label>
+                <div class="maint-field__box maint-field__box--plain">
+                    <select name="status" required>
+                        <option value="serviceable" {{ old('status', $vehicle->status) === 'serviceable' ? 'selected' : '' }}>Serviceable</option>
+                        <option value="unserviceable" {{ old('status', $vehicle->status) === 'unserviceable' ? 'selected' : '' }}>Unserviceable</option>
+                    </select>
+                </div>
+            </div>
+            <div class="space-y-4">
                 <div class="maint-field">
                     <label class="maint-field__label">Engine Number</label>
                     <div class="maint-field__box"><input type="text" name="engine_number" value="{{ old('engine_number', $vehicle->engine_number) }}"></div>
@@ -66,30 +77,28 @@
                     <label class="maint-field__label">Body Number</label>
                     <div class="maint-field__box"><input type="text" name="body_number" value="{{ old('body_number', $vehicle->body_number) }}"></div>
                 </div>
-            </div>
-            <div class="maint-field">
-                <label class="maint-field__label">Specifications</label>
-                <div class="maint-field__box"><input type="text" name="specifications" value="{{ old('specifications', $vehicle->specifications) }}"></div>
-            </div>
-            <div class="maint-field">
-                <label class="maint-field__label">Status *</label>
-                <div class="maint-field__box maint-field__box--plain">
-                    <select name="status" required>
-                        <option value="serviceable" {{ old('status', $vehicle->status) === 'serviceable' ? 'selected' : '' }}>Serviceable</option>
-                        <option value="unserviceable" {{ old('status', $vehicle->status) === 'unserviceable' ? 'selected' : '' }}>Unserviceable</option>
-                    </select>
+                <div class="maint-field">
+                    <label class="maint-field__label">Remarks</label>
+                    <div class="maint-field__box"><textarea name="remarks" rows="3">{{ old('remarks', $vehicle->remarks) }}</textarea></div>
                 </div>
             </div>
-            <div class="maint-field">
-                <label class="maint-field__label">Remarks</label>
-                <div class="maint-field__box"><textarea name="remarks" rows="2">{{ old('remarks', $vehicle->remarks) }}</textarea></div>
-            </div>
-            <div class="maint-field">
-                <label class="maint-field__label">Vehicle Image</label>
+
+            <div class="space-y-4">
+                <div class="maint-field">
+                    <label class="maint-field__label">Specifications</label>
+                    <div class="maint-field__box"><input type="text" name="specifications" value="{{ old('specifications', $vehicle->specifications) }}"></div>
+                </div>
                 @if($vehicle->image_url)
-                    <img src="{{ $vehicle->image_url }}" alt="Current" class="h-20 w-20 object-cover rounded mb-2">
+                <div class="maint-field">
+                    <label class="maint-field__label">Current Vehicle Image</label>
+                    <img src="{{ $vehicle->image_url }}" alt="Current" class="w-full max-h-48 object-contain rounded bg-gray-50 border border-gray-200">
+                </div>
                 @endif
-                <div class="maint-field__box"><input type="file" name="image" accept="image/*"></div>
+                @include('vehicles._document_upload_field', [
+                    'name' => 'image',
+                    'label' => $vehicle->image_url ? 'Upload New Image' : 'Vehicle Image',
+                    'allowPdf' => false,
+                ])
             </div>
         </div>
         <div class="maint-modal__footer">
@@ -98,4 +107,73 @@
         </div>
     </form>
 </div>
+
+@include('vehicles._document_upload_style')
+@include('vehicles._managed_option_script')
+<script>
+document.addEventListener('click', function(e) {
+    const btn = e.target.closest('[data-file-action]');
+    if (!btn) return;
+    const action = btn.dataset.fileAction;
+    const targetName = btn.dataset.fileTarget;
+    const input = document.querySelector(`input[type="file"][name="${targetName}"]`);
+    if (!input) return;
+
+    if (action === 'upload') {
+        input.removeAttribute('capture');
+        input.click();
+    } else if (action === 'camera') {
+        input.setAttribute('capture', 'environment');
+        input.click();
+    } else if (action === 'remove') {
+        input.value = '';
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+});
+
+document.addEventListener('change', function(e) {
+    if (e.target.type === 'file' && e.target.closest('.maint-file-zone')) {
+        const zone = e.target.closest('.maint-file-zone');
+        const preview = zone.querySelector('.maint-file-preview');
+        const pick = zone.querySelector('.maint-file-pick');
+        const img = zone.querySelector('.maint-file-preview__img');
+        const filename = zone.querySelector('.maint-file-preview__filename');
+        const replaceHint = zone.querySelector('.maint-file-zone__replace-hint');
+        const nameHint = zone.querySelector('.maint-file-zone__name');
+
+        if (e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            if (pick) pick.classList.add('hidden');
+            if (preview) preview.classList.remove('hidden');
+            if (replaceHint) replaceHint.classList.remove('hidden');
+            if (nameHint) nameHint.classList.add('hidden');
+            if (filename) filename.textContent = file.name;
+
+            if (file.type.startsWith('image/') && img) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    img.src = evt.target.result;
+                    img.classList.remove('hidden');
+                    const fileIcon = zone.querySelector('.maint-file-preview__file');
+                    if (fileIcon) fileIcon.classList.add('hidden');
+                }
+                reader.readAsDataURL(file);
+            } else {
+                if (img) img.classList.add('hidden');
+                const fileIcon = zone.querySelector('.maint-file-preview__file');
+                if (fileIcon) fileIcon.classList.remove('hidden');
+            }
+        } else {
+            if (pick) pick.classList.remove('hidden');
+            if (preview) preview.classList.add('hidden');
+            if (replaceHint) replaceHint.classList.add('hidden');
+            if (nameHint) {
+                nameHint.classList.remove('hidden');
+                nameHint.textContent = 'No file chosen';
+            }
+            if (img) img.src = '';
+        }
+    }
+});
+</script>
 @endsection
