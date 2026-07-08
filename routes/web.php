@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OcrController;
 use App\Http\Controllers\VehicleDocumentController;
 use App\Http\Controllers\ProfileSettingsController;
 use App\Http\Controllers\ReportController;
@@ -46,6 +47,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
         Route::get('/vehicles/archived', [VehicleController::class, 'archived'])->name('vehicles.archived');
         Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
+        Route::post('/vehicles/ocr/extract', [OcrController::class, 'extractRegistration'])->name('vehicles.ocr.extract');
         Route::get('/vehicles/{vehicle}/edit', [VehicleController::class, 'edit'])->name('vehicles.edit');
         Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
         Route::delete('/vehicles/{vehicle}', [VehicleController::class, 'destroy'])->name('vehicles.destroy');

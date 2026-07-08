@@ -72,6 +72,217 @@
         color: #6b7280;
     }
 
+    .maint-file-zone--pick {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .maint-file-zone__input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .maint-file-pick {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    .maint-file-pick__btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        flex: 1 1 8rem;
+        min-height: 2.25rem;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid #bfdbfe;
+        border-radius: 0.375rem;
+        background: #fff;
+        color: #1d4ed8;
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+    }
+
+    .maint-file-pick__btn:hover {
+        background: #eff6ff;
+        border-color: #93c5fd;
+    }
+
+    .maint-file-zone__name--selected {
+        color: #047857;
+        font-weight: 600;
+    }
+
+    .maint-file-zone__name.hidden {
+        display: none;
+    }
+
+    .maint-file-preview {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        width: 100%;
+        padding: 0.625rem;
+        border: 1px solid #bbf7d0;
+        border-radius: 0.5rem;
+        background: #f0fdf4;
+    }
+
+    .maint-file-preview.hidden {
+        display: none;
+    }
+
+    .maint-file-preview__media {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .maint-file-preview__img {
+        display: block;
+        max-width: 100%;
+        max-height: 8rem;
+        border-radius: 0.375rem;
+        object-fit: contain;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+    }
+
+    .maint-file-preview__img.hidden,
+    .maint-file-preview__file.hidden {
+        display: none;
+    }
+
+    .maint-file-preview__file {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #334155;
+        font-size: 0.75rem;
+        font-weight: 600;
+        word-break: break-all;
+    }
+
+    .maint-file-preview__remove {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        flex-shrink: 0;
+        padding: 0.375rem 0.625rem;
+        border: 1px solid #fecaca;
+        border-radius: 0.375rem;
+        background: #fff;
+        color: #b91c1c;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .maint-file-preview__remove:hover {
+        background: #fef2f2;
+    }
+
+    .maint-file-zone__replace-hint {
+        flex: 1 1 100%;
+        margin: 0;
+        font-size: 0.6875rem;
+        color: #64748b;
+    }
+
+    .maint-file-zone__replace-hint.hidden {
+        display: none;
+    }
+
+    #addVehicleModal.maint-modal {
+        z-index: 5555;
+    }
+
+    .maint-modal.document-camera-modal {
+        z-index: 9999;
+    }
+
+    .document-camera-modal__panel {
+        max-width: 32rem;
+        width: 100%;
+    }
+
+    .document-camera-modal__video-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: 0.5rem;
+        overflow: hidden;
+        background: #0f172a;
+    }
+
+    .document-camera-modal__video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .document-camera-modal__error {
+        margin: 0;
+        font-size: 0.8125rem;
+        color: #b91c1c;
+        text-align: center;
+    }
+
+    .maint-file-zone__ocr-status {
+        flex: 1 1 100%;
+        margin: 0;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        color: #1d4ed8;
+    }
+
+    .maint-file-zone__ocr-status.hidden {
+        display: none;
+    }
+
+    .maint-file-zone__ocr-status--error {
+        color: #b91c1c;
+    }
+
+    .maint-file-zone__ocr-status--success {
+        color: #047857;
+    }
+
+    [data-ocr-field].ocr-field--filled .maint-field__box {
+        border-color: #16a34a;
+        background: #f0fdf4;
+        box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.15);
+    }
+
+    [data-ocr-field].ocr-field--missing .maint-field__box {
+        border-color: #dc2626;
+        background: #fef2f2;
+        box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15);
+    }
+
+    [data-ocr-field].ocr-field--filled .maint-field__label::after {
+        content: ' (OCR filled)';
+        color: #16a34a;
+        font-weight: 600;
+    }
+
+    [data-ocr-field].ocr-field--missing .maint-field__label::after {
+        content: ' (needs input)';
+        color: #dc2626;
+        font-weight: 600;
+    }
+
     @media (max-width: 480px) {
         .vd-type-row { grid-template-columns: 1fr; }
         .vehicle-managed-field-row { grid-template-columns: 1fr; }
@@ -82,6 +293,18 @@
         .vehicle-option-manager__controls .maint-btn-inline,
         .vehicle-option-manager__controls .maint-icon-btn {
             width: 100%;
+        }
+
+        .maint-file-pick {
+            flex-direction: row;
+        }
+
+        .maint-file-pick__btn {
+            width: auto;
+            flex: 1;
+            padding: 0.375rem 0.5rem;
+            min-height: 2rem;
+            font-size: 0.7rem;
         }
     }
 </style>
@@ -291,34 +514,70 @@
             <div class="maint-modal__body" style="max-height: 60vh; overflow-y: auto;">
             @csrf
 
-            {{-- Vehicle Category + Specific Type row --}}
-            <div class="vd-type-row">
-                <div class="maint-field">
-                    <label class="maint-field__label">Vehicle Category <span class="text-red-500">*</span></label>
-                    <div class="maint-field__box maint-field__box--plain">
-                        <select name="vehicle_type" id="addVehicleTypeSelect" required class="mt-1 block w-full h-11">
-                            <option value="motorcycle" {{ old('vehicle_type', 'motorcycle') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
-                            <option value="four_wheels" {{ old('vehicle_type') === 'four_wheels' ? 'selected' : '' }}>Four-Wheel</option>
-                            <option value="floater" {{ old('vehicle_type') === 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
-                        </select>
-                    </div>
+            {{-- Vehicle Category --}}
+            <div class="maint-field">
+                <label class="maint-field__label">Vehicle Category <span class="text-red-500">*</span></label>
+                <div class="maint-field__box maint-field__box--plain">
+                    <select name="vehicle_type" id="addVehicleTypeSelect" required class="mt-1 block w-full h-11">
+                        <option value="motorcycle" {{ old('vehicle_type', 'motorcycle') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
+                        <option value="four_wheels" {{ old('vehicle_type') === 'four_wheels' ? 'selected' : '' }}>Four-Wheel</option>
+                        <option value="floater" {{ old('vehicle_type') === 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
+                    </select>
                 </div>
-                @include('vehicles._managed_option_field', [
-                    'name' => 'specific_vehicle_type',
-                    'id' => 'addSpecificVehicleType',
-                    'label' => 'Specific Vehicle Type',
-                    'required' => true,
-                    'category' => 'specific_vehicle_type',
-                    'options' => $vehicleFormOptions['specific_vehicle_type'] ?? collect(),
-                    'value' => old('specific_vehicle_type'),
-                    'placeholder' => 'Select a specific vehicle type',
-                    'inputPlaceholder' => 'Add a new specific vehicle type',
-                    'completenessKey' => 'specific_vehicle_type',
-                ])
             </div>
 
+            {{-- Upload Documents --}}
+            <div class="maint-form-section">
+                <p class="maint-form-section__title">Upload Documents</p>
+                <p class="maint-form-section__hint" id="documentsSectionHint">Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional. OR and CR uploads will auto-fill matching fields using OCR.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    @include('vehicles._document_upload_field', [
+                        'name' => 'vehicle_image',
+                        'id' => 'addVehicleImageInput',
+                        'label' => 'Vehicle Image',
+                        'required' => true,
+                        'completenessKey' => 'vehicle_image',
+                    ])
+                    @include('vehicles._document_upload_field', [
+                        'name' => 'cr_document',
+                        'label' => 'Certificate of Registration (CR)',
+                        'allowPdf' => true,
+                        'completenessKey' => 'cr_document',
+                        'wrapperId' => 'crDocumentField',
+                        'ocrEnabled' => true,
+                    ])
+                    @include('vehicles._document_upload_field', [
+                        'name' => 'or_document',
+                        'label' => 'Official Receipt (OR)',
+                        'allowPdf' => true,
+                        'completenessKey' => 'or_document',
+                        'wrapperId' => 'orDocumentField',
+                        'ocrEnabled' => true,
+                    ])
+                    @include('vehicles._document_upload_field', [
+                        'name' => 'insurance_document',
+                        'id' => 'addVehicleInsuranceDocInput',
+                        'label' => 'Insurance Document',
+                        'allowPdf' => true,
+                    ])
+                </div>
+            </div>
+
+            @include('vehicles._managed_option_field', [
+                'name' => 'specific_vehicle_type',
+                'id' => 'addSpecificVehicleType',
+                'label' => 'Specific Vehicle Type',
+                'required' => true,
+                'category' => 'specific_vehicle_type',
+                'options' => $vehicleFormOptions['specific_vehicle_type'] ?? collect(),
+                'value' => old('specific_vehicle_type'),
+                'placeholder' => 'Select a specific vehicle type',
+                'inputPlaceholder' => 'Add a new specific vehicle type',
+                'completenessKey' => 'specific_vehicle_type',
+            ])
+
             {{-- Plate Number (hidden for floaters) --}}
-            <div class="maint-field" id="addPlateNumberField">
+            <div class="maint-field" id="addPlateNumberField" data-ocr-field="plate_number">
                 <label class="maint-field__label">Plate Number <span class="text-red-500">*</span></label>
                 <div class="maint-field__box"><input type="text" name="plate_number" id="addPlateNumberInput" value="{{ old('plate_number') }}"></div>
             </div>
@@ -381,9 +640,13 @@
             <div class="maint-field">
                 <p class="text-sm font-medium text-gray-700 mb-2">Specification:</p>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="maint-field" style="margin-bottom: 0;">
-                        <label class="maint-field__label">Engine &amp; Chassis No.</label>
-                        <div class="maint-field__box"><input type="text" name="specifications" value="{{ old('specifications') }}" placeholder="Engine/Chassis Number"></div>
+                    <div class="maint-field" data-ocr-field="engine_number" style="margin-bottom: 0;">
+                        <label class="maint-field__label">Engine No.</label>
+                        <div class="maint-field__box"><input type="text" name="engine_number" id="addVehicleEngineNumberInput" value="{{ old('engine_number') }}" placeholder="e.g. 2NZ-0123456"></div>
+                    </div>
+                    <div class="maint-field" data-ocr-field="chassis_number" style="margin-bottom: 0;">
+                        <label class="maint-field__label">Chassis No.</label>
+                        <div class="maint-field__box"><input type="text" name="chassis_number" id="addVehicleChassisNumberInput" value="{{ old('chassis_number') }}" placeholder="e.g. MHF0123456789"></div>
                     </div>
                     <div class="maint-field" style="margin-bottom: 0;">
                         <label class="maint-field__label">Color</label>
@@ -392,25 +655,26 @@
                 </div>
             </div>
 
+
             <div id="registrationInsuranceDates" class="maint-form-section">
                 <p class="maint-form-section__title">LTO Registration (OR / CR)</p>
                 <p class="maint-form-section__hint" id="registrationSectionHint">Required for non-floater vehicles. No payment here—record renewal fees under <strong>Registrations</strong> in the sidebar.</p>
 
                 <div id="registrationLtoFields" class="space-y-4">
                     <div id="registrationNumberFields" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="maint-field" data-completeness-key="or_number" style="margin-bottom:0;">
+                        <div class="maint-field" data-completeness-key="or_number" data-ocr-field="or_number" style="margin-bottom:0;">
                             <label class="maint-field__label">OR Number <span class="text-red-500">*</span></label>
                             <div class="maint-field__box"><input type="text" name="or_number" id="addVehicleOrNumberInput" value="{{ old('or_number') }}" placeholder="e.g. OR No. 123456789"></div>
                         </div>
-                        <div class="maint-field" data-completeness-key="cr_number" style="margin-bottom:0;">
+                        <div class="maint-field" data-completeness-key="cr_number" data-ocr-field="cr_number" style="margin-bottom:0;">
                             <label class="maint-field__label">CR Number <span class="text-red-500">*</span></label>
                             <div class="maint-field__box"><input type="text" name="cr_number" id="addVehicleCrNumberInput" value="{{ old('cr_number') }}" placeholder="e.g. CR No. 987654321"></div>
                         </div>
                     </div>
                     <div id="registrationDateFields" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="maint-field" data-completeness-key="issue_date">
+                        <div class="maint-field" data-completeness-key="issue_date" data-ocr-field="registration_issue_date">
                             <label class="maint-field__label">Issue Date <span class="text-red-500">*</span></label>
-                            <div class="maint-field__box"><input type="date" name="registration_issue_date" value="{{ old('registration_issue_date') }}"></div>
+                            <div class="maint-field__box"><input type="date" name="registration_issue_date" id="addVehicleRegistrationIssueDateInput" value="{{ old('registration_issue_date') }}"></div>
                         </div>
                         <div class="maint-field" data-completeness-key="expiry_date">
                             <label class="maint-field__label">Due Date <span class="text-red-500">*</span></label>
@@ -445,41 +709,6 @@
                 </div>
             </div>
 
-            <div class="maint-form-section">
-                <p class="maint-form-section__title">Upload Documents</p>
-                <p class="maint-form-section__hint" id="documentsSectionHint">Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional.</p>
-                <div class="space-y-3">
-                    <div class="maint-field" data-completeness-key="vehicle_image">
-                        <label class="maint-field__label text-xs">Vehicle Image <span class="text-red-500">*</span></label>
-                        <div class="maint-file-zone">
-                            <input type="file" id="addVehicleImageInput" name="vehicle_image" accept="image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp" required>
-                            <span class="maint-file-zone__name" data-file-hint-for="vehicle_image">No file chosen</span>
-                        </div>
-                    </div>
-                    <div class="maint-field" data-completeness-key="or_document" id="orDocumentField">
-                        <label class="maint-field__label text-xs">Official Receipt (OR)</label>
-                        <div class="maint-file-zone">
-                            <input type="file" name="or_document" accept="image/*,.pdf">
-                            <span class="maint-file-zone__name" data-file-hint-for="or_document">No file chosen</span>
-                        </div>
-                    </div>
-                    <div class="maint-field" data-completeness-key="cr_document" id="crDocumentField">
-                        <label class="maint-field__label text-xs">Certificate of Registration (CR)</label>
-                        <div class="maint-file-zone">
-                            <input type="file" name="cr_document" accept="image/*,.pdf">
-                            <span class="maint-file-zone__name" data-file-hint-for="cr_document">No file chosen</span>
-                        </div>
-                    </div>
-                    <div class="maint-field">
-                        <label class="maint-field__label text-xs">Insurance Document</label>
-                        <div class="maint-file-zone">
-                            <input type="file" id="addVehicleInsuranceDocInput" name="insurance_document" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.jpg,.jpeg,.png,.gif,.webp,application/pdf">
-                            <span class="maint-file-zone__name" data-file-hint-for="insurance_document">No file chosen</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             @if($errors->any())
                 <div class="rounded-md bg-red-50 p-3 text-sm text-red-700">
                     <ul class="list-disc list-inside space-y-1">
@@ -496,6 +725,34 @@
                 <button type="submit" class="maint-btn-confirm" id="saveAddVehicleBtn">Save</button>
             </div>
         </form>
+    </div>
+</div>
+
+{{-- Document camera capture --}}
+<div id="documentCameraModal" class="maint-modal document-camera-modal hidden" role="dialog" aria-modal="true" aria-labelledby="documentCameraTitle">
+    <div class="maint-modal__backdrop" id="documentCameraBackdrop"></div>
+    <div class="maint-modal__panel document-camera-modal__panel">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div class="maint-modal__header-main">
+                    <h3 id="documentCameraTitle" class="maint-modal__title">Take Photo</h3>
+                    <p class="maint-modal__subtitle">Allow camera access, then capture the document.</p>
+                </div>
+                <button type="button" id="documentCameraClose" class="maint-modal__close" aria-label="Close camera">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="maint-modal__body">
+            <div class="document-camera-modal__video-wrap">
+                <video id="documentCameraVideo" class="document-camera-modal__video" autoplay playsinline muted></video>
+            </div>
+            <p id="documentCameraError" class="document-camera-modal__error hidden"></p>
+        </div>
+        <div class="maint-modal__footer">
+            <button type="button" id="documentCameraCancel" class="maint-btn-cancel">Cancel</button>
+            <button type="button" id="documentCameraCapture" class="maint-btn-confirm">Capture Photo</button>
+        </div>
     </div>
 </div>
 
@@ -561,6 +818,7 @@
         }
 
         function closeModal() {
+            closeCameraModal();
             modal.classList.add('hidden');
             document.body.classList.remove('overflow-hidden');
         }
@@ -583,38 +841,262 @@
         const invalidRegistrationTokens = ['PENDING', 'N/A', 'NA', 'TBD'];
         const trackedFileFields = ['vehicle_image', 'or_document', 'cr_document', 'insurance_document'];
         const fileSelectionState = { vehicle_image: false, or_document: false, cr_document: false, insurance_document: false };
+        const previewUrls = {};
+        const OCR_ENDPOINT = @json(route('vehicles.ocr.extract'));
+        const OCR_FIELD_TARGETS = {
+            or_document: ['or_number'],
+            cr_document: ['cr_number', 'registration_issue_date', 'engine_number', 'chassis_number', 'plate_number'],
+        };
+
+        const cameraModal = document.getElementById('documentCameraModal');
+        const cameraVideo = document.getElementById('documentCameraVideo');
+        const cameraTitle = document.getElementById('documentCameraTitle');
+        const cameraError = document.getElementById('documentCameraError');
+        const cameraCaptureBtn = document.getElementById('documentCameraCapture');
+        const cameraCancelBtn = document.getElementById('documentCameraCancel');
+        const cameraCloseBtn = document.getElementById('documentCameraClose');
+        const cameraBackdrop = document.getElementById('documentCameraBackdrop');
+        let cameraStream = null;
+        let cameraTargetName = null;
 
         function getFileInput(name) {
             return form?.querySelector(`input[type="file"][name="${name}"]`);
         }
 
-        function updateFileHint(input) {
-            if (!input) return;
-            const hint = form?.querySelector(`[data-file-hint-for="${input.name}"]`);
-            if (!hint) return;
-            const hasFile = input.files && input.files.length > 0;
-            hint.textContent = hasFile ? input.files[0].name : 'No file chosen';
-            hint.classList.toggle('maint-file-zone__name--selected', hasFile);
+        function setOcrStatus(name, message, type) {
+            const el = form?.querySelector(`[data-ocr-status-for="${name}"]`);
+            if (!el) return;
+
+            el.textContent = message || '';
+            el.classList.remove('hidden', 'maint-file-zone__ocr-status--error', 'maint-file-zone__ocr-status--success');
+
+            if (!message) {
+                el.classList.add('hidden');
+                return;
+            }
+
+            if (type) {
+                el.classList.add(`maint-file-zone__ocr-status--${type}`);
+            }
+        }
+
+        function clearOcrHighlightsForDocument(documentName) {
+            (OCR_FIELD_TARGETS[documentName] || []).forEach(fieldName => {
+                form?.querySelector(`[data-ocr-field="${fieldName}"]`)?.classList.remove('ocr-field--filled', 'ocr-field--missing');
+            });
+            setOcrStatus(documentName, '', null);
+        }
+
+        function clearAllOcrHighlights() {
+            form?.querySelectorAll('[data-ocr-field]').forEach(el => {
+                el.classList.remove('ocr-field--filled', 'ocr-field--missing');
+            });
+            form?.querySelectorAll('[data-ocr-status-for]').forEach(el => {
+                el.textContent = '';
+                el.classList.add('hidden');
+                el.classList.remove('maint-file-zone__ocr-status--error', 'maint-file-zone__ocr-status--success');
+            });
+        }
+
+        function applyOcrHighlights(filled, missing, documentType) {
+            (OCR_FIELD_TARGETS[documentType] || []).forEach(fieldName => {
+                form?.querySelector(`[data-ocr-field="${fieldName}"]`)?.classList.remove('ocr-field--filled', 'ocr-field--missing');
+            });
+
+            filled.forEach(fieldName => {
+                form?.querySelector(`[data-ocr-field="${fieldName}"]`)?.classList.add('ocr-field--filled');
+            });
+
+            missing.forEach(fieldName => {
+                form?.querySelector(`[data-ocr-field="${fieldName}"]`)?.classList.add('ocr-field--missing');
+            });
+        }
+
+        function applyOcrFields(fields) {
+            Object.entries(fields || {}).forEach(([fieldName, value]) => {
+                if (!value) return;
+
+                if (fieldName === 'mv_file_number' || fieldName === 'conduction_sticker') {
+                    const plateInput = form?.querySelector('[name="plate_number"]');
+                    const vehicleType = form?.querySelector('[name="vehicle_type"]')?.value;
+                    
+                    if (plateInput && !plateInput.value) {
+                        if (fieldName === 'mv_file_number' && vehicleType === 'motorcycle') {
+                            plateInput.value = value;
+                        } else if (fieldName === 'conduction_sticker' && vehicleType === 'four_wheels') {
+                            plateInput.value = value;
+                        }
+                        
+                        if (plateInput.value === value) {
+                            plateInput.dispatchEvent(new Event('input', { bubbles: true }));
+                            plateInput.dispatchEvent(new Event('change', { bubbles: true }));
+                            const container = plateInput.closest('.maint-field');
+                            if (container) container.classList.add('ocr-field--filled');
+                        }
+                    }
+                    return; // Do not try to fill a hidden input for these fields
+                }
+
+                const input = form?.querySelector(`[name="${fieldName}"]`);
+                if (!input) return;
+
+                input.value = value;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        }
+
+        async function runOcrForDocument(name) {
+            if (isFloaterType()) return;
+            if (!OCR_FIELD_TARGETS[name]) return;
+
+            const input = getFileInput(name);
+            const file = input?.files?.[0];
+            if (!file) return;
+
+            const token = form?.querySelector('input[name="_token"]')?.value;
+            if (!token) return;
+
+            setOcrStatus(name, 'Reading document with PaddleOCR...', null);
+
+            const body = new FormData();
+            body.append('_token', token);
+            body.append('document_type', name);
+            body.append('file', file);
+
+            try {
+                const response = await fetch(OCR_ENDPOINT, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body,
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || 'OCR could not read this document.');
+                }
+
+                applyOcrFields(data.fields || {});
+
+                // Dynamically evaluate plate_number status based on vehicle category
+                if (name === 'cr_document') {
+                    const vehicleType = form?.querySelector('[name="vehicle_type"]')?.value;
+                    let plateFilled = false;
+                    
+                    if (vehicleType === 'motorcycle' && data.fields?.mv_file_number) {
+                        plateFilled = true;
+                    } else if (vehicleType === 'four_wheels' && data.fields?.conduction_sticker) {
+                        plateFilled = true;
+                    }
+
+                    if (plateFilled) {
+                        if (!data.filled) data.filled = [];
+                        data.filled.push('plate_number');
+                    } else {
+                        if (!data.missing) data.missing = [];
+                        data.missing.push('plate_number');
+                    }
+                }
+
+                applyOcrHighlights(data.filled || [], data.missing || [], name);
+                renderCompletenessPanel();
+
+                const filledCount = (data.filled || []).length;
+                const totalCount = filledCount + (data.missing || []).length;
+                setOcrStatus(name, `OCR completed: ${filledCount}/${totalCount} fields auto-filled.`, 'success');
+            } catch (error) {
+                applyOcrHighlights([], OCR_FIELD_TARGETS[name], name);
+                setOcrStatus(name, error.message || 'OCR failed. Please enter details manually.', 'error');
+            }
+        }
+
+        function revokePreviewUrl(name) {
+            if (previewUrls[name]) {
+                URL.revokeObjectURL(previewUrls[name]);
+                delete previewUrls[name];
+            }
+        }
+
+        function setFileOnInput(input, file) {
+            if (!input || !file) return;
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            input.files = transfer.files;
+        }
+
+        function updateFileUI(name) {
+            const input = getFileInput(name);
+            const hint = form?.querySelector(`[data-file-hint-for="${name}"]`);
+            const replaceHint = form?.querySelector(`[data-file-replace-hint-for="${name}"]`);
+            const preview = form?.querySelector(`[data-file-preview-for="${name}"]`);
+            const previewImg = form?.querySelector(`[data-file-preview-img="${name}"]`);
+            const previewFile = form?.querySelector(`[data-file-preview-file="${name}"]`);
+            const previewFilename = form?.querySelector(`[data-file-preview-filename="${name}"]`);
+            const hasFile = Boolean(input?.files?.length);
+            const file = hasFile ? input.files[0] : null;
+
+            if (name in fileSelectionState) {
+                fileSelectionState[name] = hasFile;
+            }
+
+            revokePreviewUrl(name);
+
+            if (hint) {
+                hint.textContent = hasFile ? file.name : 'No file chosen';
+                hint.classList.toggle('maint-file-zone__name--selected', hasFile);
+                hint.classList.toggle('hidden', hasFile);
+            }
+
+            if (replaceHint) {
+                replaceHint.classList.toggle('hidden', !hasFile);
+            }
+
+            if (preview) {
+                preview.classList.toggle('hidden', !hasFile);
+            }
+
+            if (previewImg) {
+                previewImg.classList.add('hidden');
+                previewImg.removeAttribute('src');
+            }
+            if (previewFile) {
+                previewFile.classList.add('hidden');
+            }
+
+            if (hasFile && file) {
+                const isImage = file.type.startsWith('image/');
+                if (isImage && previewImg) {
+                    previewUrls[name] = URL.createObjectURL(file);
+                    previewImg.src = previewUrls[name];
+                    previewImg.classList.remove('hidden');
+                } else if (previewFile) {
+                    if (previewFilename) {
+                        previewFilename.textContent = file.name;
+                    }
+                    previewFile.classList.remove('hidden');
+                }
+            }
+
+            input?.closest('[data-completeness-key]')?.classList.toggle('maint-field--invalid', !hasFile && input?.required);
         }
 
         function syncFileSelectionState(name) {
-            const input = getFileInput(name);
-            const selected = Boolean(input?.files?.length);
-            if (name in fileSelectionState) fileSelectionState[name] = selected;
-            updateFileHint(input);
-            return selected;
+            updateFileUI(name);
+            return fileSelectionState[name] === true;
         }
 
         function resetFileInputs() {
-            trackedFileFields.forEach(name => { fileSelectionState[name] = false; });
+            trackedFileFields.forEach(name => {
+                fileSelectionState[name] = false;
+                revokePreviewUrl(name);
+            });
             form?.querySelectorAll('input[type="file"]').forEach(input => {
-                const clone = input.cloneNode(true);
-                input.replaceWith(clone);
+                input.value = '';
             });
-            form?.querySelectorAll('[data-file-hint-for]').forEach(hint => {
-                hint.textContent = 'No file chosen';
-                hint.classList.remove('maint-file-zone__name--selected');
-            });
+            trackedFileFields.forEach(name => updateFileUI(name));
         }
 
         function fileFieldComplete(name) {
@@ -692,9 +1174,135 @@
         function clearFileField(name) {
             fileSelectionState[name] = false;
             const input = getFileInput(name);
-            if (input) { const clone = input.cloneNode(true); input.replaceWith(clone); }
-            const hint = form?.querySelector(`[data-file-hint-for="${name}"]`);
-            if (hint) { hint.textContent = 'No file chosen'; hint.classList.remove('maint-file-zone__name--selected'); }
+            if (input) {
+                input.value = '';
+            }
+            if (OCR_FIELD_TARGETS[name]) {
+                clearOcrHighlightsForDocument(name);
+            }
+            updateFileUI(name);
+        }
+
+        function triggerFileUpload(name) {
+            const input = getFileInput(name);
+            if (!input) return;
+
+            const btn = form?.querySelector(`[data-file-action="upload"][data-file-target="${name}"]`);
+            const accept = btn?.dataset.fileAccept || input.dataset.defaultAccept || input.accept;
+
+            input.removeAttribute('capture');
+            input.accept = accept;
+            input.click();
+        }
+
+        function triggerCameraFallback(name) {
+            const input = getFileInput(name);
+            if (!input) return;
+
+            input.setAttribute('capture', 'environment');
+            input.accept = 'image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp';
+            input.click();
+        }
+
+        function stopCameraStream() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            if (cameraVideo) {
+                cameraVideo.srcObject = null;
+            }
+        }
+
+        function closeCameraModal() {
+            stopCameraStream();
+            cameraTargetName = null;
+            if (cameraError) {
+                cameraError.textContent = '';
+                cameraError.classList.add('hidden');
+            }
+            if (cameraModal) {
+                cameraModal.classList.add('hidden');
+            }
+        }
+
+        async function openCameraCapture(name, label) {
+            cameraTargetName = name;
+            if (cameraTitle) {
+                cameraTitle.textContent = label ? `Take Photo — ${label}` : 'Take Photo';
+            }
+            if (cameraError) {
+                cameraError.textContent = '';
+                cameraError.classList.add('hidden');
+            }
+            if (cameraModal) {
+                cameraModal.classList.remove('hidden');
+            }
+
+            if (!navigator.mediaDevices?.getUserMedia) {
+                closeCameraModal();
+                triggerCameraFallback(name);
+                return;
+            }
+
+            stopCameraStream();
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: 'environment' },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 },
+                    },
+                    audio: false,
+                });
+                if (cameraVideo) {
+                    cameraVideo.srcObject = cameraStream;
+                    await cameraVideo.play();
+                }
+            } catch (err) {
+                closeCameraModal();
+                triggerCameraFallback(name);
+            }
+        }
+
+        function captureCameraPhoto() {
+            if (!cameraTargetName || !cameraVideo) return;
+
+            const width = cameraVideo.videoWidth;
+            const height = cameraVideo.videoHeight;
+            if (!width || !height) return;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const context = canvas.getContext('2d');
+            if (!context) return;
+
+            context.drawImage(cameraVideo, 0, 0, width, height);
+            canvas.toBlob(function (blob) {
+                if (!blob) return;
+
+                const input = getFileInput(cameraTargetName);
+                const fileName = `${cameraTargetName}-${Date.now()}.jpg`;
+                const file = new File([blob], fileName, { type: 'image/jpeg', lastModified: Date.now() });
+
+                if (input) {
+                    setFileOnInput(input, file);
+                    updateFileUI(cameraTargetName);
+                    input.closest('[data-completeness-key]')?.classList.remove('maint-field--invalid');
+                    renderCompletenessPanel();
+                    if (OCR_FIELD_TARGETS[cameraTargetName]) {
+                        runOcrForDocument(cameraTargetName);
+                    }
+                }
+
+                closeCameraModal();
+            }, 'image/jpeg', 0.92);
+        }
+
+        function isCameraModalOpen() {
+            return cameraModal && !cameraModal.classList.contains('hidden');
         }
 
         function toggleRegistrationFields() {
@@ -734,8 +1342,8 @@
             }
             if (documentsSectionHint) {
                 documentsSectionHint.textContent = isFloater
-                    ? 'Only a vehicle photo is required for floaters. Insurance document is optional.'
-                    : 'Vehicle photo and registration document are required for non-floater vehicles. Insurance document is optional.';
+                    ? 'Only a vehicle photo is required for floaters. Insurance document is optional. Use Take Photo or Upload for each document.'
+                    : 'Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional. OR and CR uploads will auto-fill matching fields using OCR.';
             }
 
             renderCompletenessPanel();
@@ -743,15 +1351,22 @@
 
         function resetAddVehicleForm() {
             if (!form) return;
+            closeCameraModal();
             form.reset();
             resetFileInputs();
+            clearAllOcrHighlights();
             form.querySelectorAll('.maint-field--invalid').forEach(el => el.classList.remove('maint-field--invalid'));
             if (vehicleTypeSelect) vehicleTypeSelect.value = 'motorcycle';
             toggleRegistrationFields();
         }
 
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) closeModal();
+            if (e.key !== 'Escape') return;
+            if (isCameraModalOpen()) {
+                closeCameraModal();
+                return;
+            }
+            if (modal && !modal.classList.contains('hidden')) closeModal();
         });
 
         if (vehicleTypeSelect) {
@@ -760,6 +1375,30 @@
         }
 
         if (form) {
+            form.addEventListener('click', function (e) {
+                const pickBtn = e.target.closest('[data-file-action]');
+                if (!pickBtn || !form.contains(pickBtn)) return;
+                e.preventDefault();
+
+                const action = pickBtn.dataset.fileAction;
+                const name = pickBtn.dataset.fileTarget;
+
+                if (action === 'remove') {
+                    clearFileField(name);
+                    renderCompletenessPanel();
+                    return;
+                }
+
+                if (action === 'camera') {
+                    openCameraCapture(name, pickBtn.dataset.fileLabel || '');
+                    return;
+                }
+
+                if (action === 'upload') {
+                    triggerFileUpload(name);
+                }
+            });
+
             form.addEventListener('submit', function (e) {
                 const submitBtn = document.getElementById('saveAddVehicleBtn');
                 if (submitBtn) {
@@ -781,6 +1420,9 @@
                     syncFileSelectionState(target.name);
                     target.closest('[data-completeness-key]')?.classList.remove('maint-field--invalid');
                     renderCompletenessPanel();
+                    if (OCR_FIELD_TARGETS[target.name]) {
+                        runOcrForDocument(target.name);
+                    }
                     return;
                 }
                 if (target.matches('input, textarea, select')) {
@@ -792,6 +1434,15 @@
             form.addEventListener('input', function (e) {
                 if (e.target.type === 'file') return;
                 if (e.target.matches('input, textarea, select')) {
+                    const ocrWrapper = e.target.closest('[data-ocr-field]');
+                    if (ocrWrapper) {
+                        if (String(e.target.value || '').trim()) {
+                            ocrWrapper.classList.remove('ocr-field--missing');
+                            ocrWrapper.classList.add('ocr-field--filled');
+                        } else {
+                            ocrWrapper.classList.remove('ocr-field--filled');
+                        }
+                    }
                     e.target.closest('[data-completeness-key]')?.classList.remove('maint-field--invalid');
                     renderCompletenessPanel();
                 }
@@ -832,6 +1483,11 @@
             });
         }
         if (backdrop) backdrop.addEventListener('click', closeModal);
+
+        if (cameraCaptureBtn) cameraCaptureBtn.addEventListener('click', captureCameraPhoto);
+        if (cameraCancelBtn) cameraCancelBtn.addEventListener('click', closeCameraModal);
+        if (cameraCloseBtn) cameraCloseBtn.addEventListener('click', closeCameraModal);
+        if (cameraBackdrop) cameraBackdrop.addEventListener('click', closeCameraModal);
 
         @if($errors->any())
             toggleRegistrationFields();

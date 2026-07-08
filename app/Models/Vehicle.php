@@ -31,10 +31,12 @@ class Vehicle extends Model
         'qr_code_path',
         'fuel_service_category',
         'engine_number',
+        'chassis_number',
         'serial_number',
         'body_number',
         'created_by_user_id',
     ];
+
 
 
     public function registrations(): HasMany
