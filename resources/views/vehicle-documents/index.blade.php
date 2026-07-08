@@ -80,6 +80,28 @@
                     <p class="maint-field__hint">Floaters are excluded. Type to filter.</p>
                 </div>
 
+                {{-- Upload Documents moved to be directly after vehicle selection --}}
+                <div class="maint-form-section mt-4 mb-4">
+                    <p class="maint-form-section__title">Upload Documents (OCR Auto-Fill)</p>
+                    <p class="maint-form-section__hint">Upload OR/CR images to automatically fill the fields below.</p>
+                    <div class="maint-field-row-2">
+                        <div class="maint-field">
+                            <label class="maint-field__label text-xs">Official Receipt (OR)</label>
+                            <div class="maint-file-zone">
+                                <input type="file" name="or_document" accept="image/*,.pdf" onchange="runDocumentOcr(this, 'or_document')">
+                            </div>
+                            <div id="ocrStatusOr" class="text-xs mt-1 hidden font-medium"></div>
+                        </div>
+                        <div class="maint-field">
+                            <label class="maint-field__label text-xs">Certificate of Registration (CR)</label>
+                            <div class="maint-file-zone">
+                                <input type="file" name="cr_document" accept="image/*,.pdf" onchange="runDocumentOcr(this, 'cr_document')">
+                            </div>
+                            <div id="ocrStatusCr" class="text-xs mt-1 hidden font-medium"></div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="maint-field-row-2">
                     <div class="maint-field">
                         <label class="maint-field__label">Official Receipt Number (OR)</label>
@@ -117,25 +139,6 @@
                     </label>
                     <div class="maint-field__box">
                         <input type="number" step="0.01" name="amount" placeholder="0.00" required>
-                    </div>
-                </div>
-
-                <div class="maint-form-section">
-                    <p class="maint-form-section__title">Upload Documents</p>
-                    <p class="maint-form-section__hint">Optional. Max 5MB. Replaces previous files.</p>
-                    <div class="maint-field-row-2">
-                        <div class="maint-field">
-                            <label class="maint-field__label text-xs">Official Receipt (OR)</label>
-                            <div class="maint-file-zone">
-                                <input type="file" name="or_document" accept="image/*,.pdf">
-                            </div>
-                        </div>
-                        <div class="maint-field">
-                            <label class="maint-field__label text-xs">Certificate of Registration (CR)</label>
-                            <div class="maint-file-zone">
-                                <input type="file" name="cr_document" accept="image/*,.pdf">
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -402,5 +405,60 @@
         document.getElementById('formInsurance')?.reset();
     });
     @endif
+
+    // OCR Logic
+    const OCR_ENDPOINT = '{{ route("vehicles.ocr.extract") }}';
+    
+    async function runDocumentOcr(input, documentType) {
+        const file = input.files[0];
+        if (!file) return;
+
+        const statusEl = documentType === 'or_document' ? document.getElementById('ocrStatusOr') : document.getElementById('ocrStatusCr');
+        statusEl.textContent = 'Reading document with OCR...';
+        statusEl.classList.remove('hidden', 'text-green-600', 'text-red-600');
+        statusEl.classList.add('text-blue-600');
+
+        const body = new FormData();
+        body.append('_token', '{{ csrf_token() }}');
+        body.append('document_type', documentType);
+        body.append('file', file);
+
+        try {
+            const response = await fetch(OCR_ENDPOINT, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body,
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.message || 'OCR failed');
+
+            // Apply fields
+            let filledCount = 0;
+            const targetFields = documentType === 'or_document' ? ['or_number'] : ['cr_number', 'registration_issue_date'];
+            
+            targetFields.forEach(field => {
+                let formField = field;
+                if (field === 'registration_issue_date') formField = 'issue_date';
+                
+                if (data.fields && data.fields[field]) {
+                    const inputEl = document.querySelector(`#formRegistration input[name="${formField}"]`);
+                    if (inputEl) {
+                        inputEl.value = data.fields[field];
+                        inputEl.classList.add('border-green-500', 'bg-green-50', 'text-green-700');
+                        filledCount++;
+                        setTimeout(() => inputEl.classList.remove('border-green-500', 'bg-green-50', 'text-green-700'), 2000);
+                    }
+                }
+            });
+
+            statusEl.textContent = `OCR completed: ${filledCount} field(s) auto-filled.`;
+            statusEl.classList.remove('text-blue-600');
+            statusEl.classList.add('text-green-600');
+        } catch (e) {
+            statusEl.textContent = e.message || 'OCR extraction failed.';
+            statusEl.classList.remove('text-blue-600');
+            statusEl.classList.add('text-red-600');
+        }
+    }
 </script>
 @endsection
