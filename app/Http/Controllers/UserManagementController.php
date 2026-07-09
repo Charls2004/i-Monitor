@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Mail\TemporaryPasswordMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class UserManagementController extends Controller
@@ -44,20 +47,23 @@ class UserManagementController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8'],
             'role' => ['required', 'in:' . self::ROLES],
         ]);
 
-        User::create([
+        $temporaryPassword = Str::random(8);
+
+        $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
+            'password' => Hash::make($temporaryPassword),
             'role' => $validated['role'],
             'must_change_password' => true,
             'is_active' => true,
         ]);
 
-        return back()->with('success', 'User created successfully.');
+        Mail::to($user->email)->send(new TemporaryPasswordMail($temporaryPassword, 'new_account'));
+
+        return back()->with('success', 'User created successfully. A temporary password has been emailed to them.');
     }
 
     public function edit(User $user)

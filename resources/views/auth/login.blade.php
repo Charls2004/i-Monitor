@@ -59,7 +59,10 @@
             </div>
 
             <div class="auth-field">
-                <label for="password">Password</label>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <label for="password" style="margin-bottom: 0;">Password</label>
+                    <a href="{{ route('password.request') }}" class="auth-forgot-link" style="font-size: 0.85rem; color: var(--secondary, #0f6e8c); text-decoration: none;">Forgot password?</a>
+                </div>
                 <div class="auth-password-wrap">
                     <input type="password" name="password" id="password" placeholder="••••••••" required autocomplete="current-password">
                     <button type="button" id="togglePassword" class="auth-password-toggle" aria-label="Toggle password visibility">

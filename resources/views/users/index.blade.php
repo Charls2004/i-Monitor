@@ -57,10 +57,7 @@
                     <label class="maint-field__label">Email Address</label>
                     <div class="maint-field__box"><input type="email" name="email" required></div>
                 </div>
-                <div class="maint-field">
-                    <label class="maint-field__label">Password</label>
-                    <div class="maint-field__box"><input type="password" name="password" required></div>
-                </div>
+
                 <div class="maint-field">
                     <label class="maint-field__label">Role</label>
                     <div class="maint-field__box maint-field__box--plain">
