@@ -427,6 +427,25 @@ class VehicleController extends Controller
 
         $vehicle->update(['status' => 'unserviceable']);
 
+        $fuelStaffUserIds = \App\Models\FuelStaffAsset::where('vehicle_id', $vehicle->vehicle_id)->pluck('user_id');
+        if ($fuelStaffUserIds->isNotEmpty()) {
+            \App\Models\FuelStaffAsset::where('vehicle_id', $vehicle->vehicle_id)->delete();
+            $archivedBy = auth()->user()->name ?? 'Staff';
+            $category = $vehicle->fuel_service_category ?: 'Uncategorized';
+            $message = "Vehicle <span class=\"font-bold text-gray-900\">{$vehicle->plate_number}</span>, category (<span class=\"font-bold text-gray-900\">{$category}</span>) is marked as unserviceable by <span class=\"font-bold text-gray-900\">{$archivedBy}</span>.";
+            
+            foreach ($fuelStaffUserIds as $userId) {
+                \App\Models\Notification::create([
+                    'user_id' => $userId,
+                    'vehicle_id' => $vehicle->vehicle_id,
+                    'title' => 'Managed Asset Archived',
+                    'message' => $message,
+                    'is_read' => false,
+                    'sent_at' => now(),
+                ]);
+            }
+        }
+
         ActivityLog::create([
             'user_id' => auth()->id(),
             'action' => 'vehicle_status_change',
@@ -444,9 +463,47 @@ class VehicleController extends Controller
 
         $vehicle->update(['status' => 'serviceable']);
 
+        // Find fuel staff who previously had this vehicle (recorded via archive notifications)
+        $previouslyManagedUserIds = \App\Models\Notification::where('vehicle_id', $vehicle->vehicle_id)
+            ->where('title', 'Managed Asset Archived')
+            ->whereNotNull('user_id')
+            ->pluck('user_id')
+            ->unique();
+
+        if ($previouslyManagedUserIds->isNotEmpty()) {
+            $markedBy = auth()->user()->name ?? 'Staff';
+            $category = $vehicle->fuel_service_category ?: 'Uncategorized';
+            $message = "Vehicle <span class=\"font-bold text-gray-900\">{$vehicle->plate_number}</span>, category (<span class=\"font-bold text-gray-900\">{$category}</span>) has been marked as serviceable again by <span class=\"font-bold text-gray-900\">{$markedBy}</span>. It has been re-added to your managed assets.";
+
+            foreach ($previouslyManagedUserIds as $userId) {
+                // Re-add the vehicle to the fuel staff's managed assets (if not already there)
+                $exists = \App\Models\FuelStaffAsset::where('user_id', $userId)
+                    ->where('vehicle_id', $vehicle->vehicle_id)
+                    ->exists();
+
+                if (!$exists) {
+                    \App\Models\FuelStaffAsset::create([
+                        'user_id'              => $userId,
+                        'vehicle_id'           => $vehicle->vehicle_id,
+                        'assigned_by_user_id'  => auth()->id(),
+                    ]);
+                }
+
+                // Send serviceable notification
+                \App\Models\Notification::create([
+                    'user_id'    => $userId,
+                    'vehicle_id' => $vehicle->vehicle_id,
+                    'title'      => 'Managed Asset Restored',
+                    'message'    => $message,
+                    'is_read'    => false,
+                    'sent_at'    => now(),
+                ]);
+            }
+        }
+
         ActivityLog::create([
-            'user_id' => auth()->id(),
-            'action' => 'vehicle_status_change',
+            'user_id'     => auth()->id(),
+            'action'      => 'vehicle_status_change',
             'description' => "Vehicle {$vehicle->plate_number} marked serviceable.",
         ]);
 

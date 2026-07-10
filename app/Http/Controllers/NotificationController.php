@@ -40,7 +40,7 @@ class NotificationController extends Controller
 
     public function markRead(Notification $notification)
     {
-        if ($notification->user_id !== Auth::id()) {
+        if ((int) $notification->user_id !== (int) auth()->user()->user_id) {
             abort(403, 'Unauthorized');
         }
 
@@ -52,7 +52,7 @@ class NotificationController extends Controller
 
     public function updateDocument(Notification $notification)
     {
-        if ($notification->user_id !== Auth::id()) {
+        if ((int) $notification->user_id !== (int) auth()->user()->user_id) {
             abort(403, 'Unauthorized');
         }
 

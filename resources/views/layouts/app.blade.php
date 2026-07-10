@@ -368,6 +368,10 @@
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
         Fuel Reports
     </a>
+    <a href="{{ route('notifications.index') }}" class="{{ $navLink(request()->routeIs('notifications.*')) }} relative">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        <span>Notifications <span id="sidebar-notif-badge" class="text-red-500 font-bold hidden"></span></span>
+    </a>
     @else
     <a href="{{ route('dashboard') }}" class="{{ $navLink(request()->routeIs('dashboard')) }}">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -508,16 +512,18 @@
 <script>
     // ===================== NOTIFICATION COUNT =====================
     function updateNotificationCount() {
-        @if(auth()->user() && (auth()->user()->role === 'admin' || auth()->user()->role === 'staff1'))
+        @if(auth()->user() && in_array(auth()->user()->role, ['admin', 'staff1', 'fuel_staff']))
         fetch('{{ route("notifications.unread-count") }}')
             .then(response => response.json())
             .then(data => {
                 const badge = document.getElementById('sidebar-notif-badge');
-                if (data.count > 0) {
-                    badge.textContent = data.count;
-                    badge.classList.remove('hidden');
-                } else {
-                    badge.classList.add('hidden');
+                if (badge) {
+                    if (data.count > 0) {
+                        badge.textContent = data.count;
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
                 }
             })
             .catch(err => console.error('Failed to fetch notification count:', err));

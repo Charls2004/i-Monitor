@@ -67,12 +67,12 @@ Route::middleware('auth')->group(function (): void {
             Route::put('/insurance/{insurance}', [VehicleDocumentController::class, 'updateInsurance'])->name('insurance.update');
             Route::delete('/insurance/{insurance}', [VehicleDocumentController::class, 'destroyInsurance'])->name('insurance.destroy');
         });
-
-        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-        Route::get('/notifications/{notification}/update', [NotificationController::class, 'updateDocument'])->name('notifications.update-document');
-        Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
-        Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
     });
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/{notification}/update', [NotificationController::class, 'updateDocument'])->name('notifications.update-document');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
 
     Route::middleware('role:admin,staff2')->group(function (): void {
         Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');

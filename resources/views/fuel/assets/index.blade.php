@@ -53,9 +53,15 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <div class="maint-table-card">
-        <div class="maint-table-card__header">
-            <h3>Your Managed Assets</h3>
-            <span class="maint-badge maint-badge--info">{{ $managedAssets->count() }}</span>
+        <div class="maint-table-card__header" style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <h3>Your Managed Assets</h3>
+                <span class="maint-badge maint-badge--info">{{ $managedAssets->count() }}</span>
+            </div>
+            <div class="text-xs text-gray-500 flex items-center gap-1.5 font-normal">
+                <span class="inline-block w-3 h-3 rounded-sm" style="background-color: #fefce8; border: 1px solid #facc15;"></span>
+                <span>Highlighted rows indicate assets that are not yet categorized.</span>
+            </div>
         </div>
         <div class="maint-table-card__scroll overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
@@ -104,7 +110,10 @@
                                 ])->values()->all(),
                             ]);
                         @endphp
-                        <tr>
+                        @php
+                            $isUncategorized = empty($asset->fuel_service_category);
+                        @endphp
+                        <tr @if($isUncategorized) style="background-color: #fefce8; border-left: 4px solid #facc15;" title="Uncategorized Asset" @endif>
                             <td class="px-4 py-3">
                                 @if($asset->image_url)
                                     <img src="{{ $asset->image_url }}" alt="Vehicle Image" class="w-12 h-12 object-cover rounded" />
