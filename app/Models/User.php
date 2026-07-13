@@ -34,6 +34,7 @@ class User extends Authenticatable
         'role',
         'must_change_password',
         'is_active',
+        'temporary_password_expires_at',
     ];
 
     /**
@@ -58,6 +59,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'must_change_password' => 'boolean',
             'is_active' => 'boolean',
+            'temporary_password_expires_at' => 'datetime',
         ];
     }
 

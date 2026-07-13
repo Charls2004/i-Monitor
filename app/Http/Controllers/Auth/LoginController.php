@@ -37,6 +37,26 @@ class LoginController extends Controller
                 ->onlyInput('email');
         }
 
+        // Handle temporary password logic
+        $user = \App\Models\User::where('email', $credentials['email'])->first();
+        if ($user && $user->must_change_password && $user->previous_password) {
+            if (\Illuminate\Support\Facades\Hash::check($credentials['password'], $user->previous_password)) {
+                // They entered their old password! Revert to it.
+                $user->password = $user->previous_password;
+                $user->must_change_password = false;
+                $user->temporary_password_expires_at = null;
+                $user->previous_password = null;
+                $user->save();
+            } elseif ($user->temporary_password_expires_at && $user->temporary_password_expires_at->isPast()) {
+                // Temporary password expired, revert to previous password
+                $user->password = $user->previous_password;
+                $user->must_change_password = false;
+                $user->temporary_password_expires_at = null;
+                $user->previous_password = null;
+                $user->save();
+            }
+        }
+
         // Attempt login
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             // Register a failed attempt

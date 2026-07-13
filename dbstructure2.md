@@ -17,6 +17,8 @@ User account data collected during registration/setup.
 | password             | VARCHAR(255) | User Registration | Encrypted password             |
 | role                 | VARCHAR(255) | Admin Assignment  | Default: 'staff1'              |
 | must_change_password | BOOLEAN      | Admin Assignment  | Force password change flag     |
+| previous_password    | VARCHAR(255) | System            | Stores old password on reset   |
+| temporary_password_expires_at | TIMESTAMP | System      | Temp password expiration time  |
 | remember_token       | VARCHAR(100) | System            | Auto-generated token           |
 | created_at           | TIMESTAMP    | System            | Auto-timestamp                 |
 | updated_at           | TIMESTAMP    | System            | Auto-timestamp                 |
@@ -518,5 +520,5 @@ System audit trail of all data modifications.
 
 ## Last Updated
 
-2026-05-23
+2026-07-13
 System tracks all user inputs and auto-generated system data

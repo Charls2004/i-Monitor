@@ -124,7 +124,7 @@
 
                                 <!-- Description -->
                                 <p style="font-size:15px; line-height:1.6; color:#334155; margin:0 0 26px 0;">
-                                    An account has been created for you. Use the temporary password below to sign in.
+                                    An account has been created for you. Use Your Email and the temporary password below to sign in.
                                 </p>
                             @else
                                 <!-- Title with lock icon -->
@@ -155,8 +155,7 @@
                                 <tr>
                                     <td style="padding: 14px 18px;">
                                         <p style="font-size:14px; line-height:1.5; color:#1e3a8a; margin:0; display:flex; align-items:flex-start; gap:8px;">
-                                            <span style="font-size:18px;">ℹ️</span>
-                                            <span><strong>Note:</strong> You will be required to change your password immediately after your first login.</span>
+                                            <span><strong>Note:</strong> This temporary password will expire in 10 minutes. You will be required to change your password immediately after your first login.</span>
                                         </p>
                                     </td>
                                 </tr>
@@ -175,7 +174,7 @@
 
                             <!-- Security footer text -->
                             <p style="font-size:14px; line-height:1.6; color:#4b5563; margin:0 0 4px 0; text-align:center;">
-                                If you didn't request this, please contact your administrator.
+                                If you didn't request this, you can safely ignore this email. Your password will not change.
                             </p>
 
                         </td>

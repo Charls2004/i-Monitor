@@ -42,6 +42,8 @@ class ProfileSettingsController extends Controller
         if (! empty($validated['password'])) {
             $user->password = $validated['password'];
             $user->must_change_password = false;
+            $user->temporary_password_expires_at = null;
+            $user->previous_password = null;
         } elseif ($mustChange) {
             return back()
                 ->withErrors(['password' => 'You must set a new password before continuing.'])

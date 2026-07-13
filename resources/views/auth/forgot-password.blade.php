@@ -43,7 +43,7 @@
 @section('content')
     <div class="auth-login-card">
         @if (session('status'))
-            <div class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+            <div style="background-color: #eff6ff; border: 1px solid #93c5fd; color: #1e40af; padding: 14px 18px; border-radius: 8px; margin-bottom: 24px; font-weight: 500; font-size: 14.5px; text-align: justify; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
                 {{ session('status') }}
             </div>
         @endif

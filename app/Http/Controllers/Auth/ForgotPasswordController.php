@@ -22,22 +22,27 @@ class ForgotPasswordController extends Controller
         $request->validate([
             'email' => 'required|email|exists:users,email',
         ], [
-            'email.exists' => 'We could not find a user with that email address.',
+            'email.exists' => 'If that email address exists in our system, a temporary password has been sent to it. Please check your spam or junk folder if you do not see it.',
         ]);
 
         $user = User::where('email', $request->email)->first();
 
-        // Generate an 8-character random password
-        $temporaryPassword = Str::random(8);
+        // If user exists, generate and send a temporary password
+        if ($user) {
+            $temporaryPassword = Str::random(8);
 
-        // Update the user's password and set must_change_password to true
-        $user->password = Hash::make($temporaryPassword);
-        $user->must_change_password = true;
-        $user->save();
+            // Save the old password in case the temporary password expires unused
+            $user->previous_password = $user->password;
 
-        // Send email
-        Mail::to($user->email)->send(new TemporaryPasswordMail($temporaryPassword, 'forgot_password'));
+            $user->password = Hash::make($temporaryPassword);
+            $user->must_change_password = true;
+            $user->temporary_password_expires_at = now()->addMinutes(10);
+            $user->save();
 
-        return back()->with('status', 'A temporary password has been sent to your email address.');
+            // Send email
+            Mail::to($user->email)->send(new TemporaryPasswordMail($temporaryPassword, 'forgot_password'));
+        }
+
+        return back()->with('status', 'If that email address exists in our system, a temporary password has been sent to it. Please check your spam or junk folder if you do not see it.');
     }
 }
