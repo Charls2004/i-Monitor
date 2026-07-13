@@ -8,9 +8,26 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (! Schema::hasTable('fuel_records')) {
+            return;
+        }
+
         // Drop redundant columns from fuel_records that are properly stored in sub-tables
         Schema::table('fuel_records', function (Blueprint $table) {
-            $table->dropColumn(['driver_name', 'particulars', 'receipt_reference']);
+            $columns = [];
+            if (Schema::hasColumn('fuel_records', 'driver_name')) {
+                $columns[] = 'driver_name';
+            }
+            if (Schema::hasColumn('fuel_records', 'particulars')) {
+                $columns[] = 'particulars';
+            }
+            if (Schema::hasColumn('fuel_records', 'receipt_reference')) {
+                $columns[] = 'receipt_reference';
+            }
+
+            if (! empty($columns)) {
+                $table->dropColumn($columns);
+            }
         });
 
         // Fix fuel_documents: add uploaded_by column (user_id already exists but controller was

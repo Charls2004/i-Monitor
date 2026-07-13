@@ -372,25 +372,6 @@
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(29,78,216,0.4);
 }
-.ws-btn-print {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.65rem 1.5rem;
-    background: #f9fafb;
-    color: #374151;
-    border: 1.5px solid #d1d5db;
-    border-radius: 0.75rem;
-    font-size: 0.9rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-.ws-btn-print:hover {
-    background: #f3f4f6;
-    border-color: #9ca3af;
-    transform: translateY(-1px);
-}
 
 /* Slip number badge */
 .ws-slip-no-badge {
@@ -430,7 +411,7 @@
 @section('content')
 <div class="ws-page-header">
     <h2>Withdrawal Slip</h2>
-    <p>Create and print a fuel withdrawal slip for a driver/operator.</p>
+    <p>Fill in the details below, then click Print Slip to open the print dialog.</p>
 </div>
 
 @if($errors->any())
@@ -611,13 +592,9 @@
 
     {{-- Actions --}}
     <div class="ws-actions">
-        <button type="submit" name="_action" value="save" class="ws-btn-save">
-            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
-            Save Slip
-        </button>
-        <button type="submit" name="_action" value="print" class="ws-btn-print" id="saveAndPrintBtn">
+        <button type="submit" class="ws-btn-save" id="printSlipBtn">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-            Save &amp; Print
+            Print Slip
         </button>
     </div>
 </form>

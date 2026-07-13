@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (! Schema::hasTable('fuel_withdrawal_slips')) {
+            return;
+        }
+
         Schema::table('fuel_withdrawal_slips', function (Blueprint $table) {
             // Allow standalone slips not tied to a fuel record
             $table->dropForeign(['fuel_record_id']);
@@ -24,6 +28,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasTable('fuel_withdrawal_slips')) {
+            return;
+        }
+
         Schema::table('fuel_withdrawal_slips', function (Blueprint $table) {
             $table->dropColumn('issued_by');
             $table->dropForeign(['fuel_record_id']);

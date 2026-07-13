@@ -79,71 +79,176 @@ if (!function_exists('numberToWords')) {
         }
 
         /* ===============================================
-           HEADER – Official Philippine Government Style
+           HEADER – Municipality of Carmen Official Banner
         =============================================== */
         .slip-header {
             position: relative;
-            height: 110px;
+            width: 100%;
+            height: 168px;
+            min-height: 150px;
+            max-height: 180px;
             display: flex;
             align-items: center;
+            padding: 0 28px;
             overflow: hidden;
-            background: #1E3A8A; /* Deep royal blue fallback */
+            background: linear-gradient(180deg, #1565C0 0%, #1256AD 45%, #0D47A1 100%);
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
         }
 
-        /* SVG Background */
-        .slip-header-bg {
+        .slip-header__decor {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            overflow: hidden;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* Red bottom sweep – rises diagonally toward the right */
+        .slip-header__wave--red {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 52%;
+            background: linear-gradient(175deg, #E65100 0%, #D84315 18%, #C62828 55%, #B71C1C 100%);
+            clip-path: polygon(0 32%, 12% 36%, 28% 30%, 48% 20%, 68% 10%, 88% 4%, 100% 0%, 100% 100%, 0 100%);
+        }
+
+        /* Orange accent ribbon overlapping the red zone */
+        .slip-header__wave--orange {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 68%;
+            height: 40%;
+            background: linear-gradient(100deg, transparent 0%, rgba(230, 81, 0, 0.55) 35%, #E65100 70%, #EF6C00 100%);
+            clip-path: polygon(0 55%, 30% 42%, 55% 28%, 80% 14%, 100% 6%, 100% 100%, 0 100%);
+            opacity: 0.92;
+        }
+
+        /* Dark navy diagonal ribbon swoosh */
+        .slip-header__wave--navy {
+            position: absolute;
+            top: 26%;
+            left: 0;
+            width: 100%;
+            height: 44%;
+            background: linear-gradient(128deg, #0A2370 0%, #0D1B5E 40%, #051040 100%);
+            clip-path: polygon(0 58%, 18% 62%, 38% 44%, 58% 26%, 78% 12%, 100% 2%, 100% 32%, 78% 42%, 55% 58%, 32% 72%, 0 68%);
+        }
+
+        /* Gold-white edge highlight on navy ribbon */
+        .slip-header__wave--ribbon-glow {
+            position: absolute;
+            top: 26%;
+            left: 0;
+            width: 100%;
+            height: 44%;
+            background: linear-gradient(90deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0.15) 18%,
+                rgba(255, 255, 255, 0.85) 48%,
+                rgba(255, 224, 130, 0.75) 72%,
+                rgba(255, 183, 77, 0.35) 100%);
+            clip-path: polygon(0 58%, 18% 62%, 38% 44%, 58% 26%, 78% 12%, 100% 2%, 100% 8%, 78% 18%, 55% 32%, 32% 46%, 0 42%);
+            opacity: 0.9;
+        }
+
+        /* Bright blue radial accent – upper right depth */
+        .slip-header__wave--blue {
+            position: absolute;
+            top: -10%;
+            right: -5%;
+            width: 58%;
+            height: 85%;
+            background: radial-gradient(ellipse 75% 65% at 72% 38%,
+                rgba(66, 165, 245, 0.55) 0%,
+                rgba(30, 136, 229, 0.28) 35%,
+                transparent 72%);
+        }
+
+        /* White-to-light-blue highlight between wave layers */
+        .slip-header__wave--highlight {
+            position: absolute;
+            top: 18%;
+            left: 5%;
+            width: 92%;
+            height: 32%;
+            background: linear-gradient(95deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0.12) 20%,
+                rgba(187, 222, 251, 0.5) 50%,
+                rgba(255, 255, 255, 0.28) 78%,
+                transparent 100%);
+            clip-path: polygon(0 72%, 22% 78%, 46% 52%, 70% 28%, 100% 12%, 100% 38%, 72% 50%, 48% 68%, 22% 82%, 0 76%);
+        }
+
+        /* Subtle glossy overlay on upper banner */
+        .slip-header__gloss {
             position: absolute;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 1;
-            pointer-events: none;
+            right: 0;
+            height: 38%;
+            background: linear-gradient(180deg,
+                rgba(255, 255, 255, 0.2) 0%,
+                rgba(255, 255, 255, 0.07) 45%,
+                transparent 100%);
         }
 
         .slip-logo {
             position: relative;
-            width: 74px;
-            height: 74px;
-            margin-left: 20px;
+            z-index: 5;
+            width: 118px;
+            height: 118px;
+            min-width: 118px;
+            margin-right: 18px;
             flex-shrink: 0;
             object-fit: contain;
+            object-position: center;
             border-radius: 50%;
-            background: #ffffff;
-            padding: 3px;
-            border: 2px solid #eab308;
-            z-index: 2;
         }
 
         .slip-header-content {
             position: relative;
-            z-index: 2;
+            z-index: 5;
             flex: 1;
             display: flex;
             flex-direction: column;
             justify-content: center;
+            align-items: center;
             text-align: center;
             color: #ffffff;
-            padding-right: 80px;
-            line-height: 1.3;
+            padding: 0 12px;
+            line-height: 1.26;
         }
 
         .republic-line {
             font-size: 11pt;
-            font-weight: 600;
+            font-weight: 700;
             letter-spacing: 0.04em;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.25);
         }
+
         .dash-line {
-            font-size: 10pt;
-            opacity: 0.9;
+            font-size: 9pt;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            margin: 2px 0;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
         }
+
         .office-line {
-            font-size: 20pt;
+            font-size: 22pt;
             font-weight: 900;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
+            margin-top: 1px;
+            width: 100%;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
         }
 
         /* ===============================================
@@ -382,6 +487,21 @@ if (!function_exists('numberToWords')) {
             }
             .print-actions { display: none; }
 
+            .slip-header {
+                height: 168px;
+                padding: 0 24px;
+            }
+
+            .slip-logo {
+                width: 110px;
+                height: 110px;
+                min-width: 110px;
+            }
+
+            .republic-line { font-size: 9.5pt; }
+            .dash-line      { font-size: 8pt; }
+            .office-line    { font-size: 19pt; }
+
             @page {
                 size: A4 portrait;
                 margin: 0;
@@ -398,86 +518,21 @@ if (!function_exists('numberToWords')) {
 <div>
     <div class="slip-page">
 
-        {{-- HEADER --}}
+        {{-- HEADER – Municipality of Carmen official banner --}}
         <div class="slip-header">
-            
-            <!-- SVG Background: government header matching reference image -->
-            <svg class="slip-header-bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 120" preserveAspectRatio="none">
-                <defs>
-                    <!-- Base Royal Blue: brighter at top, deeper at bottom -->
-                    <linearGradient id="bgBlue" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%"   stop-color="#4A6CC8" />
-                        <stop offset="100%" stop-color="#2B4AAE" />
-                    </linearGradient>
 
-                    <!-- Red Band: warm red-orange at top, deep crimson at bottom -->
-                    <linearGradient id="redBand" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%"   stop-color="#E05A3A" />
-                        <stop offset="100%" stop-color="#9E1B10" />
-                    </linearGradient>
-
-                    <!-- Dark Navy Diagonal Ribbon -->
-                    <linearGradient id="navyRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%"   stop-color="#1A2D72" />
-                        <stop offset="100%" stop-color="#0C1848" />
-                    </linearGradient>
-
-                    <!-- Bright White-Gold Highlight on top edge of navy ribbon -->
-                    <linearGradient id="ribbonGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%"   stop-color="#FFFFFF" stop-opacity="0.0" />
-                        <stop offset="20%"  stop-color="#FFFFFF" stop-opacity="0.6" />
-                        <stop offset="50%"  stop-color="#FFFFFF" stop-opacity="1.0" />
-                        <stop offset="80%"  stop-color="#FDE68A" stop-opacity="0.8" />
-                        <stop offset="100%" stop-color="#FDE68A" stop-opacity="0.3" />
-                    </linearGradient>
-
-                    <!-- Subtle gold glow along the red-blue boundary curve -->
-                    <linearGradient id="boundaryGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%"   stop-color="#FCD34D" stop-opacity="0.0" />
-                        <stop offset="30%"  stop-color="#FDE68A" stop-opacity="0.5" />
-                        <stop offset="60%"  stop-color="#FCD34D" stop-opacity="0.8" />
-                        <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.4" />
-                    </linearGradient>
-                </defs>
-
-                <!-- LAYER 1: Base Blue fills entire rectangle -->
-                <rect width="1000" height="120" fill="url(#bgBlue)" />
-
-                <!--
-                    LAYER 2: Red Band.
-                    In the reference: red occupies the lower ~45% of the header.
-                    Its top edge curves diagonally — lower on the left (y≈68),
-                    sweeping upward to the right (y≈28).
-                -->
-                <path d="M 0,68 C 250,72 600,55 1000,28 L 1000,120 L 0,120 Z"
-                      fill="url(#redBand)" />
-
-                <!-- Gold glow on the red-blue boundary -->
-                <path d="M 0,68 C 250,72 600,55 1000,28"
-                      fill="none" stroke="url(#boundaryGlow)" stroke-width="2" />
-
-                <!--
-                    LAYER 3: Dark Navy Diagonal Ribbon.
-                    Sits above both blue and red zones.
-                    Top edge:    y≈48 (left) → y≈12 (right)
-                    Bottom edge: y≈64 (left) → y≈28 (right)
-                    This creates a ribbon ~16-20px tall that cuts diagonally
-                    from mid-left to upper-right, exactly as in the reference.
-                -->
-                <path d="M 0,48 C 300,52 700,22 1000,12 L 1000,28 C 700,38 300,68 0,64 Z"
-                      fill="url(#navyRibbon)" />
-
-                <!-- Bright white-gold highlight on top edge of the navy ribbon -->
-                <path d="M 0,48 C 300,52 700,22 1000,12"
-                      fill="none" stroke="url(#ribbonGlow)" stroke-width="2.5" />
-
-                <!-- Very subtle gloss sheen at the very top of the blue section -->
-                <path d="M 0,0 C 500,18 800,8 1000,0 L 1000,12 C 700,20 300,30 0,15 Z"
-                      fill="#FFFFFF" opacity="0.07" />
-            </svg>
+            <div class="slip-header__decor" aria-hidden="true">
+                <div class="slip-header__wave slip-header__wave--red"></div>
+                <div class="slip-header__wave slip-header__wave--orange"></div>
+                <div class="slip-header__wave slip-header__wave--navy"></div>
+                <div class="slip-header__wave slip-header__wave--ribbon-glow"></div>
+                <div class="slip-header__wave slip-header__wave--blue"></div>
+                <div class="slip-header__wave slip-header__wave--highlight"></div>
+                <div class="slip-header__gloss"></div>
+            </div>
 
             <img src="{{ asset('images/orglogo.png') }}"
-                 alt="Municipality Logo"
+                 alt="Municipality of Carmen Seal"
                  class="slip-logo">
 
             <div class="slip-header-content">
@@ -588,8 +643,8 @@ if (!function_exists('numberToWords')) {
 </div>
 
 <script>
-    // Auto-print when page loads (triggered after Save & Print)
-    @if(session('success'))
+    // Auto-open print dialog when arriving from the form
+    @if(session('auto_print'))
         window.addEventListener('load', function() {
             setTimeout(function() { window.print(); }, 400);
         });

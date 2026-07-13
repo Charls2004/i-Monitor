@@ -824,6 +824,15 @@
         }
 
         const form = document.getElementById('addVehicleForm');
+        const feedbackContainer = document.createElement('div');
+        feedbackContainer.id = 'addVehicleFormFeedback';
+        feedbackContainer.className = 'hidden mb-4 rounded-md border px-3 py-2 text-sm';
+        if (form && form.firstElementChild) {
+            form.insertBefore(feedbackContainer, form.firstElementChild);
+        } else if (form) {
+            form.appendChild(feedbackContainer);
+        }
+
         const vehicleTypeSelect = document.getElementById('addVehicleTypeSelect');
         const plateNumberField  = document.getElementById('addPlateNumberField');
         const plateNumberInput  = document.getElementById('addPlateNumberInput');
@@ -1405,6 +1414,28 @@
             toggleRegistrationFields();
         }
 
+        function setFormFeedback(message, type = 'success') {
+            if (!feedbackContainer) return;
+            feedbackContainer.className = 'mb-4 rounded-md border px-3 py-2 text-sm';
+
+            if (type === 'success') {
+                feedbackContainer.classList.add('border-green-200', 'bg-green-50', 'text-green-700');
+            } else if (type === 'error') {
+                feedbackContainer.classList.add('border-red-200', 'bg-red-50', 'text-red-700');
+            } else {
+                feedbackContainer.classList.add('border-blue-200', 'bg-blue-50', 'text-blue-700');
+            }
+
+            feedbackContainer.innerHTML = message;
+            feedbackContainer.classList.remove('hidden');
+        }
+
+        function clearFormFeedback() {
+            if (!feedbackContainer) return;
+            feedbackContainer.innerHTML = '';
+            feedbackContainer.className = 'hidden mb-4 rounded-md border px-3 py-2 text-sm';
+        }
+
         document.addEventListener('keydown', function (e) {
             if (e.key !== 'Escape') return;
             if (isCameraModalOpen()) {
@@ -1444,11 +1475,16 @@
                 }
             });
 
-            form.addEventListener('submit', function (e) {
+            form.addEventListener('submit', async function (e) {
+                if (!form.reportValidity()) {
+                    return;
+                }
+
+                e.preventDefault();
+
                 const submitBtn = document.getElementById('saveAddVehicleBtn');
                 if (submitBtn) {
                     if (submitBtn.disabled) {
-                        e.preventDefault();
                         return;
                     }
                     submitBtn.disabled = true;
@@ -1456,6 +1492,38 @@
                     submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
                 }
                 trackedFileFields.forEach(name => syncFileSelectionState(name));
+                clearFormFeedback();
+                setFormFeedback('Saving vehicle...', 'info');
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                    });
+
+                    const data = await response.json().catch(() => ({}));
+
+                    if (!response.ok || !data.success) {
+                        const errors = data.errors || {};
+                        const message = Object.values(errors).flat().filter(Boolean).join('<br>');
+                        setFormFeedback(message || 'Unable to save the vehicle. Please try again.', 'error');
+                        return;
+                    }
+
+                    setFormFeedback(data.message || 'Vehicle added successfully.', 'success');
+                } catch (error) {
+                    setFormFeedback('Unable to save the vehicle. Please try again.', 'error');
+                } finally {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = 'Save';
+                        submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                    }
+                }
             });
             
             // Comprehensive event listeners for progress bar updates
