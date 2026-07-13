@@ -197,7 +197,7 @@
         </div>
 
         <div id="registrationInsuranceDates" class="col-span-1 md:col-span-2 mt-4 pt-4 border-t border-gray-200">
-            <h4 class="text-sm font-semibold text-gray-800 mb-2">LTO Registration (OR / CR)</h4>
+            <h4 id="ltoRegistrationTitle" class="text-sm font-semibold text-gray-800 mb-2">LTO Registration (OR / CR)</h4>
             <div id="registrationLtoFields" class="grid grid-cols-1 gap-4 mb-6">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -313,8 +313,10 @@
         }
 
         const registrationLtoFields = document.getElementById('registrationLtoFields');
+        const ltoRegistrationTitle = document.getElementById('ltoRegistrationTitle');
         if (registrationLtoFields) {
             registrationLtoFields.style.display = isFloater ? 'none' : '';
+            if (ltoRegistrationTitle) ltoRegistrationTitle.style.display = isFloater ? 'none' : '';
             registrationLtoFields.querySelectorAll('input').forEach(input => {
                 input.disabled = isFloater;
             });

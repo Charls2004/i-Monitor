@@ -657,7 +657,7 @@
 
 
             <div id="registrationInsuranceDates" class="maint-form-section">
-                <p class="maint-form-section__title">LTO Registration (OR / CR)</p>
+                <p class="maint-form-section__title" id="registrationSectionTitle">LTO Registration (OR / CR)</p>
                 <p class="maint-form-section__hint" id="registrationSectionHint">Required for non-floater vehicles. No payment here—record renewal fees under <strong>Registrations</strong> in the sidebar.</p>
 
                 <div id="registrationLtoFields" class="space-y-4">
@@ -1120,7 +1120,9 @@
             const isFloater = isFloaterType();
             
             const status = {
+                vehicle_type: Boolean(String(getValue('vehicle_type')).trim()),
                 plate_number: Boolean(String(getValue('plate_number')).trim()) || isFloater,
+                vehicle_status: Boolean(String(getValue('vehicle_status')).trim()),
                 specific_vehicle_type: Boolean(String(getValue('specific_vehicle_type')).trim()),
                 classification_model: Boolean(String(getValue('classification_model')).trim()),
                 assigned_to: Boolean(String(getValue('assigned_to')).trim()),
@@ -1128,8 +1130,12 @@
                 registration_number: isFloater
                     ? true
                     : (isValidRegistrationText(getValue('or_number')) || isValidRegistrationText(getValue('cr_number'))),
+                or_number: isFloater ? true : Boolean(String(getValue('or_number')).trim()),
+                cr_number: isFloater ? true : Boolean(String(getValue('cr_number')).trim()),
                 issue_date: isFloater ? true : Boolean(String(getValue('registration_issue_date')).trim()),
                 expiry_date: isFloater ? true : Boolean(String(getValue('registration_expiry_date')).trim()),
+                registration_issue_date: isFloater ? true : Boolean(String(getValue('registration_issue_date')).trim()),
+                registration_expiry_date: isFloater ? true : Boolean(String(getValue('registration_expiry_date')).trim()),
                 or_document: isFloater ? true : fileFieldComplete('or_document'),
                 cr_document: isFloater ? true : fileFieldComplete('cr_document'),
                 insurance_provider: Boolean(String(getValue('insurance_provider')).trim()),
@@ -1163,12 +1169,48 @@
 
         function renderCompletenessPanel() {
             const isFloater = isFloaterType();
-            const data = buildCompletenessResult(readFormStatus(), isFloater);
+            const status = readFormStatus();
+            const data = buildCompletenessResult(status, isFloater);
             const barClass = getCompletenessBarClass(data.percent, data.is_complete);
             if (completenessBarEl) {
                 completenessBarEl.style.width = `${data.percent}%`;
                 completenessBarEl.className = `reg-complete__bar ${barClass}`;
             }
+
+            // Apply label and asterisk color effect to ALL fields in the form
+            const allFields = Array.from(form?.querySelectorAll('.maint-field') || []);
+            allFields.forEach(wrapper => {
+                const label = wrapper.querySelector('.maint-field__label');
+                const star = wrapper.querySelector('.text-red-500, .text-gray-900');
+                const hasAsterisk = star !== null && star.textContent.trim() === '*';
+                
+                const input = wrapper.querySelector('input, select, textarea');
+                let isFilled = false;
+                
+                if (input) {
+                    if (input.type === 'file') {
+                        isFilled = input.files && input.files.length > 0;
+                    } else {
+                        isFilled = Boolean(String(input.value).trim());
+                    }
+                }
+                
+                if (!isFilled) {
+                    // Empty state: red label and asterisk
+                    if (label) label.style.color = '#b91c1c';
+                    if (hasAsterisk) {
+                        star.classList.remove('text-gray-900');
+                        star.classList.add('text-red-500');
+                    }
+                } else {
+                    // Filled state: black label and asterisk
+                    if (label) label.style.color = '';
+                    if (hasAsterisk) {
+                        star.classList.remove('text-red-500');
+                        star.classList.add('text-gray-900');
+                    }
+                }
+            });
         }
 
         function clearFileField(name) {
@@ -1335,10 +1377,13 @@
                 clearFileField('cr_document');
             }
 
+            const registrationSectionTitle = document.getElementById('registrationSectionTitle');
+            if (registrationSectionTitle) {
+                registrationSectionTitle.classList.toggle('hidden', isFloater);
+            }
+
             if (registrationSectionHint) {
-                registrationSectionHint.innerHTML = isFloater
-                    ? 'Floaters / Heavy Equipment do not require LTO registration.'
-                    : 'Required for non-floater vehicles. No payment here—record renewal fees under <strong>Registrations</strong> in the sidebar.';
+                registrationSectionHint.classList.toggle('hidden', isFloater);
             }
             if (documentsSectionHint) {
                 documentsSectionHint.textContent = isFloater

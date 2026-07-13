@@ -15,6 +15,7 @@ use App\Http\Controllers\ProfileSettingsController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\WithdrawalSlipController;
 
 Route::redirect('/', '/login');
 Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->name('vehicle.profile');
@@ -103,6 +104,9 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/records/{fuelRecord}/edit', [FuelRecordController::class, 'edit'])->name('records.edit');
         Route::put('/records/{fuelRecord}', [FuelRecordController::class, 'update'])->name('records.update');
         Route::patch('/records/{fuelRecord}/archive', [FuelRecordController::class, 'archive'])->name('records.archive');
+        Route::get('/withdrawal-slip', [WithdrawalSlipController::class, 'index'])->name('withdrawal-slip.index');
+        Route::post('/withdrawal-slip', [WithdrawalSlipController::class, 'store'])->name('withdrawal-slip.store');
+        Route::get('/withdrawal-slip/{withdrawalSlip}/print', [WithdrawalSlipController::class, 'print'])->name('withdrawal-slip.print');
         Route::get('/reports', [FuelReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [FuelReportController::class, 'export'])->name('reports.export');
     });

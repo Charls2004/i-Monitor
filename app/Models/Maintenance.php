@@ -19,12 +19,12 @@ class Maintenance extends Model
         'vehicle_id',
         'requested_by',
         'description',
+        'service_provider',
         'total_cost',
         'maintenance_date',
         'is_done',
         'is_paid',
         'archived_at',
-
     ];
 
     protected $casts = [

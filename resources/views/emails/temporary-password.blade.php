@@ -92,8 +92,17 @@
                         <td style="padding: 28px 32px 0 32px; background:#ffffff;" class="header-padding">
                             <table width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
-                                    <td style="font-size:22px; font-weight:700; color:#1e3a8a; letter-spacing:-0.5px;" class="brand-logo">
-                                        i‑Monitor
+                                    <td class="brand-logo">
+                                        <table cellpadding="0" cellspacing="0" border="0">
+                                            <tr>
+                                                <td valign="middle">
+                                                    <img src="{{ asset('images/logo.png') }}" alt="i-Monitor Logo" style="height:32px; width:auto; display:block; border:none; outline:none; text-decoration:none; margin-right:10px;" />
+                                                </td>
+                                                <td valign="middle" style="font-size:22px; font-weight:700; color:#1e3a8a; letter-spacing:-0.5px;">
+                                                    i‑Monitor
+                                                </td>
+                                            </tr>
+                                        </table>
                                     </td>
                                     <td align="right">
                                         <span style="background: #dbeafe; color: #1d4ed8; font-size:12px; font-weight:600; padding:4px 14px; border-radius:100px; letter-spacing:0.3px; text-transform:uppercase;">Secure</span>

@@ -284,13 +284,13 @@ class MaintenanceController extends Controller
 
         $validated = $request->validate([
             'total_cost' => ['required', 'numeric', 'min:0'],
+            'service_provider' => ['required', 'string', 'max:255'],
             'receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
             'parts' => ['required', 'array', 'min:1'],
             'parts.*.part_name' => ['required', 'string', 'max:255'],
             'parts.*.quantity' => ['nullable', 'integer', 'min:1'],
             'parts.*.unit_price' => ['nullable', 'numeric', 'min:0'],
             'parts.*.cost' => ['nullable', 'numeric', 'min:0'],
-
         ]);
 
         $maintenance->parts()->delete();
@@ -323,7 +323,7 @@ class MaintenanceController extends Controller
             'total_cost' => round($totalCost, 2),
             'is_paid' => true,
             'is_done' => true,
-
+            'service_provider' => $validated['service_provider'],
         ]);
 
 

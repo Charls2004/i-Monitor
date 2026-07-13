@@ -28,7 +28,12 @@ class VehicleController extends Controller
                   ->orWhere('vehicle_type', 'like', "%{$search}%")
                   ->orWhere('classification_model', 'like', "%{$search}%")
                   ->orWhere('assigned_to', 'like', "%{$search}%")
-                  ->orWhere('vehicle_id', $search);
+                  ->orWhere('color', 'like', "%{$search}%")
+                  ->orWhere('vehicle_id', $search)
+                  ->orWhereHas('latestInsurance', function ($iq) use ($search) {
+                      $iq->where('provider', 'like', "%{$search}%")
+                         ->orWhere('policy_number', 'like', "%{$search}%");
+                  });
             });
         }
 
@@ -79,7 +84,12 @@ class VehicleController extends Controller
                   ->orWhere('vehicle_type', 'like', "%{$search}%")
                   ->orWhere('classification_model', 'like', "%{$search}%")
                   ->orWhere('assigned_to', 'like', "%{$search}%")
-                  ->orWhere('vehicle_id', $search);
+                  ->orWhere('color', 'like', "%{$search}%")
+                  ->orWhere('vehicle_id', $search)
+                  ->orWhereHas('latestInsurance', function ($iq) use ($search) {
+                      $iq->where('provider', 'like', "%{$search}%")
+                         ->orWhere('policy_number', 'like', "%{$search}%");
+                  });
             });
         }
 
