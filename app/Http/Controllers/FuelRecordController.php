@@ -107,9 +107,21 @@ class FuelRecordController extends FuelController
     public function create(Request $request)
     {
         $managedVehicles = $request->user()->managedFuelAssets()->get();
+
+        // Prefill withdrawal slip fields if coming from Withdrawal Slip page
+        $wsPrefill = [];
+        $wsKeys = ['slip_number','date','charged_to','driver_name','plate_number','quantity','unit','particulars','approved_by'];
+        foreach ($wsKeys as $key) {
+            $val = $request->query('ws_'.$key);
+            if ($val !== null && $val !== '') {
+                $wsPrefill[$key] = $val;
+            }
+        }
+
         return view('fuel.records.create', [
             'managedVehicles' => $managedVehicles,
-            'record' => new FuelRecord(), // Empty for form binding
+            'record'          => new FuelRecord(),
+            'wsPrefill'       => $wsPrefill,
         ]);
     }
 

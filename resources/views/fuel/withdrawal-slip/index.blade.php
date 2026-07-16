@@ -6,63 +6,274 @@
 /* ========== WITHDRAWAL SLIP PAGE ========== */
 .ws-page-header {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
     margin-bottom: 1.5rem;
+    flex-wrap: wrap;
 }
-.ws-page-header h2 {
+.ws-page-header__left h2 {
     font-size: 1.5rem;
     font-weight: 700;
     color: #111827;
 }
-.ws-page-header p {
+.ws-page-header__left p {
     font-size: 0.875rem;
     color: #6b7280;
+    margin-top: 2px;
 }
 
-/* ========== CARD ========== */
-.ws-card {
+/* New Slip button */
+.ws-new-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 1rem;
+    background: linear-gradient(135deg, #1e3a5f, #1d4ed8);
+    color: #fff;
+    border: none;
+    border-radius: 0.6rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(29,78,216,0.3);
+    transition: all 0.18s;
+    letter-spacing: 0.01em;
+}
+.ws-new-btn:hover {
+    background: linear-gradient(135deg, #1e40af, #1e3a8a);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(29,78,216,0.4);
+}
+
+/* ========== SAVED SLIPS LIST ========== */
+.ws-list-card {
     background: #fff;
     border-radius: 1rem;
     border: 1px solid #e5e7eb;
     box-shadow: 0 2px 12px rgba(15,23,42,0.06);
-    overflow: visible;
+    overflow: hidden;
 }
+.ws-list-card__header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #1e40af 60%, #c0392b 100%);
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+.ws-list-card__header h3 {
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+}
+.ws-list-card__header p {
+    color: rgba(255,255,255,0.72);
+    font-size: 0.78rem;
+}
+.ws-slip-count {
+    margin-left: auto;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.65rem;
+}
+
+/* Table */
+.ws-table-wrap {
+    overflow-x: auto;
+}
+.ws-slip-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+.ws-slip-table thead tr {
+    background: #f8fafc;
+    border-bottom: 2px solid #e5e7eb;
+}
+.ws-slip-table th {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #6b7280;
+    white-space: nowrap;
+}
+.ws-slip-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #f3f4f6;
+    color: #374151;
+    vertical-align: middle;
+}
+.ws-slip-table tbody tr:last-child td {
+    border-bottom: none;
+}
+.ws-slip-table tbody tr:hover td {
+    background: #f8fafc;
+}
+
+/* Slip number badge */
+.ws-slip-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    color: #1d4ed8;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.2rem 0.65rem;
+}
+
+/* Action buttons */
+.ws-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 0.5rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    border: none;
+    white-space: nowrap;
+}
+.ws-action-btn--primary {
+    background: linear-gradient(135deg, #059669, #047857);
+    color: #fff;
+    box-shadow: 0 1px 4px rgba(5,150,105,0.3);
+}
+.ws-action-btn--primary:hover {
+    background: linear-gradient(135deg, #047857, #065f46);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(5,150,105,0.4);
+}
+.ws-action-btn--print {
+    background: #f3f4f6;
+    color: #374151;
+    border: 1px solid #d1d5db;
+}
+.ws-action-btn--print:hover {
+    background: #e5e7eb;
+}
+
+/* Empty state */
+.ws-empty {
+    padding: 3rem 2rem;
+    text-align: center;
+}
+.ws-empty__icon {
+    width: 3rem;
+    height: 3rem;
+    margin: 0 auto 1rem;
+    color: #d1d5db;
+}
+.ws-empty__title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 0.25rem;
+}
+.ws-empty__text {
+    font-size: 0.875rem;
+    color: #9ca3af;
+}
+
+/* ========== MODAL ========== */
+.ws-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.55);
+    backdrop-filter: blur(3px);
+    z-index: 100;
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+    overflow-y: auto;
+}
+.ws-modal-backdrop.is-open {
+    display: flex;
+}
+.ws-modal {
+    background: #fff;
+    border-radius: 1rem;
+    width: 100%;
+    max-width: 780px;
+    box-shadow: 0 20px 60px rgba(15,23,42,0.25);
+    overflow: hidden;
+    animation: ws-modal-in 0.22s ease;
+    margin: auto;
+}
+@keyframes ws-modal-in {
+    from { opacity: 0; transform: translateY(-18px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* CARD inside modal */
 .ws-card__header {
     background: linear-gradient(135deg, #1e3a5f 0%, #1e40af 60%, #c0392b 100%);
-    border-radius: 1rem 1rem 0 0;
-    padding: 1.25rem 1.5rem;
+    padding: 1.1rem 1.5rem;
     display: flex;
     align-items: center;
     gap: 1rem;
 }
 .ws-card__header h3 {
     color: #fff;
-    font-size: 1.1rem;
+    font-size: 1rem;
     font-weight: 700;
     letter-spacing: 0.02em;
 }
 .ws-card__header p {
     color: rgba(255,255,255,0.75);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
 }
 .ws-card__body {
-    padding: 1.75rem 1.5rem;
+    padding: 1.5rem 1.5rem 1.25rem;
+}
+.ws-modal-close {
+    margin-left: auto;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 50%;
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #fff;
+    font-size: 1rem;
+    line-height: 1;
+    transition: background 0.15s;
+    flex-shrink: 0;
+}
+.ws-modal-close:hover {
+    background: rgba(255,255,255,0.28);
 }
 
 /* ========== FORM GRID ========== */
 .ws-form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1.25rem;
+    gap: 1.1rem;
 }
-@media (max-width: 768px) {
+@media (max-width: 640px) {
     .ws-form-grid { grid-template-columns: 1fr; }
 }
 .ws-form-grid--3 {
     grid-template-columns: 1fr 1fr 1fr;
 }
-@media (max-width: 768px) {
+@media (max-width: 640px) {
     .ws-form-grid--3 { grid-template-columns: 1fr; }
 }
 
@@ -70,10 +281,10 @@
 .ws-field {
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: 0.35rem;
 }
 .ws-field label {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 600;
     color: #374151;
     text-transform: uppercase;
@@ -81,10 +292,10 @@
 }
 .ws-input {
     width: 100%;
-    padding: 0.625rem 0.875rem;
+    padding: 0.575rem 0.875rem;
     border: 1.5px solid #d1d5db;
-    border-radius: 0.75rem;
-    font-size: 0.95rem;
+    border-radius: 0.65rem;
+    font-size: 0.93rem;
     color: #111827;
     background: #fff;
     transition: border-color 0.18s, box-shadow 0.18s;
@@ -94,27 +305,18 @@
     border-color: #3b82f6;
     box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
 }
-.ws-input[readonly] {
-    background: #f9fafb;
-    color: #6b7280;
-}
 
 /* ========== QUANTITY DISPLAY ========== */
-.ws-qty-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-}
 .ws-qty-words {
-    padding: 0.5rem 0.875rem;
+    padding: 0.45rem 0.875rem;
     background: linear-gradient(135deg, #eff6ff, #f0f9ff);
     border: 1.5px solid #bfdbfe;
-    border-radius: 0.75rem;
-    font-size: 0.875rem;
+    border-radius: 0.65rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: #1d4ed8;
-    letter-spacing: 0.06em;
-    min-height: 2.25rem;
+    letter-spacing: 0.05em;
+    min-height: 2.1rem;
     display: flex;
     align-items: center;
 }
@@ -125,35 +327,31 @@
     width: 100%;
 }
 .ws-dropdown-wrap.is-open {
-    z-index: 60;
+    z-index: 200;
 }
 .ws-dropdown-toggle {
     width: 100%;
-    min-height: 2.75rem;
+    min-height: 2.6rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.625rem 0.875rem;
+    padding: 0.575rem 0.875rem;
     border: 1.5px solid #d1d5db;
-    border-radius: 0.75rem;
+    border-radius: 0.65rem;
     background: #fff;
     color: #111827;
     text-align: left;
-    font-size: 0.95rem;
+    font-size: 0.93rem;
     cursor: pointer;
     transition: border-color 0.18s, box-shadow 0.18s;
 }
-.ws-dropdown-toggle:hover {
-    border-color: #9ca3af;
-}
+.ws-dropdown-toggle:hover { border-color: #9ca3af; }
 .ws-dropdown-wrap.is-open .ws-dropdown-toggle {
     border-color: #3b82f6;
     box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
 }
-.ws-dropdown-toggle .placeholder {
-    color: #9ca3af;
-}
+.ws-dropdown-toggle .placeholder { color: #9ca3af; }
 .ws-dropdown-caret {
     flex-shrink: 0;
     width: 1rem;
@@ -161,207 +359,183 @@
     color: #6b7280;
     transition: transform 0.18s;
 }
-.ws-dropdown-wrap.is-open .ws-dropdown-caret {
-    transform: rotate(180deg);
-}
+.ws-dropdown-wrap.is-open .ws-dropdown-caret { transform: rotate(180deg); }
 .ws-dropdown-panel {
     position: absolute;
-    top: calc(100% + 6px);
+    top: calc(100% + 5px);
     left: 0;
     right: 0;
     background: #fff;
     border: 1px solid #e5e7eb;
-    border-radius: 0.875rem;
+    border-radius: 0.75rem;
     box-shadow: 0 12px 30px rgba(15,23,42,0.12);
-    z-index: 50;
+    z-index: 200;
     overflow: hidden;
     display: none;
 }
-.ws-dropdown-wrap.is-open .ws-dropdown-panel {
-    display: block;
-}
+.ws-dropdown-wrap.is-open .ws-dropdown-panel { display: block; }
 .ws-dropdown-search-wrap {
-    padding: 0.65rem 0.75rem 0.5rem;
+    padding: 0.6rem 0.75rem 0.45rem;
     border-bottom: 1px solid #f3f4f6;
+    position: relative;
 }
 .ws-dropdown-search {
     width: 100%;
-    padding: 0.5rem 0.875rem 0.5rem 2.25rem;
+    padding: 0.45rem 0.875rem 0.45rem 2.1rem;
     border: 1.5px solid #d1d5db;
-    border-radius: 0.625rem;
+    border-radius: 0.5rem;
     background: #f9fafb;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     outline: none;
-    transition: border-color 0.18s;
 }
-.ws-dropdown-search:focus {
-    border-color: #3b82f6;
-    background: #fff;
-}
+.ws-dropdown-search:focus { border-color: #3b82f6; background: #fff; }
 .ws-dropdown-search-icon {
     position: absolute;
-    left: 1.375rem;
+    left: 1.3rem;
     top: 50%;
     transform: translateY(-50%);
-    width: 0.9rem;
-    height: 0.9rem;
+    width: 0.85rem;
+    height: 0.85rem;
     color: #9ca3af;
     pointer-events: none;
 }
 .ws-dropdown-list {
-    max-height: 10rem;
+    max-height: 9rem;
     overflow-y: auto;
-    padding: 0.35rem;
+    padding: 0.3rem;
 }
 .ws-dropdown-item {
     width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.55rem 0.75rem;
-    border-radius: 0.625rem;
-    font-size: 0.9rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
     cursor: pointer;
     color: #111827;
     text-align: left;
     transition: background-color 0.12s;
 }
-.ws-dropdown-item:hover {
-    background: #f3f4f6;
-}
-.ws-dropdown-item.is-selected {
-    background: #eff6ff;
-    color: #1d4ed8;
-    font-weight: 600;
-}
-.ws-dropdown-item-label {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
+.ws-dropdown-item:hover { background: #f3f4f6; }
+.ws-dropdown-item.is-selected { background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+.ws-dropdown-item-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-dropdown-item-del {
     flex-shrink: 0;
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.2rem;
+    height: 1.2rem;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     background: transparent;
     color: #d1d5db;
-    font-size: 0.75rem;
-    transition: background 0.12s, color 0.12s;
-    margin-left: 0.25rem;
+    font-size: 0.7rem;
+    margin-left: 0.2rem;
     cursor: pointer;
     border: none;
     line-height: 1;
+    transition: background 0.12s, color 0.12s;
 }
-.ws-dropdown-item-del:hover {
-    background: #fee2e2;
-    color: #dc2626;
-}
-.ws-dropdown-empty {
-    padding: 0.5rem 0.875rem;
-    font-size: 0.8rem;
-    color: #9ca3af;
-}
+.ws-dropdown-item-del:hover { background: #fee2e2; color: #dc2626; }
+.ws-dropdown-empty { padding: 0.45rem 0.75rem; font-size: 0.78rem; color: #9ca3af; }
 .ws-dropdown-footer {
-    padding: 0.6rem 0.75rem;
+    padding: 0.5rem 0.65rem;
     border-top: 1px solid #f3f4f6;
     display: flex;
-    gap: 0.5rem;
+    gap: 0.4rem;
     align-items: center;
 }
 .ws-dropdown-add-input {
     flex: 1;
-    padding: 0.45rem 0.75rem;
+    padding: 0.4rem 0.65rem;
     border: 1.5px solid #d1d5db;
-    border-radius: 0.625rem;
-    font-size: 0.875rem;
+    border-radius: 0.5rem;
+    font-size: 0.84rem;
     outline: none;
-    transition: border-color 0.18s;
 }
-.ws-dropdown-add-input:focus {
-    border-color: #3b82f6;
-}
+.ws-dropdown-add-input:focus { border-color: #3b82f6; }
 .ws-dropdown-add-btn {
-    padding: 0.45rem 0.875rem;
+    padding: 0.4rem 0.75rem;
     background: #1d4ed8;
     color: #fff;
     border: none;
-    border-radius: 0.625rem;
-    font-size: 0.8rem;
+    border-radius: 0.5rem;
+    font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.15s;
 }
-.ws-dropdown-add-btn:hover {
-    background: #1e40af;
-}
+.ws-dropdown-add-btn:hover { background: #1e40af; }
 
-/* ========== TABLE ========== */
+/* ========== TABLE in modal preview ========== */
 .ws-table {
     width: 100%;
     border-collapse: collapse;
     border: 1.5px solid #374151;
-    border-radius: 0.5rem;
     overflow: hidden;
 }
 .ws-table th {
     background: #1f2937;
     color: #fff;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-weight: 700;
     text-align: center;
-    padding: 0.6rem 1rem;
+    padding: 0.5rem 0.75rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     border: 1px solid #374151;
 }
 .ws-table td {
     border: 1px solid #d1d5db;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.84rem;
     text-align: center;
     color: #111827;
 }
 .ws-table tr.is-words td {
     font-weight: 700;
-    font-size: 0.95rem;
-    letter-spacing: 0.04em;
-    color: #111827;
-    padding: 0.4rem 0.75rem;
+    font-size: 0.875rem;
+    letter-spacing: 0.03em;
 }
-.ws-table tr.is-empty td {
-    height: 2rem;
-}
+.ws-table tr.is-empty td { height: 1.75rem; }
 
-/* ========== DIVIDER ========== */
-.ws-divider {
-    border: none;
-    border-top: 1.5px solid #e5e7eb;
-    margin: 1.5rem 0;
-}
+/* Divider */
+.ws-divider { border: none; border-top: 1.5px solid #e5e7eb; margin: 1.1rem 0; }
 
-/* ========== ACTION BUTTONS ========== */
-.ws-actions {
+/* Section title */
+.ws-section-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #6b7280;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.ws-section-title::after { content: ''; flex: 1; height: 1px; background: #e5e7eb; }
+
+/* Action row */
+.ws-modal-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
+    gap: 0.65rem;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid #f3f4f6;
+    background: #fafafa;
 }
 .ws-btn-save {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.65rem 1.5rem;
+    gap: 0.45rem;
+    padding: 0.575rem 1.25rem;
     background: linear-gradient(180deg,#1d4ed8 0%,#1e40af 100%);
     color: #fff;
     border: none;
-    border-radius: 0.75rem;
-    font-size: 0.9rem;
+    border-radius: 0.65rem;
+    font-size: 0.875rem;
     font-weight: 700;
     cursor: pointer;
     box-shadow: 0 2px 8px rgba(29,78,216,0.3);
@@ -370,49 +544,74 @@
 .ws-btn-save:hover {
     background: linear-gradient(180deg,#1e40af 0%,#1e3a8a 100%);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(29,78,216,0.4);
 }
+.ws-btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.575rem 1.1rem;
+    background: #fff;
+    color: #374151;
+    border: 1.5px solid #d1d5db;
+    border-radius: 0.65rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.ws-btn-cancel:hover { background: #f9fafb; border-color: #9ca3af; }
 
 /* Slip number badge */
 .ws-slip-no-badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.375rem;
-    padding: 0.25rem 0.75rem;
+    gap: 0.35rem;
+    padding: 0.2rem 0.65rem;
     background: rgba(255,255,255,0.15);
     border: 1px solid rgba(255,255,255,0.3);
     border-radius: 999px;
     color: #fff;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-weight: 600;
 }
 
-/* Section title */
-.ws-section-title {
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #6b7280;
-    margin-bottom: 0.875rem;
+/* Alert */
+.ws-alert-success {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-}
-.ws-section-title::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: #e5e7eb;
+    gap: 0.65rem;
+    padding: 0.75rem 1rem;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 0.75rem;
+    color: #166534;
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin-bottom: 1.25rem;
 }
 </style>
 @endsection
 
 @section('content')
+{{-- Page Header --}}
 <div class="ws-page-header">
-    <h2>Withdrawal Slip</h2>
-    <p>Fill in the details below, then click Print Slip to open the print dialog.</p>
+    <div class="ws-page-header__left">
+        <h2>Withdrawal Slip</h2>
+        <p>Manage and track all issued withdrawal slips.</p>
+    </div>
+    <button type="button" class="ws-new-btn" id="openWsModalBtn">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        New Withdrawal Slip
+    </button>
 </div>
+
+{{-- Success alert --}}
+@if(session('success'))
+<div class="ws-alert-success" id="wsSuccessAlert">
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    {{ session('success') }}
+</div>
+@endif
 
 @if($errors->any())
 <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -422,182 +621,261 @@
 </div>
 @endif
 
-<form method="POST" action="{{ route('fuel.withdrawal-slip.store') }}" id="withdrawalSlipForm">
-    @csrf
+{{-- ===== SAVED SLIPS LIST ===== --}}
+<div class="ws-list-card">
+    <div class="ws-list-card__header">
+        <img src="{{ asset('images/orglogo.png') }}" alt="Org Logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;flex-shrink:0;">
+        <div>
+            <h3>Office of the Mayor – Withdrawal Slips</h3>
+            <p>Republic of the Philippines · Province of Davao del Norte · Municipality of Carmen</p>
+        </div>
+        <span class="ws-slip-count">{{ $recentSlips->count() }} {{ Str::plural('Slip', $recentSlips->count()) }}</span>
+    </div>
 
-    <div class="ws-card">
-        {{-- Header --}}
+    <div class="ws-table-wrap">
+        @if($recentSlips->isEmpty())
+        <div class="ws-empty">
+            <svg class="ws-empty__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <div class="ws-empty__title">No Withdrawal Slips Yet</div>
+            <div class="ws-empty__text">Click "New Withdrawal Slip" above to create your first slip.</div>
+        </div>
+        @else
+        <table class="ws-slip-table">
+            <thead>
+                <tr>
+                    <th>Slip #</th>
+                    <th>Date</th>
+                    <th>Driver / Operator</th>
+                    <th>Plate / Body No.</th>
+                    <th>Qty</th>
+                    <th>Unit</th>
+                    <th>Particulars</th>
+                    <th style="text-align:center;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($recentSlips as $slip)
+                <tr>
+                    <td>
+                        <span class="ws-slip-badge">
+                            <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
+                            {{ $slip->slip_number ?? '—' }}
+                        </span>
+                    </td>
+                    <td>{{ $slip->date ? $slip->date->format('m/d/Y') : '—' }}</td>
+                    <td>{{ $slip->driver_name ?? '—' }}</td>
+                    <td>{{ $slip->plate_number ?? '—' }}</td>
+                    <td style="font-weight:600;">{{ $slip->quantity ? number_format($slip->quantity, 2) : '—' }}</td>
+                    <td>{{ $slip->unit ?? '—' }}</td>
+                    <td>{{ $slip->particulars ?? '—' }}</td>
+                    <td style="text-align:center; white-space:nowrap;">
+                        <div style="display:flex;gap:0.4rem;justify-content:center;align-items:center;">
+                            {{-- Action: go to new fuel record prefilled --}}
+                            <a href="{{ route('fuel.records.create', [
+                                    'ws_slip_number'  => $slip->slip_number,
+                                    'ws_date'         => $slip->date?->format('Y-m-d'),
+                                    'ws_charged_to'   => $slip->charged_to,
+                                    'ws_driver_name'  => $slip->driver_name,
+                                    'ws_plate_number' => $slip->plate_number,
+                                    'ws_quantity'     => $slip->quantity,
+                                    'ws_unit'         => $slip->unit,
+                                    'ws_particulars'  => $slip->particulars,
+                                    'ws_approved_by'  => $slip->approved_by,
+                                ]) }}"
+                               class="ws-action-btn ws-action-btn--primary"
+                               title="Use this slip to create a Fuel Record">
+                                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                                Use in Record
+                            </a>
+                            {{-- Print slip --}}
+                            <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
+                               class="ws-action-btn ws-action-btn--print"
+                               title="Print this slip"
+                               target="_blank">
+                                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                Print
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+        @endif
+    </div>
+</div>
+
+{{-- ===== NEW WITHDRAWAL SLIP MODAL ===== --}}
+<div class="ws-modal-backdrop" id="wsModalBackdrop">
+    <div class="ws-modal" id="wsModal">
+        {{-- Modal Header (styled like card header) --}}
         <div class="ws-card__header">
-            <img src="{{ asset('images/orglogo.png') }}" alt="Org Logo" style="width:52px;height:52px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;">
+            <img src="{{ asset('images/orglogo.png') }}" alt="Org Logo" style="width:44px;height:44px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;">
             <div style="flex:1">
-                <div style="font-size:0.7rem;color:rgba(255,255,255,0.8);font-weight:500;letter-spacing:0.04em;margin-bottom:2px;">Republic of the Philippines · Province of Davao del Norte · Municipality of Carmen</div>
-                <h3>OFFICE OF THE MAYOR – Withdrawal Slip</h3>
+                <div style="font-size:0.68rem;color:rgba(255,255,255,0.78);font-weight:500;letter-spacing:0.04em;margin-bottom:2px;">Republic of the Philippines · Province of Davao del Norte · Municipality of Carmen</div>
+                <h3>OFFICE OF THE MAYOR – New Withdrawal Slip</h3>
             </div>
             <div class="ws-slip-no-badge">
-                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
+                <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
                 Slip #<span id="slipNoDisplay">{{ $nextSlipNumber }}</span>
             </div>
+            <button type="button" class="ws-modal-close" id="closeWsModalBtn" title="Close">✕</button>
         </div>
 
-        <div class="ws-card__body">
-            {{-- ===== SLIP META (No. & Date) ===== --}}
-            <div class="ws-section-title">Slip Details</div>
-            <div class="ws-form-grid" style="margin-bottom:1.25rem;">
-                <div class="ws-field">
-                    <label for="slip_number">No.</label>
-                    <input id="slip_number" type="text" name="slip_number" class="ws-input"
-                        value="{{ old('slip_number', $nextSlipNumber) }}"
-                        oninput="document.getElementById('slipNoDisplay').textContent = this.value || '—'">
-                </div>
-                <div class="ws-field">
-                    <label for="date">Date</label>
-                    <input id="date" type="date" name="date" class="ws-input"
-                        value="{{ old('date', $today) }}" required>
-                </div>
-            </div>
-
-            {{-- ===== CHARGED TO & DRIVER ===== --}}
-            <div class="ws-section-title">Vehicle & Personnel</div>
-            <div class="ws-form-grid" style="margin-bottom:1.25rem;">
-                {{-- Charged To --}}
-                <div class="ws-field">
-                    <label>Charged To</label>
-                    <input type="hidden" name="charged_to" id="charged_to_val" value="{{ old('charged_to', 'M.O') }}">
-                    @include('fuel.withdrawal-slip._dropdown', [
-                        'dropId'   => 'chargedToDropdown',
-                        'options'  => $chargedToOptions,
-                        'selected' => old('charged_to', 'M.O'),
-                        'placeholder' => 'Select charged to...',
-                        'hiddenId' => 'charged_to_val',
-                    ])
-                </div>
-                {{-- Driver/Operator --}}
-                <div class="ws-field">
-                    <label>Driver / Operator</label>
-                    <input type="hidden" name="driver_name" id="driver_name_val" value="{{ old('driver_name', '') }}">
-                    @include('fuel.withdrawal-slip._dropdown', [
-                        'dropId'   => 'driverDropdown',
-                        'options'  => $driverOptions,
-                        'selected' => old('driver_name', ''),
-                        'placeholder' => 'Select or add driver...',
-                        'hiddenId' => 'driver_name_val',
-                    ])
-                </div>
-            </div>
-
-            {{-- Plate/Body No. --}}
-            <div class="ws-field" style="margin-bottom:1.25rem;">
-                <label>Plate / Body No.</label>
-                <input type="hidden" name="plate_number" id="plate_number_val" value="{{ old('plate_number', '') }}">
-                @php
-                    $plateOptions = $managedAssets->map(fn($a) => $a->fuel_identifier)->toArray();
-                @endphp
-                @include('fuel.withdrawal-slip._dropdown', [
-                    'dropId'   => 'plateDropdown',
-                    'options'  => $plateOptions,
-                    'selected' => old('plate_number', ''),
-                    'placeholder' => 'Select plate/body no....',
-                    'hiddenId' => 'plate_number_val',
-                    'allowAdd' => false,
-                ])
-            </div>
-
-            <hr class="ws-divider">
-
-            {{-- ===== QUANTITY / UNIT / PARTICULARS TABLE ===== --}}
-            <div class="ws-section-title">Fuel Details</div>
-            <div class="ws-form-grid ws-form-grid--3" style="margin-bottom:1.25rem;">
-                {{-- Quantity --}}
-                <div class="ws-qty-wrap">
-                    <label class="ws-field" style="gap:0.375rem;">
-                        <span style="font-size:0.8rem;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:0.04em;">Quantity</span>
-                        <input id="ws_quantity" type="number" name="quantity" class="ws-input"
-                            min="0" step="0.01" placeholder="e.g. 3"
-                            value="{{ old('quantity', '') }}"
-                            oninput="updateQtyWords(this.value)">
-                    </label>
-                    <div class="ws-qty-words" id="ws_qty_words">
-                        {{ old('quantity') ? '' : 'Amount in words' }}
+        <form method="POST" action="{{ route('fuel.withdrawal-slip.store') }}" id="withdrawalSlipForm">
+            @csrf
+            <div class="ws-card__body">
+                {{-- ===== SLIP META ===== --}}
+                <div class="ws-section-title">Slip Details</div>
+                <div class="ws-form-grid" style="margin-bottom:1rem;">
+                    <div class="ws-field">
+                        <label for="slip_number">No.</label>
+                        <input id="slip_number" type="text" name="slip_number" class="ws-input"
+                            value="{{ old('slip_number', $nextSlipNumber) }}"
+                            oninput="document.getElementById('slipNoDisplay').textContent = this.value || '—'">
+                    </div>
+                    <div class="ws-field">
+                        <label for="date">Date</label>
+                        <input id="date" type="date" name="date" class="ws-input"
+                            value="{{ old('date', $today) }}" required>
                     </div>
                 </div>
 
-                {{-- Unit --}}
-                <div class="ws-field">
-                    <label>Unit</label>
-                    <input type="hidden" name="unit" id="unit_val" value="{{ old('unit', 'LITERS') }}">
+                {{-- ===== CHARGED TO & DRIVER ===== --}}
+                <div class="ws-section-title">Vehicle & Personnel</div>
+                <div class="ws-form-grid" style="margin-bottom:1rem;">
+                    <div class="ws-field">
+                        <label>Charged To</label>
+                        <input type="hidden" name="charged_to" id="charged_to_val" value="{{ old('charged_to', 'M.O') }}">
+                        @include('fuel.withdrawal-slip._dropdown', [
+                            'dropId'   => 'chargedToDropdown',
+                            'options'  => $chargedToOptions,
+                            'selected' => old('charged_to', 'M.O'),
+                            'placeholder' => 'Select charged to...',
+                            'hiddenId' => 'charged_to_val',
+                        ])
+                    </div>
+                    <div class="ws-field">
+                        <label>Driver / Operator</label>
+                        <input type="hidden" name="driver_name" id="driver_name_val" value="{{ old('driver_name', '') }}">
+                        @include('fuel.withdrawal-slip._dropdown', [
+                            'dropId'   => 'driverDropdown',
+                            'options'  => $driverOptions,
+                            'selected' => old('driver_name', ''),
+                            'placeholder' => 'Select or add driver...',
+                            'hiddenId' => 'driver_name_val',
+                        ])
+                    </div>
+                </div>
+
+                {{-- Plate/Body No. --}}
+                <div class="ws-field" style="margin-bottom:1rem;">
+                    <label>Plate / Body No.</label>
+                    <input type="hidden" name="plate_number" id="plate_number_val" value="{{ old('plate_number', '') }}">
+                    @php
+                        $plateOptions = $managedAssets->map(fn($a) => $a->fuel_identifier)->toArray();
+                    @endphp
                     @include('fuel.withdrawal-slip._dropdown', [
-                        'dropId'   => 'unitDropdown',
-                        'options'  => $unitOptions,
-                        'selected' => old('unit', 'LITERS'),
-                        'placeholder' => 'Select unit...',
-                        'hiddenId' => 'unit_val',
+                        'dropId'   => 'plateDropdown',
+                        'options'  => $plateOptions,
+                        'selected' => old('plate_number', ''),
+                        'placeholder' => 'Select plate/body no....',
+                        'hiddenId' => 'plate_number_val',
+                        'allowAdd' => false,
                     ])
                 </div>
 
-                {{-- Particulars --}}
-                <div class="ws-field">
-                    <label>Particulars</label>
-                    <input type="hidden" name="particulars" id="particulars_val" value="{{ old('particulars', 'XCS') }}">
-                    @include('fuel.withdrawal-slip._dropdown', [
-                        'dropId'   => 'particularsDropdown',
-                        'options'  => $particularsOptions,
-                        'selected' => old('particulars', 'XCS'),
-                        'placeholder' => 'Select particulars...',
-                        'hiddenId' => 'particulars_val',
-                    ])
+                <hr class="ws-divider">
+
+                {{-- ===== FUEL DETAILS ===== --}}
+                <div class="ws-section-title">Fuel Details</div>
+                <div class="ws-form-grid ws-form-grid--3" style="margin-bottom:1rem;">
+                    <div class="ws-qty-wrap" style="display:flex;flex-direction:column;gap:0.35rem;">
+                        <label class="ws-field" style="gap:0.35rem;">
+                            <span style="font-size:0.78rem;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:0.04em;">Quantity</span>
+                            <input id="ws_quantity" type="number" name="quantity" class="ws-input"
+                                min="0" step="0.01" placeholder="e.g. 3"
+                                value="{{ old('quantity', '') }}"
+                                oninput="updateQtyWords(this.value)">
+                        </label>
+                        <div class="ws-qty-words" id="ws_qty_words">
+                            {{ old('quantity') ? '' : 'Amount in words' }}
+                        </div>
+                    </div>
+                    <div class="ws-field">
+                        <label>Unit</label>
+                        <input type="hidden" name="unit" id="unit_val" value="{{ old('unit', 'LITERS') }}">
+                        @include('fuel.withdrawal-slip._dropdown', [
+                            'dropId'   => 'unitDropdown',
+                            'options'  => $unitOptions,
+                            'selected' => old('unit', 'LITERS'),
+                            'placeholder' => 'Select unit...',
+                            'hiddenId' => 'unit_val',
+                        ])
+                    </div>
+                    <div class="ws-field">
+                        <label>Particulars</label>
+                        <input type="hidden" name="particulars" id="particulars_val" value="{{ old('particulars', 'XCS') }}">
+                        @include('fuel.withdrawal-slip._dropdown', [
+                            'dropId'   => 'particularsDropdown',
+                            'options'  => $particularsOptions,
+                            'selected' => old('particulars', 'XCS'),
+                            'placeholder' => 'Select particulars...',
+                            'hiddenId' => 'particulars_val',
+                        ])
+                    </div>
                 </div>
-            </div>
 
-            {{-- Live preview table (matches print layout) --}}
-            <div style="margin-bottom:1.5rem;overflow-x:auto;">
-                <table class="ws-table">
-                    <thead>
-                        <tr>
-                            <th style="width:33%">Quantity</th>
-                            <th style="width:33%">Unit</th>
-                            <th style="width:33%">Particulars</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr id="previewNumRow">
-                            <td id="prev_qty">—</td>
-                            <td id="prev_unit">LITERS</td>
-                            <td id="prev_particulars">XCS</td>
-                        </tr>
-                        <tr class="is-words">
-                            <td id="prev_words" style="text-align:center;">—</td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                        <tr class="is-empty"><td></td><td></td><td></td></tr>
-                        <tr class="is-empty"><td></td><td></td><td></td></tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <hr class="ws-divider">
-
-            {{-- ===== APPROVED BY ===== --}}
-            <div class="ws-section-title">Authorization</div>
-            <div class="ws-form-grid" style="margin-bottom:0.5rem;">
-                <div class="ws-field">
-                    <label for="approved_by">Approved By</label>
-                    <input id="approved_by" type="text" name="approved_by" class="ws-input"
-                        value="{{ old('approved_by', $staffName) }}" required>
+                {{-- Live preview table --}}
+                <div style="margin-bottom:1rem;overflow-x:auto;">
+                    <table class="ws-table">
+                        <thead>
+                            <tr>
+                                <th style="width:33%">Quantity</th>
+                                <th style="width:33%">Unit</th>
+                                <th style="width:33%">Particulars</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr id="previewNumRow">
+                                <td id="prev_qty">—</td>
+                                <td id="prev_unit">LITERS</td>
+                                <td id="prev_particulars">XCS</td>
+                            </tr>
+                            <tr class="is-words">
+                                <td id="prev_words" style="text-align:center;">—</td>
+                                <td></td>
+                                <td></td>
+                            </tr>
+                            <tr class="is-empty"><td></td><td></td><td></td></tr>
+                            <tr class="is-empty"><td></td><td></td><td></td></tr>
+                        </tbody>
+                    </table>
                 </div>
+
+                <hr class="ws-divider">
+
+                {{-- ===== APPROVED BY ===== --}}
+                <div class="ws-section-title">Authorization</div>
+                <div class="ws-form-grid" style="margin-bottom:0.25rem;">
+                    <div class="ws-field">
+                        <label for="approved_by">Approved By</label>
+                        <input id="approved_by" type="text" name="approved_by" class="ws-input"
+                            value="{{ old('approved_by', $staffName) }}" required>
+                    </div>
+                </div>
+            </div>{{-- end card body --}}
+
+            <div class="ws-modal-actions">
+                <button type="button" class="ws-btn-cancel" id="closeWsModalBtn2">Cancel</button>
+                <button type="submit" class="ws-btn-save">
+                    <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    Save Slip
+                </button>
             </div>
-
-        </div>{{-- end card body --}}
+        </form>
     </div>
-
-    {{-- Actions --}}
-    <div class="ws-actions">
-        <button type="submit" class="ws-btn-save" id="printSlipBtn">
-            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-            Print Slip
-        </button>
-    </div>
-</form>
+</div>
 @endsection
 
 @section('scripts')
@@ -621,7 +899,6 @@ function numberToWords(num) {
     if (n < 0) return 'NEGATIVE ' + numberToWords(-n);
     const whole = Math.floor(n);
     const dec = Math.round((n - whole) * 100);
-
     let words = '';
     if (whole === 0) {
         words = 'ZERO';
@@ -636,10 +913,7 @@ function numberToWords(num) {
         if (rem >= 1000) words += ' ' + belowThousand(Math.floor(rem/1000)) + ' THOUSAND';
         if (rem % 1000) words += ' ' + belowThousand(rem % 1000);
     }
-
-    if (dec > 0) {
-        words += ' AND ' + dec + '/100';
-    }
+    if (dec > 0) words += ' AND ' + dec + '/100';
     return words;
 }
 
@@ -648,27 +922,60 @@ function updateQtyWords(val) {
     const el = document.getElementById('ws_qty_words');
     const prevNum = document.getElementById('prev_qty');
     const prevWords = document.getElementById('prev_words');
-
     el.textContent = words || 'Amount in words';
     prevNum.textContent = val || '—';
     prevWords.textContent = words || '—';
 }
 
-// Update preview for unit & particulars
 function updatePreviewUnit(val)        { document.getElementById('prev_unit').textContent = val || '—'; }
 function updatePreviewParticulars(val) { document.getElementById('prev_particulars').textContent = val || '—'; }
 
-// On page load, initialize preview from old() values
 (function() {
     const qty = document.getElementById('ws_quantity').value;
     if (qty) updateQtyWords(qty);
-
     const unitHidden = document.getElementById('unit_val');
     if (unitHidden) updatePreviewUnit(unitHidden.value);
-
     const partHidden = document.getElementById('particulars_val');
     if (partHidden) updatePreviewParticulars(partHidden.value);
 })();
+
+// ===================== MODAL =====================
+const backdrop = document.getElementById('wsModalBackdrop');
+const modal    = document.getElementById('wsModal');
+
+function openModal() {
+    backdrop.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+    backdrop.classList.remove('is-open');
+    document.body.style.overflow = '';
+}
+
+document.getElementById('openWsModalBtn').addEventListener('click', openModal);
+document.getElementById('closeWsModalBtn').addEventListener('click', closeModal);
+document.getElementById('closeWsModalBtn2').addEventListener('click', closeModal);
+backdrop.addEventListener('click', function(e) {
+    if (e.target === backdrop) closeModal();
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeModal();
+});
+
+// Re-open modal if there are validation errors (form was submitted but failed)
+@if($errors->any())
+openModal();
+@endif
+
+// Auto-dismiss success alert
+const successAlert = document.getElementById('wsSuccessAlert');
+if (successAlert) {
+    setTimeout(() => {
+        successAlert.style.transition = 'opacity 0.4s';
+        successAlert.style.opacity = '0';
+        setTimeout(() => successAlert.remove(), 400);
+    }, 4000);
+}
 
 // ===================== DROPDOWN LOGIC =====================
 document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
@@ -683,13 +990,6 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
     const previewFn = wrap.dataset.previewFn;
     const hidden    = hiddenId ? document.getElementById(hiddenId) : null;
     const toggleVal = toggle.querySelector('.ws-toggle-val');
-
-    function getCurrentOptions() {
-        return Array.from(list.querySelectorAll('.ws-dropdown-item')).map(el => ({
-            value: el.dataset.value,
-            deletable: el.dataset.deletable === '1',
-        }));
-    }
 
     function renderList(filter) {
         filter = (filter || '').toLowerCase();
@@ -710,7 +1010,6 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
             item.classList.toggle('is-selected', item.dataset.value === val);
         });
         closePanel();
-        // preview callbacks
         if (previewFn === 'unit') updatePreviewUnit(val);
         if (previewFn === 'particulars') updatePreviewParticulars(val);
     }
@@ -746,13 +1045,11 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
         return item;
     }
 
-    // Populate initial items
     const initOptions = JSON.parse(wrap.dataset.options || '[]');
     const initSelected = wrap.dataset.selected || '';
     initOptions.forEach(function(opt) {
         list.appendChild(createItem(opt, true));
     });
-    // Set initial value display
     if (initSelected) {
         toggleVal.textContent = initSelected;
         toggleVal.classList.remove('placeholder');

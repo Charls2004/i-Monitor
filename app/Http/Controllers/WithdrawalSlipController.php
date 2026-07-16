@@ -47,6 +47,8 @@ class WithdrawalSlipController extends FuelController
         $particularsOptions = collect(array_merge(['XCS'], $savedParticulars))->unique()->sort()->values()->toArray();
         $driverOptions    = collect($savedDrivers)->unique()->sort()->values()->toArray();
 
+        $recentSlips = FuelWithdrawalSlip::latest()->limit(50)->get();
+
         return view('fuel.withdrawal-slip.index', [
             'managedAssets'       => $managedAssets,
             'nextSlipNumber'      => str_pad($nextSlipNumber, 4, '0', STR_PAD_LEFT),
@@ -54,6 +56,7 @@ class WithdrawalSlipController extends FuelController
             'driverOptions'       => $driverOptions,
             'unitOptions'         => $unitOptions,
             'particularsOptions'  => $particularsOptions,
+            'recentSlips'         => $recentSlips,
             'staffName'           => $user->name,
             'today'               => now()->format('Y-m-d'),
         ]);
@@ -86,8 +89,13 @@ class WithdrawalSlipController extends FuelController
             "Created withdrawal slip #{$slip->slip_number}"
         );
 
-        return redirect()->route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id)
-            ->with('success', 'Withdrawal slip saved. Ready to print.');
+        if ($request->has('print')) {
+            return redirect()->route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id)
+                ->with('success', 'Withdrawal slip saved. Ready to print.');
+        }
+
+        return redirect()->route('fuel.withdrawal-slip.index')
+            ->with('success', 'Withdrawal slip saved successfully.');
     }
 
     /**

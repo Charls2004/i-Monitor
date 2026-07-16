@@ -2,6 +2,10 @@
 @section('title', 'Create Fuel Record')
 
 @section('content')
+@php
+    // $wsPrefill may be passed from controller when coming from Withdrawal Slip page
+    $wsPrefill = $wsPrefill ?? [];
+@endphp
 <div class="im-page-header mb-6 flex flex-col md:flex-row md:items-center justify-between">
     <div class="im-page-header__intro mb-4 md:mb-0">
         <h2 class="text-2xl font-bold text-gray-900">Record New Fuel Transaction</h2>
@@ -236,53 +240,63 @@
             </div>
         </div>
     </    <!-- ==================== Withdrawal Slip ==================== -->
-    <div class="maint-panel-card mb-6">
-        <div class="maint-panel-card__header border-b border-gray-100 bg-gray-50/50 px-6 py-4">
+    <div class="maint-panel-card mb-6" id="withdrawalSlipSection">
+        <div class="maint-panel-card__header border-b border-gray-100 bg-gray-50/50 px-6 py-4" style="display:flex;align-items:center;justify-content:space-between;">
             <h3 class="text-lg font-bold text-gray-900">Withdrawal Slip</h3>
+            @if(!empty($wsPrefill))
+            <span style="display:inline-flex;align-items:center;gap:0.4rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:999px;padding:0.2rem 0.75rem;font-size:0.75rem;font-weight:600;color:#166534;">
+                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Auto-filled from Withdrawal Slip
+            </span>
+            @endif
         </div>
         <div class="p-6">
+            @php
+                // Helper: get value with wsPrefill as fallback for new records
+                $wsVal = fn($key, $fallback = null) => old('withdrawal_slip.'.$key, $record->withdrawalSlip ? ($record->withdrawalSlip->$key ?? $fallback) : ($wsPrefill[$key] ?? $fallback));
+            @endphp
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Slip Number</label>
                     <div class="maint-field__box">
-                        <input type="text" name="withdrawal_slip[slip_number]" value="{{ old('withdrawal_slip.slip_number', $record->withdrawalSlip?->slip_number) }}" placeholder="e.g. WS-2024-001">
+                        <input type="text" name="withdrawal_slip[slip_number]" value="{{ $wsVal('slip_number') }}" placeholder="e.g. 0001">
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Date</label>
                     <div class="maint-field__box">
-                        <input type="date" name="withdrawal_slip[date]" value="{{ old('withdrawal_slip.date', $record->withdrawalSlip?->date?->format('Y-m-d') ?? now()->format('Y-m-d')) }}">
+                        <input type="date" name="withdrawal_slip[date]" value="{{ $wsVal('date', now()->format('Y-m-d')) }}">
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Charged To</label>
                     <div class="maint-field__box">
-                        <input type="text" name="withdrawal_slip[charged_to]" value="{{ old('withdrawal_slip.charged_to', $record->withdrawalSlip?->charged_to) }}" placeholder="e.g. Mayor's Office">
+                        <input type="text" name="withdrawal_slip[charged_to]" value="{{ $wsVal('charged_to') }}" placeholder="e.g. Mayor's Office">
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Driver Name</label>
                     <div class="maint-field__box">
-                        <input type="text" name="withdrawal_slip[driver_name]" value="{{ old('withdrawal_slip.driver_name', $record->withdrawalSlip?->driver_name ?? $record->tripTicket?->driver_name) }}" placeholder="Driver's full name">
+                        <input type="text" name="withdrawal_slip[driver_name]" value="{{ $wsVal('driver_name', $record->tripTicket?->driver_name) }}" placeholder="Driver's full name">
                     </div>
                     <p class="maint-field__hint">Auto-filled from Trip Ticket if blank.</p>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Plate Number</label>
                     <div class="maint-field__box">
-                        <input type="text" name="withdrawal_slip[plate_number]" value="{{ old('withdrawal_slip.plate_number', $record->withdrawalSlip?->plate_number ?? $record->tripTicket?->plate_number) }}" placeholder="Plate / Serial number">
+                        <input type="text" name="withdrawal_slip[plate_number]" value="{{ $wsVal('plate_number', $record->tripTicket?->plate_number) }}" placeholder="Plate / Serial number">
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Approved By</label>
                     <div class="maint-field__box">
-                        <input type="text" name="withdrawal_slip[approved_by]" value="{{ old('withdrawal_slip.approved_by', $record->withdrawalSlip?->approved_by) }}" placeholder="Approving officer name">
+                        <input type="text" name="withdrawal_slip[approved_by]" value="{{ $wsVal('approved_by') }}" placeholder="Approving officer name">
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Quantity (Liters) <span class="text-red-500">*</span></label>
                     <div class="maint-field__box">
-                        <input type="number" id="ws_quantity" name="withdrawal_slip[quantity]" value="{{ old('withdrawal_slip.quantity', $record->withdrawalSlip?->quantity ?? $record->liters) }}" step="0.01" min="0" oninput="checkLiters(); updateWords()">
+                        <input type="number" id="ws_quantity" name="withdrawal_slip[quantity]" value="{{ $wsVal('quantity', $record->liters) }}" step="0.01" min="0" oninput="checkLiters(); updateWords()">
                     </div>
                     <div id="ws_warning" class="text-xs text-amber-600 hidden mt-1 font-medium">⚠ Quantity differs from Fuel Summary liters.</div>
                     <p id="ws_quantity_words" class="maint-field__hint text-blue-700 font-medium"></p>
@@ -290,16 +304,18 @@
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Unit</label>
                     <div class="maint-field__box">
+                        @php $wsUnit = $wsVal('unit', 'Liters'); @endphp
                         <select name="withdrawal_slip[unit]">
-                            <option value="Liters" {{ old('withdrawal_slip.unit', $record->withdrawalSlip?->unit ?? 'Liters') === 'Liters' ? 'selected' : '' }}>Liters</option>
-                            <option value="Gallons" {{ old('withdrawal_slip.unit', $record->withdrawalSlip?->unit) === 'Gallons' ? 'selected' : '' }}>Gallons</option>
+                            <option value="Liters" {{ strtolower($wsUnit) === 'liters' ? 'selected' : '' }}>Liters</option>
+                            <option value="Gallons" {{ strtolower($wsUnit) === 'gallons' ? 'selected' : '' }}>Gallons</option>
+                            <option value="LITERS" {{ strtoupper($wsUnit) === 'LITERS' && $wsUnit !== 'Liters' ? 'selected' : '' }}>LITERS</option>
                         </select>
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Particulars</label>
                     <div class="maint-field__box">
-                        <input type="text" name="withdrawal_slip[particulars]" value="{{ old('withdrawal_slip.particulars', $record->withdrawalSlip?->particulars ?? 'XCS') }}">
+                        <input type="text" name="withdrawal_slip[particulars]" value="{{ $wsVal('particulars', 'XCS') }}">
                     </div>
                 </div>
             </div>
@@ -752,5 +768,21 @@ if (cameraCaptureBtn) cameraCaptureBtn.addEventListener('click', captureCameraPh
 if (cameraCancelBtn) cameraCancelBtn.addEventListener('click', closeCameraModal);
 if (cameraCloseBtn) cameraCloseBtn.addEventListener('click', closeCameraModal);
 if (cameraBackdrop) cameraBackdrop.addEventListener('click', closeCameraModal);
+
+// Auto-scroll & highlight withdrawal slip section if prefilled from Withdrawal Slip page
+@if(!empty($wsPrefill))
+(function() {
+    const wsSection = document.getElementById('withdrawalSlipSection');
+    if (wsSection) {
+        setTimeout(function() {
+            wsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            wsSection.style.transition = 'box-shadow 0.4s';
+            wsSection.style.boxShadow = '0 0 0 3px #34d399, 0 4px 24px rgba(52,211,153,0.25)';
+            setTimeout(function() { wsSection.style.boxShadow = ''; }, 2500);
+        }, 600);
+    }
+})();
+@endif
 </script>
 @endsection
+
