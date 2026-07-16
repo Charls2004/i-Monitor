@@ -14,18 +14,37 @@ class NotificationController extends Controller
 {
     public function index()
     {
+        $baseQuery = Notification::where('user_id', Auth::id())
+            ->where('is_read', false)
+            ->orderBy('due_date', 'asc');
+
+        $registrationNotifications = (clone $baseQuery)
+            ->where('expiry_type', 'registration')
+            ->with('vehicle')
+            ->get();
+
+        $insuranceNotifications = (clone $baseQuery)
+            ->where('expiry_type', 'insurance')
+            ->with('vehicle')
+            ->get();
+
+        // For fuel_staff and other types, keep a flat list (only unserviceable alerts for fuel staff)
         $notifications = Notification::where('user_id', Auth::id())
             ->where('is_read', false)
+            ->where('expiry_type', 'unserviceable')
+            ->with('vehicle')
             ->orderBy('created_at', 'desc')
-            ->paginate(15);
+            ->get();
 
         $unreadCount = Notification::where('user_id', Auth::id())
             ->where('is_read', false)
             ->count();
 
         return view('notifications.index', [
-            'notifications' => $notifications,
-            'unreadCount'   => $unreadCount,
+            'registrationNotifications' => $registrationNotifications,
+            'insuranceNotifications'    => $insuranceNotifications,
+            'notifications'             => $notifications,
+            'unreadCount'               => $unreadCount,
         ]);
     }
 

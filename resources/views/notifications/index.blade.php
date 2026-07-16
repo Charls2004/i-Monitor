@@ -7,91 +7,255 @@
     <p class="text-sm text-gray-500 mt-1">System alerts, vehicle document expirations, and important messages.</p>
 </div>
 
-<div class="maint-table-card">
+@php
+    /**
+     * Helper: given a vehicle model, return the best identifier label.
+     * Priority: plate_number → engine_number → chassis_number → "N/A"
+     */
+    $vehicleLabel = function ($vehicle) {
+        if (!$vehicle) return 'N/A';
+        if (!empty($vehicle->plate_number))   return $vehicle->plate_number;
+        if (!empty($vehicle->engine_number))  return $vehicle->engine_number;
+        if (!empty($vehicle->chassis_number)) return $vehicle->chassis_number;
+        return 'N/A';
+    };
+
+    /**
+     * Helper: render days-left badge HTML from a due_date string.
+     */
+    $daysLeftBadge = function ($due_date) {
+        if (!$due_date) return '<span class="text-gray-400">—</span>';
+        $days = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($due_date)->startOfDay(), false);
+        if ($days > 0)  return '<span class="text-orange-600 font-semibold">' . (int)$days . ' ' . \Illuminate\Support\Str::plural('day', (int)$days) . ' left</span>';
+        if ($days == 0) return '<span class="text-red-600 font-bold">Due today</span>';
+        return '<span class="text-red-600 font-bold">' . abs((int)$days) . ' ' . \Illuminate\Support\Str::plural('day', abs((int)$days)) . ' overdue</span>';
+    };
+@endphp
+
+@if(auth()->user()->role !== 'fuel_staff')
+
+{{-- ===== REGISTRATION EXPIRATION BOX ===== --}}
+<div class="maint-table-card mb-6">
     <div class="maint-table-card__header">
-        <h3>Alerts &amp; Messages</h3>
+        <h3>Registration Expiring</h3>
+        <span class="maint-badge maint-badge--danger">{{ $registrationNotifications->count() }} alert{{ $registrationNotifications->count() !== 1 ? 's' : '' }}</span>
+    </div>
+    <div class="maint-table-card__scroll overflow-x-auto w-full">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead>
+                <tr>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expiry Date</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Left</th>
+                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                @forelse($registrationNotifications as $notification)
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="text-sm font-semibold text-gray-900">{{ $vehicleLabel($notification->vehicle) }}</span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            @if($notification->due_date)
+                                {{ \Carbon\Carbon::parse($notification->due_date)->format('M d, Y') }}
+                            @else
+                                <span class="text-gray-400">—</span>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            {!! $daysLeftBadge($notification->due_date) !!}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right">
+                            <div class="maint-row-actions justify-end">
+                                @if($notification->vehicle_id)
+                                    <a href="{{ route('notifications.update-document', $notification) }}"
+                                       class="maint-icon-btn maint-icon-btn--edit"
+                                       title="Update registration"
+                                       aria-label="Update registration">
+                                        @include('partials.action-icons', ['name' => 'edit'])
+                                    </a>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="px-6 py-10 text-center text-gray-500 text-sm">
+                            <svg class="mx-auto h-10 w-10 text-gray-300 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            No registration alerts. All registrations are up to date.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{{-- ===== INSURANCE EXPIRATION BOX ===== --}}
+<div class="maint-table-card mb-6">
+    <div class="maint-table-card__header">
+        <h3>Insurance Expiring</h3>
+        <span class="maint-badge maint-badge--danger">{{ $insuranceNotifications->count() }} alert{{ $insuranceNotifications->count() !== 1 ? 's' : '' }}</span>
+    </div>
+    <div class="maint-table-card__scroll overflow-x-auto w-full">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead>
+                <tr>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expiry Date</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Left</th>
+                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                @forelse($insuranceNotifications as $notification)
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="text-sm font-semibold text-gray-900">{{ $vehicleLabel($notification->vehicle) }}</span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            @if($notification->due_date)
+                                {{ \Carbon\Carbon::parse($notification->due_date)->format('M d, Y') }}
+                            @else
+                                <span class="text-gray-400">—</span>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            {!! $daysLeftBadge($notification->due_date) !!}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right">
+                            <div class="maint-row-actions justify-end">
+                                @if($notification->vehicle_id)
+                                    <a href="{{ route('notifications.update-document', $notification) }}"
+                                       class="maint-icon-btn maint-icon-btn--edit"
+                                       title="Update insurance"
+                                       aria-label="Update insurance">
+                                        @include('partials.action-icons', ['name' => 'edit'])
+                                    </a>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="px-6 py-10 text-center text-gray-500 text-sm">
+                            <svg class="mx-auto h-10 w-10 text-gray-300 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            No insurance alerts. All insurances are up to date.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{{-- ===== OTHER ALERTS (non-expiry types) ===== --}}
+@if($notifications->isNotEmpty())
+<div class="maint-table-card mb-6">
+    <div class="maint-table-card__header">
+        <h3>Other Alerts</h3>
         <span class="maint-badge maint-badge--info">{{ $unreadCount }} unread</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
         <table class="min-w-full divide-y divide-gray-200">
             <thead>
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ auth()->user()->role === 'fuel_staff' ? 'Notification' : 'Reminder' }}</th>
-                    @if(auth()->user()->role !== 'fuel_staff')
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reminder</th>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date</th>
-                    @endif
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Left</th>
                     <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
                 @foreach($notifications as $notification)
-                    <tr class="hover:bg-gray-50 transition-colors bg-blue-50/50">
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="maint-badge maint-badge--repair">Unread</span>
-                        </td>
+                    <tr class="hover:bg-gray-50 transition-colors bg-blue-50/30">
                         <td class="px-6 py-4">
                             <div class="text-sm font-bold text-gray-900">{{ $notification->title }}</div>
                             <div class="text-sm text-gray-500 mt-1">{!! $notification->message !!}</div>
                         </td>
-                        @if(auth()->user()->role !== 'fuel_staff')
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                             @if($notification->due_date)
                                 {{ \Carbon\Carbon::parse($notification->due_date)->format('M d, Y') }}
                             @else
-                                -
+                                <span class="text-gray-400">—</span>
                             @endif
                         </td>
-                        @endif
                         <td class="px-6 py-4 whitespace-nowrap text-sm">
-                            @if($notification->due_date)
-                                @php
-                                    $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($notification->due_date)->startOfDay(), false);
-                                @endphp
-                                @if($daysLeft > 0)
-                                    <span class="text-orange-600 font-medium">{{ (int)$daysLeft }} {{ Str::plural('day', (int)$daysLeft) }} left</span>
-                                @elseif($daysLeft == 0)
-                                    <span class="text-red-600 font-bold">Due today</span>
-                                @else
-                                    <span class="text-red-600 font-bold">{{ abs((int)$daysLeft) }} {{ Str::plural('day', abs((int)$daysLeft)) }} overdue</span>
-                                @endif
-                            @else
-                                <span class="text-gray-400">-</span>
-                            @endif
+                            {!! $daysLeftBadge($notification->due_date) !!}
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-right">
                             <div class="maint-row-actions justify-end">
-                                @if(in_array($notification->expiry_type, ['registration', 'insurance'], true) && $notification->vehicle_id)
-                                    <a href="{{ route('notifications.update-document', $notification) }}" class="maint-icon-btn maint-icon-btn--edit" title="Update vehicle document" aria-label="Update vehicle document">
-                                        @include('partials.action-icons', ['name' => 'edit'])
-                                    </a>
-                                @endif
                                 <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
                                     @csrf
-                                    <button type="submit" class="maint-icon-btn maint-icon-btn--read" title="Mark as read" aria-label="Mark as read">@include('partials.action-icons', ['name' => 'read'])</button>
+                                    <button type="submit" class="maint-icon-btn maint-icon-btn--read" title="Mark as read" aria-label="Mark as read">
+                                        @include('partials.action-icons', ['name' => 'read'])
+                                    </button>
                                 </form>
                             </div>
                         </td>
                     </tr>
                 @endforeach
-
-                @if($notifications->isEmpty())
-                    <tr>
-                        <td colspan="{{ auth()->user()->role === 'fuel_staff' ? '4' : '5' }}" class="px-6 py-12 text-center text-gray-500 text-sm">
-                            <svg class="mx-auto h-12 w-12 text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-                            <p class="font-medium text-gray-600">No active {{ auth()->user()->role === 'fuel_staff' ? 'notifications' : 'reminders' }}.</p>
-                            <p class="text-gray-400 mt-1 text-xs">You're all caught up! New alerts will appear here when documents are due.</p>
-                        </td>
-                    </tr>
-                @endif
             </tbody>
         </table>
     </div>
-    @if($notifications->hasPages())
-    <div class="mt-4">
-        {{ $notifications->links() }}
-    </div>
-    @endif
 </div>
+@endif
+
+@else
+{{-- ===== FUEL STAFF: unserviceable alerts ===== --}}
+<div class="maint-table-card">
+    <div class="maint-table-card__header">
+        <h3>Unserviceable Vehicle Alerts</h3>
+        <span class="maint-badge maint-badge--danger">{{ $unreadCount }} unread</span>
+    </div>
+    <div class="maint-table-card__scroll overflow-x-auto w-full">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead>
+                <tr>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Message</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                @forelse($notifications as $notification)
+                    <tr class="hover:bg-gray-50 transition-colors bg-red-50/30">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="text-sm font-semibold text-gray-900">{{ $vehicleLabel($notification->vehicle) }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-bold text-gray-900">{{ $notification->title }}</div>
+                            <div class="text-sm text-gray-500 mt-1">{!! $notification->message !!}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {{ $notification->created_at->format('M d, Y h:i A') }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right">
+                            <div class="maint-row-actions justify-end">
+                                <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
+                                    @csrf
+                                    <button type="submit" class="maint-icon-btn maint-icon-btn--read" title="Mark as read" aria-label="Mark as read">
+                                        @include('partials.action-icons', ['name' => 'read'])
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="px-6 py-12 text-center text-gray-500 text-sm">
+                            <svg class="mx-auto h-12 w-12 text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <p class="font-medium text-gray-600">No unserviceable vehicles.</p>
+                            <p class="text-gray-400 mt-1 text-xs">All good here.</p>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
+
 @endsection

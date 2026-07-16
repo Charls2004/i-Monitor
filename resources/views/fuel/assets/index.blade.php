@@ -13,7 +13,12 @@
         <h2 class="text-2xl font-bold text-gray-900">Managed Assets</h2>
         <p class="text-sm text-gray-500">Select vehicles and machinery to manage fuel consumption.</p>
     </div>
-    <button type="button" id="openAddAssetModal" class="maint-btn-submit">Add Vehicle / Machinery</button>
+    <div class="flex flex-wrap items-center gap-3">
+        <button type="button" id="openAssignAssetModal" class="maint-btn-submit" style="background-color: #0369a1; border-color: #0369a1;">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="inline-block mr-1"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg> Add to Managed List
+        </button>
+        <button type="button" id="openAddAssetModal" class="maint-btn-submit">Add Vehicle / Machinery</button>
+    </div>
 </div>
 
 @include('partials.list-filter-open', [
@@ -51,12 +56,12 @@
 </div>
 @endif
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <div class="maint-table-card">
-        <div class="maint-table-card__header" style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px;">
+<div class="w-full">
+    <div class="maint-table-card" style="border: 1px solid #facc15;">
+        <div class="maint-table-card__header" style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; background-color: #fefce8; border-bottom: 1px solid #facc15; border-radius: 0.5rem 0.5rem 0 0;">
             <div style="display: flex; align-items: center; gap: 8px;">
-                <h3>Your Managed Assets</h3>
-                <span class="maint-badge maint-badge--info">{{ $managedAssets->count() }}</span>
+                <h3 style="color: #ca8a04;">Your Managed Assets</h3>
+                <span class="maint-badge maint-badge--info" style="background-color: #fef08a; color: #854d0e; border: none;">{{ $managedAssets->count() }}</span>
             </div>
             <div class="text-xs text-gray-500 flex items-center gap-1.5 font-normal">
                 <span class="inline-block w-3 h-3 rounded-sm" style="background-color: #fefce8; border: 1px solid #facc15;"></span>
@@ -151,79 +156,8 @@
         </div>
     </div>
 
-    <div class="maint-form-card">
-        <div class="maint-form-card__header">
-            <div class="maint-form-card__icon" aria-hidden="true">
-                <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-            </div>
-            <div>
-                <h3>Add to Managed List</h3>
-                <p>Search and select multiple existing assets.</p>
-            </div>
-        </div>
-        <form method="POST" action="{{ route('fuel.assets.assign') }}" id="assignAssetsForm">
-            @csrf
-            <div class="im-filter-bar__search relative" style="margin-top:12px; max-width:460px; width:100%; margin-left:16px;">
-    <input type="text" id="availableSearch" placeholder="Filter visible results..." class="im-filter-input w-full h-10 rounded-md border border-gray-300 bg-white pl-10 pr-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" onkeyup="filterAvailableAssets()">
-    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-        <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
     </div>
 </div>
-            <div class="flex gap-2 mb-3" style="margin-left:16px;margin-top:8px;">
-                <button type="button" onclick="selectAllVisible()" class="maint-btn-action text-xs">Select All Visible</button>
-                <button type="button" onclick="clearSelection()" class="maint-btn-cancel text-xs">Clear Selection</button>
-            </div>
-            <div class="maint-table-card mt-4" style="margin-left:16px;">
-    <div class="maint-table-card__header">
-        <h3>Available Assets</h3>
-    </div>
-    <div class="maint-table-card__scroll overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-            <thead>
-                <tr>
-                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Select</th>
-                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Vehicle Image</th>
-                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Plate No.</th>
-                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Model</th>
-                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Type of Vehicle</th>
-                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Assigned To</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-                @forelse($availableAssets as $asset)
-                    <tr data-search="{{ strtolower($asset->fuel_identifier . ' ' . ($asset->fuel_service_category ?? '') . ' ' . $asset->classification_model . ' ' . ($asset->specific_vehicle_type ?? $asset->vehicle_type) . ' ' . $asset->assigned_to) }}">
-                        <td class="px-4 py-3 text-center align-middle">
-                            <input type="checkbox" name="vehicle_ids[]" value="{{ $asset->vehicle_id }}" class="asset-checkbox">
-                        </td>
-                        <td class="px-4 py-3">
-                            @if($asset->image_url)
-                                <img src="{{ $asset->image_url }}" alt="Vehicle Image" class="w-12 h-12 object-cover rounded" />
-                            @else
-                                <span class="inline-block w-12 h-12 bg-gray-200 rounded flex items-center justify-center text-xs text-gray-500">No Image</span>
-                            @endif
-                        </td>
-                        <td class="px-4 py-3 text-sm font-medium">{{ $asset->fuel_identifier }}</td>
-                        <td class="px-4 py-3 text-sm">{{ $asset->classification_model ?? '—' }}</td>
-                        <td class="px-4 py-3 text-sm capitalize">{{ $asset->specific_vehicle_type ?? $asset->vehicle_type ?? '—' }}</td>
-                        <td class="px-4 py-3 text-sm">{{ $asset->assigned_to ?? '—' }}</td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="6" class="px-4 py-2 text-sm text-gray-500 text-center">No additional assets available to assign.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
-
-
-            </div>
-            @if($availableAssets->isNotEmpty())
-                <button type="submit" class="maint-btn-submit mt-4 w-full">Add Selected to Managed List</button>
-            @endif
-        </form>
-    </div>
 </div>
 
 <script>
@@ -252,13 +186,27 @@ document.addEventListener('DOMContentLoaded', function() {
     const cancelBtn = document.getElementById('cancelAddAssetModal');
     const backdrop = document.getElementById('addAssetBackdrop');
 
+    const assignModal = document.getElementById('assignAssetModal');
+    const openAssignBtn = document.getElementById('openAssignAssetModal');
+    const closeAssignBtn = document.getElementById('closeAssignAssetModal');
+    const cancelAssignBtn = document.getElementById('cancelAssignAssetModal');
+    const assignBackdrop = document.getElementById('assignAssetBackdrop');
+
     function openModal() { modal.classList.remove('hidden'); }
     function closeModal() { modal.classList.add('hidden'); }
+
+    function openAssign() { assignModal.classList.remove('hidden'); }
+    function closeAssign() { assignModal.classList.add('hidden'); }
 
     if (openBtn) openBtn.addEventListener('click', openModal);
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
     if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
     if (backdrop) backdrop.addEventListener('click', closeModal);
+
+    if (openAssignBtn) openAssignBtn.addEventListener('click', openAssign);
+    if (closeAssignBtn) closeAssignBtn.addEventListener('click', closeAssign);
+    if (cancelAssignBtn) cancelAssignBtn.addEventListener('click', closeAssign);
+    if (assignBackdrop) assignBackdrop.addEventListener('click', closeAssign);
     
     @if($errors->any())
         openModal();
@@ -455,6 +403,89 @@ function closeAssetDetail() {
             <div class="maint-modal__footer">
                 <button type="button" id="cancelAddAssetModal" class="maint-btn-cancel">Cancel</button>
                 <button type="submit" class="maint-btn-confirm">Create Asset</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- ====== Assign Asset Modal ====== --}}
+<div id="assignAssetModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="assign_title">
+    <div class="maint-modal__backdrop" id="assignAssetBackdrop"></div>
+    <div class="maint-modal__panel" style="max-width: 48rem; width:100%;">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div class="maint-modal__header-main">
+                    <h3 id="assign_title" class="maint-modal__title flex items-center gap-2">
+                        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="text-blue-500"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                        <span>Add to Managed List</span>
+                    </h3>
+                    <p class="maint-modal__subtitle">Search and select multiple existing assets.</p>
+                </div>
+                <button type="button" id="closeAssignAssetModal" class="maint-modal__close" aria-label="Close">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ route('fuel.assets.assign') }}" id="assignAssetsForm">
+            @csrf
+            <div class="maint-modal__body" style="max-height: 70vh; overflow-y: auto;">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                    <div class="relative w-full sm:max-w-md">
+                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                            <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </div>
+                        <input type="text" id="availableSearch" placeholder="Filter visible results..." class="w-full h-9 rounded-md border border-gray-300 bg-white pl-9 pr-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" onkeyup="filterAvailableAssets()">
+                    </div>
+                    <div class="flex gap-2 shrink-0">
+                        <button type="button" onclick="selectAllVisible()" class="maint-btn-action text-sm py-1.5 px-3">Select All Visible</button>
+                        <button type="button" onclick="clearSelection()" class="maint-btn-cancel text-sm py-1.5 px-3">Clear Selection</button>
+                    </div>
+                </div>
+                <div class="maint-table-card border border-gray-200 shadow-sm">
+                    <div class="maint-table-card__scroll overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Select</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Vehicle Image</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Plate No.</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Model</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Type of Vehicle</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                @forelse($availableAssets as $asset)
+                                    <tr data-search="{{ strtolower($asset->fuel_identifier . ' ' . ($asset->fuel_service_category ?? '') . ' ' . $asset->classification_model . ' ' . ($asset->specific_vehicle_type ?? $asset->vehicle_type) . ' ' . $asset->assigned_to) }}">
+                                        <td class="px-4 py-3 text-center align-middle">
+                                            <input type="checkbox" name="vehicle_ids[]" value="{{ $asset->vehicle_id }}" class="asset-checkbox w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            @if($asset->image_url)
+                                                <img src="{{ $asset->image_url }}" alt="Vehicle Image" class="w-10 h-10 object-cover rounded" />
+                                            @else
+                                                <span class="inline-block w-10 h-10 bg-gray-200 rounded flex items-center justify-center text-[10px] text-gray-500">No Img</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3 text-sm font-medium">{{ $asset->fuel_identifier }}</td>
+                                        <td class="px-4 py-3 text-sm">{{ $asset->classification_model ?? '—' }}</td>
+                                        <td class="px-4 py-3 text-sm capitalize">{{ $asset->specific_vehicle_type ?? $asset->vehicle_type ?? '—' }}</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="px-4 py-4 text-sm text-gray-500 text-center">No additional assets available to assign.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="maint-modal__footer" style="display: flex; justify-content: flex-end; gap: 0.75rem; align-items: center;">
+                <button type="button" id="cancelAssignAssetModal" class="maint-btn-cancel">Cancel</button>
+                @if($availableAssets->isNotEmpty())
+                    <button type="submit" class="maint-btn-confirm px-6">Add Selected</button>
+                @endif
             </div>
         </form>
     </div>

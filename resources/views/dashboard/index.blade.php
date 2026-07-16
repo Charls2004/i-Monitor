@@ -148,18 +148,29 @@
                         <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="vehicle-cell w-[46%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                                    <th scope="col" class="expiry-cell w-[34%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="vehicle-cell w-[36%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                                    <th scope="col" class="expiry-cell w-[28%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="text-left text-xs font-medium uppercase tracking-wider w-[22%]">Time Left</th>
                                     <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
                                 @foreach($expiringRegistrations as $reg)
+                                    @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
                                     <tr class="hover:bg-gray-50 transition-colors">
                                         <td class="vehicle-cell text-sm font-medium text-gray-900">
                                             <div class="truncate" title="{{ $reg->vehicle->display_identifier ?? 'N/A' }}">{{ $reg->vehicle->display_identifier ?? 'N/A' }}</div>
                                         </td>
-                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ $reg->expiry_date }}</td>
+                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ \Carbon\Carbon::parse($reg->expiry_date)->format('M d, Y') }}</td>
+                                        <td class="text-sm">
+                                            @if($daysLeft > 0)
+                                                <span class="text-orange-600 font-semibold">{{ (int)$daysLeft }}d left</span>
+                                            @elseif($daysLeft == 0)
+                                                <span class="text-red-600 font-bold">Due today</span>
+                                            @else
+                                                <span class="text-red-600 font-bold">{{ abs((int)$daysLeft) }}d overdue</span>
+                                            @endif
+                                        </td>
                                         <td class="action-cell text-right">
                                             <div class="maint-row-actions justify-end">
                                                 <a href="{{ route('dashboard.update-document', ['type' => 'registration', 'vehicleId' => $reg->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update registration" aria-label="Update registration for {{ $reg->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
@@ -168,7 +179,7 @@
                                     </tr>
                                 @endforeach
                                 @if($expiringRegistrations->isEmpty())
-                                    <tr><td colspan="3" class="px-3 py-8 text-center text-gray-500 text-sm">No registrations expiring.</td></tr>
+                                    <tr><td colspan="4" class="px-3 py-8 text-center text-gray-500 text-sm">No registrations expiring.</td></tr>
                                 @endif
                             </tbody>
                         </table>
@@ -184,18 +195,29 @@
                         <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="vehicle-cell w-[46%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                                    <th scope="col" class="expiry-cell w-[34%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="vehicle-cell w-[36%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                                    <th scope="col" class="expiry-cell w-[28%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="text-left text-xs font-medium uppercase tracking-wider w-[22%]">Time Left</th>
                                     <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
                                 @foreach($expiringInsurances as $ins)
+                                    @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp
                                     <tr class="hover:bg-gray-50 transition-colors">
                                         <td class="vehicle-cell text-sm font-medium text-gray-900">
                                             <div class="truncate" title="{{ $ins->vehicle->display_identifier ?? 'N/A' }}">{{ $ins->vehicle->display_identifier ?? 'N/A' }}</div>
                                         </td>
-                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ $ins->expiry_date }}</td>
+                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ \Carbon\Carbon::parse($ins->expiry_date)->format('M d, Y') }}</td>
+                                        <td class="text-sm">
+                                            @if($daysLeft > 0)
+                                                <span class="text-orange-600 font-semibold">{{ (int)$daysLeft }}d left</span>
+                                            @elseif($daysLeft == 0)
+                                                <span class="text-red-600 font-bold">Due today</span>
+                                            @else
+                                                <span class="text-red-600 font-bold">{{ abs((int)$daysLeft) }}d overdue</span>
+                                            @endif
+                                        </td>
                                         <td class="action-cell text-right">
                                             <div class="maint-row-actions justify-end">
                                                 <a href="{{ route('dashboard.update-document', ['type' => 'insurance', 'vehicleId' => $ins->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update insurance" aria-label="Update insurance for {{ $ins->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
@@ -204,7 +226,7 @@
                                     </tr>
                                 @endforeach
                                 @if($expiringInsurances->isEmpty())
-                                    <tr><td colspan="3" class="px-3 py-8 text-center text-gray-500 text-sm">No insurances expiring.</td></tr>
+                                    <tr><td colspan="4" class="px-3 py-8 text-center text-gray-500 text-sm">No insurances expiring.</td></tr>
                                 @endif
                             </tbody>
                         </table>
@@ -424,18 +446,29 @@
                         <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="vehicle-cell w-[46%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                                    <th scope="col" class="expiry-cell w-[34%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="vehicle-cell w-[36%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                                    <th scope="col" class="expiry-cell w-[28%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="text-left text-xs font-medium uppercase tracking-wider w-[22%]">Time Left</th>
                                     <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
                                 @foreach($expiringRegistrations as $reg)
+                                    @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
                                     <tr class="hover:bg-gray-50 transition-colors">
                                         <td class="vehicle-cell text-sm font-medium text-gray-900">
                                             <div class="truncate" title="{{ $reg->vehicle->display_identifier ?? 'N/A' }}">{{ $reg->vehicle->display_identifier ?? 'N/A' }}</div>
                                         </td>
-                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ $reg->expiry_date }}</td>
+                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ \Carbon\Carbon::parse($reg->expiry_date)->format('M d, Y') }}</td>
+                                        <td class="text-sm">
+                                            @if($daysLeft > 0)
+                                                <span class="text-orange-600 font-semibold">{{ (int)$daysLeft }}d left</span>
+                                            @elseif($daysLeft == 0)
+                                                <span class="text-red-600 font-bold">Due today</span>
+                                            @else
+                                                <span class="text-red-600 font-bold">{{ abs((int)$daysLeft) }}d overdue</span>
+                                            @endif
+                                        </td>
                                         <td class="action-cell text-right">
                                             <div class="maint-row-actions justify-end">
                                                 <a href="{{ route('dashboard.update-document', ['type' => 'registration', 'vehicleId' => $reg->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update registration" aria-label="Update registration for {{ $reg->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
@@ -444,7 +477,7 @@
                                     </tr>
                                 @endforeach
                                 @if($expiringRegistrations->isEmpty())
-                                    <tr><td colspan="3" class="px-3 py-8 text-center text-gray-500 text-sm">No registrations expiring within 30 days.</td></tr>
+                                    <tr><td colspan="4" class="px-3 py-8 text-center text-gray-500 text-sm">No registrations expiring within 30 days.</td></tr>
                                 @endif
                             </tbody>
                         </table>
@@ -460,18 +493,29 @@
                         <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="vehicle-cell w-[46%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                                    <th scope="col" class="expiry-cell w-[34%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="vehicle-cell w-[36%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                                    <th scope="col" class="expiry-cell w-[28%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="text-left text-xs font-medium uppercase tracking-wider w-[22%]">Time Left</th>
                                     <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
                                 @foreach($expiringInsurances as $ins)
+                                    @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp
                                     <tr class="hover:bg-gray-50 transition-colors">
                                         <td class="vehicle-cell text-sm font-medium text-gray-900">
                                             <div class="truncate" title="{{ $ins->vehicle->display_identifier ?? 'N/A' }}">{{ $ins->vehicle->display_identifier ?? 'N/A' }}</div>
                                         </td>
-                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ $ins->expiry_date }}</td>
+                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ \Carbon\Carbon::parse($ins->expiry_date)->format('M d, Y') }}</td>
+                                        <td class="text-sm">
+                                            @if($daysLeft > 0)
+                                                <span class="text-orange-600 font-semibold">{{ (int)$daysLeft }}d left</span>
+                                            @elseif($daysLeft == 0)
+                                                <span class="text-red-600 font-bold">Due today</span>
+                                            @else
+                                                <span class="text-red-600 font-bold">{{ abs((int)$daysLeft) }}d overdue</span>
+                                            @endif
+                                        </td>
                                         <td class="action-cell text-right">
                                             <div class="maint-row-actions justify-end">
                                                 <a href="{{ route('dashboard.update-document', ['type' => 'insurance', 'vehicleId' => $ins->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update insurance" aria-label="Update insurance for {{ $ins->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
@@ -480,7 +524,7 @@
                                     </tr>
                                 @endforeach
                                 @if($expiringInsurances->isEmpty())
-                                    <tr><td colspan="3" class="px-3 py-8 text-center text-gray-500 text-sm">No insurances expiring within 30 days.</td></tr>
+                                    <tr><td colspan="4" class="px-3 py-8 text-center text-gray-500 text-sm">No insurances expiring within 30 days.</td></tr>
                                 @endif
                             </tbody>
                         </table>

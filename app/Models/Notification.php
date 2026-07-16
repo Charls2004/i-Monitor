@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Vehicle;
 
 class Notification extends Model
 {
@@ -27,4 +28,9 @@ class Notification extends Model
     protected $casts = [
         'is_read' => 'boolean',
     ];
+
+    public function vehicle()
+    {
+        return $this->belongsTo(Vehicle::class, 'vehicle_id', 'vehicle_id');
+    }
 }
