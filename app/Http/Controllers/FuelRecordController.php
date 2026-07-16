@@ -118,10 +118,25 @@ class FuelRecordController extends FuelController
             }
         }
 
+        $prefillVehicleId = null;
+        if (!empty($wsPrefill['plate_number'])) {
+            $plate = strtolower(preg_replace('/[^a-z0-9]/i', '', $wsPrefill['plate_number']));
+            if (strlen($plate) > 2) {
+                foreach ($managedVehicles as $v) {
+                    $optText = strtolower(preg_replace('/[^a-z0-9]/i', '', $v->fuel_identifier));
+                    if (str_contains($optText, $plate)) {
+                        $prefillVehicleId = $v->vehicle_id;
+                        break;
+                    }
+                }
+            }
+        }
+
         return view('fuel.records.create', [
-            'managedVehicles' => $managedVehicles,
-            'record'          => new FuelRecord(),
-            'wsPrefill'       => $wsPrefill,
+            'managedVehicles'  => $managedVehicles,
+            'record'           => new FuelRecord(),
+            'wsPrefill'        => $wsPrefill,
+            'prefillVehicleId' => $prefillVehicleId,
         ]);
     }
 

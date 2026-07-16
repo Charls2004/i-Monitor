@@ -8,7 +8,7 @@
 @endphp
 <div class="im-page-header mb-6 flex flex-col md:flex-row md:items-center justify-between">
     <div class="im-page-header__intro mb-4 md:mb-0">
-        <h2 class="text-2xl font-bold text-gray-900">Record New Fuel Transaction</h2>
+        <h2 class="text-2xl font-bold text-gray-900">Record fuel transaction</h2>
         <p class="text-sm text-gray-500">Fill out the Driver’s Trip Ticket and upload the required supporting documents.</p>
     </div>
 </div>
@@ -27,69 +27,6 @@
     @csrf
     @if($record->exists) @method('PUT') @endif
 
-    <!-- ==================== Fuel Summary ==================== -->
-    <div class="maint-panel-card mb-6">
-        <div class="maint-panel-card__header border-b border-gray-100 bg-gray-50/50 px-6 py-4">
-            <h3 class="text-lg font-bold text-gray-900">Fuel Summary</h3>
-        </div>
-        <div class="p-6">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div class="maint-field mb-0">
-                    <label class="maint-field__label">Asset <span class="text-red-500">*</span></label>
-                    <div class="maint-field__box">
-                        <select name="vehicle_id" required>
-                            <option value="">Select asset</option>
-                            @foreach($managedVehicles as $v)
-                                <option value="{{ $v->vehicle_id }}" {{ old('vehicle_id', $record->vehicle_id) == $v->vehicle_id ? 'selected' : '' }}>
-                                    {{ $v->fuel_identifier }} ({{ $v->isMachinery() ? 'Machinery' : 'Vehicle' }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="maint-field mb-0">
-                    <label class="maint-field__label">Transaction Date <span class="text-red-500">*</span></label>
-                    <div class="maint-field__box">
-                        <input type="date" name="transaction_date" value="{{ old('transaction_date', $record->transaction_date?->format('Y-m-d') ?? now()->format('Y-m-d')) }}" required>
-                    </div>
-                </div>
-                <div class="maint-field mb-0">
-                    <label class="maint-field__label">Reporting Year <span class="text-red-500">*</span></label>
-                    <div class="maint-field__box">
-                        <input type="number" name="record_year" value="{{ old('record_year', $record->record_year ?? now()->year) }}" min="2000" max="2100" required>
-                    </div>
-                </div>
-                <div class="maint-field mb-0">
-                    <label class="maint-field__label">Reporting Month <span class="text-red-500">*</span></label>
-                    <div class="maint-field__box">
-                        <select name="record_month" required>
-                            @for($m = 1; $m <= 12; $m++)
-                                <option value="{{ $m }}" {{ old('record_month', $record->record_month ?? now()->month) == $m ? 'selected' : '' }}>{{ date('F', mktime(0,0,0,$m,1)) }}</option>
-                            @endfor
-                        </select>
-                    </div>
-                </div>
-                <div class="maint-field mb-0">
-                    <label class="maint-field__label">Fuel Quantity (Liters) <span class="text-red-500">*</span></label>
-                    <div class="maint-field__box">
-                        <input type="number" id="base_liters" name="liters" value="{{ old('liters', $record->liters) }}" step="0.01" min="0.01" required oninput="checkLiters()">
-                    </div>
-                </div>
-                <div class="maint-field mb-0">
-                    <label class="maint-field__label">Fuel Amount (₱) <span class="text-red-500">*</span></label>
-                    <div class="maint-field__box">
-                        <input type="number" name="expense_amount" value="{{ old('expense_amount', $record->expense_amount) }}" step="0.01" min="0" required>
-                    </div>
-                </div>
-                <div class="maint-field md:col-span-2 mb-0">
-                    <label class="maint-field__label">Remarks</label>
-                    <div class="maint-field__box">
-                        <textarea name="notes" rows="1">{{ old('notes', $record->notes) }}</textarea>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- ==================== Driver's Trip Ticket ==================== -->
     <div class="maint-panel-card mb-6">
@@ -104,7 +41,7 @@
                     <div class="maint-field mb-0">
                         <label class="maint-field__label">Name of Driver <span class="text-red-500">*</span></label>
                         <div class="maint-field__box">
-                            <input type="text" name="trip_ticket[driver_name]" value="{{ old('trip_ticket.driver_name', $record->tripTicket?->driver_name) }}" required>
+                            <input type="text" name="trip_ticket[driver_name]" value="{{ old('trip_ticket.driver_name', $record->tripTicket?->driver_name ?? ($wsPrefill['driver_name'] ?? '')) }}" required>
                         </div>
                     </div>
                     <div class="maint-field mb-0">
@@ -116,7 +53,7 @@
                     <div class="maint-field mb-0">
                         <label class="maint-field__label">Plate / Body / Engine Number <span class="text-red-500">*</span></label>
                         <div class="maint-field__box">
-                            <input type="text" name="trip_ticket[plate_number]" value="{{ old('trip_ticket.plate_number', $record->tripTicket?->plate_number) }}" required>
+                            <input type="text" name="trip_ticket[plate_number]" value="{{ old('trip_ticket.plate_number', $record->tripTicket?->plate_number ?? ($wsPrefill['plate_number'] ?? '')) }}" required>
                         </div>
                     </div>
                     <div class="maint-field mb-0">
@@ -177,7 +114,7 @@
                     <div class="maint-field mb-0">
                         <label class="maint-field__label">Gasoline Issued (L)</label>
                         <div class="maint-field__box">
-                            <input type="number" id="gas_a" name="trip_ticket[gas_balance_a]" value="{{ old('trip_ticket.gas_balance_a', $record->tripTicket?->gas_balance_a) }}" step="0.01" oninput="calcGas()">
+                            <input type="number" id="gas_a" name="trip_ticket[gas_balance_a]" value="{{ old('trip_ticket.gas_balance_a', $record->tripTicket?->gas_balance_a ?? ($wsPrefill['quantity'] ?? '')) }}" step="0.01" oninput="calcGas()">
                         </div>
                     </div>
                     <div class="maint-field mb-0">
@@ -344,21 +281,91 @@
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Amount (₱)</label>
                     <div class="maint-field__box">
-                        <input type="number" name="receipt[amount]" value="{{ old('receipt.amount', $record->receipt?->amount ?? $record->expense_amount) }}" step="0.01" min="0" placeholder="0.00">
+                        <input type="number" name="receipt[amount]" value="{{ old('receipt.amount', $record->receipt?->amount ?? $record->expense_amount) }}" step="0.01" min="0" placeholder="0.00" oninput="let ea = document.querySelector('input[name=\'expense_amount\']'); if(ea) ea.value = this.value;">
                     </div>
-                    <p class="maint-field__hint">Auto-filled from Fuel Amount above.</p>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Liters on Receipt</label>
                     <div class="maint-field__box">
-                        <input type="number" name="receipt[liters]" value="{{ old('receipt.liters', $record->receipt?->liters ?? $record->liters) }}" step="0.01" min="0" placeholder="0.00">
+                        <input type="number" name="receipt[liters]" value="{{ old('receipt.liters', $record->receipt?->liters ?? ($record->liters ?? ($wsPrefill['quantity'] ?? ''))) }}" step="0.01" min="0" placeholder="0.00">
                     </div>
-                    <p class="maint-field__hint">Auto-filled from Fuel Quantity above.</p>
                 </div>
                 <div class="maint-field md:col-span-2 mb-0">
                     <label class="maint-field__label">Remarks</label>
                     <div class="maint-field__box">
                         <input type="text" name="receipt[remarks]" value="{{ old('receipt.remarks', $record->receipt?->remarks) }}" placeholder="Optional notes about the receipt">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Fuel Summary ==================== -->
+    <div class="maint-panel-card mb-6" id="fuelSummarySection">
+        <div class="maint-panel-card__header border-b border-gray-100 bg-gray-50/50 px-6 py-4" style="display:flex;align-items:center;justify-content:space-between;">
+            <h3 class="text-lg font-bold text-gray-900">Fuel Summary</h3>
+            <span style="display:inline-flex;align-items:center;gap:0.4rem;background:#f3f4f6;border:1px solid #d1d5db;border-radius:999px;padding:0.2rem 0.75rem;font-size:0.75rem;font-weight:600;color:#374151;">
+                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                Auto-fills from above
+            </span>
+        </div>
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="maint-field mb-0">
+                    <label class="maint-field__label">Asset <span class="text-red-500">*</span></label>
+                    <div class="maint-field__box">
+                        <select name="vehicle_id" required>
+                            <option value="">Select asset</option>
+                            @foreach($managedVehicles as $v)
+                                <option value="{{ $v->vehicle_id }}" {{ old('vehicle_id', $record->vehicle_id ?? ($prefillVehicleId ?? '')) == $v->vehicle_id ? 'selected' : '' }}>
+                                    {{ $v->fuel_identifier }} ({{ $v->isMachinery() ? 'Machinery' : 'Vehicle' }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <p class="maint-field__hint">Matches Plate No. above.</p>
+                </div>
+                <div class="maint-field mb-0">
+                    <label class="maint-field__label">Transaction Date <span class="text-red-500">*</span></label>
+                    <div class="maint-field__box">
+                        <input type="date" name="transaction_date" value="{{ old('transaction_date', $record->transaction_date?->format('Y-m-d') ?? ($wsPrefill['date'] ?? now()->format('Y-m-d'))) }}" required>
+                    </div>
+                    <p class="maint-field__hint">Matches Withdrawal Slip Date.</p>
+                </div>
+                <div class="maint-field mb-0">
+                    <label class="maint-field__label">Reporting Year <span class="text-red-500">*</span></label>
+                    <div class="maint-field__box">
+                        <input type="number" name="record_year" value="{{ old('record_year', $record->record_year ?? now()->year) }}" min="2000" max="2100" required>
+                    </div>
+                </div>
+                <div class="maint-field mb-0">
+                    <label class="maint-field__label">Reporting Month <span class="text-red-500">*</span></label>
+                    <div class="maint-field__box">
+                        <select name="record_month" required>
+                            @for($m = 1; $m <= 12; $m++)
+                                <option value="{{ $m }}" {{ old('record_month', $record->record_month ?? now()->month) == $m ? 'selected' : '' }}>{{ date('F', mktime(0,0,0,$m,1)) }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                </div>
+                <div class="maint-field mb-0">
+                    <label class="maint-field__label">Fuel Quantity (Liters) <span class="text-red-500">*</span></label>
+                    <div class="maint-field__box">
+                        <input type="number" id="base_liters" name="liters" value="{{ old('liters', $record->liters ?? ($wsPrefill['quantity'] ?? '')) }}" step="0.01" min="0.01" required oninput="checkLiters()">
+                    </div>
+                    <p class="maint-field__hint">Matches Withdrawal Slip Qty.</p>
+                </div>
+                <div class="maint-field mb-0">
+                    <label class="maint-field__label">Fuel Amount (₱) <span class="text-red-500">*</span></label>
+                    <div class="maint-field__box">
+                        <input type="number" name="expense_amount" value="{{ old('expense_amount', $record->expense_amount) }}" step="0.01" min="0" required>
+                    </div>
+                    <p class="maint-field__hint">Matches Receipt Amt.</p>
+                </div>
+                <div class="maint-field md:col-span-2 mb-0">
+                    <label class="maint-field__label">Remarks</label>
+                    <div class="maint-field__box">
+                        <textarea name="notes" rows="1">{{ old('notes', $record->notes) }}</textarea>
                     </div>
                 </div>
             </div>
@@ -386,11 +393,16 @@
                 <div>
                     @include('vehicles._document_upload_field', [
                         'name' => 'withdrawal_slip_file',
-                        'label' => 'Withdrawal Slip',
-                        'required' => !$record->exists,
+                        'label' => 'Withdrawal Slip' . (empty($wsPrefill) ? ' *' : ''),
+                        'required' => !$record->exists && empty($wsPrefill),
                         'allowPdf' => true,
                     ])
-                    @if($record->exists && $record->documents->where('document_type', 'withdrawal_slip')->count())
+                    @if(!empty($wsPrefill))
+                        <div class="text-xs text-blue-600 mt-1 font-medium flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Auto-linked from system record.
+                        </div>
+                    @elseif($record->exists && $record->documents->where('document_type', 'withdrawal_slip')->count())
                         <div class="text-xs text-green-600 mt-1">✓ Uploaded. Choose a file to replace it.</div>
                     @endif
                 </div>
@@ -552,6 +564,8 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // --- FANCY UPLOADER JS LOGIC ---
+document.addEventListener('DOMContentLoaded', function() {
+
 const cameraModal = document.getElementById('documentCameraModal');
 const cameraBackdrop = document.getElementById('documentCameraBackdrop');
 const cameraCloseBtn = document.getElementById('documentCameraClose');
@@ -769,9 +783,22 @@ if (cameraCancelBtn) cameraCancelBtn.addEventListener('click', closeCameraModal)
 if (cameraCloseBtn) cameraCloseBtn.addEventListener('click', closeCameraModal);
 if (cameraBackdrop) cameraBackdrop.addEventListener('click', closeCameraModal);
 
-// Auto-scroll & highlight withdrawal slip section if prefilled from Withdrawal Slip page
+// Trigger initial sync on page load if prefilled from Withdrawal Slip
 @if(!empty($wsPrefill))
-(function() {
+    const fieldsToSync = [
+        'withdrawal_slip[plate_number]',
+        'withdrawal_slip[driver_name]',
+        'withdrawal_slip[date]',
+        'withdrawal_slip[quantity]'
+    ];
+    fieldsToSync.forEach(name => {
+        const el = document.querySelector(`input[name="${name}"]`);
+        if (el && el.value) {
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    });
+
+    // Auto-scroll & highlight withdrawal slip section
     const wsSection = document.getElementById('withdrawalSlipSection');
     if (wsSection) {
         setTimeout(function() {
@@ -781,8 +808,90 @@ if (cameraBackdrop) cameraBackdrop.addEventListener('click', closeCameraModal);
             setTimeout(function() { wsSection.style.boxShadow = ''; }, 2500);
         }, 600);
     }
-})();
 @endif
+
+}); // end DOMContentLoaded
+
+// Auto-sync form fields across sections
+document.addEventListener('input', function(e) {
+    
+    // --- 1. Plate Number Sync ---
+    if (e.target.name === 'withdrawal_slip[plate_number]') {
+        const ttPlate = document.querySelector('input[name="trip_ticket[plate_number]"]');
+        if (ttPlate) ttPlate.value = e.target.value;
+    }
+    if (e.target.name === 'trip_ticket[plate_number]') {
+        const wsPlate = document.querySelector('input[name="withdrawal_slip[plate_number]"]');
+        if (wsPlate) wsPlate.value = e.target.value;
+    }
+    if (e.target.name === 'withdrawal_slip[plate_number]' || e.target.name === 'trip_ticket[plate_number]') {
+        const assetSelect = document.querySelector('select[name="vehicle_id"]');
+        if (assetSelect && e.target.value) {
+            const plate = e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '');
+            for (let i = 0; i < assetSelect.options.length; i++) {
+                const optText = assetSelect.options[i].text.toLowerCase().replace(/[^a-z0-9]/g, '');
+                if (optText.includes(plate) && plate.length > 2) {
+                    assetSelect.selectedIndex = i;
+                    break;
+                }
+            }
+        }
+    }
+
+    // --- 2. Driver Name Sync ---
+    if (e.target.name === 'withdrawal_slip[driver_name]') {
+        const ttDriver = document.querySelector('input[name="trip_ticket[driver_name]"]');
+        if (ttDriver) ttDriver.value = e.target.value;
+    }
+    if (e.target.name === 'trip_ticket[driver_name]') {
+        const wsDriver = document.querySelector('input[name="withdrawal_slip[driver_name]"]');
+        if (wsDriver) wsDriver.value = e.target.value;
+    }
+    
+    // --- 3. Date Sync ---
+    if (e.target.name === 'withdrawal_slip[date]') {
+        const dateInput = document.querySelector('input[name="transaction_date"]');
+        if (dateInput) {
+            dateInput.value = e.target.value;
+            const d = new Date(e.target.value);
+            if (!isNaN(d.getTime())) {
+                const yearInput = document.querySelector('input[name="record_year"]');
+                const monthSelect = document.querySelector('select[name="record_month"]');
+                if (yearInput) yearInput.value = d.getFullYear();
+                if (monthSelect) monthSelect.value = d.getMonth() + 1;
+            }
+        }
+    }
+
+    // --- 4. Quantity (Gasoline Issued) Sync ---
+    if (e.target.name === 'withdrawal_slip[quantity]') {
+        // Sync to Trip Ticket (Gasoline Issued)
+        const ttGas = document.getElementById('gas_a');
+        if (ttGas) {
+            ttGas.value = e.target.value;
+            if (typeof calcGas === 'function') calcGas();
+        }
+        
+        // Sync to Receipt (Liters)
+        const recLiters = document.querySelector('input[name="receipt[liters]"]');
+        if (recLiters) recLiters.value = e.target.value;
+
+        // Sync to Fuel Summary (Liters)
+        const baseLiters = document.getElementById('base_liters');
+        if (baseLiters) {
+            baseLiters.value = e.target.value;
+            if (typeof checkLiters === 'function') checkLiters();
+        }
+    }
+
+    // --- 5. Amount Sync ---
+    if (e.target.name === 'receipt[amount]') {
+        const expAmount = document.querySelector('input[name="expense_amount"]');
+        if (expAmount) {
+            expAmount.value = e.target.value;
+        }
+    }
+});
 </script>
 @endsection
 
