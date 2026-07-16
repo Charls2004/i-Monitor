@@ -265,6 +265,14 @@ class VehicleController extends Controller
             'description' => "Vehicle {$vehicle->plate_number} created.",
         ]);
 
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Vehicle added successfully.',
+                'vehicle_id' => $vehicle->vehicle_id,
+            ]);
+        }
+
         return back()->with('success', 'Vehicle added successfully.');
     }
 

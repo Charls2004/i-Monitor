@@ -827,7 +827,12 @@
         const feedbackContainer = document.createElement('div');
         feedbackContainer.id = 'addVehicleFormFeedback';
         feedbackContainer.className = 'hidden mb-4 rounded-md border px-3 py-2 text-sm';
-        if (form && form.firstElementChild) {
+        const modalBody = form ? form.querySelector('.maint-modal__body') : null;
+        if (modalBody && modalBody.firstElementChild) {
+            modalBody.insertBefore(feedbackContainer, modalBody.firstElementChild);
+        } else if (modalBody) {
+            modalBody.appendChild(feedbackContainer);
+        } else if (form && form.firstElementChild) {
             form.insertBefore(feedbackContainer, form.firstElementChild);
         } else if (form) {
             form.appendChild(feedbackContainer);
@@ -1511,13 +1516,20 @@
                         const errors = data.errors || {};
                         const message = Object.values(errors).flat().filter(Boolean).join('<br>');
                         setFormFeedback(message || 'Unable to save the vehicle. Please try again.', 'error');
+                        // Re-enable submit button on error
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = 'Save';
+                            submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                        }
                         return;
                     }
 
-                    setFormFeedback(data.message || 'Vehicle added successfully.', 'success');
+                    setFormFeedback((data.message || 'Vehicle added successfully.') + ' Reloading...', 'success');
+                    // Reload the page to show the new vehicle with its QR code
+                    setTimeout(() => { window.location.reload(); }, 1200);
                 } catch (error) {
                     setFormFeedback('Unable to save the vehicle. Please try again.', 'error');
-                } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;
                         submitBtn.innerHTML = 'Save';

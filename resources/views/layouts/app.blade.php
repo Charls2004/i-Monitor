@@ -332,7 +332,7 @@
 <div id="main-wrapper" class="flex h-screen overflow-hidden transition-all duration-500">
 
     <!-- SIDEBAR (role‑based, with LARGER ICONS) -->
-    <aside id="sidebar" class="w-[100px] text-white flex-shrink-0 flex flex-col min-h-0 h-full transition-all duration-300 ease-in-out" style="background: linear-gradient(180deg, #0f172a 0%, #0c1222 100%);">
+    <aside id="sidebar" class="w-64 text-white flex-shrink-0 flex flex-col min-h-0 h-full transition-all duration-300 ease-in-out" style="background: linear-gradient(180deg, #0f172a 0%, #0c1222 100%);">
 
         <!-- LOGO -->
         <div class="sidebar-logo">

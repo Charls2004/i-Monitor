@@ -87,9 +87,8 @@
      ========================================================= --}}
 @if(auth()->user()->hasRole('admin'))
 
-    <div class="grid grid-cols-1 gap-6 mb-8 lg:grid-cols-12">
-        <div class="order-1 lg:order-2 lg:col-span-4">
-            <div class="grid grid-cols-1 gap-4 dashboard-stat-grid">
+    <div class="mb-8">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                 <div class="maint-stat-card">
                     <div class="maint-stat-card__label">Total Vehicles</div>
                     <div class="maint-stat-card__value-row">
@@ -135,11 +134,11 @@
                         <span class="maint-stat-card__value maint-stat-card__value--currency">&#8369;{{ number_format($totalExpenses, 2) }}</span>
                     </div>
                 </div>
-            </div>
         </div>
+    </div>
 
-        <div class="order-2 lg:order-1 lg:col-span-8">
-            <div class="dashboard-expiring-documents-grid grid grid-cols-1 gap-6 items-start md:grid-cols-2">
+    <div class="mb-8">
+        <div class="dashboard-expiring-documents-grid grid grid-cols-1 gap-6 items-start md:grid-cols-2">
                 <div class="maint-table-card maint-table-card--fluid">
                     <div class="maint-table-card__header">
                         <h3>Expiring Registrations</h3>
@@ -211,7 +210,6 @@
                         </table>
                     </div>
                 </div>
-            </div>
         </div>
     </div>
 
@@ -288,7 +286,7 @@
      ========================================================= --}}
 @elseif(auth()->user()->hasRole('staff2'))
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 dashboard-stat-grid">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <div class="maint-stat-card">
             <div class="maint-stat-card__label">Total Vehicles</div>
             <div class="maint-stat-card__value-row">
@@ -374,9 +372,8 @@
      ========================================================= --}}
 @elseif(auth()->user()->hasRole('staff1'))
 
-    <div class="grid grid-cols-1 gap-6 mb-8 lg:grid-cols-12">
-        <div class="order-1 lg:order-2 lg:col-span-4">
-            <div class="grid grid-cols-1 gap-4 dashboard-stat-grid">
+    <div class="mb-8">
+        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="maint-stat-card">
                     <div class="maint-stat-card__label">Total Vehicles</div>
                     <div class="maint-stat-card__value-row">
@@ -413,11 +410,11 @@
                         <span class="maint-stat-card__value text-green-600">{{ $serviceableVehicles }}</span>
                     </div>
                 </div>
-            </div>
         </div>
+    </div>
 
-        <div class="order-2 lg:order-1 lg:col-span-8">
-            <div class="dashboard-expiring-documents-grid grid grid-cols-1 gap-6 items-start md:grid-cols-2">
+    <div class="mb-8">
+        <div class="dashboard-expiring-documents-grid grid grid-cols-1 gap-6 items-start md:grid-cols-2">
                 <div class="maint-table-card maint-table-card--fluid">
                     <div class="maint-table-card__header">
                         <h3>Expiring Registrations (30 days)</h3>
@@ -489,7 +486,6 @@
                         </table>
                     </div>
                 </div>
-            </div>
         </div>
     </div>
 
