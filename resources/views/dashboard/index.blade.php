@@ -25,6 +25,7 @@
     }
 
     .dashboard-expiring-documents-table .expiry-cell,
+    .dashboard-expiring-documents-table .time-left-cell,
     .dashboard-expiring-documents-table .action-cell {
         white-space: nowrap;
     }
@@ -44,11 +45,15 @@
     }
 
     .dashboard-expiring-documents-table .vehicle-cell {
-        width: 42%;
+        width: 35%;
     }
 
     .dashboard-expiring-documents-table .expiry-cell {
-        width: 32%;
+        width: 25%;
+    }
+
+    .dashboard-expiring-documents-table .time-left-cell {
+        width: 25%;
     }
 
     .dashboard-expiring-action-btn {
@@ -148,9 +153,9 @@
                         <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="vehicle-cell w-[36%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                                    <th scope="col" class="expiry-cell w-[28%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
-                                    <th scope="col" class="text-left text-xs font-medium uppercase tracking-wider w-[22%]">Time Left</th>
+                                    <th scope="col" class="vehicle-cell text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                                    <th scope="col" class="expiry-cell text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="time-left-cell text-left text-xs font-medium uppercase tracking-wider">Time Left</th>
                                     <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
                                 </tr>
                             </thead>
@@ -162,7 +167,7 @@
                                             <div class="truncate" title="{{ $reg->vehicle->display_identifier ?? 'N/A' }}">{{ $reg->vehicle->display_identifier ?? 'N/A' }}</div>
                                         </td>
                                         <td class="expiry-cell text-sm text-red-600 font-medium">{{ \Carbon\Carbon::parse($reg->expiry_date)->format('M d, Y') }}</td>
-                                        <td class="text-sm">
+                                        <td class="time-left-cell text-sm">
                                             @if($daysLeft > 0)
                                                 <span class="text-orange-600 font-semibold">{{ (int)$daysLeft }}d left</span>
                                             @elseif($daysLeft == 0)
@@ -195,9 +200,9 @@
                         <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="vehicle-cell w-[36%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                                    <th scope="col" class="expiry-cell w-[28%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
-                                    <th scope="col" class="text-left text-xs font-medium uppercase tracking-wider w-[22%]">Time Left</th>
+                                    <th scope="col" class="vehicle-cell text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                                    <th scope="col" class="expiry-cell text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="time-left-cell text-left text-xs font-medium uppercase tracking-wider">Time Left</th>
                                     <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
                                 </tr>
                             </thead>
@@ -209,7 +214,7 @@
                                             <div class="truncate" title="{{ $ins->vehicle->display_identifier ?? 'N/A' }}">{{ $ins->vehicle->display_identifier ?? 'N/A' }}</div>
                                         </td>
                                         <td class="expiry-cell text-sm text-red-600 font-medium">{{ \Carbon\Carbon::parse($ins->expiry_date)->format('M d, Y') }}</td>
-                                        <td class="text-sm">
+                                        <td class="time-left-cell text-sm">
                                             @if($daysLeft > 0)
                                                 <span class="text-orange-600 font-semibold">{{ (int)$daysLeft }}d left</span>
                                             @elseif($daysLeft == 0)
@@ -446,9 +451,9 @@
                         <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="vehicle-cell w-[36%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                                    <th scope="col" class="expiry-cell w-[28%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
-                                    <th scope="col" class="text-left text-xs font-medium uppercase tracking-wider w-[22%]">Time Left</th>
+                                    <th scope="col" class="vehicle-cell text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                                    <th scope="col" class="expiry-cell text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="time-left-cell text-left text-xs font-medium uppercase tracking-wider">Time Left</th>
                                     <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
                                 </tr>
                             </thead>
@@ -460,7 +465,7 @@
                                             <div class="truncate" title="{{ $reg->vehicle->display_identifier ?? 'N/A' }}">{{ $reg->vehicle->display_identifier ?? 'N/A' }}</div>
                                         </td>
                                         <td class="expiry-cell text-sm text-red-600 font-medium">{{ \Carbon\Carbon::parse($reg->expiry_date)->format('M d, Y') }}</td>
-                                        <td class="text-sm">
+                                        <td class="time-left-cell text-sm">
                                             @if($daysLeft > 0)
                                                 <span class="text-orange-600 font-semibold">{{ (int)$daysLeft }}d left</span>
                                             @elseif($daysLeft == 0)
@@ -493,9 +498,9 @@
                         <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="vehicle-cell w-[36%] text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                                    <th scope="col" class="expiry-cell w-[28%] text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
-                                    <th scope="col" class="text-left text-xs font-medium uppercase tracking-wider w-[22%]">Time Left</th>
+                                    <th scope="col" class="vehicle-cell text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                                    <th scope="col" class="expiry-cell text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
+                                    <th scope="col" class="time-left-cell text-left text-xs font-medium uppercase tracking-wider">Time Left</th>
                                     <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
                                 </tr>
                             </thead>
@@ -507,7 +512,7 @@
                                             <div class="truncate" title="{{ $ins->vehicle->display_identifier ?? 'N/A' }}">{{ $ins->vehicle->display_identifier ?? 'N/A' }}</div>
                                         </td>
                                         <td class="expiry-cell text-sm text-red-600 font-medium">{{ \Carbon\Carbon::parse($ins->expiry_date)->format('M d, Y') }}</td>
-                                        <td class="text-sm">
+                                        <td class="time-left-cell text-sm">
                                             @if($daysLeft > 0)
                                                 <span class="text-orange-600 font-semibold">{{ (int)$daysLeft }}d left</span>
                                             @elseif($daysLeft == 0)

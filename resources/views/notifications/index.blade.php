@@ -2,6 +2,60 @@
 @section('title', auth()->user()->role === 'fuel_staff' ? 'Notifications' : 'Reminders')
 
 @section('content')
+<style>
+    .dashboard-expiring-documents-scroll {
+        overflow-x: hidden;
+    }
+
+    .dashboard-expiring-documents-table {
+        width: 100%;
+        table-layout: fixed;
+    }
+
+    .dashboard-expiring-documents-table th,
+    .dashboard-expiring-documents-table td {
+        padding: 0.45rem 0.625rem;
+        font-size: 0.8125rem;
+    }
+
+    .dashboard-expiring-documents-table .vehicle-cell {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        width: 35%;
+    }
+
+    .dashboard-expiring-documents-table .expiry-cell {
+        white-space: nowrap;
+        width: 25%;
+    }
+
+    .dashboard-expiring-documents-table .time-left-cell {
+        white-space: nowrap;
+        width: 25%;
+    }
+
+    .dashboard-expiring-documents-table .action-cell {
+        white-space: nowrap;
+        width: 4rem;
+        min-width: 4rem;
+        padding-right: 0.875rem;
+    }
+    
+    .dashboard-expiring-documents-table .action-cell * {
+        overflow: visible;
+    }
+
+    @media (max-width: 767px) {
+        .dashboard-expiring-documents-scroll {
+            overflow-x: auto;
+        }
+        .dashboard-expiring-documents-table {
+            min-width: 22rem;
+        }
+    }
+</style>
+
 <div class="mb-6">
     <h2 class="text-2xl font-bold text-gray-900">{{ auth()->user()->role === 'fuel_staff' ? 'Notifications' : 'Reminders' }}</h2>
     <p class="text-sm text-gray-500 mt-1">System alerts, vehicle document expirations, and important messages.</p>
@@ -35,38 +89,39 @@
 @if(auth()->user()->role !== 'fuel_staff')
 
 {{-- ===== REGISTRATION EXPIRATION BOX ===== --}}
-<div class="maint-table-card mb-6">
+<div class="dashboard-expiring-documents-grid grid grid-cols-1 gap-6 items-start md:grid-cols-2 mb-6">
+<div class="maint-table-card maint-table-card--fluid">
     <div class="maint-table-card__header">
         <h3>Registration Expiring</h3>
         <span class="maint-badge maint-badge--danger">{{ $registrationNotifications->count() }} alert{{ $registrationNotifications->count() !== 1 ? 's' : '' }}</span>
     </div>
-    <div class="maint-table-card__scroll overflow-x-auto w-full">
-        <table class="min-w-full divide-y divide-gray-200">
+    <div class="dashboard-expiring-documents-scroll w-full">
+        <table class="dashboard-expiring-documents-table divide-y divide-gray-200">
             <thead>
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expiry Date</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Left</th>
-                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                    <th scope="col" class="vehicle-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                    <th scope="col" class="expiry-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expiry Date</th>
+                    <th scope="col" class="time-left-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Left</th>
+                    <th scope="col" class="action-cell text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
                 @forelse($registrationNotifications as $notification)
                     <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="text-sm font-semibold text-gray-900">{{ $vehicleLabel($notification->vehicle) }}</span>
+                        <td class="vehicle-cell">
+                            <span class="text-sm font-semibold text-gray-900 truncate block" title="{{ $vehicleLabel($notification->vehicle) }}">{{ $vehicleLabel($notification->vehicle) }}</span>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                        <td class="expiry-cell text-sm text-gray-600">
                             @if($notification->due_date)
                                 {{ \Carbon\Carbon::parse($notification->due_date)->format('M d, Y') }}
                             @else
                                 <span class="text-gray-400">—</span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <td class="time-left-cell text-sm">
                             {!! $daysLeftBadge($notification->due_date) !!}
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right">
+                        <td class="action-cell text-right">
                             <div class="maint-row-actions justify-end">
                                 @if($notification->vehicle_id)
                                     <a href="{{ route('notifications.update-document', $notification) }}"
@@ -93,38 +148,38 @@
 </div>
 
 {{-- ===== INSURANCE EXPIRATION BOX ===== --}}
-<div class="maint-table-card mb-6">
+<div class="maint-table-card maint-table-card--fluid">
     <div class="maint-table-card__header">
         <h3>Insurance Expiring</h3>
         <span class="maint-badge maint-badge--danger">{{ $insuranceNotifications->count() }} alert{{ $insuranceNotifications->count() !== 1 ? 's' : '' }}</span>
     </div>
-    <div class="maint-table-card__scroll overflow-x-auto w-full">
-        <table class="min-w-full divide-y divide-gray-200">
+    <div class="dashboard-expiring-documents-scroll w-full">
+        <table class="dashboard-expiring-documents-table divide-y divide-gray-200">
             <thead>
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expiry Date</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Left</th>
-                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                    <th scope="col" class="vehicle-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                    <th scope="col" class="expiry-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expiry Date</th>
+                    <th scope="col" class="time-left-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Left</th>
+                    <th scope="col" class="action-cell text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
                 @forelse($insuranceNotifications as $notification)
                     <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="text-sm font-semibold text-gray-900">{{ $vehicleLabel($notification->vehicle) }}</span>
+                        <td class="vehicle-cell">
+                            <span class="text-sm font-semibold text-gray-900 truncate block" title="{{ $vehicleLabel($notification->vehicle) }}">{{ $vehicleLabel($notification->vehicle) }}</span>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                        <td class="expiry-cell text-sm text-gray-600">
                             @if($notification->due_date)
                                 {{ \Carbon\Carbon::parse($notification->due_date)->format('M d, Y') }}
                             @else
                                 <span class="text-gray-400">—</span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <td class="time-left-cell text-sm">
                             {!! $daysLeftBadge($notification->due_date) !!}
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right">
+                        <td class="action-cell text-right">
                             <div class="maint-row-actions justify-end">
                                 @if($notification->vehicle_id)
                                     <a href="{{ route('notifications.update-document', $notification) }}"
@@ -148,6 +203,7 @@
             </tbody>
         </table>
     </div>
+</div>
 </div>
 
 {{-- ===== OTHER ALERTS (non-expiry types) ===== --}}
