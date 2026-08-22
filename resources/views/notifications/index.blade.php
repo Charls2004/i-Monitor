@@ -226,9 +226,9 @@
             <tbody class="bg-white divide-y divide-gray-200">
                 @foreach($notifications as $notification)
                     <tr class="hover:bg-gray-50 transition-colors bg-blue-50/30">
-                        <td class="px-6 py-4">
+                        <td class="px-6 py-4 w-1/3">
                             <div class="text-sm font-bold text-gray-900">{{ $notification->title }}</div>
-                            <div class="text-sm text-gray-500 mt-1">{!! $notification->message !!}</div>
+                            <div class="text-sm text-gray-500 mt-1 whitespace-normal break-words">{!! $notification->message !!}</div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                             @if($notification->due_date)
@@ -281,9 +281,9 @@
                         <td class="px-6 py-4 whitespace-nowrap">
                             <span class="text-sm font-semibold text-gray-900">{{ $vehicleLabel($notification->vehicle) }}</span>
                         </td>
-                        <td class="px-6 py-4">
+                        <td class="px-6 py-4 w-1/2">
                             <div class="text-sm font-bold text-gray-900">{{ $notification->title }}</div>
-                            <div class="text-sm text-gray-500 mt-1">{!! $notification->message !!}</div>
+                            <div class="text-sm text-gray-500 mt-1 whitespace-normal break-words">{!! $notification->message !!}</div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                             {{ $notification->created_at->format('M d, Y h:i A') }}

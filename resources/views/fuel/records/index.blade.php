@@ -19,10 +19,16 @@
         <h2 class="text-2xl font-bold text-gray-900">Fuel Records</h2>
         <p class="text-sm text-gray-500">Manage monthly fuel consumption, structured forms, and supporting documents.</p>
     </div>
-    <a href="{{ route('fuel.records.create') }}" class="maint-btn-submit w-full md:w-auto flex items-center justify-center">
-        <svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        New Transaction
-    </a>
+    <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+        <a href="{{ route('fuel.records.archived') }}" class="whitespace-nowrap inline-flex items-center justify-center gap-2 px-6 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg shadow-sm hover:bg-gray-50 hover:text-gray-900 transition-all w-full md:w-auto min-w-[140px]">
+            <svg class="w-4 h-4 flex-shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+            View Archive
+        </a>
+        <a href="{{ route('fuel.records.create') }}" class="maint-btn-submit w-full md:w-auto flex items-center justify-center">
+            <svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            New Transaction
+        </a>
+    </div>
 </div>
 
 <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200 mb-6">
@@ -136,6 +142,7 @@
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount (₱)</th>
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Price/L</th>
                     <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Docs Status</th>
+                    <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Approval</th>
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
             </thead>
@@ -184,17 +191,43 @@
                                 </div>
                             </div>
                         </td>
+                        <td class="px-3 py-3 text-sm text-center">
+                            @php
+                                $appStatus = $record->approval_status ?? 'pending';
+                                $appClass = $appStatus === 'approved' ? 'bg-green-100 text-green-800' : 
+                                            ($appStatus === 'declined' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800');
+                            @endphp
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium {{ $appClass }} capitalize shadow-sm border {{ str_replace('bg-', 'border-', str_replace('-100', '-200', $appClass)) }}">
+                                {{ $appStatus }}
+                            </span>
+                            @if(auth()->user()->hasRole('fuel_staff') && $appStatus === 'pending')
+                            <div class="mt-1">
+                                <a href="{{ route('fuel.records.edit', $record) }}" class="text-[10px] text-blue-600 font-medium hover:underline">Review &rarr;</a>
+                            </div>
+                            @endif
+                        </td>
                         <td class="px-3 py-3 text-right">
                             <div class="flex justify-end space-x-2">
+                                @php
+                                    $canEdit = auth()->user()->hasRole('fuel_staff') || $record->isDeclined();
+                                @endphp
+                                @if($canEdit)
                                 <a href="{{ route('fuel.records.edit', $record) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit and Upload">
                                     @include('partials.action-icons', ['name' => 'edit'])
                                 </a>
-                                <form method="POST" action="{{ route('fuel.records.archive', $record) }}" class="inline-block" onsubmit="return confirm('Archive this record?');">
+                                @endif
+                                
+                                @if(auth()->user()->hasRole('fuel_staff') || (auth()->user()->hasRole('driver') && !$record->isApproved() && !$record->isPending()))
+                                <form method="POST" action="{{ route('fuel.records.archive', $record) }}" class="inline-block confirm-action"
+                                      data-title="Archive Fuel Record"
+                                      data-message="Archive this record? It will be moved to the archive."
+                                      data-confirm-text="Archive">
                                     @csrf @method('PATCH')
                                     <button type="submit" class="maint-icon-btn maint-icon-btn--delete text-red-600 hover:bg-red-50" title="Archive">
                                         <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
                                     </button>
                                 </form>
+                                @endif
                             </div>
                         </td>
                     </tr>

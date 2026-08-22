@@ -23,7 +23,6 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->timestamps();
 
-            $table->unique(['user_id', 'vehicle_id', 'record_year', 'record_month']);
             $table->foreign('user_id')->references('user_id')->on('users')->cascadeOnDelete();
             $table->foreign('vehicle_id')->references('vehicle_id')->on('vehicles')->cascadeOnDelete();
         });

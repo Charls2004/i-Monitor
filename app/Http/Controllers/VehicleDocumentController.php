@@ -175,6 +175,8 @@ class VehicleDocumentController extends Controller
             'description' => "Registration saved for {$vehicle->plate_number}.",
         ]);
 
+        \Illuminate\Support\Facades\Artisan::call('check:expirations');
+
         return back()->with('success', 'Registration and documents saved.');
     }
 
@@ -211,6 +213,8 @@ class VehicleDocumentController extends Controller
         if ($request->hasFile('cr_document')) {
             $this->vehicleDocuments->upload($registration->vehicle_id, 'cr_document', $request->file('cr_document'));
         }
+
+        \Illuminate\Support\Facades\Artisan::call('check:expirations');
 
         return redirect()->route('vehicle-documents.index')->with('success', 'Registration updated.');
     }
@@ -253,6 +257,8 @@ class VehicleDocumentController extends Controller
             'description' => "Insurance record #{$insurance->insurance_id} created.",
         ]);
 
+        \Illuminate\Support\Facades\Artisan::call('check:expirations');
+
         return back()->with('success', 'Insurance and document saved.');
     }
 
@@ -278,6 +284,8 @@ class VehicleDocumentController extends Controller
         ])->all());
 
         $this->vehicleDocuments->uploadFromRequest($request, $insurance->vehicle_id, self::INSURANCE_DOCUMENTS);
+
+        \Illuminate\Support\Facades\Artisan::call('check:expirations');
 
         return redirect()->route('vehicle-documents.index')->with('success', 'Insurance updated.');
     }

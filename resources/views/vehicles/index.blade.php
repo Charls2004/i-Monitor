@@ -320,18 +320,13 @@
     </div>
 
     <div class="im-page-action-row">
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <button type="button" id="openAddVehicleModal" class="w-full sm:w-auto maint-btn-inline">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                Add New Vehicle
-            </button>
-
+        <div class="flex flex-col sm:flex-row flex-wrap items-start sm:items-center justify-between gap-3">
             <div class="w-full sm:w-auto flex-1 sm:flex-none">
                 @include('partials.list-filter-open', [
                     'action' => route('vehicles.index'),
                     'search' => $search ?? '',
-                    'searchPlaceholder' => 'Search plate or ID...',
-                    'wide' => true,
+                    'searchPlaceholder' => 'Search plate, chassis, type...',
+                    'wide' => false,
                 ])
                     <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="im-filter-select">
                         <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
@@ -353,6 +348,12 @@
                     'search' => $search ?? '',
                     'clearUrl' => route('vehicles.index'),
                     'showArchiveButton' => true,
+                    'extraButtons' => '
+                        <button type="button" id="openAddVehicleModal" class="maint-btn-inline whitespace-nowrap flex-shrink-0" style="padding: 0.35rem 0.75rem;">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                            Add New Vehicle
+                        </button>
+                    '
                 ])
             </div>
         </div>
@@ -522,6 +523,7 @@
                         <option value="motorcycle" {{ old('vehicle_type', 'motorcycle') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
                         <option value="four_wheels" {{ old('vehicle_type') === 'four_wheels' ? 'selected' : '' }}>Four-Wheel</option>
                         <option value="floater" {{ old('vehicle_type') === 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
+                        {{-- Machinery is NOT available here; it is managed exclusively by Fuel Staff --}}
                     </select>
                 </div>
             </div>
@@ -645,7 +647,7 @@
                         <div class="maint-field__box"><input type="text" name="engine_number" id="addVehicleEngineNumberInput" value="{{ old('engine_number') }}" placeholder="e.g. 2NZ-0123456"></div>
                     </div>
                     <div class="maint-field" data-ocr-field="chassis_number" style="margin-bottom: 0;">
-                        <label class="maint-field__label">Chassis No.</label>
+                        <label class="maint-field__label" id="addVehicleChassisLabel">Chassis No.</label>
                         <div class="maint-field__box"><input type="text" name="chassis_number" id="addVehicleChassisNumberInput" value="{{ old('chassis_number') }}" placeholder="e.g. MHF0123456789"></div>
                     </div>
                     <div class="maint-field" style="margin-bottom: 0;">
@@ -1403,6 +1405,13 @@
                 documentsSectionHint.textContent = isFloater
                     ? 'Only a vehicle photo is required for floaters. Insurance document is optional. Use Take Photo or Upload for each document.'
                     : 'Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional. OR and CR uploads will auto-fill matching fields using OCR.';
+            }
+
+            const chassisLabel = document.getElementById('addVehicleChassisLabel');
+            const chassisInput = document.getElementById('addVehicleChassisNumberInput');
+            if (chassisLabel && chassisInput) {
+                chassisLabel.textContent = isFloater ? 'Serial No.' : 'Chassis No.';
+                chassisInput.placeholder = isFloater ? 'e.g. SN-123456' : 'e.g. MHF0123456789';
             }
 
             renderCompletenessPanel();

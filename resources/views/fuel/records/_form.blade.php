@@ -23,160 +23,33 @@
     </div>
 @endif
 
+@if($record->exists && $record->isDeclined())
+    <div class="mb-6 rounded-md border border-red-200 bg-red-50 p-4">
+        <div class="flex">
+            <div class="flex-shrink-0">
+                <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                </svg>
+            </div>
+            <div class="ml-3">
+                <h3 class="text-sm font-medium text-red-800">This record was declined by Fuel Staff</h3>
+                <div class="mt-2 text-sm text-red-700">
+                    <p><strong>Feedback:</strong> {{ $record->approval_feedback }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+@endif
+
 <form id="main-data-form" method="POST" action="{{ $record->exists ? route('fuel.records.update', $record) : route('fuel.records.store') }}" enctype="multipart/form-data" class="space-y-6">
     @csrf
     @if($record->exists) @method('PUT') @endif
 
+    @if(old('source_withdrawal_slip_id', $wsPrefill['id'] ?? null))
+        <input type="hidden" name="source_withdrawal_slip_id" value="{{ old('source_withdrawal_slip_id', $wsPrefill['id'] ?? '') }}">
+    @endif
 
-    <!-- ==================== Driver's Trip Ticket ==================== -->
-    <div class="maint-panel-card mb-6">
-        <div class="maint-panel-card__header border-b border-gray-100 bg-gray-50/50 px-6 py-4">
-            <h3 class="text-lg font-bold text-gray-900">Driver's Trip Ticket</h3>
-        </div>
-        <div class="p-6">
-            <!-- Section A -->
-            <div class="space-y-4 mb-8">
-                <h4 class="font-semibold text-gray-700 border-b pb-2 mb-4 text-sm uppercase tracking-wider">Section A (Official Travel Authorization)</h4>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Name of Driver <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box">
-                            <input type="text" name="trip_ticket[driver_name]" value="{{ old('trip_ticket.driver_name', $record->tripTicket?->driver_name ?? ($wsPrefill['driver_name'] ?? '')) }}" required>
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Government Car <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box">
-                            <input type="text" name="trip_ticket[government_car]" value="{{ old('trip_ticket.government_car', $record->tripTicket?->government_car) }}" required>
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Plate / Body / Engine Number <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box">
-                            <input type="text" name="trip_ticket[plate_number]" value="{{ old('trip_ticket.plate_number', $record->tripTicket?->plate_number ?? ($wsPrefill['plate_number'] ?? '')) }}" required>
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Authorized Passenger <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box">
-                            <input type="text" name="trip_ticket[authorized_passenger]" value="{{ old('trip_ticket.authorized_passenger', $record->tripTicket?->authorized_passenger) }}" required>
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Place(s) to be Visited / Inspected <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box">
-                            <input type="text" name="trip_ticket[places_visited]" value="{{ old('trip_ticket.places_visited', $record->tripTicket?->places_visited) }}" required>
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Purpose <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box">
-                            <input type="text" name="trip_ticket[purpose]" value="{{ old('trip_ticket.purpose', $record->tripTicket?->purpose) }}" required>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Section B -->
-            <div class="space-y-4">
-                <h4 class="font-semibold text-gray-700 border-b pb-2 mb-4 text-sm uppercase tracking-wider">Section B (Driver’s Trip Details)</h4>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Time of Departure from Office / Garage <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box">
-                            <input type="time" name="trip_ticket[time_departure_office]" value="{{ old('trip_ticket.time_departure_office', $record->tripTicket?->time_departure_office) }}" required>
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Issued by Office from Stock <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box">
-                            <input type="text" name="trip_ticket[issued_by_office]" value="{{ old('trip_ticket.issued_by_office', $record->tripTicket?->issued_by_office) }}" required>
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Time of Departure From <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box">
-                            <input type="time" name="trip_ticket[time_departure_from]" value="{{ old('trip_ticket.time_departure_from', $record->tripTicket?->time_departure_from) }}" required>
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Time of Arrival Back to Office / Garage <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box">
-                            <input type="time" name="trip_ticket[time_arrival_office]" value="{{ old('trip_ticket.time_arrival_office', $record->tripTicket?->time_arrival_office) }}" required>
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Approximate Distance Travelled (km) <span class="text-red-500">*</span></label>
-                        <div class="maint-field__box">
-                            <input type="number" id="tt_approx_dist" name="trip_ticket[approx_distance]" value="{{ old('trip_ticket.approx_distance', $record->tripTicket?->approx_distance) }}" step="0.01" required oninput="calcSpeedo()">
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Gasoline Issued (L)</label>
-                        <div class="maint-field__box">
-                            <input type="number" id="gas_a" name="trip_ticket[gas_balance_a]" value="{{ old('trip_ticket.gas_balance_a', $record->tripTicket?->gas_balance_a ?? ($wsPrefill['quantity'] ?? '')) }}" step="0.01" oninput="calcGas()">
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Gasoline Purchased (L)</label>
-                        <div class="maint-field__box">
-                            <input type="number" id="gas_b" name="trip_ticket[gas_issued_b]" value="{{ old('trip_ticket.gas_issued_b', $record->tripTicket?->gas_issued_b) }}" step="0.01" oninput="calcGas()">
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label text-red-600">Gasoline Consumed (L)</label>
-                        <div class="maint-field__box">
-                            <input type="number" id="gas_d" name="trip_ticket[gas_used_d]" value="{{ old('trip_ticket.gas_used_d', $record->tripTicket?->gas_used_d) }}" step="0.01" oninput="calcGas()" class="!border-red-300 focus:!border-red-500 focus:!ring-red-500">
-                        </div>
-                        <div id="gas_warning" class="text-xs text-red-500 hidden mt-1 font-medium">Neg balance!</div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Gear Oil Issued (L)</label>
-                        <div class="maint-field__box">
-                            <input type="number" name="trip_ticket[gear_oil]" value="{{ old('trip_ticket.gear_oil', $record->tripTicket?->gear_oil) }}" step="0.01">
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Lubricating Oil Issued (L)</label>
-                        <div class="maint-field__box">
-                            <input type="number" name="trip_ticket[lube_oil]" value="{{ old('trip_ticket.lube_oil', $record->tripTicket?->lube_oil) }}" step="0.01">
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Grease Issued (L)</label>
-                        <div class="maint-field__box">
-                            <input type="number" name="trip_ticket[grease]" value="{{ old('trip_ticket.grease', $record->tripTicket?->grease) }}" step="0.01">
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Speedometer Begin (km)</label>
-                        <div class="maint-field__box">
-                            <input type="number" id="speed_begin" name="trip_ticket[speedo_begin]" value="{{ old('trip_ticket.speedo_begin', $record->tripTicket?->speedo_begin) }}" step="0.01" oninput="calcSpeedo()">
-                        </div>
-                    </div>
-                    <div class="maint-field mb-0">
-                        <label class="maint-field__label">Speedometer End (km)</label>
-                        <div class="maint-field__box">
-                            <input type="number" id="speed_end" name="trip_ticket[speedo_end]" value="{{ old('trip_ticket.speedo_end', $record->tripTicket?->speedo_end) }}" step="0.01" oninput="calcSpeedo()">
-                        </div>
-                    </div>
-                    <div class="maint-field col-span-2 mb-0">
-                        <label class="maint-field__label">Calculated Distance (km)</label>
-                        <div class="maint-field__box">
-                            <input type="number" id="speed_dist" name="trip_ticket[speedo_distance]" value="{{ old('trip_ticket.speedo_distance', $record->tripTicket?->speedo_distance) }}" step="0.01" class="bg-gray-50/80" readonly>
-                        </div>
-                        <div id="speed_warning" class="text-xs text-red-500 hidden mt-1 font-medium">Warning: Differs from Approx Distance</div>
-                    </div>
-                    <div class="maint-field col-span-2 mb-0">
-                        <label class="maint-field__label">Remarks</label>
-                        <div class="maint-field__box">
-                            <input type="text" name="trip_ticket[remarks]" value="{{ old('trip_ticket.remarks', $record->tripTicket?->remarks) }}">
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </    <!-- ==================== Withdrawal Slip ==================== -->
+    <!-- ==================== Withdrawal Slip ==================== -->
     <div class="maint-panel-card mb-6" id="withdrawalSlipSection">
         <div class="maint-panel-card__header border-b border-gray-100 bg-gray-50/50 px-6 py-4" style="display:flex;align-items:center;justify-content:space-between;">
             <h3 class="text-lg font-bold text-gray-900">Withdrawal Slip</h3>
@@ -259,6 +132,217 @@
         </div>
     </div>
 
+    <!-- ==================== Driver's Trip Ticket ==================== -->
+    <div class="maint-panel-card mb-6">
+        <div class="maint-panel-card__header border-b border-gray-100 bg-gray-50/50 px-6 py-4">
+            <h3 class="text-lg font-bold text-gray-900">Driver's Trip Ticket</h3>
+        </div>
+        <div class="p-6">
+            <!-- Section A -->
+            <div class="space-y-4 mb-8">
+                <h4 class="font-semibold text-gray-700 border-b pb-2 mb-4 text-sm uppercase tracking-wider">Section A (Official Travel Authorization)</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Name of Driver <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box">
+                            <input type="text" name="trip_ticket[driver_name]" value="{{ old('trip_ticket.driver_name', $record->tripTicket?->driver_name ?? ($wsPrefill['driver_name'] ?? '')) }}" required>
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Government Car <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box">
+                            <input type="text" name="trip_ticket[government_car]" value="{{ old('trip_ticket.government_car', $record->tripTicket?->government_car) }}" required>
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Plate / Body / Engine Number <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box">
+                            <input type="text" name="trip_ticket[plate_number]" value="{{ old('trip_ticket.plate_number', $record->tripTicket?->plate_number ?? ($wsPrefill['plate_number'] ?? '')) }}" required>
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Authorized Passenger <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box">
+                            <input type="text" name="trip_ticket[authorized_passenger]" value="{{ old('trip_ticket.authorized_passenger', $record->tripTicket?->authorized_passenger) }}" required>
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Place(s) to be Visited / Inspected <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box">
+                            <input type="text" name="trip_ticket[places_visited]" value="{{ old('trip_ticket.places_visited', $record->tripTicket?->places_visited) }}" required>
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Purpose <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box">
+                            <input type="text" name="trip_ticket[purpose]" value="{{ old('trip_ticket.purpose', $record->tripTicket?->purpose) }}" required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Section B -->
+            <div class="space-y-4">
+                <h4 class="font-semibold text-gray-700 border-b pb-2 mb-4 text-sm uppercase tracking-wider">Section B (Driver’s Trip Details)</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Time of Departure from Office / Garage <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box">
+                            <input type="time" name="trip_ticket[time_departure_office]" value="{{ old('trip_ticket.time_departure_office', $record->tripTicket?->time_departure_office) }}" required>
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Issued by Office from Stock <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box">
+                            <input type="time" name="trip_ticket[issued_by_office]" value="{{ old('trip_ticket.issued_by_office', $record->tripTicket?->issued_by_office) }}" required>
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Time of Departure From (per No. 4)<span class="text-red-500">*</span></label>
+                        <div class="maint-field__box">
+                            <input type="time" name="trip_ticket[time_departure_from]" value="{{ old('trip_ticket.time_departure_from', $record->tripTicket?->time_departure_from) }}" required>
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Time of Arrival Back to Office / Garage <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box">
+                            <input type="time" name="trip_ticket[time_arrival_office]" value="{{ old('trip_ticket.time_arrival_office', $record->tripTicket?->time_arrival_office) }}" required>
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Approximate Distance Travelled (to and from) <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box">
+                            @php
+                                $approxDistance = old('trip_ticket.approx_distance', $record->tripTicket?->approx_distance);
+                                if ($approxDistance && strlen((string) $approxDistance) > 5) {
+                                    $approxDistance = substr((string) $approxDistance, 0, 5);
+                                }
+                            @endphp
+                            <input type="time" id="tt_approx_dist" name="trip_ticket[approx_distance]" value="{{ $approxDistance }}" required>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- ── Gasoline sub-section ── --}}
+                <div class="mt-6 mb-2">
+                    <h5 class="font-semibold text-gray-700 border-b border-dashed border-gray-300 pb-2 text-sm uppercase tracking-wider flex items-center gap-2">
+                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="text-amber-500"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13l-1.4 7h12.8M7 13h10M9 21a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z"/></svg>
+                        Gasoline issued, purchase, and consumed
+                    </h5>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Estimated balance in tank (L)</label>
+                        <div class="maint-field__box">
+                            <input type="number" id="gas_a" name="trip_ticket[gas_balance_a]" value="{{ old('trip_ticket.gas_balance_a', $record->tripTicket?->gas_balance_a) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Issued by office from stock (L)</label>
+                        <div class="maint-field__box">
+                            <input type="number" id="gas_b" name="trip_ticket[gas_issued_b]" value="{{ old('trip_ticket.gas_issued_b', $record->tripTicket?->gas_issued_b) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Add-Purchased during trip (L) <span class="text-gray-400 font-normal text-xs">(optional)</span></label>
+                        <div class="maint-field__box">
+                            <input type="number" id="gas_c" name="trip_ticket[gas_purchased_c]" value="{{ old('trip_ticket.gas_purchased_c', $record->tripTicket?->gas_purchased_c) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Total (L)</label>
+                        <div class="maint-field__box">
+                            <input type="number" id="gas_total_field" value="{{ old('trip_ticket.gas_purchased_c') !== null || $record->tripTicket ? number_format(($record->tripTicket?->gas_balance_a ?? 0) + ($record->tripTicket?->gas_issued_b ?? 0) + ($record->tripTicket?->gas_purchased_c ?? 0), 2, '.', '') : '' }}" step="0.01" class="bg-gray-50/80 font-semibold" readonly placeholder="Auto-calculated">
+                        </div>
+                        <p class="maint-field__hint">Balance + Issued + Add-Purchased</p>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Deduct: Used during the trip (to and from) (L)</label>
+                        <div class="maint-field__box">
+                            <input type="number" id="gas_d" name="trip_ticket[gas_used_d]" value="{{ old('trip_ticket.gas_used_d', $record->tripTicket?->gas_used_d) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
+                        </div>
+                        <div id="gas_warning" class="text-xs text-red-500 hidden mt-1 font-medium">⚠ Used exceeds total!</div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Balance in tank at the end of trip (L)</label>
+                        <div class="maint-field__box">
+                            <input type="number" id="gas_e" name="trip_ticket[gas_ending_e]" value="{{ old('trip_ticket.gas_ending_e', $record->tripTicket?->gas_ending_e) }}" step="0.01" class="bg-gray-50/80 font-semibold" readonly placeholder="Auto-calculated">
+                        </div>
+                        <p class="maint-field__hint">Total − Used</p>
+                    </div>
+                </div>{{-- end gasoline grid --}}
+
+                {{-- ── Gear Oil / Lube Oil / Grease sub-section ── --}}
+                <div class="mt-6 mb-2">
+                    <h5 class="font-semibold text-gray-700 border-b border-dashed border-gray-300 pb-2 text-sm uppercase tracking-wider flex items-center gap-2">
+                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="text-green-600"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                        Gear Oil, Lubricating Oil &amp; Grease
+                    </h5>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Gear Oil Issued (L)</label>
+                        <div class="maint-field__box">
+                            <input type="number" name="trip_ticket[gear_oil]" value="{{ old('trip_ticket.gear_oil', $record->tripTicket?->gear_oil) }}" step="0.01">
+                        </div>
+                    </div>
+
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Lubricating Oil Issued (L)</label>
+                        <div class="maint-field__box">
+                            <input type="number" name="trip_ticket[lube_oil]" value="{{ old('trip_ticket.lube_oil', $record->tripTicket?->lube_oil) }}" step="0.01">
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Grease Issued (L)</label>
+                        <div class="maint-field__box">
+                            <input type="number" name="trip_ticket[grease]" value="{{ old('trip_ticket.grease', $record->tripTicket?->grease) }}" step="0.01">
+                        </div>
+                    </div>
+                </div>{{-- end oils grid --}}
+
+                {{-- ── Speedometer sub-section ── --}}
+                <div class="mt-6 mb-2">
+                    <h5 class="font-semibold text-gray-700 border-b border-dashed border-gray-300 pb-2 text-sm uppercase tracking-wider flex items-center gap-2">
+                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="text-blue-500"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Speedometer/Odometer Reading, if any
+                    </h5>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">At beginning of Trip (miles/kms)</label>
+                        <div class="maint-field__box">
+                            <input type="number" id="speed_begin" name="trip_ticket[speedo_begin]" value="{{ old('trip_ticket.speedo_begin', $record->tripTicket?->speedo_begin) }}" step="0.01" oninput="calcSpeedo()">
+                        </div>
+                    </div>
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">At end of trip (miles/kms)</label>
+                        <div class="maint-field__box">
+                            <input type="number" id="speed_end" name="trip_ticket[speedo_end]" value="{{ old('trip_ticket.speedo_end', $record->tripTicket?->speedo_end) }}" step="0.01" oninput="calcSpeedo()">
+                        </div>
+                    </div>
+                    <div class="maint-field col-span-2 mb-0">
+                        <label class="maint-field__label">Distance Travelled (per 5 above) (miles/kms)</label>
+                        <div class="maint-field__box">
+                            <input type="number" id="speed_dist" name="trip_ticket[speedo_distance]" value="{{ old('trip_ticket.speedo_distance', $record->tripTicket?->speedo_distance) }}" step="0.01" class="bg-gray-50/80" readonly>
+                        </div>
+                        <div id="speed_warning" class="text-xs text-red-500 hidden mt-1 font-medium">Warning: Differs from Approx Distance</div>
+                    </div>
+                </div>{{-- end speedometer grid --}}
+
+                <div class="grid grid-cols-1 gap-6 mt-4">
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">Remarks</label>
+                        <div class="maint-field__box">
+                            <input type="text" name="trip_ticket[remarks]" value="{{ old('trip_ticket.remarks', $record->tripTicket?->remarks) }}">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
     <!-- ==================== Receipt Details ==================== -->
     <div class="maint-panel-card mb-6">
         <div class="maint-panel-card__header border-b border-gray-100 bg-gray-50/50 px-6 py-4">
@@ -314,10 +398,21 @@
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Asset <span class="text-red-500">*</span></label>
                     <div class="maint-field__box">
-                        <select name="vehicle_id" required>
+                        <select name="vehicle_id" id="fuel_summary_vehicle_id" required>
                             <option value="">Select asset</option>
                             @foreach($managedVehicles as $v)
-                                <option value="{{ $v->vehicle_id }}" {{ old('vehicle_id', $record->vehicle_id ?? ($prefillVehicleId ?? '')) == $v->vehicle_id ? 'selected' : '' }}>
+                                @php
+                                    $vehicleMatchKeys = collect([
+                                        $v->fuel_identifier,
+                                        $v->plate_number,
+                                        $v->engine_number,
+                                        $v->serial_number,
+                                        $v->body_number,
+                                    ])->filter()->map(fn ($value) => strtolower(preg_replace('/[^a-z0-9]/i', '', (string) $value)))->filter(fn ($value) => strlen($value) > 2)->unique()->values();
+                                @endphp
+                                <option value="{{ $v->vehicle_id }}"
+                                    data-match="{{ $vehicleMatchKeys->implode('|') }}"
+                                    {{ old('vehicle_id', $record->vehicle_id ?? ($prefillVehicleId ?? '')) == $v->vehicle_id ? 'selected' : '' }}>
                                     {{ $v->fuel_identifier }} ({{ $v->isMachinery() ? 'Machinery' : 'Vehicle' }})
                                 </option>
                             @endforeach
@@ -381,29 +476,24 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div>
                     @include('vehicles._document_upload_field', [
+                        'name' => 'withdrawal_slip_file',
+                        'label' => 'Withdrawal Slip',
+                        'required' => !$record->exists,
+                        'allowPdf' => true,
+                    ])
+                    @if($record->exists && $doc = $record->documents->where('document_type', 'withdrawal_slip')->first())
+                        <div class="text-xs text-green-600 mt-1">✓ Uploaded. <a href="{{ asset('storage/' . $doc->file_path) }}" target="_blank" class="text-blue-600 underline hover:text-blue-800">View file</a> or choose a file to replace it.</div>
+                    @endif
+                </div>
+                <div>
+                    @include('vehicles._document_upload_field', [
                         'name' => 'trip_ticket_file',
                         'label' => 'Driver\'s Trip Ticket',
                         'required' => !$record->exists,
                         'allowPdf' => true,
                     ])
-                    @if($record->exists && $record->documents->where('document_type', 'trip_ticket')->count())
-                        <div class="text-xs text-green-600 mt-1">✓ Uploaded. Choose a file to replace it.</div>
-                    @endif
-                </div>
-                <div>
-                    @include('vehicles._document_upload_field', [
-                        'name' => 'withdrawal_slip_file',
-                        'label' => 'Withdrawal Slip' . (empty($wsPrefill) ? ' *' : ''),
-                        'required' => !$record->exists && empty($wsPrefill),
-                        'allowPdf' => true,
-                    ])
-                    @if(!empty($wsPrefill))
-                        <div class="text-xs text-blue-600 mt-1 font-medium flex items-center gap-1">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            Auto-linked from system record.
-                        </div>
-                    @elseif($record->exists && $record->documents->where('document_type', 'withdrawal_slip')->count())
-                        <div class="text-xs text-green-600 mt-1">✓ Uploaded. Choose a file to replace it.</div>
+                    @if($record->exists && $doc = $record->documents->where('document_type', 'trip_ticket')->first())
+                        <div class="text-xs text-green-600 mt-1">✓ Uploaded. <a href="{{ asset('storage/' . $doc->file_path) }}" target="_blank" class="text-blue-600 underline hover:text-blue-800">View file</a> or choose a file to replace it.</div>
                     @endif
                 </div>
                 <div>
@@ -413,8 +503,8 @@
                         'required' => !$record->exists,
                         'allowPdf' => true,
                     ])
-                    @if($record->exists && $record->documents->where('document_type', 'receipt')->count())
-                        <div class="text-xs text-green-600 mt-1">✓ Uploaded. Choose a file to replace it.</div>
+                    @if($record->exists && $doc = $record->documents->where('document_type', 'receipt')->first())
+                        <div class="text-xs text-green-600 mt-1">✓ Uploaded. <a href="{{ asset('storage/' . $doc->file_path) }}" target="_blank" class="text-blue-600 underline hover:text-blue-800">View file</a> or choose a file to replace it.</div>
                     @endif
                 </div>
             </div>
@@ -430,6 +520,50 @@
         </button>
     </div>
 </form>
+
+@if($record->exists && auth()->user()->hasRole('fuel_staff') && $record->isPending())
+<div class="mt-4 pt-4 border-t border-gray-200 flex justify-end items-center gap-3">
+    <p class="text-sm text-gray-500 mr-auto">Review the details above. You can save changes if needed, then approve or decline.</p>
+    
+    <button type="button" onclick="document.getElementById('declineModal').classList.remove('hidden')" class="px-5 py-2.5 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg shadow-sm hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all">
+        Decline Record
+    </button>
+    
+    <form action="{{ route('fuel.records.approve', $record) }}" method="POST" class="inline">
+        @csrf
+        @method('PATCH')
+        <button type="submit" class="px-5 py-2.5 text-sm font-medium text-white border border-transparent rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 transition-all flex items-center gap-2" style="background-color: #16a34a; border: none; color: white;" onmouseover="this.style.backgroundColor='#15803d'" onmouseout="this.style.backgroundColor='#16a34a'">
+            <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            Approve Record
+        </button>
+    </form>
+</div>
+
+<!-- Decline Modal -->
+<div id="declineModal" class="maint-modal hidden" style="z-index:9999;" role="dialog" aria-modal="true">
+    <div class="maint-modal__backdrop" onclick="document.getElementById('declineModal').classList.add('hidden')"></div>
+    <div class="maint-modal__panel" style="max-width:32rem;">
+        <form action="{{ route('fuel.records.decline', $record) }}" method="POST">
+            @csrf
+            @method('PATCH')
+            <div class="maint-modal__header">
+                <h3 class="maint-modal__title text-red-600">Decline Fuel Record</h3>
+            </div>
+            <div class="maint-modal__body space-y-4">
+                <p class="text-sm text-gray-600">Please provide feedback on why this record is being declined. The driver will be able to see this and correct their submission.</p>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Feedback / Reason</label>
+                    <textarea name="feedback" rows="3" required class="w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500" placeholder="e.g. Receipt is blurry, please re-upload."></textarea>
+                </div>
+            </div>
+            <div class="maint-modal__footer">
+                <button type="button" onclick="document.getElementById('declineModal').classList.add('hidden')" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
+                <button type="submit" class="px-4 py-2 text-sm font-medium text-white border border-transparent rounded-lg" style="background-color: #dc2626; border: none; color: white;" onmouseover="this.style.backgroundColor='#b91c1c'" onmouseout="this.style.backgroundColor='#dc2626'">Confirm Decline</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
 
 {{-- Document camera capture --}}
 <div id="documentCameraModal" class="maint-modal document-camera-modal hidden" role="dialog" aria-modal="true" aria-labelledby="documentCameraTitle">
@@ -466,8 +600,25 @@
     .maint-file-zone--pick { flex-direction: column; align-items: stretch; }
     .maint-file-zone__input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     .maint-file-pick { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; }
-    .maint-file-pick__btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; flex: 1 1 8rem; min-height: 2.25rem; padding: 0.5rem 0.75rem; border: 1px solid #bfdbfe; border-radius: 0.375rem; background: #fff; color: #1d4ed8; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+    .maint-file-pick__btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; flex: 1 1 8rem; min-height: 2.25rem; padding: 0.5rem 0.75rem; border: 1px solid #bfdbfe; border-radius: 0.375rem; background: #fff; color: #1d4ed8; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: background 0.15s, border-color 0.15s; user-select: none; }
     .maint-file-pick__btn:hover { background: #eff6ff; border-color: #93c5fd; }
+    .maint-file-zone__name--selected { color: #047857; font-weight: 600; }
+    .maint-file-zone__name.hidden { display: none; }
+    .maint-file-preview { display: flex; align-items: flex-start; gap: 0.75rem; width: 100%; padding: 0.625rem; border: 1px solid #bbf7d0; border-radius: 0.5rem; background: #f0fdf4; }
+    .maint-file-preview.hidden { display: none; }
+    .maint-file-preview__media { flex: 1 1 auto; min-width: 0; }
+    .maint-file-preview__img { display: block; max-width: 100%; max-height: 8rem; border-radius: 0.375rem; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; }
+    .maint-file-preview__img.hidden, .maint-file-preview__file.hidden { display: none; }
+    .maint-file-preview__file { display: flex; align-items: center; gap: 0.5rem; color: #334155; font-size: 0.75rem; font-weight: 600; word-break: break-all; }
+    .maint-file-preview__remove { display: inline-flex; align-items: center; gap: 0.25rem; flex-shrink: 0; padding: 0.375rem 0.625rem; border: 1px solid #fecaca; border-radius: 0.375rem; background: #fff; color: #b91c1c; font-size: 0.6875rem; font-weight: 600; cursor: pointer; }
+    .maint-file-preview__remove:hover { background: #fef2f2; }
+    .maint-file-zone__replace-hint { flex: 1 1 100%; margin: 0; font-size: 0.6875rem; color: #64748b; }
+    .maint-file-zone__replace-hint.hidden { display: none; }
+    .maint-modal.document-camera-modal { z-index: 9999; }
+    .document-camera-modal__panel { max-width: 32rem; width: 100%; }
+    .document-camera-modal__video-wrap { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 0.5rem; overflow: hidden; background: #0f172a; }
+    .document-camera-modal__video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .document-camera-modal__error { margin: 0; font-size: 0.8125rem; color: #b91c1c; text-align: center; }
     .maint-file-zone__name--selected { color: #047857; font-weight: 600; }
     .maint-file-zone__name.hidden { display: none; }
     .maint-file-preview { display: flex; align-items: flex-start; gap: 0.75rem; width: 100%; padding: 0.625rem; border: 1px solid #bbf7d0; border-radius: 0.5rem; background: #f0fdf4; }
@@ -499,18 +650,24 @@ function checkLiters() {
     }
 }
 function calcGas() {
-    let a = parseFloat(document.getElementById('gas_a').value) || 0;
-    let b = parseFloat(document.getElementById('gas_b').value) || 0;
-    let c = parseFloat(document.getElementById('gas_c')?.value) || 0;
-    let d = parseFloat(document.getElementById('gas_d').value) || 0;
+    let a = parseFloat(document.getElementById('gas_a')?.value) || 0;
+    let b = parseFloat(document.getElementById('gas_b')?.value) || 0;
+    let cEl = document.getElementById('gas_c');
+    let c = (cEl && cEl.value !== '') ? (parseFloat(cEl.value) || 0) : 0;
+    let d = parseFloat(document.getElementById('gas_d')?.value) || 0;
     let total = a + b + c;
-    document.getElementById('gas_total')?.innerText = total.toFixed(2);
+    let totalField = document.getElementById('gas_total_field');
+    if (totalField) totalField.value = total.toFixed(2);
     let end = total - d;
-    document.getElementById('gas_e')?.value = end.toFixed(2);
-    if (end < 0) {
-        document.getElementById('gas_warning').classList.remove('hidden');
-    } else {
-        document.getElementById('gas_warning').classList.add('hidden');
+    let eField = document.getElementById('gas_e');
+    if (eField) eField.value = end.toFixed(2);
+    let warning = document.getElementById('gas_warning');
+    if (warning) {
+        if (d > 0 && end < 0) {
+            warning.classList.remove('hidden');
+        } else {
+            warning.classList.add('hidden');
+        }
     }
 }
 function calcSpeedo() {
@@ -518,12 +675,7 @@ function calcSpeedo() {
     let e = parseFloat(document.getElementById('speed_end').value) || 0;
     let dist = Math.abs(e - b);
     document.getElementById('speed_dist').value = dist.toFixed(2);
-    let approx = parseFloat(document.getElementById('tt_approx_dist').value) || 0;
-    if (approx > 0 && Math.abs(dist - approx) > 1) {
-        document.getElementById('speed_warning').classList.remove('hidden');
-    } else {
-        document.getElementById('speed_warning').classList.add('hidden');
-    }
+    document.getElementById('speed_warning').classList.add('hidden');
 }
 function numberToWords(num) {
     if (num === 0) return 'zero';
@@ -812,6 +964,38 @@ if (cameraBackdrop) cameraBackdrop.addEventListener('click', closeCameraModal);
 
 }); // end DOMContentLoaded
 
+function normalizePlate(value) {
+    return (value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function syncAssetFromPlate() {
+    const wsPlate = document.querySelector('input[name="withdrawal_slip[plate_number]"]');
+    const ttPlate = document.querySelector('input[name="trip_ticket[plate_number]"]');
+    const assetSelect = document.querySelector('select[name="vehicle_id"]');
+    if (!assetSelect) return;
+
+    const plate = normalizePlate(wsPlate?.value || ttPlate?.value);
+    if (plate.length <= 2) return;
+
+    for (const option of assetSelect.options) {
+        if (!option.value) continue;
+
+        const matchKeys = (option.dataset.match || '').split('|').filter(Boolean);
+        const matched = matchKeys.some(function (key) {
+            return key === plate || key.includes(plate) || plate.includes(key);
+        });
+
+        if (matched) {
+            assetSelect.value = option.value;
+            return;
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    syncAssetFromPlate();
+});
+
 // Auto-sync form fields across sections
 document.addEventListener('input', function(e) {
     
@@ -825,17 +1009,7 @@ document.addEventListener('input', function(e) {
         if (wsPlate) wsPlate.value = e.target.value;
     }
     if (e.target.name === 'withdrawal_slip[plate_number]' || e.target.name === 'trip_ticket[plate_number]') {
-        const assetSelect = document.querySelector('select[name="vehicle_id"]');
-        if (assetSelect && e.target.value) {
-            const plate = e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '');
-            for (let i = 0; i < assetSelect.options.length; i++) {
-                const optText = assetSelect.options[i].text.toLowerCase().replace(/[^a-z0-9]/g, '');
-                if (optText.includes(plate) && plate.length > 2) {
-                    assetSelect.selectedIndex = i;
-                    break;
-                }
-            }
-        }
+        syncAssetFromPlate();
     }
 
     // --- 2. Driver Name Sync ---
@@ -866,7 +1040,7 @@ document.addEventListener('input', function(e) {
     // --- 4. Quantity (Gasoline Issued) Sync ---
     if (e.target.name === 'withdrawal_slip[quantity]') {
         // Sync to Trip Ticket (Gasoline Issued)
-        const ttGas = document.getElementById('gas_a');
+        const ttGas = document.getElementById('gas_b');
         if (ttGas) {
             ttGas.value = e.target.value;
             if (typeof calcGas === 'function') calcGas();

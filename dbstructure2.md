@@ -20,6 +20,7 @@ User account data collected during registration/setup.
 | previous_password    | VARCHAR(255) | System            | Stores old password on reset   |
 | temporary_password_expires_at | TIMESTAMP | System      | Temp password expiration time  |
 | remember_token       | VARCHAR(100) | System            | Auto-generated token           |
+| is_active            | BOOLEAN      | Admin Assignment  | Default: true                  |
 | created_at           | TIMESTAMP    | System            | Auto-timestamp                 |
 | updated_at           | TIMESTAMP    | System            | Auto-timestamp                 |
 
@@ -47,11 +48,17 @@ Vehicle data collected during vehicle registration/input.
 | -------------------- | ------------ | ------------------------- | ------------------------------ |
 | vehicle_id           | INT          | AUTO                      | Primary key                    |
 | plate_number         | VARCHAR(255) | Vehicle Registration Form | Unique vehicle plate           |
-| vehicle_type         | ENUM         | Vehicle Registration Form | motorcycle/four_wheels/floater |
+| vehicle_type         | ENUM         | Vehicle Registration Form | motorcycle/four_wheels/floater/machinery |
 | classification_model | VARCHAR(255) | Vehicle Registration Form | Model/type of vehicle          |
 | assigned_to          | VARCHAR(255) | Vehicle Registration Form | Person/unit assignment         |
 | specifications       | TEXT         | Vehicle Registration Form | Detailed specs (optional)      |
 | status               | ENUM         | Vehicle Update Form       | serviceable/unserviceable      |
+| color                | VARCHAR(255) | Vehicle Registration Form | Vehicle color                  |
+| specific_vehicle_type| VARCHAR(255) | Vehicle Registration Form | More specific type             |
+| remarks              | TEXT         | Vehicle Registration Form | Additional notes               |
+| chassis_number       | VARCHAR(255) | Vehicle Registration Form | Vehicle chassis number         |
+| fuel_type            | VARCHAR(255) | Vehicle Registration Form | Type of fuel                   |
+| tank_capacity        | DECIMAL(8,2) | Vehicle Registration Form | Tank capacity                  |
 | qr_code_path         | VARCHAR(255) | System (Auto-generation)  | QR code generated              |
 | image_path           | VARCHAR(255) | Vehicle Upload Form       | Vehicle photo upload           |
 | created_at           | TIMESTAMP    | System                    | Auto-timestamp                 |
@@ -162,8 +169,11 @@ Vehicle maintenance records and service history.
 | description      | TEXT          | Maintenance Request Form  | Detailed maintenance description |
 | total_cost       | DECIMAL(12,2) | System Calculation        | Auto-calculated from parts       |
 | maintenance_date | DATE          | Maintenance Form          | Date of maintenance              |
+| service_provider | VARCHAR(255)  | Maintenance Form          | Provider of maintenance          |
 | is_done          | BOOLEAN       | Status Update Form        | Mark complete                    |
 | is_paid          | BOOLEAN       | Payment Form              | Mark as paid                     |
+| status           | VARCHAR(255)  | Status Update Form        | Current status                   |
+| archived_at      | TIMESTAMP     | System                    | Soft delete / Archive timestamp  |
 | created_at       | TIMESTAMP     | System                    | Auto-timestamp                   |
 | updated_at       | TIMESTAMP     | System                    | Auto-timestamp                   |
 
@@ -375,6 +385,211 @@ System audit trail of all data modifications.
 
 ---
 
+## 11. **fuel_records**
+
+Fuel consumption and expense records for vehicles.
+
+| Column          | Type          | Input Source          | Notes                       |
+| --------------- | ------------- | --------------------- | --------------------------- |
+| fuel_record_id  | INT           | AUTO                  | Primary key                 |
+| user_id         | INT           | System/User Input     | User logging the record     |
+| vehicle_id      | INT           | Fuel Form Dropdown    | Related vehicle             |
+| record_year     | SMALLINT      | Fuel Form Input       | Year of record              |
+| record_month    | TINYINT       | Fuel Form Input       | Month of record             |
+| transaction_date| DATE          | Fuel Form Input       | Date of transaction         |
+| liters          | DECIMAL(10,2) | Fuel Form Input       | Fuel quantity               |
+| expense_amount  | DECIMAL(12,2) | Fuel Form Input       | Cost of fuel                |
+| notes           | TEXT          | Fuel Form Input       | Additional notes            |
+| is_archived     | BOOLEAN       | System                | Soft delete flag            |
+| approval_status | VARCHAR(255)  | System / Approver     | default: pending            |
+| approval_feedback| TEXT         | Approver              | Reason for reject/changes   |
+| approved_by     | INT           | System (User)         | Admin who approved          |
+| created_at      | TIMESTAMP     | System                | Auto-timestamp              |
+| updated_at      | TIMESTAMP     | System                | Auto-timestamp              |
+
+**Relationships (Many-to-One):**
+
+- fuel_records → users (user_id) [CASCADE DELETE]
+- fuel_records → vehicles (vehicle_id) [CASCADE DELETE]
+
+---
+
+## 12. **fuel_staff_assets**
+
+Staff and their assigned fuel assets/vehicles (Pivot Table).
+
+| Column                | Type      | Input Source          | Notes                           |
+| --------------------- | --------- | --------------------- | ------------------------------- |
+| fuel_staff_asset_id   | INT       | AUTO                  | Primary key                     |
+| user_id               | INT       | System/Assignment     | Staff member                    |
+| vehicle_id            | INT       | System/Assignment     | Assigned vehicle                |
+| assigned_by_user_id   | INT       | System/Assignment     | Admin who made assignment       |
+| created_at            | TIMESTAMP | System                | Auto-timestamp                  |
+| updated_at            | TIMESTAMP | System                | Auto-timestamp                  |
+
+**Relationships (Many-to-One):**
+
+- fuel_staff_assets → users (user_id) [CASCADE DELETE]
+- fuel_staff_assets → vehicles (vehicle_id) [CASCADE DELETE]
+- fuel_staff_assets → users (assigned_by_user_id) [SET NULL]
+
+---
+
+## 13. **fuel_documents**
+
+Documents specifically for fuel records (receipts, slips, etc.).
+
+| Column             | Type         | Input Source          | Notes                           |
+| ------------------ | ------------ | --------------------- | ------------------------------- |
+| fuel_document_id   | INT          | AUTO                  | Primary key                     |
+| user_id            | INT          | System/Upload         | User uploading doc              |
+| vehicle_id         | INT          | Document Form Dropdown| Related vehicle                 |
+| fuel_record_id     | INT          | System Link           | Related fuel record (optional)  |
+| document_type      | VARCHAR(255) | File Upload System    | Type of doc (receipt, etc)      |
+| file_path          | VARCHAR(255) | File Upload System    | Path to doc                     |
+| original_filename  | VARCHAR(255) | File Upload System    | Original file name              |
+| created_at         | TIMESTAMP    | System                | Auto-timestamp                  |
+| updated_at         | TIMESTAMP    | System                | Auto-timestamp                  |
+
+**Relationships (Many-to-One):**
+
+- fuel_documents → users (user_id) [CASCADE DELETE]
+- fuel_documents → vehicles (vehicle_id) [CASCADE DELETE]
+- fuel_documents → fuel_records (fuel_record_id) [NULL ON DELETE]
+
+---
+
+## 14. **fuel_receipts**
+
+Receipt details linked to a fuel record.
+
+| Column             | Type          | Input Source          | Notes                           |
+| ------------------ | ------------- | --------------------- | ------------------------------- |
+| fuel_receipt_id    | INT           | AUTO                  | Primary key                     |
+| fuel_record_id     | INT           | System Link           | Related fuel record (Unique)    |
+| receipt_reference  | VARCHAR(255)  | Receipt Form Input    | Receipt reference number        |
+| receipt_date       | DATE          | Receipt Form Input    | Date on the receipt             |
+| amount             | DECIMAL(10,2) | Receipt Form Input    | Receipt amount                  |
+| liters             | DECIMAL(8,2)  | Receipt Form Input    | Fuel quantity                   |
+| remarks            | TEXT          | Receipt Form Input    | Additional notes                |
+| created_at         | TIMESTAMP     | System                | Auto-timestamp                  |
+| updated_at         | TIMESTAMP     | System                | Auto-timestamp                  |
+
+**Relationships (One-to-One):**
+
+- fuel_receipts → fuel_records (fuel_record_id) [CASCADE DELETE]
+
+---
+
+## 15. **fuel_withdrawal_slips**
+
+Fuel withdrawal slip details.
+
+| Column                  | Type         | Input Source          | Notes                               |
+| ----------------------- | ------------ | --------------------- | ----------------------------------- |
+| fuel_withdrawal_slip_id | INT          | AUTO                  | Primary key                         |
+| fuel_record_id          | INT          | System Link           | Related fuel record (Nullable)      |
+| slip_number             | VARCHAR(255) | Slip Form Input       | Withdrawal slip number              |
+| date                    | DATE         | Slip Form Input       | Date of slip                        |
+| charged_to              | VARCHAR(255) | Slip Form Input       | Office charged (e.g., M.O.)         |
+| driver_name             | VARCHAR(255) | Slip Form Input       | Driver name                         |
+| plate_number            | VARCHAR(255) | Slip Form Input       | Vehicle plate number                |
+| approved_by             | VARCHAR(255) | Slip Form Input       | Name of approver                    |
+| issued_by               | VARCHAR(255) | Slip Form Input       | Staff who issued the slip           |
+| quantity                | DECIMAL(8,2) | Slip Form Input       | Quantity                            |
+| unit                    | VARCHAR(255) | Slip Form Input       | Default: 'Liters'                   |
+| particulars             | VARCHAR(255) | Slip Form Input       | Default: 'XCS'                      |
+| purpose                 | TEXT         | Slip Form Input       | Purpose of withdrawal               |
+| is_archived             | BOOLEAN      | System                | Soft delete flag                    |
+| status                  | VARCHAR(255) | System/Workflow       | Default: 'pending'                  |
+| user_id                 | INT          | System                | Creator of the slip (Nullable)      |
+| created_at              | TIMESTAMP    | System                | Auto-timestamp                      |
+| updated_at              | TIMESTAMP    | System                | Auto-timestamp                      |
+
+**Relationships (Many-to-One):**
+
+- fuel_withdrawal_slips → fuel_records (fuel_record_id) [CASCADE DELETE]
+- fuel_withdrawal_slips → users (user_id) [SET NULL]
+
+---
+
+## 16. **fuel_trip_tickets**
+
+Trip ticket details for fuel tracking.
+
+| Column              | Type          | Input Source          | Notes                               |
+| ------------------- | ------------- | --------------------- | ----------------------------------- |
+| fuel_trip_ticket_id | INT           | AUTO                  | Primary key                         |
+| fuel_record_id      | INT           | System Link           | Related fuel record (Unique)        |
+| driver_name         | VARCHAR(255)  | Ticket Form Input     | Driver name                         |
+| government_car      | VARCHAR(255)  | Ticket Form Input     | Government car identifier           |
+| plate_number        | VARCHAR(255)  | Ticket Form Input     | Vehicle plate number                |
+| authorized_passenger| VARCHAR(255)  | Ticket Form Input     | Authorized passenger name           |
+| places_visited      | TEXT          | Ticket Form Input     | Places visited                      |
+| purpose             | TEXT          | Ticket Form Input     | Trip purpose                        |
+| time_departure_office| TIME         | Ticket Form Input     | Departure time from office          |
+| issued_by_office    | VARCHAR(255)  | Ticket Form Input     | Office that issued ticket           |
+| time_departure_from | TIME          | Ticket Form Input     | Departure time from destination     |
+| time_arrival_office | TIME          | Ticket Form Input     | Arrival time at office              |
+| approx_distance     | TIME          | Ticket Form Input     | Approximate time/distance           |
+| distance_unit       | VARCHAR(255)  | Ticket Form Input     | Default: 'Kilometers'               |
+| gas_balance_a       | DECIMAL(8,2)  | Ticket Form Input     | Balance in tank                     |
+| gas_issued_b        | DECIMAL(8,2)  | Ticket Form Input     | Gas issued                          |
+| gas_purchased_c     | DECIMAL(8,2)  | Ticket Form Input     | Gas purchased                       |
+| gas_used_d          | DECIMAL(8,2)  | Ticket Form Input     | Gas used                            |
+| gas_ending_e        | DECIMAL(8,2)  | Ticket Form Input     | Ending balance                      |
+| gear_oil            | DECIMAL(8,2)  | Ticket Form Input     | Gear oil used                       |
+| lube_oil            | DECIMAL(8,2)  | Ticket Form Input     | Lube oil used                       |
+| grease              | DECIMAL(8,2)  | Ticket Form Input     | Grease used                         |
+| speedo_begin        | DECIMAL(10,2) | Ticket Form Input     | Speedometer beginning               |
+| speedo_end          | DECIMAL(10,2) | Ticket Form Input     | Speedometer end                     |
+| speedo_distance     | DECIMAL(10,2) | Ticket Form Input     | Distance computed                   |
+| remarks             | TEXT          | Ticket Form Input     | Additional notes                    |
+| created_at          | TIMESTAMP     | System                | Auto-timestamp                      |
+| updated_at          | TIMESTAMP     | System                | Auto-timestamp                      |
+
+**Relationships (One-to-One):**
+
+- fuel_trip_tickets → fuel_records (fuel_record_id) [CASCADE DELETE]
+
+---
+
+## Entity-Relationship Diagram (Crow's Foot Notation)
+
+The following diagram illustrates the database structure and the vice-versa (two-way) relationships between tables using Crow's Foot notation.
+
+```mermaid
+erDiagram
+    users ||--o{ activity_logs : "one-to-many"
+    users ||--o{ notifications : "one-to-many"
+    users ||--o{ sessions : "one-to-many"
+    users ||--o{ maintenances : "one-to-many"
+    users ||--o{ fuel_records : "one-to-many"
+    users ||--o{ fuel_staff_assets : "one-to-many"
+    users ||--o{ fuel_documents : "one-to-many"
+    users ||--o{ fuel_withdrawal_slips : "one-to-many"
+    
+    vehicles ||--o{ registrations : "one-to-many"
+    vehicles ||--o{ insurances : "one-to-many"
+    vehicles ||--o{ maintenances : "one-to-many"
+    vehicles ||--o{ documents : "one-to-many"
+    vehicles ||--o{ expenses : "one-to-many"
+    vehicles ||--o{ notifications : "one-to-many"
+    vehicles ||--o{ fuel_records : "one-to-many"
+    vehicles ||--o{ fuel_staff_assets : "one-to-many"
+    vehicles ||--o{ fuel_documents : "one-to-many"
+
+    maintenances ||--o{ maintenance_parts : "one-to-many"
+    maintenances ||--o{ documents : "one-to-many"
+
+    fuel_records ||--o{ fuel_documents : "one-to-many"
+    fuel_records ||--o| fuel_receipts : "one-to-one"
+    fuel_records ||--o| fuel_trip_tickets : "one-to-one"
+    fuel_records ||--o{ fuel_withdrawal_slips : "one-to-many"
+```
+
+---
+
 ## Data Collection Flow Diagram
 
 ````
@@ -479,6 +694,8 @@ System audit trail of all data modifications.
 | maintenance_parts | Parts Entry Form          | Technician           | With each maintenance |
 | documents         | Document Upload           | Any User             | Multiple times        |
 | expenses          | Expense Entry Form        | Accountant/Fleet Mgr | Multiple times        |
+| fuel_records      | Fuel Entry Form           | Any User/Fleet Mgr   | Multiple times        |
+| fuel_withdrawal_slips | Withdrawal Slip Form  | Staff/Admin          | Multiple times        |
 | notifications     | System Auto-generation    | System               | Auto-triggered        |
 | activity_logs     | System Auto-logging       | System               | Every action          |
 
@@ -496,6 +713,8 @@ System audit trail of all data modifications.
 | maintenance_parts | Parts Used           | High (50-200/month)     |
 | documents         | Uploaded Files       | Medium (10-50/month)    |
 | expenses          | Expense Records      | High (50-200/month)     |
+| fuel_records      | Fuel History         | High (50-200/month)     |
+| fuel_withdrawal_slips | Fuel Withdrawals | High (50-200/month)     |
 | notifications     | System Alerts        | High (100-500/month)    |
 | activity_logs     | Audit Entries        | Very High (1000+/month) |
 
@@ -520,5 +739,5 @@ System audit trail of all data modifications.
 
 ## Last Updated
 
-2026-07-13
+2026-07-28
 System tracks all user inputs and auto-generated system data

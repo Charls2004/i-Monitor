@@ -225,15 +225,217 @@
         }
     </style>
 
-    <link rel="stylesheet" href="{{ asset('css/imonitor-theme.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/responsive-overrides.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/imonitor-theme.css') }}?v={{ time() }}">
+    <link rel="stylesheet" href="{{ asset('css/responsive-overrides.css') }}?v={{ time() }}">
     @yield('page_css')
 </head>
 
 <body class="@yield('body_class', 'bg-gray-50') text-gray-900 antialiased h-screen overflow-y-auto">
 
 <!-- Scripts for modals -->
+
+<!-- ============================================================
+     GLOBAL FILE UPLOAD HELPERS (used by _document_upload_field)
+     ============================================================ -->
+<div id="iMonitorCameraModal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.75);align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:1rem;max-width:36rem;width:calc(100% - 2rem);overflow:hidden;box-shadow:0 25px 60px rgba(0,0,0,0.4);">
+        <div style="background:linear-gradient(135deg,#0f172a,#1e3a5f);padding:1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;">
+            <div>
+                <h3 id="iMonitorCameraTitle" style="margin:0;font-size:1rem;font-weight:700;color:#fff;">Take Photo</h3>
+                <p style="margin:0.25rem 0 0;font-size:0.75rem;color:#94a3b8;">Position the document and click Capture</p>
+            </div>
+            <button type="button" onclick="iMonitorCloseCamera()" style="background:rgba(255,255,255,0.1);border:none;border-radius:0.5rem;padding:0.4rem;cursor:pointer;color:#fff;display:flex;align-items:center;">
+                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div style="position:relative;background:#0f172a;aspect-ratio:4/3;overflow:hidden;">
+            <video id="iMonitorCameraVideo" autoplay playsinline muted style="display:block;width:100%;height:100%;object-fit:cover;"></video>
+            <canvas id="iMonitorCameraCanvas" style="display:none;width:100%;height:100%;object-fit:cover;"></canvas>
+        </div>
+        <div id="iMonitorCameraError" style="display:none;padding:0.75rem 1rem;background:#fef2f2;color:#b91c1c;font-size:0.85rem;text-align:center;"></div>
+        <div style="padding:1rem;display:flex;gap:0.75rem;justify-content:flex-end;border-top:1px solid #e5e7eb;">
+            <button type="button" id="iMonitorRetakeBtn" onclick="iMonitorRetake()" style="display:none;padding:0.5rem 1rem;border:1px solid #d1d5db;border-radius:0.5rem;background:#fff;font-size:0.875rem;font-weight:600;cursor:pointer;">Retake</button>
+            <button type="button" onclick="iMonitorCloseCamera()" style="padding:0.5rem 1rem;border:1px solid #d1d5db;border-radius:0.5rem;background:#fff;font-size:0.875rem;font-weight:600;cursor:pointer;">Cancel</button>
+            <button type="button" id="iMonitorCaptureBtn" onclick="iMonitorCapture()" style="padding:0.5rem 1.25rem;border:none;border-radius:0.5rem;background:#1d4ed8;color:#fff;font-size:0.875rem;font-weight:600;cursor:pointer;">
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="display:inline;margin-right:0.3rem;vertical-align:middle;"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Capture
+            </button>
+            <button type="button" id="iMonitorUsePhotoBtn" onclick="iMonitorUsePhoto()" style="display:none;padding:0.5rem 1.25rem;border:none;border-radius:0.5rem;background:#059669;color:#fff;font-size:0.875rem;font-weight:600;cursor:pointer;">
+                ✓ Use Photo
+            </button>
+        </div>
+    </div>
+</div>
+
 <script>
+// ============================================================
+// iMonitor Global File Upload Helpers
+// ============================================================
+var _iMonitorCamStream  = null;
+var _iMonitorCamInputId = null;
+var _iMonitorCamName    = null;
+var _iMonitorCapturedBlob = null;
+
+function iMonitorFileChanged(input, name) {
+    if (!input.files || !input.files.length) {
+        var hint = document.querySelector('[data-file-hint-for="' + name + '"]');
+        var preview = document.querySelector('[data-file-preview-for="' + name + '"]');
+        if (hint) { hint.textContent = 'No file chosen'; hint.classList.remove('hidden'); }
+        if (preview) preview.classList.add('hidden');
+        return;
+    }
+    var f = input.files[0];
+    var hint = document.querySelector('[data-file-hint-for="' + name + '"]');
+    var preview = document.querySelector('[data-file-preview-for="' + name + '"]');
+    var previewImg = document.querySelector('[data-file-preview-img="' + name + '"]');
+    var previewFile = document.querySelector('[data-file-preview-file="' + name + '"]');
+    var previewFilename = document.querySelector('[data-file-preview-filename="' + name + '"]');
+    if (hint) { hint.textContent = f.name; hint.classList.add('hidden'); }
+    if (preview) preview.classList.remove('hidden');
+    if (f.type.startsWith('image/')) {
+        if (previewImg) { previewImg.src = URL.createObjectURL(f); previewImg.classList.remove('hidden'); }
+        if (previewFile) previewFile.classList.add('hidden');
+    } else {
+        if (previewFile) previewFile.classList.remove('hidden');
+        if (previewImg) previewImg.classList.add('hidden');
+        if (previewFilename) previewFilename.textContent = f.name;
+    }
+}
+
+function iMonitorFileClear(inputId, name) {
+    var input = document.getElementById(inputId);
+    if (input) input.value = '';
+    var hint = document.querySelector('[data-file-hint-for="' + name + '"]');
+    var preview = document.querySelector('[data-file-preview-for="' + name + '"]');
+    var previewImg = document.querySelector('[data-file-preview-img="' + name + '"]');
+    if (hint) { hint.textContent = 'No file chosen'; hint.classList.remove('hidden'); }
+    if (preview) preview.classList.add('hidden');
+    if (previewImg) { previewImg.src = ''; previewImg.classList.add('hidden'); }
+}
+
+function iMonitorTakePhoto(inputId, name, label) {
+    _iMonitorCamInputId = inputId;
+    _iMonitorCamName    = name;
+    _iMonitorCapturedBlob = null;
+
+    var modal = document.getElementById('iMonitorCameraModal');
+    var titleEl = document.getElementById('iMonitorCameraTitle');
+    var errorEl = document.getElementById('iMonitorCameraError');
+    var captureBtn = document.getElementById('iMonitorCaptureBtn');
+    var useBtn = document.getElementById('iMonitorUsePhotoBtn');
+    var retakeBtn = document.getElementById('iMonitorRetakeBtn');
+    var video = document.getElementById('iMonitorCameraVideo');
+    var canvas = document.getElementById('iMonitorCameraCanvas');
+
+    if (titleEl) titleEl.textContent = 'Take Photo — ' + (label || name);
+    if (errorEl) { errorEl.textContent = ''; errorEl.style.display = 'none'; }
+    if (captureBtn) captureBtn.style.display = '';
+    if (useBtn) useBtn.style.display = 'none';
+    if (retakeBtn) retakeBtn.style.display = 'none';
+    if (video) { video.style.display = 'block'; }
+    if (canvas) canvas.style.display = 'none';
+
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        // Fallback: just open file picker
+        iMonitorCloseCamera();
+        var fi = document.getElementById(inputId);
+        if (fi) { fi.accept = 'image/*'; fi.click(); }
+        return;
+    }
+
+    if (_iMonitorCamStream) {
+        _iMonitorCamStream.getTracks().forEach(function(t) { t.stop(); });
+        _iMonitorCamStream = null;
+    }
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+        .then(function(stream) {
+            _iMonitorCamStream = stream;
+            var v = document.getElementById('iMonitorCameraVideo');
+            if (v) { v.srcObject = stream; v.play(); }
+        })
+        .catch(function(err) {
+            var errorEl = document.getElementById('iMonitorCameraError');
+            if (errorEl) { errorEl.textContent = 'Camera not accessible: ' + err.message + '. Use Upload File instead.'; errorEl.style.display = 'block'; }
+            var captureBtn = document.getElementById('iMonitorCaptureBtn');
+            if (captureBtn) captureBtn.style.display = 'none';
+        });
+}
+
+function iMonitorCapture() {
+    var video = document.getElementById('iMonitorCameraVideo');
+    var canvas = document.getElementById('iMonitorCameraCanvas');
+    if (!video || !canvas) return;
+
+    canvas.width  = video.videoWidth  || 1280;
+    canvas.height = video.videoHeight || 720;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+
+    canvas.toBlob(function(blob) {
+        _iMonitorCapturedBlob = blob;
+        video.style.display = 'none';
+        canvas.style.display = 'block';
+        var captureBtn = document.getElementById('iMonitorCaptureBtn');
+        var useBtn = document.getElementById('iMonitorUsePhotoBtn');
+        var retakeBtn = document.getElementById('iMonitorRetakeBtn');
+        if (captureBtn) captureBtn.style.display = 'none';
+        if (useBtn) useBtn.style.display = '';
+        if (retakeBtn) retakeBtn.style.display = '';
+    }, 'image/jpeg', 0.92);
+}
+
+function iMonitorRetake() {
+    _iMonitorCapturedBlob = null;
+    var video = document.getElementById('iMonitorCameraVideo');
+    var canvas = document.getElementById('iMonitorCameraCanvas');
+    var captureBtn = document.getElementById('iMonitorCaptureBtn');
+    var useBtn = document.getElementById('iMonitorUsePhotoBtn');
+    var retakeBtn = document.getElementById('iMonitorRetakeBtn');
+    if (video) video.style.display = 'block';
+    if (canvas) canvas.style.display = 'none';
+    if (captureBtn) captureBtn.style.display = '';
+    if (useBtn) useBtn.style.display = 'none';
+    if (retakeBtn) retakeBtn.style.display = 'none';
+}
+
+function iMonitorUsePhoto() {
+    if (!_iMonitorCapturedBlob || !_iMonitorCamInputId) return;
+    var fileName = 'photo_' + Date.now() + '.jpg';
+    var file = new File([_iMonitorCapturedBlob], fileName, { type: 'image/jpeg' });
+    var dt = new DataTransfer();
+    dt.items.add(file);
+    var input = document.getElementById(_iMonitorCamInputId);
+    if (input) {
+        input.files = dt.files;
+        iMonitorFileChanged(input, _iMonitorCamName);
+    }
+    iMonitorCloseCamera();
+}
+
+function iMonitorCloseCamera() {
+    if (_iMonitorCamStream) {
+        _iMonitorCamStream.getTracks().forEach(function(t) { t.stop(); });
+        _iMonitorCamStream = null;
+    }
+    var modal = document.getElementById('iMonitorCameraModal');
+    if (modal) modal.style.display = 'none';
+    document.body.style.overflow = '';
+    _iMonitorCapturedBlob = null;
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        var modal = document.getElementById('iMonitorCameraModal');
+        if (modal && modal.style.display !== 'none') iMonitorCloseCamera();
+    }
+});
+</script>
+
+<script>
+
     // Global reference to form awaiting confirmation
     let pendingForm = null;
 
@@ -349,33 +551,37 @@
         $navIcon = 'h-5 w-5 flex-shrink-0';
     @endphp
 
-    @if($role === 'fuel_staff')
+    @if(in_array($role, ['fuel_staff', 'driver']))
     <a href="{{ route('fuel.dashboard') }}" class="{{ $navLink(request()->routeIs('fuel.dashboard')) }}">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
         </svg>
         Dashboard
     </a>
+    @if($role === 'fuel_staff')
     <a href="{{ route('fuel.assets.index') }}" class="{{ $navLink(request()->routeIs('fuel.assets.*')) }}">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11h14l-1.5-5H6.5L5 11zm0 0H3m16 0h2"/></svg>
         Managed Assets
+    </a>
+    @endif
+    <a href="{{ route('fuel.withdrawal-slip.index') }}" class="{{ $navLink(request()->routeIs('fuel.withdrawal-slip.*')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Withdrawal Slip
     </a>
     <a href="{{ route('fuel.records.index') }}" class="{{ $navLink(request()->routeIs('fuel.records.*')) }}">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
         Fuel Records
     </a>
-    <a href="{{ route('fuel.withdrawal-slip.index') }}" class="{{ $navLink(request()->routeIs('fuel.withdrawal-slip.*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-        Withdrawal Slip
-    </a>
+    @if($role === 'fuel_staff')
     <a href="{{ route('fuel.reports.index') }}" class="{{ $navLink(request()->routeIs('fuel.reports.*')) }}">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
         Fuel Reports
     </a>
     <a href="{{ route('notifications.index') }}" class="{{ $navLink(request()->routeIs('notifications.*')) }} relative">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-        <span>Notifications <span id="sidebar-notif-badge" class="text-red-500 font-bold hidden"></span></span>
+        <span class="flex-1 flex items-center justify-between">Notifications <span id="sidebar-notif-badge" class="text-white font-bold hidden ml-2"></span></span>
     </a>
+    @endif
     @else
     <a href="{{ route('dashboard') }}" class="{{ $navLink(request()->routeIs('dashboard')) }}">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -417,7 +623,7 @@
     @if($role === 'admin' || $role === 'staff1')
     <a href="{{ route('notifications.index') }}" class="{{ $navLink(request()->routeIs('notifications.*')) }} relative">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-        <span>Reminders <span id="sidebar-notif-badge" class="text-red-500 font-bold hidden"></span></span>
+        <span class="flex-1 flex items-center justify-between">Reminders <span id="sidebar-notif-badge" class="text-white font-bold hidden ml-2"></span></span>
     </a>
     @endif
 
@@ -450,6 +656,7 @@
                         @elseif(auth()->user()->role === 'staff1') Staff · Registration
                         @elseif(auth()->user()->role === 'staff2') Staff · Maintenance
                         @elseif(auth()->user()->role === 'fuel_staff') Fuel Staff
+                        @elseif(auth()->user()->role === 'driver') Driver
                         @endif
                     </p>
                 </div>
@@ -485,7 +692,10 @@
                     <span class="sm:hidden">i-Monitor</span>
                 </h1>
             </div>
-            <div class="text-sm text-gray-500 font-medium hidden sm:block">GSO Carmen</div>
+            <div class="hidden sm:flex items-center gap-3">
+                <div class="text-sm text-gray-500 font-medium">GSO Carmen</div>
+                <img src="{{ asset('images/orglogo.png') }}" alt="GSO Logo" class="h-8 w-8 rounded-full object-cover shadow-sm border border-gray-200">
+            </div>
         </header>
         @endif
 
@@ -523,7 +733,7 @@
                 const badge = document.getElementById('sidebar-notif-badge');
                 if (badge) {
                     if (data.count > 0) {
-                        badge.textContent = data.count;
+                        badge.textContent = '🔴 ' + data.count;
                         badge.classList.remove('hidden');
                     } else {
                         badge.classList.add('hidden');

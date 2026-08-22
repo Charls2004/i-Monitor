@@ -9,14 +9,14 @@
     </div>
     
     <form method="GET" action="{{ route('fuel.dashboard') }}" class="flex items-center space-x-2">
-        <select name="month" class="form-select text-sm rounded-md border-gray-300 shadow-sm" onchange="this.form.submit()">
+        <select name="month" class="form-select text-sm font-bold rounded-md border-2 border-gray-400 text-gray-800 bg-gray-50 shadow-sm hover:border-gray-500 focus:border-blue-600 focus:ring-blue-600 px-3 py-2 cursor-pointer transition-colors" onchange="this.form.submit()">
             @for($m = 1; $m <= 12; $m++)
                 <option value="{{ $m }}" {{ $currentMonth == $m ? 'selected' : '' }}>
                     {{ date('F', mktime(0, 0, 0, $m, 1)) }}
                 </option>
             @endfor
         </select>
-        <select name="year" class="form-select text-sm rounded-md border-gray-300 shadow-sm" onchange="this.form.submit()">
+        <select name="year" class="form-select text-sm font-bold rounded-md border-2 border-gray-400 text-gray-800 bg-gray-50 shadow-sm hover:border-gray-500 focus:border-blue-600 focus:ring-blue-600 px-3 py-2 cursor-pointer transition-colors" onchange="this.form.submit()">
             @for($y = date('Y'); $y >= 2020; $y--)
                 <option value="{{ $y }}" {{ $currentYear == $y ? 'selected' : '' }}>{{ $y }}</option>
             @endfor
@@ -58,8 +58,8 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <div class="maint-table-card">
-        <div class="maint-table-card__header">
-            <h3>Assets by Category</h3>
+        <div class="maint-table-card__header" style="background: #1E3A5F !important; color: #fff;">
+            <h3 style="color: #fff !important;">Assets by Category</h3>
         </div>
         <div class="p-4">
             @forelse($categoryCounts as $category => $count)
@@ -74,9 +74,9 @@
     </div>
 
     <div class="maint-table-card">
-        <div class="maint-table-card__header flex justify-between items-center w-full">
-            <h3>Recent Fuel Records</h3>
-            <a href="{{ route('fuel.records.index') }}" class="text-sm text-blue-600 hover:underline">View all</a>
+        <div class="maint-table-card__header flex justify-between items-center w-full" style="background: #1E3A5F !important; color: #fff;">
+            <h3 style="color: #fff !important;">Recent Fuel Records</h3>
+            <a href="{{ route('fuel.records.index') }}" class="text-sm text-gray-200 hover:text-white hover:underline">View all</a>
         </div>
         <div class="maint-table-card__scroll overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">

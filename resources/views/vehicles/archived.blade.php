@@ -46,7 +46,7 @@
                 @include('partials.list-filter-open', [
                     'action' => route('vehicles.archived'),
                     'search' => $search ?? '',
-                    'searchPlaceholder' => 'Search plate or ID...',
+                    'searchPlaceholder' => 'Search plate, chassis, type...',
                     'wide' => true,
                 ])
                     <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="im-filter-select">

@@ -4,11 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Models\FuelRecord;
 use App\Models\FuelDocument;
+use App\Models\FuelWithdrawalSlip;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class FuelRecordController extends FuelController
 {
     public function index(Request $request)
+    {
+        return $this->renderRecordsListing($request, archived: false);
+    }
+
+    public function archived(Request $request)
+    {
+        return $this->renderRecordsListing($request, archived: true);
+    }
+
+    protected function renderRecordsListing(Request $request, bool $archived)
     {
         $user = $request->user();
         
@@ -24,8 +37,12 @@ class FuelRecordController extends FuelController
         $sort = $request->input('sort', 'newest');
 
         $query = FuelRecord::with(['vehicle', 'documents'])
-            ->where('user_id', $user->user_id)
-            ->where('is_archived', false);
+            ->where('is_archived', $archived);
+
+        // Drivers see their own records. Fuel staff sees all records (for assets they manage, which is handled below or inherently)
+        if ($user->hasRole('driver')) {
+            $query->where('user_id', $user->user_id);
+        }
 
         if ($year) $query->where('record_year', $year);
         if ($month) $query->where('record_month', (int) $month);
@@ -54,7 +71,6 @@ class FuelRecordController extends FuelController
             });
         }
 
-        // Apply sort
         switch ($sort) {
             case 'oldest': $query->orderBy('transaction_date', 'asc')->orderBy('created_at', 'asc'); break;
             case 'liters': $query->orderBy('liters', 'desc'); break;
@@ -78,15 +94,22 @@ class FuelRecordController extends FuelController
             $records = $records->sortBy(fn($r) => $r->vehicle?->fuel_service_category)->values();
         }
 
-        $managedVehicles = $user->managedFuelAssets()
-            ->get()
-            ->sortBy(fn ($v) => $v->fuel_identifier)
-            ->values();
+        if ($user->hasRole('driver')) {
+            $managedVehicles = \App\Models\Vehicle::has('managingFuelStaff')
+                ->get()
+                ->sortBy(fn ($v) => $v->fuel_identifier)
+                ->values();
+        } else {
+            $managedVehicles = $user->managedFuelAssets()
+                ->get()
+                ->sortBy(fn ($v) => $v->fuel_identifier)
+                ->values();
+        }
 
         $categories = $managedVehicles->pluck('fuel_service_category')->filter()->unique();
         $types = $managedVehicles->pluck('vehicle_type')->filter()->unique();
 
-        return view('fuel.records.index', [
+        $viewData = [
             'records' => $records,
             'managedVehicles' => $managedVehicles,
             'categories' => $categories,
@@ -101,16 +124,22 @@ class FuelRecordController extends FuelController
             'endDate' => $endDate,
             'search' => $search,
             'sort' => $sort,
-        ]);
+        ];
+
+        return view($archived ? 'fuel.records.archived' : 'fuel.records.index', $viewData);
     }
 
     public function create(Request $request)
     {
-        $managedVehicles = $request->user()->managedFuelAssets()->get();
+        if ($request->user()->hasRole('driver')) {
+            $managedVehicles = \App\Models\Vehicle::has('managingFuelStaff')->get();
+        } else {
+            $managedVehicles = $request->user()->managedFuelAssets()->get();
+        }
 
         // Prefill withdrawal slip fields if coming from Withdrawal Slip page
         $wsPrefill = [];
-        $wsKeys = ['slip_number','date','charged_to','driver_name','plate_number','quantity','unit','particulars','approved_by'];
+        $wsKeys = ['id','slip_number','date','charged_to','driver_name','plate_number','quantity','unit','particulars','approved_by'];
         foreach ($wsKeys as $key) {
             $val = $request->query('ws_'.$key);
             if ($val !== null && $val !== '') {
@@ -118,18 +147,28 @@ class FuelRecordController extends FuelController
             }
         }
 
-        $prefillVehicleId = null;
-        if (!empty($wsPrefill['plate_number'])) {
-            $plate = strtolower(preg_replace('/[^a-z0-9]/i', '', $wsPrefill['plate_number']));
-            if (strlen($plate) > 2) {
-                foreach ($managedVehicles as $v) {
-                    $optText = strtolower(preg_replace('/[^a-z0-9]/i', '', $v->fuel_identifier));
-                    if (str_contains($optText, $plate)) {
-                        $prefillVehicleId = $v->vehicle_id;
-                        break;
-                    }
-                }
+        // Backwards compatibility: if URL didn't have ws_id but has ws_slip_number, look up an unused slip
+        if (empty($wsPrefill['id']) && !empty($wsPrefill['slip_number'])) {
+            $slip = FuelWithdrawalSlip::availableForRecord()
+                ->where('slip_number', $wsPrefill['slip_number'])
+                ->first();
+            if ($slip) {
+                $wsPrefill['id'] = $slip->fuel_withdrawal_slip_id;
             }
+        }
+
+        if (!empty($wsPrefill['id'])) {
+            $sourceSlip = FuelWithdrawalSlip::find($wsPrefill['id']);
+            if ($sourceSlip?->fuel_record_id) {
+                return redirect()->route('fuel.withdrawal-slip.index')
+                    ->with('error', 'This withdrawal slip has already been used in a fuel record.');
+            }
+        }
+
+        $prefillVehicleId = null;
+        $plateForAsset = $wsPrefill['plate_number'] ?? null;
+        if ($plateForAsset) {
+            $prefillVehicleId = $this->resolveVehicleIdFromPlate($plateForAsset, $managedVehicles);
         }
 
         return view('fuel.records.create', [
@@ -153,23 +192,34 @@ class FuelRecordController extends FuelController
             'receipt_file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
             'withdrawal_slip_file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
             'trip_ticket_file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
+            'trip_ticket.approx_distance' => ['required', 'date_format:H:i'],
+            'source_withdrawal_slip_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('fuel_withdrawal_slips', 'fuel_withdrawal_slip_id')->whereNull('fuel_record_id'),
+            ],
         ]);
 
         $this->ensureManagesVehicle($request, (int) $validated['vehicle_id']);
 
-        $record = FuelRecord::create([
-            'vehicle_id' => $validated['vehicle_id'],
-            'record_year' => $validated['record_year'],
-            'record_month' => $validated['record_month'],
-            'transaction_date' => $validated['transaction_date'],
-            'liters' => $validated['liters'],
-            'expense_amount' => $validated['expense_amount'],
-            'notes' => $validated['notes'] ?? null,
-            'user_id' => $request->user()->user_id,
-        ]);
+        $record = DB::transaction(function () use ($request, $validated) {
+            $record = FuelRecord::create([
+                'vehicle_id' => $validated['vehicle_id'],
+                'record_year' => $validated['record_year'],
+                'record_month' => $validated['record_month'],
+                'transaction_date' => $validated['transaction_date'],
+                'liters' => $validated['liters'],
+                'expense_amount' => $validated['expense_amount'],
+                'notes' => $validated['notes'] ?? null,
+                'user_id' => $request->user()->user_id,
+                'approval_status' => $request->user()->hasRole('fuel_staff') ? 'approved' : 'pending',
+            ]);
 
-        $this->saveStructuredData($record, $request);
-        $this->saveFiles($record, $request);
+            $this->saveStructuredData($record, $request);
+            $this->saveFiles($record, $request);
+
+            return $record;
+        });
 
         $vehicle = $record->vehicle;
         $this->logFuelActivity(
@@ -183,7 +233,13 @@ class FuelRecordController extends FuelController
     public function edit(Request $request, FuelRecord $fuelRecord)
     {
         $this->ensureOwnsFuelRecord($request, $fuelRecord);
-        $managedVehicles = $request->user()->managedFuelAssets()->get();
+        
+        if ($request->user()->hasRole('driver')) {
+            abort_if($fuelRecord->isPending() || $fuelRecord->isApproved(), 403, 'You cannot edit this record as it is pending or approved.');
+            $managedVehicles = \App\Models\Vehicle::has('managingFuelStaff')->get();
+        } else {
+            $managedVehicles = $request->user()->managedFuelAssets()->get();
+        }
         $fuelRecord->load(['receipt', 'withdrawalSlip', 'tripTicket', 'documents']);
 
         return view('fuel.records.edit', [
@@ -207,6 +263,7 @@ class FuelRecordController extends FuelController
             'receipt_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
             'withdrawal_slip_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
             'trip_ticket_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
+            'trip_ticket.approx_distance' => ['required', 'date_format:H:i'],
         ]);
 
         $fuelRecord->update([
@@ -216,6 +273,8 @@ class FuelRecordController extends FuelController
             'liters' => $validated['liters'],
             'expense_amount' => $validated['expense_amount'],
             'notes' => $validated['notes'] ?? null,
+            'approval_status' => $request->user()->hasRole('fuel_staff') ? 'approved' : 'pending',
+            'approval_feedback' => null, // reset feedback on resubmit
         ]);
         $this->saveStructuredData($fuelRecord, $request);
         $this->saveFiles($fuelRecord, $request);
@@ -223,6 +282,36 @@ class FuelRecordController extends FuelController
         $this->logFuelActivity('fuel_record_update', "Updated fuel record #{$fuelRecord->fuel_record_id}");
 
         return redirect()->route('fuel.records.index')->with('success', 'Fuel record updated.');
+    }
+
+    public function approve(Request $request, FuelRecord $fuelRecord)
+    {
+        // Fuel staff can approve pending records
+        abort_unless($request->user()->hasRole('fuel_staff'), 403);
+
+        $fuelRecord->update([
+            'approval_status' => 'approved',
+            'approved_by' => $request->user()->user_id,
+        ]);
+
+        $this->logFuelActivity('fuel_record_approve', "Approved fuel record #{$fuelRecord->fuel_record_id}");
+        return redirect()->route('fuel.records.index')->with('success', 'Fuel record approved successfully.');
+    }
+
+    public function decline(Request $request, FuelRecord $fuelRecord)
+    {
+        // Fuel staff can decline pending records
+        abort_unless($request->user()->hasRole('fuel_staff'), 403);
+
+        $request->validate(['feedback' => 'required|string|max:1000']);
+
+        $fuelRecord->update([
+            'approval_status' => 'declined',
+            'approval_feedback' => $request->input('feedback'),
+        ]);
+
+        $this->logFuelActivity('fuel_record_decline', "Declined fuel record #{$fuelRecord->fuel_record_id}");
+        return redirect()->route('fuel.records.index')->with('success', 'Fuel record declined.');
     }
 
     protected function saveStructuredData(FuelRecord $record, Request $request)
@@ -236,22 +325,41 @@ class FuelRecordController extends FuelController
             $receiptData
         );
 
-        // 2. Withdrawal Slip
+        // 2. Withdrawal Slip — link to existing standalone slip when provided; never duplicate it
         $slipData = $request->input('withdrawal_slip', []);
-        // Auto-fill quantity from parent record liters if not provided
         if (empty($slipData['quantity'])) {
             $slipData['quantity'] = $record->liters;
         }
-        $record->withdrawalSlip()->updateOrCreate(
-            ['fuel_record_id' => $record->fuel_record_id],
-            $slipData
-        );
 
-        // 3. Trip Ticket — auto-calculate gas_purchased_c = gas_balance_a + gas_issued_b
+        $sourceSlipId = $request->input('source_withdrawal_slip_id');
+
+        if ($sourceSlipId) {
+            $existingSlip = FuelWithdrawalSlip::where('fuel_withdrawal_slip_id', $sourceSlipId)->first();
+
+            if ($existingSlip && ($existingSlip->fuel_record_id === null || $existingSlip->fuel_record_id === $record->fuel_record_id)) {
+                $existingSlip->update(array_merge($slipData, [
+                    'fuel_record_id' => $record->fuel_record_id,
+                ]));
+            }
+        } else {
+            // Fuel-record-only slip data (no issued_by) — stays off the Withdrawal Slip list
+            $record->withdrawalSlip()->updateOrCreate(
+                ['fuel_record_id' => $record->fuel_record_id],
+                $slipData
+            );
+        }
+
+        // 3. Trip Ticket — gas_purchased_c is user-supplied (nullable); auto-calculate gas_ending_e
         $tripData = $request->input('trip_ticket', []);
         $a = (float) ($tripData['gas_balance_a'] ?? 0);
         $b = (float) ($tripData['gas_issued_b'] ?? 0);
-        $tripData['gas_purchased_c'] = $a + $b;
+        // gas_purchased_c may be null/empty — treat empty string as null
+        $cRaw = $tripData['gas_purchased_c'] ?? null;
+        $c = ($cRaw !== null && $cRaw !== '') ? (float) $cRaw : null;
+        $tripData['gas_purchased_c'] = $c;
+        $total = $a + $b + ($c ?? 0);
+        $d = (float) ($tripData['gas_used_d'] ?? 0);
+        $tripData['gas_ending_e'] = $total - $d;
         $record->tripTicket()->updateOrCreate(
             ['fuel_record_id' => $record->fuel_record_id],
             $tripData
@@ -291,9 +399,51 @@ class FuelRecordController extends FuelController
     public function archive(Request $request, FuelRecord $fuelRecord)
     {
         $this->ensureOwnsFuelRecord($request, $fuelRecord);
+        if ($request->user()->hasRole('driver')) {
+            abort_if($fuelRecord->isPending() || $fuelRecord->isApproved(), 403, 'You cannot archive this record as it is pending or approved.');
+        }
+
         $fuelRecord->update(['is_archived' => true]);
 
         $this->logFuelActivity('fuel_record_archive', "Archived fuel record #{$fuelRecord->fuel_record_id}");
         return back()->with('success', 'Fuel record archived.');
+    }
+
+    public function restore(Request $request, FuelRecord $fuelRecord)
+    {
+        $this->ensureOwnsFuelRecord($request, $fuelRecord);
+        abort_unless($fuelRecord->is_archived, 404);
+
+        $fuelRecord->update(['is_archived' => false]);
+
+        $this->logFuelActivity('fuel_record_restore', "Restored fuel record #{$fuelRecord->fuel_record_id}");
+        return back()->with('success', 'Fuel record restored.');
+    }
+
+    private function resolveVehicleIdFromPlate(string $plateInput, $managedVehicles): ?int
+    {
+        $plate = strtolower(preg_replace('/[^a-z0-9]/i', '', $plateInput));
+        if (strlen($plate) <= 2) {
+            return null;
+        }
+
+        foreach ($managedVehicles as $vehicle) {
+            $candidates = array_filter([
+                $vehicle->fuel_identifier,
+                $vehicle->plate_number,
+                $vehicle->engine_number,
+                $vehicle->serial_number,
+                $vehicle->body_number,
+            ]);
+
+            foreach ($candidates as $candidate) {
+                $normalized = strtolower(preg_replace('/[^a-z0-9]/i', '', (string) $candidate));
+                if ($normalized === $plate || str_contains($normalized, $plate) || str_contains($plate, $normalized)) {
+                    return $vehicle->vehicle_id;
+                }
+            }
+        }
+
+        return null;
     }
 }

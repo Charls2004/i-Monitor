@@ -294,7 +294,7 @@
                                     <div class="text-xs mt-0.5">
                                         @if($days > 0)
                                             <span class="maint-badge maint-badge--danger">Expired {{ \Carbon\Carbon::parse($doc->expiry_date)->format('M d, Y') }}</span>
-                                        @elseif($days > -30)
+                                        @elseif($days >= -30)
                                             <span class="maint-badge maint-badge--repair">Expires {{ \Carbon\Carbon::parse($doc->expiry_date)->format('M d, Y') }}</span>
                                         @else
                                             <span class="text-gray-500">Expires: {{ \Carbon\Carbon::parse($doc->expiry_date)->format('M d, Y') }}</span>

@@ -13,43 +13,63 @@
         <h2 class="text-2xl font-bold text-gray-900">Managed Assets</h2>
         <p class="text-sm text-gray-500">Select vehicles and machinery to manage fuel consumption.</p>
     </div>
-    <div class="flex flex-wrap items-center gap-3">
-        <button type="button" id="openAssignAssetModal" class="maint-btn-submit" style="background-color: #0369a1; border-color: #0369a1;">
+    <div class="flex flex-nowrap items-center gap-2">
+        <button type="button" id="openAssignAssetModal" class="maint-btn-submit" style="background-color: #0369a1; border-color: #0369a1; white-space: nowrap;">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="inline-block mr-1"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg> Add to Managed List
         </button>
-        <button type="button" id="openAddAssetModal" class="maint-btn-submit">Add Vehicle / Machinery</button>
+        <button type="button" id="openAddAssetModal" class="maint-btn-submit" style="white-space: nowrap;">Add Vehicle / Machinery</button>
     </div>
 </div>
 
-@include('partials.list-filter-open', [
-    'action' => route('fuel.assets.index'),
-    'search' => $search ?? '',
-    'searchPlaceholder' => 'Search plate, engine, serial...',
-])
-    <select name="category" onchange="this.form.submit()" class="im-filter-select">
-        <option value="">All Categories</option>
-        @foreach($categories as $cat)
-            <option value="{{ $cat }}" {{ ($categoryFilter ?? '') === $cat ? 'selected' : '' }}>{{ $cat }}</option>
-        @endforeach
-    </select>
-    <select name="asset_type" onchange="this.form.submit()" class="im-filter-select">
-        <option value="">All Types</option>
-        <option value="vehicle" {{ ($assetTypeFilter ?? '') === 'vehicle' ? 'selected' : '' }}>Vehicles</option>
-        <option value="machinery" {{ ($assetTypeFilter ?? '') === 'machinery' ? 'selected' : '' }}>Machinery</option>
-    </select>
-    <select name="sort" onchange="this.form.submit()" class="im-filter-select">
-        <option value="identifier_asc" {{ ($sort ?? '') === 'identifier_asc' ? 'selected' : '' }}>Identifier A-Z</option>
-        <option value="identifier_desc" {{ ($sort ?? '') === 'identifier_desc' ? 'selected' : '' }}>Identifier Z-A</option>
-        <option value="category" {{ ($sort ?? '') === 'category' ? 'selected' : '' }}>Category</option>
-    </select>
-@include('partials.list-filter-close', [
-    'action' => route('fuel.assets.index'),
-    'search' => $search ?? '',
-    'clearUrl' => route('fuel.assets.index'),
-])
+@php
+    $uncategorizedAssets = $managedAssets->filter(fn($a) => empty($a->fuel_service_category))->values();
+@endphp
 
+{{-- Filter bar + Manage Uncategorized button in one row --}}
+<div class="flex items-center gap-2 mb-4" style="flex-wrap: nowrap;">
+    <div style="flex: 1; min-width: 0;">
+        @include('partials.list-filter-open', [
+            'action' => route('fuel.assets.index'),
+            'search' => $search ?? '',
+            'searchPlaceholder' => 'Search plate, engine, serial...',
+        ])
+            <select name="category" onchange="this.form.submit()" class="im-filter-select">
+                <option value="">All Categories</option>
+                @foreach($categories as $cat)
+                    <option value="{{ $cat }}" {{ ($categoryFilter ?? '') === $cat ? 'selected' : '' }}>{{ $cat }}</option>
+                @endforeach
+            </select>
+            <select name="asset_type" onchange="this.form.submit()" class="im-filter-select">
+                <option value="">All Types</option>
+                <option value="vehicle" {{ ($assetTypeFilter ?? '') === 'vehicle' ? 'selected' : '' }}>Vehicles</option>
+                <option value="machinery" {{ ($assetTypeFilter ?? '') === 'machinery' ? 'selected' : '' }}>Machinery</option>
+            </select>
+            <select name="sort" onchange="this.form.submit()" class="im-filter-select">
+                <option value="identifier_asc" {{ ($sort ?? '') === 'identifier_asc' ? 'selected' : '' }}>Identifier A-Z</option>
+                <option value="identifier_desc" {{ ($sort ?? '') === 'identifier_desc' ? 'selected' : '' }}>Identifier Z-A</option>
+                <option value="category" {{ ($sort ?? '') === 'category' ? 'selected' : '' }}>Category</option>
+            </select>
+        @include('partials.list-filter-close', [
+            'action' => route('fuel.assets.index'),
+            'search' => $search ?? '',
+            'clearUrl' => route('fuel.assets.index'),
+        ])
+    </div>
+    @if($uncategorizedAssets->isNotEmpty())
+        <button type="button" id="openUncategorizedModal"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-semibold flex-shrink-0"
+            style="background-color: #fef9c3; color: #92400e; border: 1.5px solid #fbbf24; cursor:pointer; transition: background 0.15s; white-space:nowrap;"
+            title="Manage uncategorized vehicles">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Manage Uncategorized
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold" style="background:#fbbf24; color:#78350f;">{{ $uncategorizedAssets->count() }}</span>
+        </button>
+    @endif
+</div>
+
+{{-- Category count badges (one row) --}}
 @if($categoryCounts->isNotEmpty())
-<div class="flex flex-wrap gap-2 mb-6">
+<div class="flex flex-wrap gap-2 mb-4 items-center">
     @foreach($categoryCounts->sortKeys() as $category => $count)
         <span class="maint-badge maint-badge--info">{{ $category ?: 'Uncategorized' }}: {{ $count }}</span>
     @endforeach
@@ -58,13 +78,13 @@
 
 <div class="w-full">
     <div class="maint-table-card" style="border: 1px solid #facc15;">
-        <div class="maint-table-card__header" style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; background-color: #fefce8; border-bottom: 1px solid #facc15; border-radius: 0.5rem 0.5rem 0 0;">
+        <div class="maint-table-card__header" style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; background: #1E3A5F !important; color: #fff; border-bottom: 1px solid #facc15; border-radius: 0.5rem 0.5rem 0 0;">
             <div style="display: flex; align-items: center; gap: 8px;">
-                <h3 style="color: #ca8a04;">Your Managed Assets</h3>
+                <h3 style="color: #fff !important;">Your Managed Assets</h3>
                 <span class="maint-badge maint-badge--info" style="background-color: #fef08a; color: #854d0e; border: none;">{{ $managedAssets->count() }}</span>
             </div>
-            <div class="text-xs text-gray-500 flex items-center gap-1.5 font-normal">
-                <span class="inline-block w-3 h-3 rounded-sm" style="background-color: #fefce8; border: 1px solid #facc15;"></span>
+            <div class="text-xs text-gray-300 flex items-center gap-1.5 font-normal">
+                <span class="inline-block w-3 h-3 rounded-sm" style="background-color: #fef2f2; border: 1px solid #ef4444;"></span>
                 <span>Highlighted rows indicate assets that are not yet categorized.</span>
             </div>
         </div>
@@ -73,7 +93,7 @@
                 <thead>
                     <tr>
                         <th class="px-4 py-2 text-left text-xs font-medium uppercase">Vehicle Image</th>
-                        <th class="px-4 py-2 text-left text-xs font-medium uppercase">Plate No.</th>
+                        <th class="px-4 py-2 text-left text-xs font-medium uppercase">Plate / Body No.</th>
                         <th class="px-4 py-2 text-left text-xs font-medium uppercase">Model</th>
                         <th class="px-4 py-2 text-left text-xs font-medium uppercase">Type of Vehicle</th>
                         <th class="px-4 py-2 text-left text-xs font-medium uppercase">Assigned To</th>
@@ -107,7 +127,7 @@
                                     'amount'        => number_format($r->expense_amount, 2),
                                     'places'        => $r->tripTicket?->places_visited ?? '—',
                                     'purpose'       => $r->tripTicket?->purpose ?? '—',
-                                    'distance'      => $r->tripTicket?->approx_distance ? number_format($r->tripTicket->approx_distance, 2).' km' : '—',
+                                    'distance'      => $r->tripTicket?->approx_distance ? substr((string) $r->tripTicket->approx_distance, 0, 5) : '—',
                                     'departure'     => $r->tripTicket?->time_departure_office ?? '—',
                                     'arrival'       => $r->tripTicket?->time_arrival_office ?? '—',
                                     'issued_by'     => $r->withdrawalSlip?->issued_by ?? $r->tripTicket?->issued_by_office ?? '—',
@@ -118,7 +138,7 @@
                         @php
                             $isUncategorized = empty($asset->fuel_service_category);
                         @endphp
-                        <tr @if($isUncategorized) style="background-color: #fefce8; border-left: 4px solid #facc15;" title="Uncategorized Asset" @endif>
+                        <tr @if($isUncategorized) style="background-color: #fef2f2; border-left: 4px solid #ef4444;" title="Uncategorized Asset" @endif>
                             <td class="px-4 py-3">
                                 @if($asset->image_url)
                                     <img src="{{ $asset->image_url }}" alt="Vehicle Image" class="w-12 h-12 object-cover rounded" />
@@ -192,11 +212,28 @@ document.addEventListener('DOMContentLoaded', function() {
     const cancelAssignBtn = document.getElementById('cancelAssignAssetModal');
     const assignBackdrop = document.getElementById('assignAssetBackdrop');
 
+    // Uncategorized modal
+    const uncatModal   = document.getElementById('uncategorizedModal');
+    const openUncatBtn = document.getElementById('openUncategorizedModal');
+    const closeUncatBtn = document.getElementById('closeUncategorizedModal');
+    const cancelUncatBtn = document.getElementById('cancelUncategorizedModal');
+    const uncatBackdrop = document.getElementById('uncategorizedBackdrop');
+
     function openModal() { modal.classList.remove('hidden'); }
     function closeModal() { modal.classList.add('hidden'); }
 
     function openAssign() { assignModal.classList.remove('hidden'); }
     function closeAssign() { assignModal.classList.add('hidden'); }
+
+    function openUncat() {
+        uncatModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        updateUncatStatus();
+    }
+    function closeUncat() {
+        uncatModal.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
 
     if (openBtn) openBtn.addEventListener('click', openModal);
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
@@ -207,9 +244,98 @@ document.addEventListener('DOMContentLoaded', function() {
     if (closeAssignBtn) closeAssignBtn.addEventListener('click', closeAssign);
     if (cancelAssignBtn) cancelAssignBtn.addEventListener('click', closeAssign);
     if (assignBackdrop) assignBackdrop.addEventListener('click', closeAssign);
-    
+
+    if (openUncatBtn) openUncatBtn.addEventListener('click', openUncat);
+    if (closeUncatBtn) closeUncatBtn.addEventListener('click', closeUncat);
+    if (cancelUncatBtn) cancelUncatBtn.addEventListener('click', closeUncat);
+    if (uncatBackdrop) uncatBackdrop.addEventListener('click', closeUncat);
+
+    // Remove button logic
+    document.querySelectorAll('.uncat-remove-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const vid = this.dataset.vid;
+            const row = document.getElementById('uncat_row_' + vid);
+            if (!row) return;
+
+            const checkbox = row.querySelector('.uncat-remove-check');
+            const isMarked = row.classList.contains('uncat-marked-remove');
+
+            if (isMarked) {
+                // Unmark
+                row.classList.remove('uncat-marked-remove');
+                row.style.opacity = '1';
+                row.style.background = '';
+                if (checkbox) checkbox.checked = false;
+                this.style.opacity = '1';
+                this.title = 'Remove from managed list';
+                row.querySelector('.uncat-cat-select').disabled = false;
+            } else {
+                // Mark for removal
+                row.classList.add('uncat-marked-remove');
+                row.style.opacity = '0.45';
+                row.style.background = '#fef2f2';
+                if (checkbox) checkbox.checked = true;
+                this.style.opacity = '0.6';
+                this.title = 'Click again to undo removal';
+                row.querySelector('.uncat-cat-select').disabled = true;
+            }
+            updateUncatStatus();
+        });
+    });
+
+    // Disable categorization inputs for items marked for removal on category change
+    document.querySelectorAll('.uncat-cat-select').forEach(function(sel) {
+        sel.addEventListener('change', updateUncatStatus);
+    });
+
+    function updateUncatStatus() {
+        const totalRows = document.querySelectorAll('.uncat-row').length;
+        const toRemove  = document.querySelectorAll('.uncat-marked-remove').length;
+        const toCat     = document.querySelectorAll('.uncat-cat-select:not(:disabled)').length;
+        const filled    = Array.from(document.querySelectorAll('.uncat-cat-select:not(:disabled)')).filter(s => s.value !== '').length;
+        const statusEl  = document.getElementById('uncatStatusText');
+        const badge     = document.getElementById('uncat_count_badge');
+
+        const remaining = totalRows - toRemove;
+        if (badge) badge.textContent = remaining;
+
+        let parts = [];
+        if (filled > 0)   parts.push(filled + ' to categorize');
+        if (toRemove > 0) parts.push(toRemove + ' to remove');
+        if (statusEl) statusEl.textContent = parts.length ? parts.join(', ') : '';
+    }
+
+    // Update count badge on open
+    if (uncatModal) {
+        const count = document.querySelectorAll('.uncat-row').length;
+        const badge = document.getElementById('uncat_count_badge');
+        if (badge) badge.textContent = count;
+    }
+
+    // Before submit, remove hidden inputs for uncategorized (no category chosen) items
+    const uncatForm = document.getElementById('uncategorizedForm');
+    if (uncatForm) {
+        uncatForm.addEventListener('submit', function() {
+            document.querySelectorAll('.uncat-cat-select').forEach(function(sel) {
+                if (sel.value === '' && !sel.disabled) {
+                    // remove the corresponding vehicle_id hidden input so it's not sent
+                    const row = sel.closest('tr');
+                    if (row) {
+                        const hiddenVid = row.querySelector('.uncat-vid-input');
+                        if (hiddenVid) hiddenVid.disabled = true;
+                        sel.disabled = true;
+                    }
+                }
+            });
+        });
+    }
+
     @if($errors->any())
         openModal();
+    @endif
+
+    @if(session('open_uncategorized_modal') && $uncategorizedAssets->isNotEmpty())
+        openUncat();
     @endif
 });
 
@@ -307,13 +433,106 @@ function closeAssetDetail() {
 }
 </script>
 
+{{-- ====== Manage Uncategorized Modal ====== --}}
+<div id="uncategorizedModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="uncat_title">
+    <div class="maint-modal__backdrop" id="uncategorizedBackdrop"></div>
+    <div class="maint-modal__panel" style="max-width: 62rem; width:100%;">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div class="maint-modal__header-main">
+                    <h3 id="uncat_title" class="maint-modal__title flex items-center gap-2">
+                        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="text-yellow-500"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>Manage Uncategorized Vehicles</span>
+                        <span class="maint-badge maint-badge--info" style="background-color:#fef08a;color:#854d0e;border:none;" id="uncat_count_badge"></span>
+                    </h3>
+                    <p class="maint-modal__subtitle">Assign a fuel service category to each vehicle, or remove it from your list. Changes are saved together.</p>
+                </div>
+                <button type="button" id="closeUncategorizedModal" class="maint-modal__close" aria-label="Close">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ route('fuel.assets.bulk-categorize') }}" id="uncategorizedForm">
+            @csrf
+            <div class="maint-modal__body" style="max-height: 65vh; overflow-y: auto;">
+                <div class="maint-table-card border border-gray-200 shadow-sm" style="border-radius:0.5rem;overflow:hidden;">
+                    <div class="maint-table-card__scroll overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200" id="uncatTable">
+                            <thead>
+                                <tr>
+                                    <th class="px-3 py-2.5 text-left text-xs font-medium uppercase text-gray-500">Vehicle Image</th>
+                                    <th class="px-3 py-2.5 text-left text-xs font-medium uppercase text-gray-500">Plate / Body No.</th>
+                                    <th class="px-3 py-2.5 text-left text-xs font-medium uppercase text-gray-500">Model</th>
+                                    <th class="px-3 py-2.5 text-left text-xs font-medium uppercase text-gray-500">Type of Vehicle</th>
+                                    <th class="px-3 py-2.5 text-left text-xs font-medium uppercase text-gray-500">Assigned To</th>
+                                    <th class="px-3 py-2.5 text-left text-xs font-medium uppercase text-gray-500" style="min-width:180px;">Fuel Service Category</th>
+                                    <th class="px-3 py-2.5 text-center text-xs font-medium uppercase text-gray-500">Remove</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100" id="uncatTbody">
+                                @forelse($uncategorizedAssets as $idx => $asset)
+                                <tr class="uncat-row" data-vehicle-id="{{ $asset->vehicle_id }}" id="uncat_row_{{ $asset->vehicle_id }}">
+                                    <td class="px-3 py-3">
+                                        @if($asset->image_url)
+                                            <img src="{{ $asset->image_url }}" alt="Vehicle" class="w-12 h-12 object-cover rounded" />
+                                        @else
+                                            <span class="inline-flex w-12 h-12 bg-gray-100 rounded items-center justify-center text-[10px] text-gray-400">No Img</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-3 py-3 text-sm font-semibold text-gray-800">{{ $asset->fuel_identifier }}</td>
+                                    <td class="px-3 py-3 text-sm text-gray-600">{{ $asset->classification_model ?? '—' }}</td>
+                                    <td class="px-3 py-3 text-sm text-gray-600 capitalize">{{ $asset->specific_vehicle_type ?? $asset->vehicle_type ?? '—' }}</td>
+                                    <td class="px-3 py-3 text-sm text-gray-600">{{ $asset->assigned_to ?? '—' }}</td>
+                                    <td class="px-3 py-3">
+                                        <input type="hidden" name="categorizations[{{ $idx }}][vehicle_id]" value="{{ $asset->vehicle_id }}" class="uncat-vid-input">
+                                        <select name="categorizations[{{ $idx }}][category]" class="uncat-cat-select w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" style="min-width:160px;">
+                                            <option value="">— Select Category —</option>
+                                            @foreach($categories as $cat)
+                                                <option value="{{ $cat }}">{{ $cat }}</option>
+                                            @endforeach
+                                        </select>
+                                    </td>
+                                    <td class="px-3 py-3 text-center">
+                                        <button type="button" class="uncat-remove-btn maint-icon-btn maint-icon-btn--delete" title="Remove from managed list" data-vid="{{ $asset->vehicle_id }}">
+                                            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                        </button>
+                                        <input type="checkbox" name="remove_ids[]" value="{{ $asset->vehicle_id }}" class="uncat-remove-check hidden">
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr id="uncatEmptyRow">
+                                    <td colspan="7" class="px-4 py-8 text-sm text-gray-400 text-center">All vehicles are categorized. Nothing to manage.</td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-400 mt-3">
+                    <svg class="inline w-3.5 h-3.5 mr-0.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01"/></svg>
+                    Vehicles without a selected category will remain uncategorized. Only rows with a chosen category will be saved.
+                </p>
+            </div>
+            <div class="maint-modal__footer" style="display:flex;justify-content:flex-end;gap:0.75rem;align-items:center;">
+                <span class="text-xs text-gray-500 mr-auto" id="uncatStatusText"></span>
+                <button type="button" id="cancelUncategorizedModal" class="maint-btn-cancel">Cancel</button>
+                <button type="submit" class="maint-btn-confirm px-6" id="saveUncategorizedBtn">
+                    <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="inline mr-1"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div id="addAssetModal" class="maint-modal hidden" role="dialog" aria-modal="true">
     <div class="maint-modal__backdrop" id="addAssetBackdrop"></div>
     <div class="maint-modal__panel" style="max-width: 40rem;">
         <div class="maint-modal__header">
             <div class="maint-modal__header-top">
                 <div class="maint-modal__header-main">
-                    <h3 class="maint-modal__title">Add Vehicle or Machinery</h3>
+                    <h3 class="maint-modal__title">Add Machinery</h3>
                     <p class="maint-modal__subtitle">New assets are automatically added to your managed list.</p>
                 </div>
                 <button type="button" id="closeAddAssetModal" class="maint-modal__close" aria-label="Close">
@@ -323,79 +542,31 @@ function closeAssetDetail() {
         </div>
         <form method="POST" action="{{ route('fuel.assets.store') }}" enctype="multipart/form-data">
             @csrf
+            <input type="hidden" name="fuel_service_category" value="Machinery">
+            <input type="hidden" name="vehicle_type" value="floater">
+            <input type="hidden" name="status" value="serviceable">
             <div class="maint-modal__body" style="max-height: 60vh; overflow-y: auto;">
                 <div class="space-y-4">
-                    @include('vehicles._managed_option_field', [
-                        'name' => 'fuel_service_category',
-                        'id' => 'fuelCategory',
-                        'label' => 'Fuel Service Category',
-                        'required' => true,
-                        'category' => 'fuel_service_category',
-                        'options' => $categories,
-                        'value' => old('fuel_service_category'),
-                        'placeholder' => 'Select category',
-                        'inputPlaceholder' => 'Add a new category',
-                    ])
-                    <div class="maint-field" id="plateField">
-                        <label class="maint-field__label">Plate Number</label>
-                        <div class="maint-field__box"><input type="text" name="plate_number" value="{{ old('plate_number') }}"></div>
+
+                    <div class="maint-field">
+                        <label class="maint-field__label">Machine Type *</label>
+                        <div class="maint-field__box"><input type="text" name="specific_vehicle_type" value="{{ old('specific_vehicle_type') }}" required placeholder="e.g. Generator, Grass Cutter..."></div>
                     </div>
                     <div class="maint-field">
-                        <label class="maint-field__label">Vehicle Type *</label>
-                        <div class="maint-field__box maint-field__box--plain">
-                            <select name="vehicle_type" id="vehicleType" class="w-full">
-                                <option value="four_wheels" {{ old('vehicle_type') === 'four_wheels' ? 'selected' : '' }}>Four Wheels</option>
-                                <option value="motorcycle" {{ old('vehicle_type') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
-                                <option value="floater" {{ old('vehicle_type') === 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
-                            </select>
-                        </div>
+                        <label class="maint-field__label">Assigned To *</label>
+                        <div class="maint-field__box"><input type="text" name="assigned_to" value="{{ old('assigned_to') }}" required placeholder="Office or Department"></div>
                     </div>
                     <div class="maint-field">
-                        <label class="maint-field__label">Specific Vehicle Type</label>
-                        <div class="maint-field__box"><input type="text" name="specific_vehicle_type" value="{{ old('specific_vehicle_type') }}"></div>
-                    </div>
-                    <div class="maint-field">
-                        <label class="maint-field__label">Classification / Model *</label>
+                        <label class="maint-field__label">Model *</label>
                         <div class="maint-field__box"><input type="text" name="classification_model" value="{{ old('classification_model') }}" required></div>
                     </div>
                     <div class="maint-field">
-                        <label class="maint-field__label">Assigned Office / Department *</label>
-                        <div class="maint-field__box"><input type="text" name="assigned_to" value="{{ old('assigned_to') }}" required></div>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="machineryIds">
-                        <div class="maint-field">
-                            <label class="maint-field__label">Engine Number</label>
-                            <div class="maint-field__box"><input type="text" name="engine_number" value="{{ old('engine_number') }}"></div>
-                        </div>
-                        <div class="maint-field">
-                            <label class="maint-field__label">Serial Number</label>
-                            <div class="maint-field__box"><input type="text" name="serial_number" value="{{ old('serial_number') }}"></div>
-                        </div>
-                        <div class="maint-field">
-                            <label class="maint-field__label">Body Number</label>
-                            <div class="maint-field__box"><input type="text" name="body_number" value="{{ old('body_number') }}"></div>
-                        </div>
-                    </div>
-                    <div class="maint-field">
-                        <label class="maint-field__label">Specifications</label>
-                        <div class="maint-field__box"><input type="text" name="specifications" value="{{ old('specifications') }}"></div>
-                    </div>
-                    <div class="maint-field">
-                        <label class="maint-field__label">Status *</label>
-                        <div class="maint-field__box maint-field__box--plain">
-                            <select name="status" required class="w-full">
-                                <option value="serviceable" {{ old('status', 'serviceable') === 'serviceable' ? 'selected' : '' }}>Serviceable</option>
-                                <option value="unserviceable" {{ old('status') === 'unserviceable' ? 'selected' : '' }}>Unserviceable</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="maint-field">
-                        <label class="maint-field__label">Remarks</label>
-                        <div class="maint-field__box"><textarea name="remarks" rows="2">{{ old('remarks') }}</textarea></div>
+                        <label class="maint-field__label">Body Number</label>
+                        <div class="maint-field__box"><input type="text" name="body_number" value="{{ old('body_number') }}" placeholder="Enter body number if available"></div>
                     </div>
                     @include('vehicles._document_upload_field', [
                         'name' => 'image',
-                        'label' => 'Vehicle / Machinery Photo',
+                        'label' => 'Machine Photo',
                         'allowPdf' => false,
                     ])
                 </div>
@@ -442,6 +613,10 @@ function closeAssetDetail() {
                         <button type="button" onclick="clearSelection()" class="maint-btn-cancel text-sm py-1.5 px-3">Clear Selection</button>
                     </div>
                 </div>
+                <p class="text-xs text-gray-500 italic mb-3">
+                    <svg class="inline-block w-3.5 h-3.5 mr-1 mb-0.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    If the vehicle is not found in the list, please inform the GSO.
+                </p>
                 <div class="maint-table-card border border-gray-200 shadow-sm">
                     <div class="maint-table-card__scroll overflow-x-auto">
                         <table class="min-w-full divide-y divide-gray-200">
@@ -449,7 +624,7 @@ function closeAssetDetail() {
                                 <tr>
                                     <th class="px-4 py-2 text-left text-xs font-medium uppercase">Select</th>
                                     <th class="px-4 py-2 text-left text-xs font-medium uppercase">Vehicle Image</th>
-                                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Plate No.</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium uppercase">Plate / Body No.</th>
                                     <th class="px-4 py-2 text-left text-xs font-medium uppercase">Model</th>
                                     <th class="px-4 py-2 text-left text-xs font-medium uppercase">Type of Vehicle</th>
                                 </tr>

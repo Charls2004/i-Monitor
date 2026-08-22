@@ -302,7 +302,7 @@ th {
 @media (min-width: 640px) {
     .im-filter-bar {
         flex-direction: row;
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
         align-items: center;
     }
 

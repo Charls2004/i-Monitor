@@ -90,12 +90,21 @@
             {{-- Vehicle Category --}}
             <div>
                 <label class="block text-sm font-medium text-gray-700">Vehicle Category</label>
-                <select name="vehicle_type" id="editVehicleTypeSelect" required
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
-                    <option value="motorcycle" {{ $vehicle->vehicle_type == 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
-                    <option value="four_wheels" {{ $vehicle->vehicle_type == 'four_wheels' ? 'selected' : '' }}>Four-Wheel</option>
-                    <option value="floater" {{ $vehicle->vehicle_type == 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
-                </select>
+                @if($vehicle->vehicle_type === 'machinery')
+                    {{-- Machinery is read-only here; managed by Fuel Staff only --}}
+                    <input type="hidden" name="vehicle_type" value="machinery">
+                    <div class="mt-1 block w-full rounded-md border-gray-300 bg-gray-50 shadow-sm sm:text-sm px-3 py-2 border text-gray-500">
+                        Machinery <span class="text-xs text-gray-400">(managed by Fuel Staff)</span>
+                    </div>
+                @else
+                    <select name="vehicle_type" id="editVehicleTypeSelect" required
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border">
+                        <option value="motorcycle" {{ $vehicle->vehicle_type == 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
+                        <option value="four_wheels" {{ $vehicle->vehicle_type == 'four_wheels' ? 'selected' : '' }}>Four-Wheel</option>
+                        <option value="floater" {{ $vehicle->vehicle_type == 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
+                        {{-- Machinery is NOT available here; managed exclusively by Fuel Staff --}}
+                    </select>
+                @endif
             </div>
 
             {{-- Specific Vehicle Type --}}

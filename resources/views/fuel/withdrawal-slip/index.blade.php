@@ -29,7 +29,7 @@
     align-items: center;
     gap: 0.45rem;
     padding: 0.5rem 1rem;
-    background: linear-gradient(135deg, #1e3a5f, #1d4ed8);
+    background: #2563eb;
     color: #fff;
     border: none;
     border-radius: 0.6rem;
@@ -37,14 +37,14 @@
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    box-shadow: 0 2px 8px rgba(29,78,216,0.3);
+    box-shadow: 0 2px 8px rgba(37,99,235,0.25);
     transition: all 0.18s;
     letter-spacing: 0.01em;
 }
 .ws-new-btn:hover {
-    background: linear-gradient(135deg, #1e40af, #1e3a8a);
+    background: #1d4ed8;
     transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(29,78,216,0.4);
+    box-shadow: 0 4px 12px rgba(29,78,216,0.3);
 }
 
 /* ========== SAVED SLIPS LIST ========== */
@@ -56,7 +56,7 @@
     overflow: hidden;
 }
 .ws-list-card__header {
-    background: linear-gradient(135deg, #1e3a5f 0%, #1e40af 60%, #c0392b 100%);
+    background: #1e3a5f;
     padding: 1rem 1.5rem;
     display: flex;
     align-items: center;
@@ -158,12 +158,41 @@
     box-shadow: 0 3px 8px rgba(5,150,105,0.4);
 }
 .ws-action-btn--print {
-    background: #f3f4f6;
-    color: #374151;
-    border: 1px solid #d1d5db;
+    background: #1e3a5f;
+    color: #fff;
+    border: 1px solid #1e3a5f;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.18);
 }
 .ws-action-btn--print:hover {
-    background: #e5e7eb;
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+}
+.ws-action-btn--used {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+    cursor: not-allowed;
+    box-shadow: none;
+    pointer-events: none;
+}
+.ws-action-btn--danger {
+    background: #fff;
+    color: #dc2626;
+    border: 1.5px solid #fca5a5;
+    box-shadow: 0 1px 3px rgba(220,38,38,0.1);
+}
+.ws-action-btn--danger:hover {
+    background: #dc2626;
+    color: #fff;
+    border-color: #dc2626;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(220,38,38,0.35);
+}
+.ws-slip-row--used {
+    background: #fef2f2;
+}
+.ws-slip-row--used td {
+    color: #6b7280;
 }
 
 /* Empty state */
@@ -221,7 +250,7 @@
 
 /* CARD inside modal */
 .ws-card__header {
-    background: linear-gradient(135deg, #1e3a5f 0%, #1e40af 60%, #c0392b 100%);
+    background: #1e3a5f;
     padding: 1.1rem 1.5rem;
     display: flex;
     align-items: center;
@@ -457,7 +486,7 @@
 .ws-dropdown-add-input:focus { border-color: #3b82f6; }
 .ws-dropdown-add-btn {
     padding: 0.4rem 0.75rem;
-    background: #1d4ed8;
+    background: #2563eb;
     color: #fff;
     border: none;
     border-radius: 0.5rem;
@@ -466,7 +495,7 @@
     cursor: pointer;
     white-space: nowrap;
 }
-.ws-dropdown-add-btn:hover { background: #1e40af; }
+.ws-dropdown-add-btn:hover { background: #1d4ed8; }
 
 /* ========== TABLE in modal preview ========== */
 .ws-table {
@@ -531,19 +560,18 @@
     align-items: center;
     gap: 0.45rem;
     padding: 0.575rem 1.25rem;
-    background: linear-gradient(180deg,#1d4ed8 0%,#1e40af 100%);
+    background: #2563eb;
     color: #fff;
     border: none;
     border-radius: 0.65rem;
     font-size: 0.875rem;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(29,78,216,0.3);
-    transition: all 0.2s;
+    box-shadow: 0 2px 8px rgba(37,99,235,0.25);
+    transition: background 0.2s;
 }
 .ws-btn-save:hover {
-    background: linear-gradient(180deg,#1e40af 0%,#1e3a8a 100%);
-    transform: translateY(-1px);
+    background: #1d4ed8;
 }
 .ws-btn-cancel {
     display: inline-flex;
@@ -599,10 +627,18 @@
         <h2>Withdrawal Slip</h2>
         <p>Manage and track all issued withdrawal slips.</p>
     </div>
-    <button type="button" class="ws-new-btn" id="openWsModalBtn">
-        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-        New Withdrawal Slip
-    </button>
+    <div style="display:flex;gap:0.5rem;align-items:center;">
+        <a href="{{ route('fuel.withdrawal-slip.archived') }}" class="ws-btn-cancel" style="background: #fff; text-decoration:none;">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+            Archived Slips
+        </a>
+        @if(auth()->user()->hasRole('driver'))
+        <button type="button" class="ws-new-btn" id="openWsModalBtn">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            New Withdrawal Slip
+        </button>
+        @endif
+    </div>
 </div>
 
 {{-- Success alert --}}
@@ -610,6 +646,12 @@
 <div class="ws-alert-success" id="wsSuccessAlert">
     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
     {{ session('success') }}
+</div>
+@endif
+
+@if(session('error'))
+<div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+    {{ session('error') }}
 </div>
 @endif
 
@@ -621,13 +663,30 @@
 </div>
 @endif
 
+{{-- ===== SEARCH / SORT BAR ===== --}}
+<form method="GET" action="{{ route('fuel.withdrawal-slip.index') }}" class="ws-filter-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:1rem;">
+    <div style="position:relative;flex:1;min-width:180px;">
+        <svg style="position:absolute;left:0.6rem;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#9ca3af;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input type="text" name="ws_search" value="{{ $wsSearch ?? '' }}" placeholder="Search slip #, driver, plate..."
+               style="width:100%;padding:0.45rem 0.75rem 0.45rem 2rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;outline:none;">
+    </div>
+    <select name="ws_sort" onchange="this.form.submit()" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;background:#fff;">
+        <option value="latest"      {{ ($wsSort ?? 'latest') === 'latest'      ? 'selected' : '' }}>Latest First</option>
+        <option value="oldest"      {{ ($wsSort ?? '') === 'oldest'            ? 'selected' : '' }}>Oldest First</option>
+        <option value="slip_number" {{ ($wsSort ?? '') === 'slip_number'       ? 'selected' : '' }}>Slip Number</option>
+        <option value="driver"      {{ ($wsSort ?? '') === 'driver'            ? 'selected' : '' }}>Driver Name</option>
+    </select>
+    <button type="submit" style="padding:0.45rem 1rem;background:#2563eb;color:#fff;border:none;border-radius:0.5rem;font-size:0.82rem;font-weight:600;cursor:pointer;">Search</button>
+    @if(filled($wsSearch ?? ''))
+        <a href="{{ route('fuel.withdrawal-slip.index') }}" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;color:#374151;text-decoration:none;background:#fff;">Clear</a>
+    @endif
+</form>
+
 {{-- ===== SAVED SLIPS LIST ===== --}}
 <div class="ws-list-card">
     <div class="ws-list-card__header">
-        <img src="{{ asset('images/orglogo.png') }}" alt="Org Logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;flex-shrink:0;">
         <div>
-            <h3>Office of the Mayor – Withdrawal Slips</h3>
-            <p>Republic of the Philippines · Province of Davao del Norte · Municipality of Carmen</p>
+            <h3>Withdrawal Slips</h3>
         </div>
         <span class="ws-slip-count">{{ $recentSlips->count() }} {{ Str::plural('Slip', $recentSlips->count()) }}</span>
     </div>
@@ -650,12 +709,13 @@
                     <th>Qty</th>
                     <th>Unit</th>
                     <th>Particulars</th>
-                    <th style="text-align:center;">Actions</th>
+                    <th>Status</th>
+                    <th style="text-align:center;"></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($recentSlips as $slip)
-                <tr>
+                <tr class="{{ $slip->isUsedInRecord() ? 'ws-slip-row--used' : '' }}">
                     <td>
                         <span class="ws-slip-badge">
                             <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
@@ -668,33 +728,71 @@
                     <td style="font-weight:600;">{{ $slip->quantity ? number_format($slip->quantity, 2) : '—' }}</td>
                     <td>{{ $slip->unit ?? '—' }}</td>
                     <td>{{ $slip->particulars ?? '—' }}</td>
+                    <td>
+                        @if($slip->isPending())
+                            <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#fef3c7;color:#92400e;font-size:0.75rem;font-weight:600;border-radius:999px;">Pending</span>
+                        @else
+                            <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#dcfce7;color:#166534;font-size:0.75rem;font-weight:600;border-radius:999px;">Approved</span>
+                        @endif
+                    </td>
                     <td style="text-align:center; white-space:nowrap;">
                         <div style="display:flex;gap:0.4rem;justify-content:center;align-items:center;">
-                            {{-- Action: go to new fuel record prefilled --}}
-                            <a href="{{ route('fuel.records.create', [
-                                    'ws_slip_number'  => $slip->slip_number,
-                                    'ws_date'         => $slip->date?->format('Y-m-d'),
-                                    'ws_charged_to'   => $slip->charged_to,
-                                    'ws_driver_name'  => $slip->driver_name,
-                                    'ws_plate_number' => $slip->plate_number,
-                                    'ws_quantity'     => $slip->quantity,
-                                    'ws_unit'         => $slip->unit,
-                                    'ws_particulars'  => $slip->particulars,
-                                    'ws_approved_by'  => $slip->approved_by,
-                                ]) }}"
-                               class="ws-action-btn ws-action-btn--primary"
-                               title="Use this slip to create a Fuel Record">
-                                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-                                Use in Record
-                            </a>
-                            {{-- Print slip --}}
-                            <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
-                               class="ws-action-btn ws-action-btn--print"
-                               title="Print this slip"
-                               target="_blank">
-                                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                                Print
-                            </a>
+                            @if($slip->isUsedInRecord())
+                            <span class="ws-action-btn ws-action-btn--used" title="Already used in a fuel record">
+                                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                Used in Record
+                            </span>
+                            <form method="POST" action="{{ route('fuel.withdrawal-slip.archive', $slip->fuel_withdrawal_slip_id) }}" style="display:inline;"
+                                  class="confirm-action"
+                                  data-title="Archive Withdrawal Slip"
+                                  data-message="Archive Slip #{{ $slip->slip_number ?? $slip->fuel_withdrawal_slip_id }}? It will be moved to the archived list."
+                                  data-confirm-text="Archive">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="ws-action-btn" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;" title="Archive this slip">
+                                    <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                                    Archive
+                                </button>
+                            </form>
+                            @else
+                                @if(auth()->user()->hasRole('fuel_staff') && $slip->isPending())
+                                    <a href="{{ route('fuel.withdrawal-slip.review', $slip->fuel_withdrawal_slip_id) }}" 
+                                       class="ws-action-btn ws-action-btn--primary" style="background:#f59e0b;" title="Review & Approve this slip">
+                                        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        Review
+                                    </a>
+                                @elseif($slip->isApproved())
+                                    <a href="{{ route('fuel.records.create', [
+                                            'ws_id'           => $slip->fuel_withdrawal_slip_id,
+                                            'ws_slip_number'  => $slip->slip_number,
+                                            'ws_date'         => $slip->date?->format('Y-m-d'),
+                                            'ws_charged_to'   => $slip->charged_to,
+                                            'ws_driver_name'  => $slip->driver_name,
+                                            'ws_plate_number' => $slip->plate_number,
+                                            'ws_quantity'     => $slip->quantity,
+                                            'ws_unit'         => $slip->unit,
+                                            'ws_particulars'  => $slip->particulars,
+                                            'ws_approved_by'  => $slip->approved_by,
+                                        ]) }}"
+                                       class="ws-action-btn ws-action-btn--primary"
+                                       title="Use this slip to create a Fuel Record">
+                                        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                                        Use in Record
+                                    </a>
+                                @endif
+                            @endif
+
+                            @if($slip->isApproved())
+                                {{-- Print slip --}}
+                                <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
+                                   class="ws-action-btn ws-action-btn--print"
+                                   title="Print this slip"
+                                   target="_blank">
+                                    <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                    Print
+                                </a>
+                            @endif
+
                         </div>
                     </td>
                 </tr>
@@ -746,7 +844,7 @@
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
                     <div class="ws-field">
                         <label>Charged To</label>
-                        <input type="hidden" name="charged_to" id="charged_to_val" value="{{ old('charged_to', 'M.O') }}">
+                        <input type="text" name="charged_to" id="charged_to_val" value="{{ old('charged_to', 'M.O') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
                         @include('fuel.withdrawal-slip._dropdown', [
                             'dropId'   => 'chargedToDropdown',
                             'options'  => $chargedToOptions,
@@ -757,21 +855,31 @@
                     </div>
                     <div class="ws-field">
                         <label>Driver / Operator</label>
-                        <input type="hidden" name="driver_name" id="driver_name_val" value="{{ old('driver_name', '') }}">
-                        @include('fuel.withdrawal-slip._dropdown', [
-                            'dropId'   => 'driverDropdown',
-                            'options'  => $driverOptions,
-                            'selected' => old('driver_name', ''),
-                            'placeholder' => 'Select or add driver...',
-                            'hiddenId' => 'driver_name_val',
-                        ])
+                        @if(auth()->user()->hasRole('driver'))
+                            {{-- Auto-filled and locked for driver users --}}
+                            <input type="text" name="driver_name" id="driver_name_val"
+                                   class="ws-input"
+                                   value="{{ old('driver_name', auth()->user()->name) }}"
+                                   readonly
+                                   style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;"
+                                   required>
+                        @else
+                            <input type="text" name="driver_name" id="driver_name_val" value="{{ old('driver_name', '') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
+                            @include('fuel.withdrawal-slip._dropdown', [
+                                'dropId'   => 'driverDropdown',
+                                'options'  => $driverOptions,
+                                'selected' => old('driver_name', ''),
+                                'placeholder' => 'Select or add driver...',
+                                'hiddenId' => 'driver_name_val',
+                            ])
+                        @endif
                     </div>
                 </div>
 
                 {{-- Plate/Body No. --}}
                 <div class="ws-field" style="margin-bottom:1rem;">
                     <label>Plate / Body No.</label>
-                    <input type="hidden" name="plate_number" id="plate_number_val" value="{{ old('plate_number', '') }}">
+                    <input type="text" name="plate_number" id="plate_number_val" value="{{ old('plate_number', '') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
                     @php
                         $plateOptions = $managedAssets->map(fn($a) => $a->fuel_identifier)->toArray();
                     @endphp
@@ -794,9 +902,10 @@
                         <label class="ws-field" style="gap:0.35rem;">
                             <span style="font-size:0.78rem;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:0.04em;">Quantity</span>
                             <input id="ws_quantity" type="number" name="quantity" class="ws-input"
-                                min="0" step="0.01" placeholder="e.g. 3"
+                                min="0.01" step="0.01" placeholder="e.g. 3"
                                 value="{{ old('quantity', '') }}"
-                                oninput="updateQtyWords(this.value)">
+                                oninput="updateQtyWords(this.value)"
+                                required>
                         </label>
                         <div class="ws-qty-words" id="ws_qty_words">
                             {{ old('quantity') ? '' : 'Amount in words' }}
@@ -804,7 +913,7 @@
                     </div>
                     <div class="ws-field">
                         <label>Unit</label>
-                        <input type="hidden" name="unit" id="unit_val" value="{{ old('unit', 'LITERS') }}">
+                        <input type="text" name="unit" id="unit_val" value="{{ old('unit', 'LITERS') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
                         @include('fuel.withdrawal-slip._dropdown', [
                             'dropId'   => 'unitDropdown',
                             'options'  => $unitOptions,
@@ -815,7 +924,7 @@
                     </div>
                     <div class="ws-field">
                         <label>Particulars</label>
-                        <input type="hidden" name="particulars" id="particulars_val" value="{{ old('particulars', 'XCS') }}">
+                        <input type="text" name="particulars" id="particulars_val" value="{{ old('particulars', 'XCS') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
                         @include('fuel.withdrawal-slip._dropdown', [
                             'dropId'   => 'particularsDropdown',
                             'options'  => $particularsOptions,
@@ -849,8 +958,13 @@
                             </tr>
                             <tr class="is-empty"><td></td><td></td><td></td></tr>
                             <tr class="is-empty"><td></td><td></td><td></td></tr>
-                        </tbody>
                     </table>
+                </div>
+
+                {{-- Purpose / Reason --}}
+                <div class="ws-field" style="margin-bottom:1rem;">
+                    <label style="display:block;margin-bottom:0.25rem;">Purpose / Reason for Request <span style="color:#ef4444;">*</span></label>
+                    <textarea name="purpose" class="ws-input" rows="2" placeholder="e.g. For delivery trip to Manila, or refueling after daily route" style="width:100%;resize:vertical;" required>{{ old('purpose') }}</textarea>
                 </div>
 
                 <hr class="ws-divider">
@@ -861,7 +975,8 @@
                     <div class="ws-field">
                         <label for="approved_by">Approved By</label>
                         <input id="approved_by" type="text" name="approved_by" class="ws-input"
-                            value="{{ old('approved_by', $staffName) }}" required>
+                            value="" placeholder="Pending Approval..." readonly
+                            style="background:#f3f4f6;cursor:not-allowed;color:#9ca3af;font-style:italic;">
                     </div>
                 </div>
             </div>{{-- end card body --}}
@@ -1081,5 +1196,6 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
 
     renderList('');
 });
+
 </script>
 @endsection

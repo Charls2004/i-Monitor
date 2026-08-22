@@ -20,6 +20,9 @@ class FuelRecord extends Model
         'notes',
         'transaction_date',
         'is_archived',
+        'approval_status',
+        'approval_feedback',
+        'approved_by',
     ];
 
     protected function casts(): array
@@ -62,6 +65,26 @@ class FuelRecord extends Model
     public function tripTicket(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(FuelTripTicket::class, 'fuel_record_id', 'fuel_record_id');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by', 'user_id');
+    }
+
+    public function isPending(): bool
+    {
+        return $this->approval_status === 'pending';
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->approval_status === 'approved';
+    }
+
+    public function isDeclined(): bool
+    {
+        return $this->approval_status === 'declined';
     }
 
     public function getPeriodLabelAttribute(): string

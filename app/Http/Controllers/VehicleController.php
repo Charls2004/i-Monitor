@@ -20,14 +20,20 @@ class VehicleController extends Controller
 
     public function index(Request $request)
     {
-        $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance'])->where('status', 'serviceable');
+        $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance'])
+            ->where('status', 'serviceable')
+            ->where('vehicle_type', '!=', 'machinery'); // Machinery is managed exclusively by Fuel Staff
         
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('plate_number', 'like', "%{$search}%")
                   ->orWhere('vehicle_type', 'like', "%{$search}%")
+                  ->orWhere('specific_vehicle_type', 'like', "%{$search}%")
                   ->orWhere('classification_model', 'like', "%{$search}%")
                   ->orWhere('assigned_to', 'like', "%{$search}%")
+                  ->orWhere('engine_number', 'like', "%{$search}%")
+                  ->orWhere('chassis_number', 'like', "%{$search}%")
+                  ->orWhere('remarks', 'like', "%{$search}%")
                   ->orWhere('color', 'like', "%{$search}%")
                   ->orWhere('vehicle_id', $search)
                   ->orWhereHas('latestInsurance', function ($iq) use ($search) {
@@ -82,8 +88,12 @@ class VehicleController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('plate_number', 'like', "%{$search}%")
                   ->orWhere('vehicle_type', 'like', "%{$search}%")
+                  ->orWhere('specific_vehicle_type', 'like', "%{$search}%")
                   ->orWhere('classification_model', 'like', "%{$search}%")
                   ->orWhere('assigned_to', 'like', "%{$search}%")
+                  ->orWhere('engine_number', 'like', "%{$search}%")
+                  ->orWhere('chassis_number', 'like', "%{$search}%")
+                  ->orWhere('remarks', 'like', "%{$search}%")
                   ->orWhere('color', 'like', "%{$search}%")
                   ->orWhere('vehicle_id', $search)
                   ->orWhereHas('latestInsurance', function ($iq) use ($search) {
@@ -154,6 +164,13 @@ class VehicleController extends Controller
         }
 
         $isFloater = $request->input('vehicle_type') === 'floater';
+
+        if ($isFloater) {
+            $plateFallback = $request->input('chassis_number') ?: $request->input('engine_number');
+            if ($plateFallback) {
+                $request->merge(['plate_number' => $plateFallback]);
+            }
+        }
 
         $validated = $request->validate([
             'plate_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255', 'unique:vehicles,plate_number'],
@@ -323,6 +340,13 @@ class VehicleController extends Controller
 
         $isFloater = $request->input('vehicle_type') === 'floater';
 
+        if ($isFloater) {
+            $plateFallback = $request->input('chassis_number') ?: $request->input('engine_number');
+            if ($plateFallback) {
+                $request->merge(['plate_number' => $plateFallback]);
+            }
+        }
+
         $validated = $request->validate([
             'plate_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255', 'unique:vehicles,plate_number,'.$vehicle->vehicle_id.',vehicle_id'],
             'vehicle_type' => ['required', 'in:motorcycle,four_wheels,floater'],
@@ -485,7 +509,7 @@ class VehicleController extends Controller
         $category  = $vehicle->fuel_service_category ?: 'N/A';
         $title     = 'Managed Asset Archived';
 
-        $message = "Has been marked as <strong>unserviceable</strong> by <strong>{$markedBy}</strong> and was removed from your managed assets."
+        $message = "Has been marked as <strong>unserviceable</strong> by <strong>{$markedBy}</strong> and<br>was removed from your managed assets."
             . ($category !== 'N/A' ? " (Category: <strong>{$category}</strong>)" : '');
 
         // Mark previous unread unserviceable alerts for this vehicle as read to avoid clutter
@@ -522,7 +546,7 @@ class VehicleController extends Controller
 
         $markedBy = auth()->user()->name ?? 'Staff';
         $title    = 'Managed Asset Restored';
-        $message  = "Has been marked as <strong>serviceable</strong> by <strong>{$markedBy}</strong> and was automatically added back to your managed assets.";
+        $message  = "Has been marked as <strong>serviceable</strong> by <strong>{$markedBy}</strong> and<br>was automatically added back to your managed assets.";
 
         // Mark previous unread unserviceable alerts for this vehicle as read to avoid clutter
         \App\Models\Notification::where('vehicle_id', $vehicle->vehicle_id)

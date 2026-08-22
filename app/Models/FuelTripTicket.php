@@ -39,7 +39,6 @@ class FuelTripTicket extends Model
     protected function casts(): array
     {
         return [
-            'approx_distance' => 'decimal:2',
             'gas_balance_a' => 'decimal:2',
             'gas_issued_b' => 'decimal:2',
             'gas_purchased_c' => 'decimal:2',

@@ -15,7 +15,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        if ($user->hasRole('fuel_staff')) {
+        if ($user->hasAnyRole(['fuel_staff', 'driver'])) {
             return redirect()->route('fuel.dashboard');
         }
 

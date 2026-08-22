@@ -47,7 +47,7 @@
                 <div>
                     <h1 class="vehicle-profile__plate">{{ $vehicle->plate_number ?: ($vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type))) }}</h1>
                     <p class="vehicle-profile__meta">
-                        {{ $vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }} · {{ $vehicle->classification_model }}<br>
+                        Type: {{ $vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }} &middot; Model: {{ $vehicle->classification_model }}<br>
                         Assigned to <strong>{{ $vehicle->assigned_to }}</strong>
                     </p>
                     <div class="vehicle-profile__badges">
@@ -73,6 +73,12 @@
                     @endif
                     @if($vehicle->color)
                         <p class="vehicle-profile__spec mt-1"><strong>Color:</strong> {{ $vehicle->color }}</p>
+                    @endif
+                    @if($vehicle->engine_number)
+                        <p class="vehicle-profile__spec mt-1"><strong>Engine No:</strong> {{ $vehicle->engine_number }}</p>
+                    @endif
+                    @if($vehicle->chassis_number)
+                        <p class="vehicle-profile__spec mt-1"><strong>Chassis No:</strong> {{ $vehicle->chassis_number }}</p>
                     @endif
                 </div>
 
@@ -114,8 +120,8 @@
                                         @if($item->or_number === $item->cr_number)
                                             <div class="font-medium text-gray-900">Reg No. {{ $item->or_number }}</div>
                                         @else
-                                            <div class="font-medium text-gray-900">OR {{ $item->or_number }}</div>
-                                            <div class="text-xs text-gray-500">CR {{ $item->cr_number }}</div>
+                                            <div class="font-medium text-gray-900">CR {{ $item->cr_number }}</div>
+                                            <div class="text-xs text-gray-500">OR {{ $item->or_number }}</div>
                                         @endif
                                     </td>
                                     <td class="px-4 py-3 text-sm">

@@ -1,7 +1,7 @@
 @php
     $searchValue = $search ?? '';
 @endphp
-<form method="GET" action="{{ $action }}" class="im-filter-bar {{ !empty($wide) ? 'im-filter-bar--wide' : '' }}">
+<form method="GET" action="{{ $action }}" class="im-filter-bar flex-wrap {{ !empty($wide) ? 'im-filter-bar--wide' : '' }}">
     <div class="im-filter-bar__search relative min-w-0">
         <input
             type="text"

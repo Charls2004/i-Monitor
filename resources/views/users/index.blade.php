@@ -66,6 +66,7 @@
                             <option value="staff1">Staff 1 (Registration)</option>
                             <option value="staff2">Staff 2 (Maintenance)</option>
                             <option value="fuel_staff">Fuel Staff</option>
+                            <option value="driver">Driver</option>
                         </select>
                     </div>
                 </div>
@@ -110,6 +111,8 @@
                                         <span class="maint-badge maint-badge--success">Staff 2</span>
                                     @elseif($u->role === 'fuel_staff')
                                         <span class="maint-badge maint-badge--repair">Fuel Staff</span>
+                                    @elseif($u->role === 'driver')
+                                        <span class="maint-badge maint-badge--info">Driver</span>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">

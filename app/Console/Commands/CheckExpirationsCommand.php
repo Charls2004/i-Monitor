@@ -16,8 +16,8 @@ class CheckExpirationsCommand extends Command
 
     public function handle()
     {
-        $today = Carbon::today();
-        $thirtyDaysLater = Carbon::today()->addDays(30);
+        $today = now()->timezone(config('app.timezone'))->toDateString();
+        $thirtyDaysLater = now()->timezone(config('app.timezone'))->addDays(30)->toDateString();
         $targetUsers = User::whereIn('role', ['admin', 'staff1'])->get();
 
         if ($targetUsers->isEmpty()) {
@@ -78,6 +78,9 @@ class CheckExpirationsCommand extends Command
             ->whereDate('expiry_date', '>=', $today)
             ->whereDate('expiry_date', '<=', $thirtyDaysLater)
             ->get();
+
+
+
 
         foreach ($expiringInsurances as $insurance) {
             foreach ($targetUsers as $user) {

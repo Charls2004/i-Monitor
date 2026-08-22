@@ -9,12 +9,11 @@
 
     .dashboard-expiring-documents-table {
         width: 100%;
-        table-layout: fixed;
     }
 
     .dashboard-expiring-documents-table th,
     .dashboard-expiring-documents-table td {
-        padding: 0.45rem 0.625rem;
+        padding: 0.5rem 0.75rem;
         font-size: 0.8125rem;
     }
 
@@ -22,6 +21,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        max-width: 150px; /* Provide a max-width so truncation works */
     }
 
     .dashboard-expiring-documents-table .expiry-cell,
@@ -32,7 +32,6 @@
 
     .dashboard-expiring-documents-table .action-cell {
         width: 5rem;
-        min-width: 5rem;
     }
 
     .dashboard-expiring-documents-table .action-cell,
@@ -44,17 +43,6 @@
         padding-right: 0.875rem;
     }
 
-    .dashboard-expiring-documents-table .vehicle-cell {
-        width: 35%;
-    }
-
-    .dashboard-expiring-documents-table .expiry-cell {
-        width: 25%;
-    }
-
-    .dashboard-expiring-documents-table .time-left-cell {
-        width: 25%;
-    }
 
     .dashboard-expiring-action-btn {
         width: 1.75rem;
@@ -78,9 +66,7 @@
         }
     }
 
-    .dashboard-expiring-documents-grid .maint-table-card--fluid {
-        padding-right: 0.35rem;
-    }
+
 </style>
 <div class="mb-6">
     <h2 class="text-2xl font-bold text-gray-900">Dashboard Overview</h2>

@@ -90,13 +90,24 @@ class LoginController extends Controller
                 ->onlyInput('email');
         }
 
-        if ($request->user()->must_change_password) {
+        $user = $request->user();
+
+        if ($user->must_change_password) {
             return redirect()
                 ->route('settings.index')
                 ->with('error', 'Please update your profile and set a new password before continuing.');
         }
 
-        if ($request->user()->hasRole('fuel_staff')) {
+        // Check for unread notifications
+        $hasUnreadNotifications = \App\Models\Notification::where('user_id', $user->user_id)
+            ->where('is_read', false)
+            ->exists();
+
+        if ($hasUnreadNotifications) {
+            return redirect()->route('notifications.index');
+        }
+
+        if ($user->hasRole('fuel_staff')) {
             return redirect()->route('fuel.dashboard');
         }
 

@@ -56,7 +56,7 @@ return new class extends Migration
             $table->time('time_departure_from')->nullable();
             $table->time('time_arrival_office')->nullable();
             
-            $table->decimal('approx_distance', 8, 2)->nullable();
+            $table->time('approx_distance')->nullable();
             $table->string('distance_unit')->default('Kilometers');
             
             $table->decimal('gas_balance_a', 8, 2)->nullable();

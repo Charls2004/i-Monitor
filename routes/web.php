@@ -89,26 +89,44 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/maintenance/{maintenance}/mark-paid', [MaintenanceController::class, 'markPaid'])->name('maintenance.mark-paid');
     });
 
-    Route::middleware('role:fuel_staff')->prefix('fuel')->name('fuel.')->group(function (): void {
+    Route::middleware('role:fuel_staff,driver')->prefix('fuel')->name('fuel.')->group(function (): void {
         Route::get('/dashboard', [FuelDashboardController::class, 'index'])->name('dashboard');
-        Route::get('/assets', [FuelAssetController::class, 'index'])->name('assets.index');
-        Route::post('/assets/assign', [FuelAssetController::class, 'assign'])->name('assets.assign');
-        Route::delete('/assets/{vehicle}/unassign', [FuelAssetController::class, 'unassign'])->name('assets.unassign');
-        Route::get('/assets/create', [FuelAssetController::class, 'create'])->name('assets.create');
-        Route::post('/assets', [FuelAssetController::class, 'store'])->name('assets.store');
-        Route::get('/assets/{vehicle}/edit', [FuelAssetController::class, 'edit'])->name('assets.edit');
-        Route::put('/assets/{vehicle}', [FuelAssetController::class, 'update'])->name('assets.update');
+        
+        Route::get('/records/archived', [FuelRecordController::class, 'archived'])->name('records.archived');
         Route::get('/records', [FuelRecordController::class, 'index'])->name('records.index');
         Route::get('/records/create', [FuelRecordController::class, 'create'])->name('records.create');
         Route::post('/records', [FuelRecordController::class, 'store'])->name('records.store');
         Route::get('/records/{fuelRecord}/edit', [FuelRecordController::class, 'edit'])->name('records.edit');
         Route::put('/records/{fuelRecord}', [FuelRecordController::class, 'update'])->name('records.update');
         Route::patch('/records/{fuelRecord}/archive', [FuelRecordController::class, 'archive'])->name('records.archive');
+        Route::patch('/records/{fuelRecord}/restore', [FuelRecordController::class, 'restore'])->name('records.restore');
+        
         Route::get('/withdrawal-slip', [WithdrawalSlipController::class, 'index'])->name('withdrawal-slip.index');
+        Route::get('/withdrawal-slip/archived', [WithdrawalSlipController::class, 'archived'])->name('withdrawal-slip.archived');
         Route::post('/withdrawal-slip', [WithdrawalSlipController::class, 'store'])->name('withdrawal-slip.store');
         Route::get('/withdrawal-slip/{withdrawalSlip}/print', [WithdrawalSlipController::class, 'print'])->name('withdrawal-slip.print');
+        Route::patch('/withdrawal-slip/{withdrawalSlip}/archive', [WithdrawalSlipController::class, 'archive'])->name('withdrawal-slip.archive');
+        Route::delete('/withdrawal-slip/{withdrawalSlip}', [WithdrawalSlipController::class, 'destroy'])->name('withdrawal-slip.destroy');
+    });
+
+    Route::middleware('role:fuel_staff')->prefix('fuel')->name('fuel.')->group(function (): void {
+        Route::get('/assets', [FuelAssetController::class, 'index'])->name('assets.index');
+        Route::post('/assets/assign', [FuelAssetController::class, 'assign'])->name('assets.assign');
+        Route::delete('/assets/{vehicle}/unassign', [FuelAssetController::class, 'unassign'])->name('assets.unassign');
+        Route::post('/assets/bulk-categorize', [FuelAssetController::class, 'bulkCategorize'])->name('assets.bulk-categorize');
+        Route::get('/assets/create', [FuelAssetController::class, 'create'])->name('assets.create');
+        Route::post('/assets', [FuelAssetController::class, 'store'])->name('assets.store');
+        Route::get('/assets/{vehicle}/edit', [FuelAssetController::class, 'edit'])->name('assets.edit');
+        Route::put('/assets/{vehicle}', [FuelAssetController::class, 'update'])->name('assets.update');
+
         Route::get('/reports', [FuelReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [FuelReportController::class, 'export'])->name('reports.export');
+
+        Route::get('/withdrawal-slip/{withdrawalSlip}/review', [WithdrawalSlipController::class, 'review'])->name('withdrawal-slip.review');
+        Route::patch('/withdrawal-slip/{withdrawalSlip}/approve', [WithdrawalSlipController::class, 'approve'])->name('withdrawal-slip.approve');
+
+        Route::patch('/records/{fuelRecord}/approve', [FuelRecordController::class, 'approve'])->name('records.approve');
+        Route::patch('/records/{fuelRecord}/decline', [FuelRecordController::class, 'decline'])->name('records.decline');
     });
 
     Route::middleware('role:admin,staff1,staff2')->group(function (): void {

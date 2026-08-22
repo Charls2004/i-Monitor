@@ -150,9 +150,15 @@ class FuelAssetController extends FuelController
             $assigned++;
         }
 
-        return back()->with('success', $assigned > 0
+        $redirect = back()->with('success', $assigned > 0
             ? "{$assigned} asset(s) added to your managed list."
             : 'Selected assets are already in your managed list.');
+
+        if ($assigned > 0) {
+            $redirect = $redirect->with('open_uncategorized_modal', true);
+        }
+
+        return $redirect;
     }
 
     public function unassign(Request $request, Vehicle $vehicle)
@@ -171,6 +177,55 @@ class FuelAssetController extends FuelController
         return back()->with('success', 'Asset removed from your managed list. Fuel history is preserved.');
     }
 
+    public function bulkCategorize(Request $request)
+    {
+        $validated = $request->validate([
+            'categorizations'           => ['nullable', 'array'],
+            'categorizations.*.vehicle_id' => ['required_with:categorizations', 'integer', 'exists:vehicles,vehicle_id'],
+            'categorizations.*.category'   => ['required_with:categorizations', 'string', 'max:255'],
+            'remove_ids'                => ['nullable', 'array'],
+            'remove_ids.*'              => ['integer', 'exists:vehicles,vehicle_id'],
+        ]);
+
+        $user = $request->user();
+        $updated = 0;
+        $removed = 0;
+
+        // Apply categories
+        foreach ($validated['categorizations'] ?? [] as $item) {
+            $vehicle = Vehicle::find($item['vehicle_id']);
+            if ($vehicle && $this->userManagesVehicle($request, $vehicle->vehicle_id)) {
+                $vehicle->update(['fuel_service_category' => $item['category']]);
+                $updated++;
+            }
+        }
+
+        // Remove from managed list
+        foreach ($validated['remove_ids'] ?? [] as $vehicleId) {
+            if ($this->userManagesVehicle($request, $vehicleId)) {
+                FuelStaffAsset::where('user_id', $user->user_id)
+                    ->where('vehicle_id', $vehicleId)
+                    ->delete();
+                $removed++;
+            }
+        }
+
+        $parts = [];
+        if ($updated) $parts[] = "{$updated} vehicle(s) categorized";
+        if ($removed) $parts[] = "{$removed} vehicle(s) removed";
+        $message = $parts ? implode(', ', $parts) . '.' : 'No changes made.';
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Check if the current user manages a given vehicle (without throwing).
+     */
+    private function userManagesVehicle(Request $request, int $vehicleId): bool
+    {
+        return in_array($vehicleId, $this->managedVehicleIds($request), true);
+    }
+
     public function create()
     {
         return view('fuel.assets.create', [
@@ -186,7 +241,7 @@ class FuelAssetController extends FuelController
         $validated = $request->validate([
             'fuel_service_category' => ['required', 'string', 'max:255'],
             'plate_number' => [Rule::requiredIf(! $isMachinery), 'nullable', 'string', 'max:255', 'unique:vehicles,plate_number'],
-            'vehicle_type' => ['required', 'in:motorcycle,four_wheels,floater'],
+            'vehicle_type' => ['required', 'in:motorcycle,four_wheels,floater,machinery'],
             'specific_vehicle_type' => ['nullable', 'string', 'max:255'],
             'classification_model' => ['required', 'string', 'max:255'],
             'assigned_to' => ['required', 'string', 'max:255'],
@@ -200,7 +255,7 @@ class FuelAssetController extends FuelController
         ]);
 
         if ($isMachinery) {
-            $validated['vehicle_type'] = 'floater';
+            $validated['vehicle_type'] = 'machinery';
             if (empty($validated['engine_number']) && empty($validated['serial_number']) && empty($validated['body_number'])) {
                 return back()->withInput()->withErrors([
                     'engine_number' => 'Machinery requires an engine number, serial number, or body number.',
