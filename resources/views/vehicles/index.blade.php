@@ -1442,6 +1442,7 @@
 
             feedbackContainer.innerHTML = message;
             feedbackContainer.classList.remove('hidden');
+            feedbackContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function clearFormFeedback() {
@@ -1491,6 +1492,11 @@
 
             form.addEventListener('submit', async function (e) {
                 if (!form.reportValidity()) {
+                    const firstInvalid = form.querySelector(':invalid');
+                    if (firstInvalid) {
+                        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        firstInvalid.focus();
+                    }
                     return;
                 }
 

@@ -644,7 +644,7 @@ if (!function_exists('numberToWords')) {
 
 <script>
     // Auto-open print dialog when arriving from the form
-    @if(session('auto_print'))
+    @if(session('auto_print') || request()->has('download'))
         window.addEventListener('load', function() {
             setTimeout(function() { window.print(); }, 400);
         });

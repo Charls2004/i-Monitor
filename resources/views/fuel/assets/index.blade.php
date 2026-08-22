@@ -55,6 +55,21 @@
             'clearUrl' => route('fuel.assets.index'),
         ])
     </div>
+    @php
+        $archivedCount = auth()->user()->managedFuelAssets()->where('status', 'unserviceable')->count();
+    @endphp
+    <a href="{{ route('fuel.assets.archived') }}"
+       class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-semibold flex-shrink-0"
+       style="background-color: #f1f5f9; color: #475569; border: 1.5px solid #cbd5e1; text-decoration:none; white-space:nowrap; transition: background 0.15s;"
+       title="View archived assets">
+        <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
+        </svg>
+        Archived Assets
+        @if($archivedCount > 0)
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold" style="background:#475569;color:#fff;">{{ $archivedCount }}</span>
+        @endif
+    </a>
     @if($uncategorizedAssets->isNotEmpty())
         <button type="button" id="openUncategorizedModal"
             class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-semibold flex-shrink-0"
@@ -137,8 +152,9 @@
                         @endphp
                         @php
                             $isUncategorized = empty($asset->fuel_service_category);
+                            $isUnserviceable = $asset->status === 'unserviceable';
                         @endphp
-                        <tr @if($isUncategorized) style="background-color: #fef2f2; border-left: 4px solid #ef4444;" title="Uncategorized Asset" @endif>
+                        <tr @if($isUnserviceable) style="background-color: #fff7ed; border-left: 4px solid #f97316; opacity: 0.85;" title="Marked as Unserviceable" @elseif($isUncategorized) style="background-color: #fef2f2; border-left: 4px solid #ef4444;" title="Uncategorized Asset" @endif>
                             <td class="px-4 py-3">
                                 @if($asset->image_url)
                                     <img src="{{ $asset->image_url }}" alt="Vehicle Image" class="w-12 h-12 object-cover rounded" />
@@ -146,7 +162,15 @@
                                     <span class="inline-block w-12 h-12 bg-gray-200 rounded flex items-center justify-center text-xs text-gray-500">No Image</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-sm font-medium">{{ $asset->fuel_identifier }}</td>
+                            <td class="px-4 py-3 text-sm font-medium">
+                                {{ $asset->fuel_identifier }}
+                                @if($asset->status === 'unserviceable')
+                                    <span style="display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding:1px 6px;background:#fed7aa;color:#9a3412;font-size:0.65rem;font-weight:700;border-radius:999px;vertical-align:middle;">
+                                        <svg width="8" height="8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        Unserviceable
+                                    </span>
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-sm">{{ $asset->classification_model ?? '—' }}</td>
                             <td class="px-4 py-3 text-sm capitalize">{{ $asset->specific_vehicle_type ?? $asset->vehicle_type ?? '—' }}</td>
                             <td class="px-4 py-3 text-sm">{{ $asset->assigned_to ?? '—' }}</td>
@@ -158,13 +182,33 @@
                                         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                     </button>
                                     <a href="{{ route('fuel.assets.edit', $asset) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit">@include('partials.action-icons', ['name' => 'edit'])</a>
-                                    <form method="POST" action="{{ route('fuel.assets.unassign', $asset) }}" class="confirm-action inline"
-                                        data-title="Remove from Managed List"
-                                        data-message="Remove this asset from your managed list? Fuel history will be preserved."
-                                        data-confirm-text="Remove">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Remove from list">@include('partials.action-icons', ['name' => 'delete'])</button>
-                                    </form>
+                                    @php
+                                        $isOwnMachinery = $asset->vehicle_type === 'machinery' && $asset->created_by_user_id === auth()->user()->user_id;
+                                    @endphp
+                                    @if($isOwnMachinery)
+                                        {{-- Archive button for fuel-staff-created machinery --}}
+                                        <form method="POST" action="{{ route('fuel.assets.archive', $asset) }}" class="confirm-action inline"
+                                            data-title="Archive Asset"
+                                            data-message="Archive this machinery? It will be moved to the archived list and won't appear in your active assets."
+                                            data-confirm-text="Archive">
+                                            @csrf @method('PATCH')
+                                            <button type="submit" class="maint-icon-btn" title="Archive this machinery"
+                                                style="color:#64748b; background:#f1f5f9; border:1px solid #cbd5e1;">
+                                                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
+                                                </svg>
+                                            </button>
+                                        </form>
+                                    @else
+                                        {{-- Remove from managed list for admin/staff-assigned vehicles --}}
+                                        <form method="POST" action="{{ route('fuel.assets.unassign', $asset) }}" class="confirm-action inline"
+                                            data-title="Remove from Managed List"
+                                            data-message="Remove this asset from your managed list? Fuel history will be preserved."
+                                            data-confirm-text="Remove">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Remove from list">@include('partials.action-icons', ['name' => 'delete'])</button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

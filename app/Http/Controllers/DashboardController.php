@@ -23,6 +23,7 @@ class DashboardController extends Controller
 
         $vehicles = Vehicle::with(['registrations', 'insurances'])
             ->where('status', 'serviceable')
+            ->where('vehicle_type', '!=', 'machinery') // Machinery is Fuel Staff only
             ->orderBy('plate_number')
             ->get();
 
@@ -135,9 +136,9 @@ class DashboardController extends Controller
 
         return view('dashboard.index', [
             'user'                  => $user,
-            'totalVehicles'         => Vehicle::count(),
-            'serviceableVehicles'   => Vehicle::where('status', 'serviceable')->count(),
-            'unserviceableVehicles' => Vehicle::where('status', 'unserviceable')->count(),
+            'totalVehicles'         => Vehicle::where('vehicle_type', '!=', 'machinery')->count(),
+            'serviceableVehicles'   => Vehicle::where('vehicle_type', '!=', 'machinery')->where('status', 'serviceable')->count(),
+            'unserviceableVehicles' => Vehicle::where('vehicle_type', '!=', 'machinery')->where('status', 'unserviceable')->count(),
             'totalExpenses'         => Expense::sum('amount'),
             'unreadNotifications'   => Notification::where('is_read', false)->count(),
             'vehicles'              => $vehicles,

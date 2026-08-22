@@ -63,6 +63,7 @@ class WithdrawalSlipController extends FuelController
         if ($user->hasRole('driver')) {
             $query->where('user_id', $user->user_id);
         } elseif ($user->hasRole('fuel_staff')) {
+            $query->where('status', 'pending');
             $query->where(function($q) {
                 $q->whereHas('creator', function ($q2) {
                     $q2->where('role', 'driver');
@@ -277,6 +278,51 @@ class WithdrawalSlipController extends FuelController
 
         return view('fuel.withdrawal-slip.archived', [
             'archivedSlips' => $archivedSlips,
+            'wsSearch'      => $search,
+            'wsSort'        => $sort,
+        ]);
+    }
+
+    /**
+     * Show approved withdrawal slips.
+     */
+    public function approved(Request $request)
+    {
+        $search = $request->input('ws_search', '');
+        $sort   = $request->input('ws_sort', 'latest');
+
+        $query = FuelWithdrawalSlip::query()->standalone()->active()->where('status', 'approved')->with('fuelRecord');
+
+        $user = $request->user();
+        if ($user->hasRole('driver')) {
+            $query->where('user_id', $user->user_id);
+        } elseif ($user->hasRole('fuel_staff')) {
+            $query->where(function($q) {
+                $q->whereHas('creator', function ($q2) {
+                    $q2->where('role', 'driver');
+                })->orWhereNull('user_id');
+            });
+        }
+
+        if (filled($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('driver_name',  'like', "%{$search}%")
+                  ->orWhere('plate_number', 'like', "%{$search}%")
+                  ->orWhere('slip_number',  'like', "%{$search}%");
+            });
+        }
+
+        match ($sort) {
+            'oldest'      => $query->oldest(),
+            'slip_number' => $query->orderBy('slip_number'),
+            'driver'      => $query->orderBy('driver_name'),
+            default       => $query->latest(),
+        };
+
+        $approvedSlips = $query->limit(100)->get();
+
+        return view('fuel.withdrawal-slip.approved', [
+            'approvedSlips' => $approvedSlips,
             'wsSearch'      => $search,
             'wsSort'        => $sort,
         ]);

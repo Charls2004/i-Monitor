@@ -37,8 +37,11 @@ class VehicleDocumentController extends Controller
             $type = 'registration';
         }
 
-        // Get vehicles for dropdown select lists
-        $vehicles = Vehicle::orderBy('plate_number')->get();
+        // Get vehicles for dropdown select lists (exclude machinery — managed by Fuel Staff only)
+        $vehicles = Vehicle::with('latestRegistration')
+            ->where('vehicle_type', '!=', 'machinery')
+            ->orderBy('plate_number')
+            ->get();
 
         $merged = collect();
 
@@ -49,7 +52,10 @@ class VehicleDocumentController extends Controller
                 ->pluck('registration_id');
 
             $registrationsQuery = Registration::with(['vehicle.documents'])
-                ->whereIn('registration_id', $latestRegistrationIds);
+                ->whereIn('registration_id', $latestRegistrationIds)
+                ->whereHas('vehicle', function ($q) {
+                    $q->where('vehicle_type', '!=', 'machinery');
+                });
 
             if ($search) {
                 $registrationsQuery->where(function ($query) use ($search) {
@@ -82,7 +88,10 @@ class VehicleDocumentController extends Controller
                 ->pluck('insurance_id');
 
             $insurancesQuery = Insurance::with(['vehicle.documents'])
-                ->whereIn('insurance_id', $latestInsuranceIds);
+                ->whereIn('insurance_id', $latestInsuranceIds)
+                ->whereHas('vehicle', function ($q) {
+                    $q->where('vehicle_type', '!=', 'machinery');
+                });
 
             if ($search) {
                 $insurancesQuery->where(function ($query) use ($search) {

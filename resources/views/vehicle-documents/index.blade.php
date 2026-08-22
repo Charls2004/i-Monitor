@@ -69,10 +69,10 @@
                     </label>
                     <div class="maint-field__box maint-field__box--vehicle">
                         <input type="text" id="vehicleSearchReg" onkeyup="filterVehiclesReg()" placeholder="Search plate...">
-                        <select name="vehicle_id" id="vehicleSelectReg" required size="5">
+                        <select name="vehicle_id" id="vehicleSelectReg" required size="5" onchange="updateCRNumber()">
                             @foreach($vehicles as $vehicle)
                                 @if($vehicle->vehicle_type !== 'floater')
-                                    <option value="{{ $vehicle->vehicle_id }}" {{ (string)($selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $vehicle->plate_number }}</option>
+                                    <option value="{{ $vehicle->vehicle_id }}" data-cr="{{ $vehicle->latestRegistration->cr_number ?? '' }}" {{ (string)($selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $vehicle->plate_number }}</option>
                                 @endif
                             @endforeach
                         </select>
@@ -80,25 +80,6 @@
                     <p class="maint-field__hint">Floaters are excluded. Type to filter.</p>
                 </div>
 
-                {{-- Upload Documents moved to be directly after vehicle selection --}}
-                <div class="maint-form-section mt-4 mb-4">
-                    <p class="maint-form-section__title">Upload Documents</p>
-                    <p class="maint-form-section__hint">Upload OR/CR images to automatically fill the fields below.</p>
-                    <div class="grid grid-cols-1 gap-4">
-                        @include('vehicles._document_upload_field', [
-                            'name' => 'cr_document',
-                            'label' => 'Certificate of Registration (CR)',
-                            'allowPdf' => true,
-                            'ocrEnabled' => true,
-                        ])
-                        @include('vehicles._document_upload_field', [
-                            'name' => 'or_document',
-                            'label' => 'Official Receipt (OR)',
-                            'allowPdf' => true,
-                            'ocrEnabled' => true,
-                        ])
-                    </div>
-                </div>
 
                 <div class="maint-field-row-2">
                     <div class="maint-field">
@@ -567,6 +548,22 @@
         }
     }
 
+    function updateCRNumber() {
+        const select = document.getElementById('vehicleSelectReg');
+        const crInput = document.querySelector('input[name="cr_number"]');
+        if (select && crInput) {
+            const selectedOption = select.options[select.selectedIndex];
+            if (selectedOption) {
+                const crNumber = selectedOption.getAttribute('data-cr');
+                if (crNumber) {
+                    crInput.value = crNumber;
+                } else {
+                    crInput.value = '';
+                }
+            }
+        }
+    }
+
     function focusRecordForm(vehicleId, docType) {
         // Since tab swapping is now handled by redirecting to a new URL,
         // we check if the user is already on the correct tab before focusing.
@@ -602,6 +599,10 @@
                 }
                 document.getElementById('record-document-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 select.focus();
+                
+                if (docType === 'registration') {
+                    updateCRNumber();
+                }
             }
             if (selectedRow) {
                 selectedRow.scrollIntoView({ behavior: 'smooth', block: 'center' });

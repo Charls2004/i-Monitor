@@ -21,7 +21,7 @@ class FuelAssetController extends FuelController
         $search = $request->input('search');
         $sort = $request->input('sort', 'identifier_asc');
 
-        $managedQuery = $user->managedFuelAssets();
+        $managedQuery = $user->managedFuelAssets()->where('status', 'serviceable');
 
         if ($categoryFilter) {
             $managedQuery->where('fuel_service_category', $categoryFilter);
@@ -359,5 +359,79 @@ class FuelAssetController extends FuelController
         return redirect()
             ->route('fuel.assets.index')
             ->with('success', 'Asset updated successfully.');
+    }
+    /**
+     * Show archived (unserviceable) managed assets.
+     */
+    public function archived(Request $request)
+    {
+        $user = $request->user();
+        $search = $request->input('search');
+
+        // Show all managed assets that are unserviceable
+        $archivedQuery = $user->managedFuelAssets()->where('status', 'unserviceable');
+
+        if ($search) {
+            $archivedQuery->where(function ($q) use ($search) {
+                $q->where('plate_number', 'like', "%{$search}%")
+                    ->orWhere('engine_number', 'like', "%{$search}%")
+                    ->orWhere('serial_number', 'like', "%{$search}%")
+                    ->orWhere('body_number', 'like', "%{$search}%")
+                    ->orWhere('classification_model', 'like', "%{$search}%")
+                    ->orWhere('specific_vehicle_type', 'like', "%{$search}%");
+            });
+        }
+
+        $archivedAssets = $archivedQuery->get()
+            ->sortBy(fn (Vehicle $v) => $v->fuel_identifier)
+            ->values();
+
+        return view('fuel.assets.archived', [
+            'archivedAssets' => $archivedAssets,
+            'search' => $search ?? '',
+        ]);
+    }
+
+    /**
+     * Archive (set unserviceable) a fuel-staff-owned machinery asset.
+     */
+    public function archive(Request $request, Vehicle $vehicle)
+    {
+        $this->ensureManagesVehicle($request, $vehicle->vehicle_id);
+
+        // Only fuel-staff-created machinery can be archived this way
+        if ($vehicle->vehicle_type !== 'machinery' || $vehicle->created_by_user_id !== $request->user()->user_id) {
+            return back()->with('error', 'Only machinery you personally added can be archived.');
+        }
+
+        $vehicle->update(['status' => 'unserviceable']);
+
+        $this->logFuelActivity(
+            'fuel_asset_archive',
+            "Archived fuel asset #{$vehicle->vehicle_id} ({$vehicle->fuel_identifier})"
+        );
+
+        return back()->with('success', 'Asset archived successfully.');
+    }
+
+    /**
+     * Restore an archived (unserviceable) fuel-staff-owned machinery asset.
+     */
+    public function restore(Request $request, Vehicle $vehicle)
+    {
+        $this->ensureManagesVehicle($request, $vehicle->vehicle_id);
+
+        if ($vehicle->vehicle_type !== 'machinery' || $vehicle->created_by_user_id !== $request->user()->user_id) {
+            return back()->with('error', 'Only machinery you personally added can be restored.');
+        }
+
+        $vehicle->update(['status' => 'serviceable']);
+
+        $this->logFuelActivity(
+            'fuel_asset_restore',
+            "Restored fuel asset #{$vehicle->vehicle_id} ({$vehicle->fuel_identifier})"
+        );
+
+        return back()->with('success', 'Asset restored to active list.');
     }
 }

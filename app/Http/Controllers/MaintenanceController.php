@@ -24,7 +24,10 @@ class MaintenanceController extends Controller
             'documents' => function ($q) {
                 $q->where('document_type', 'approved_receipt');
             },
-        ])->whereNull('archived_at');
+        ])->whereNull('archived_at')
+          ->whereHas('vehicle', function ($q) {
+              $q->where('vehicle_type', '!=', 'machinery');
+          });
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -65,7 +68,7 @@ class MaintenanceController extends Controller
         }
 
 
-        $vehicles = Vehicle::orderBy('vehicle_id')->get();
+        $vehicles = Vehicle::where('vehicle_type', '!=', 'machinery')->orderBy('vehicle_id')->get();
 
         return view('maintenance.index', [
             'maintenances' => $query->get(),

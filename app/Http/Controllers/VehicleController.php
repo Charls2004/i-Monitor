@@ -82,7 +82,9 @@ class VehicleController extends Controller
 
     public function archived(Request $request)
     {
-        $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance'])->where('status', 'unserviceable');
+        $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance'])
+            ->where('status', 'unserviceable')
+            ->where('vehicle_type', '!=', 'machinery'); // Machinery is Fuel Staff only
         
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -502,14 +504,14 @@ class VehicleController extends Controller
         $fuelStaffUserIds = \App\Models\FuelStaffAsset::where('vehicle_id', $vehicle->vehicle_id)->pluck('user_id');
         if ($fuelStaffUserIds->isEmpty()) return;
 
-        // Remove from fuel staff assignments
-        \App\Models\FuelStaffAsset::where('vehicle_id', $vehicle->vehicle_id)->delete();
+        // Do not remove from fuel staff assignments so fuel staff can still see it in their unserviceable tab
+        // \App\Models\FuelStaffAsset::where('vehicle_id', $vehicle->vehicle_id)->delete();
 
         $markedBy  = auth()->user()->name ?? 'Staff';
         $category  = $vehicle->fuel_service_category ?: 'N/A';
-        $title     = 'Managed Asset Archived';
+        $title     = 'Managed Asset Unserviceable';
 
-        $message = "Has been marked as <strong>unserviceable</strong> by <strong>{$markedBy}</strong> and<br>was removed from your managed assets."
+        $message = "Has been marked as <strong>unserviceable</strong> by <strong>{$markedBy}</strong>."
             . ($category !== 'N/A' ? " (Category: <strong>{$category}</strong>)" : '');
 
         // Mark previous unread unserviceable alerts for this vehicle as read to avoid clutter

@@ -103,6 +103,7 @@ Route::middleware('auth')->group(function (): void {
         
         Route::get('/withdrawal-slip', [WithdrawalSlipController::class, 'index'])->name('withdrawal-slip.index');
         Route::get('/withdrawal-slip/archived', [WithdrawalSlipController::class, 'archived'])->name('withdrawal-slip.archived');
+        Route::get('/withdrawal-slip/approved', [WithdrawalSlipController::class, 'approved'])->name('withdrawal-slip.approved');
         Route::post('/withdrawal-slip', [WithdrawalSlipController::class, 'store'])->name('withdrawal-slip.store');
         Route::get('/withdrawal-slip/{withdrawalSlip}/print', [WithdrawalSlipController::class, 'print'])->name('withdrawal-slip.print');
         Route::patch('/withdrawal-slip/{withdrawalSlip}/archive', [WithdrawalSlipController::class, 'archive'])->name('withdrawal-slip.archive');
@@ -111,8 +112,11 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('role:fuel_staff')->prefix('fuel')->name('fuel.')->group(function (): void {
         Route::get('/assets', [FuelAssetController::class, 'index'])->name('assets.index');
+        Route::get('/assets/archived', [FuelAssetController::class, 'archived'])->name('assets.archived');
         Route::post('/assets/assign', [FuelAssetController::class, 'assign'])->name('assets.assign');
         Route::delete('/assets/{vehicle}/unassign', [FuelAssetController::class, 'unassign'])->name('assets.unassign');
+        Route::patch('/assets/{vehicle}/archive', [FuelAssetController::class, 'archive'])->name('assets.archive');
+        Route::patch('/assets/{vehicle}/restore', [FuelAssetController::class, 'restore'])->name('assets.restore');
         Route::post('/assets/bulk-categorize', [FuelAssetController::class, 'bulkCategorize'])->name('assets.bulk-categorize');
         Route::get('/assets/create', [FuelAssetController::class, 'create'])->name('assets.create');
         Route::post('/assets', [FuelAssetController::class, 'store'])->name('assets.store');

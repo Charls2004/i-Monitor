@@ -13,9 +13,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
+        html {
+            font-size: 80%; /* Scales down rem units globally */
+        }
         body,
+        h1, h2, h3, h4, h5, h6,
         input, select, textarea, button {
-            font-family: 'Poppins', sans-serif;
+            font-family: 'Poppins', sans-serif !important;
         }
 
         .logout-btn-yes {
@@ -806,14 +810,23 @@ document.addEventListener('keydown', function(e) {
             });
         }
 
-        // Escape key closes sidebar or confirmation modal
+        // Escape key closes sidebar or confirmation modal, Enter key confirms action
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
                 const confirmModal = document.getElementById('confirmModal');
                 if (confirmModal && !confirmModal.classList.contains('hidden')) {
                     closeConfirmModal();
-                } else {
+                } else if (typeof closeSidebar === 'function') {
                     closeSidebar();
+                }
+            } else if (e.key === 'Enter') {
+                const confirmModal = document.getElementById('confirmModal');
+                if (confirmModal && !confirmModal.classList.contains('hidden')) {
+                    e.preventDefault();
+                    const confirmBtn = document.getElementById('confirmModalConfirmBtn');
+                    if (confirmBtn) {
+                        confirmBtn.click();
+                    }
                 }
             }
         });
