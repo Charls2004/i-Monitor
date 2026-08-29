@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DriverVehicleAssignment;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
@@ -15,13 +16,16 @@ class WithdrawalSlipController extends FuelController
     {
         $user = $request->user();
 
-        // All plates/identifiers from the staff's managed assets.
-        // Drivers don't manage assets themselves — load all fuel_staff assets instead.
+        // For drivers: only show vehicles they have personally added/assigned to themselves.
+        // For fuel_staff: show only their managed assets.
         if ($user->hasRole('driver')) {
-            $managedAssets = Vehicle::has('managingFuelStaff')
-                ->get()
-                ->sortBy(fn ($v) => $v->fuel_identifier)
-                ->values();
+            $myVehicleIds = DriverVehicleAssignment::where('user_id', $user->user_id)
+                ->pluck('vehicle_id')
+                ->toArray();
+
+            $managedAssets = Vehicle::whereIn('vehicle_id', $myVehicleIds)
+                ->orderBy('plate_number')
+                ->get();
         } else {
             $managedAssets = $user->managedFuelAssets()
                 ->get()

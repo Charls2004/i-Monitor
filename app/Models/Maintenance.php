@@ -48,4 +48,11 @@ class Maintenance extends Model
     {
         return $this->hasMany(Document::class, 'maintenance_id', 'maintenance_id');
     }
+
+    /** The defect report that originated this maintenance record (if any) */
+    public function defectReport(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(DefectReport::class, 'maintenance_id', 'maintenance_id');
+    }
 }
+

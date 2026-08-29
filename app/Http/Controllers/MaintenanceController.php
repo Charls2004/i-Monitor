@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DefectReport;
 use App\Models\Document;
 use App\Models\Expense;
 use App\Models\Maintenance;
 use App\Models\MaintenancePart;
+use App\Models\Notification;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use App\Exports\MaintenanceInspectionSheetExport;
@@ -154,10 +156,11 @@ class MaintenanceController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'vehicle_id' => ['required', 'exists:vehicles,vehicle_id'],
-            'description' => ['required', 'string'],
-            'maintenance_date' => ['required', 'date'],
-            'document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
+            'vehicle_id' => 'required|exists:vehicles,vehicle_id',
+            'description' => 'required|string',
+            'maintenance_date' => 'required|date',
+            'document' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'from_defect_id' => 'nullable|exists:vehicle_defect_reports,defect_report_id'
         ]);
 
         $maintenance = Maintenance::create([
@@ -170,6 +173,26 @@ class MaintenanceController extends Controller
             'is_done' => false,
             'is_paid' => false,
         ]);
+
+        // Link the defect report if provided
+        if (!empty($validated['from_defect_id'])) {
+            $defect = DefectReport::find($validated['from_defect_id']);
+            if ($defect) {
+                $defect->update([
+                    'maintenance_id' => $maintenance->maintenance_id,
+                    'status'         => 'maintenance_created'
+                ]);
+
+                // Notify driver that maintenance has started
+                Notification::create([
+                    'user_id'    => $defect->reported_by,
+                    'vehicle_id' => $defect->vehicle_id,
+                    'title'      => 'Maintenance Started',
+                    'message'    => "Maintenance work has started for your reported issue on vehicle " . ($defect->vehicle->display_identifier ?? '—') . ".",
+                    'sent_at'    => now(),
+                ]);
+            }
+        }
 
         if ($request->hasFile('document')) {
             $path = $request->file('document')->store('maintenance_docs', 'public');
@@ -329,6 +352,17 @@ class MaintenanceController extends Controller
             'service_provider' => $validated['service_provider'],
         ]);
 
+        // Notify driver if this was linked to a defect report
+        $defect = DefectReport::where('maintenance_id', $maintenance->maintenance_id)->first();
+        if ($defect) {
+            Notification::create([
+                'user_id'    => $defect->reported_by,
+                'vehicle_id' => $defect->vehicle_id,
+                'title'      => 'Vehicle Ready',
+                'message'    => "Vehicle " . ($maintenance->vehicle->display_identifier ?? '—') . " has been serviced and is ready for use.",
+                'sent_at'    => now(),
+            ]);
+        }
 
         Expense::create([
             'vehicle_id' => $maintenance->vehicle_id,

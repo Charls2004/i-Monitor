@@ -85,6 +85,28 @@ class User extends Authenticatable
         return $this->hasMany(FuelDocument::class, 'user_id', 'user_id');
     }
 
+    public function driverVehicleAssignments(): HasMany
+    {
+        return $this->hasMany(DriverVehicleAssignment::class, 'user_id', 'user_id');
+    }
+
+    public function assignedVehicles(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Vehicle::class,
+            'driver_vehicle_assignments',
+            'user_id',
+            'vehicle_id',
+            'user_id',
+            'vehicle_id'
+        )->withTimestamps();
+    }
+
+    public function defectReports(): HasMany
+    {
+        return $this->hasMany(DefectReport::class, 'reported_by', 'user_id');
+    }
+
     /**
      * Check if the user has one of the given roles.
      *

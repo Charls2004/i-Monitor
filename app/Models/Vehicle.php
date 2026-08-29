@@ -91,6 +91,16 @@ class Vehicle extends Model
         return $this->hasMany(FuelRecord::class, 'vehicle_id', 'vehicle_id');
     }
 
+    public function driverAssignments(): HasMany
+    {
+        return $this->hasMany(DriverVehicleAssignment::class, 'vehicle_id', 'vehicle_id');
+    }
+
+    public function defectReports(): HasMany
+    {
+        return $this->hasMany(DefectReport::class, 'vehicle_id', 'vehicle_id');
+    }
+
     public function fuelDocuments(): HasMany
     {
         return $this->hasMany(FuelDocument::class, 'vehicle_id', 'vehicle_id');

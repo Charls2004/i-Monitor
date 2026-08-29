@@ -1,6 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+
+use App\Http\Controllers\DefectReportController;
+use App\Http\Controllers\DriverVehicleController;
 use App\Http\Controllers\FuelAssetController;
 use App\Http\Controllers\FuelDashboardController;
 use App\Http\Controllers\FuelRecordController;
@@ -78,6 +81,9 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin,staff2')->group(function (): void {
         Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
         Route::get('/maintenance/archive', [MaintenanceController::class, 'archive'])->name('maintenance.archive');
+        Route::get('/maintenance/defect-requests', [DefectReportController::class, 'staffIndex'])->name('maintenance.defect-requests');
+        Route::patch('/maintenance/defect-requests/{defect}/confirm-signed', [DefectReportController::class, 'confirmSigned'])->name('defects.confirm-signed');
+        Route::get('/defects/{defect}/print-form', [DefectReportController::class, 'printForm'])->name('defects.print-form');
         Route::post('/maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');
         Route::patch('/maintenance/{maintenance}/archive', [MaintenanceController::class, 'archiveRecord'])->name('maintenance.archiveRecord');
         Route::patch('/maintenance/{maintenance}/restore', [MaintenanceController::class, 'restore'])->name('maintenance.restore');
@@ -137,6 +143,24 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/preview/{type}', [ReportController::class, 'preview'])->name('reports.preview');
         Route::get('/reports/{type}', [ReportController::class, 'export'])->name('reports.export');
+    });
+
+    // ── Driver: self-service vehicle assets ──────────────────────────────────
+    Route::middleware('role:driver')->prefix('driver')->name('driver.')->group(function (): void {
+        Route::get('/my-vehicles', [DriverVehicleController::class, 'index'])->name('my-vehicles');
+        Route::post('/my-vehicles/{vehicle}/add', [DriverVehicleController::class, 'add'])->name('my-vehicles.add');
+        Route::post('/my-vehicles/add-bulk', [DriverVehicleController::class, 'addBulk'])->name('my-vehicles.add-bulk');
+        Route::delete('/my-vehicles/{vehicle}/remove', [DriverVehicleController::class, 'remove'])->name('my-vehicles.remove');
+
+        // Defect reports
+        Route::get('/defects', [DefectReportController::class, 'index'])->name('defects.index');
+        Route::get('/defects/archived', [DefectReportController::class, 'archivedList'])->name('defects.archived');
+        Route::patch('/defects/{defect}/archive', [DefectReportController::class, 'archive'])->name('defects.archive');
+        Route::post('/defects', [DefectReportController::class, 'store'])->name('defects.store');
+        Route::get('/defects/{defect}/edit', [DefectReportController::class, 'edit'])->name('defects.edit');
+        Route::put('/defects/{defect}', [DefectReportController::class, 'update'])->name('defects.update');
+        Route::delete('/defects/{defect}/reject', [DefectReportController::class, 'reject'])->name('defects.reject');
+        Route::get('/defects/{defect}/print-form', [DefectReportController::class, 'printForm'])->name('defects.print-form');
     });
 
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');

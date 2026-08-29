@@ -34,13 +34,31 @@
             <option value="unpaid" {{ ($sort ?? '') == 'unpaid' ? 'selected' : '' }}>Unpaid</option>
 
         </select>
+    @php
+        $pendingDefectsCount = \App\Models\DefectReport::whereIn('status', ['awaiting_signature', 'signature_received'])
+            ->where('is_archived', false)
+            ->count();
+            
+        $badgeHtml = $pendingDefectsCount > 0 
+            ? '<span style="position: absolute; top: -8px; right: -8px; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; background-color: #facc15; color: #000; border: 2px solid #fff; border-radius: 50%; font-weight: bold; font-size: 12px; z-index: 10; box-shadow: 0 1px 3px rgba(0,0,0,0.2);">' . $pendingDefectsCount . '</span>'
+            : '';
+    @endphp
     @include('partials.list-filter-close', [
         'action' => route('maintenance.index'),
         'search' => $search ?? '',
         'clearUrl' => route('maintenance.index'),
-        'showArchiveButton' => true,
-        'archiveRoute' => route('maintenance.archive'),
-        'archiveLabel' => 'Maintenance Archive',
+        'showArchiveButton' => false,
+        'extraButtons' => '
+            <a href="'.route('maintenance.defect-requests').'" class="im-filter-btn relative inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 gap-1.5 flex-shrink-0 whitespace-nowrap">
+                <svg class="h-4 w-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <span>View All Requests</span>
+                ' . $badgeHtml . '
+            </a>
+            <a href="'.route('maintenance.archive').'" class="im-filter-btn inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 gap-1.5 flex-shrink-0 whitespace-nowrap">
+                <svg class="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8"/></svg>
+                <span>Archive</span>
+            </a>
+        '
     ])
 </div>
 
@@ -118,6 +136,14 @@
                         </div>
                     </div>
                 </div>
+
+                @if(request()->has('from_defect'))
+                    <input type="hidden" name="from_defect_id" value="{{ request('from_defect') }}">
+                    <div class="mb-4 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 font-medium">
+                        This maintenance record will be linked to defect report MRF-{{ str_pad(request('from_defect'), 4, '0', STR_PAD_LEFT) }}.
+                    </div>
+                @endif
+
 
                 <button type="submit" class="maint-btn-submit">
                     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
@@ -1245,5 +1271,34 @@
 </style>
 
 @include('vehicles._managed_option_script')
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('from_defect')) {
+        // Pre-fill vehicle
+        if (params.has('vehicle_id')) {
+            const vehicleSelect = document.getElementById('vehicleSelect');
+            if (vehicleSelect) {
+                vehicleSelect.value = params.get('vehicle_id');
+            }
+        }
+        // Pre-fill description
+        if (params.has('description')) {
+            const descArea = document.querySelector('textarea[name="description"]');
+            if (descArea) {
+                descArea.value = params.get('description');
+            }
+        }
+        // Scroll to form
+        const formCard = document.querySelector('.maint-form-card');
+        if (formCard) {
+            formCard.scrollIntoView({ behavior: 'smooth' });
+            formCard.style.boxShadow = '0 0 0 4px rgba(59, 130, 246, 0.3)';
+            setTimeout(() => { formCard.style.boxShadow = ''; }, 2000);
+        }
+    }
+});
+</script>
 
 @endsection

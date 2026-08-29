@@ -564,13 +564,13 @@ if (!function_exists('numberToWords')) {
             {{-- Charged To --}}
             <div class="slip-field-row">
                 <div class="slip-field-label">Charged to :</div>
-                <div class="slip-field-value is-large">{{ $slip->charged_to ?? '' }}</div>
+                <div class="slip-field-value is-large">{{ strtoupper($slip->charged_to ?? '') }}</div>
             </div>
 
             {{-- Driver/Operator --}}
             <div class="slip-field-row">
                 <div class="slip-field-label">Driver/Operator:</div>
-                <div class="slip-field-value">{{ $slip->driver_name ?? '' }}</div>
+                <div class="slip-field-value">{{ strtoupper($slip->driver_name ?? '') }}</div>
             </div>
 
             {{-- Plate/Body No --}}
@@ -611,9 +611,9 @@ if (!function_exists('numberToWords')) {
 
             {{-- APPROVED BY --}}
             <div class="slip-approved">
-                <div class="slip-approved-label">Aproved by:</div>
+                <div class="slip-approved-label">Approved by:</div>
                 <div class="slip-approved-underarea">
-                    <div class="slip-approved-line">{{ $slip->approved_by ?? '' }}</div>
+                    <div class="slip-approved-line">{{ strtoupper($slip->approved_by ?? '') }}</div>
                 </div>
             </div>
 
