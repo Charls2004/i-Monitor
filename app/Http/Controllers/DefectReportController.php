@@ -95,28 +95,33 @@ class DefectReportController extends Controller
             'defect_date'          => ['required', 'date', 'before_or_equal:today'],
             'severity'             => ['required', 'in:minor,moderate,critical'],
             'description'          => ['required', 'string', 'max:2000'],
-            'department_head_name' => ['required', 'string', 'max:255'],
         ]);
-
-        // Force ALL CAPS on department head name
-        $validated['department_head_name'] = strtoupper($validated['department_head_name']);
 
         $report = DefectReport::create([
             ...$validated,
             'reported_by' => $driver->user_id,
-            'status'      => 'awaiting_signature',
+            'status'      => 'pending_approval',
         ]);
 
-        // Notify all staff2 + admin
-        $this->notifyStaff(
-            "New defect report ({$report->ref_number}) filed for vehicle " .
-            ($report->vehicle->display_identifier ?? '—') .
-            " by {$driver->name}. Awaiting signed copy.",
-            $report->vehicle_id
-        );
+        // Notify Department Head
+        $deptHeads = User::where('role', 'department_head')
+            ->where('department', $driver->department)
+            ->get();
+            
+        foreach ($deptHeads as $head) {
+            Notification::create([
+                'user_id'    => $head->user_id,
+                'vehicle_id' => $report->vehicle_id,
+                'title'      => 'New Defect Report Pending Approval',
+                'message'    => "New defect report ({$report->ref_number}) filed for vehicle " .
+                                ($report->vehicle->display_identifier ?? '—') .
+                                " by {$driver->name}. Requires your approval.",
+                'sent_at'    => now(),
+            ]);
+        }
 
         return redirect()->route('driver.defects.index')
-            ->with('success', "Report {$report->ref_number} submitted. Please print the request form and have it signed by your department head.");
+            ->with('success', "Report {$report->ref_number} submitted and is pending approval from your department head.");
     }
 
     /**
@@ -128,7 +133,7 @@ class DefectReportController extends Controller
 
         if (! $defect->isEditableBy($driver)) {
             return redirect()->route('driver.defects.index')
-                ->with('error', 'This report is locked. The signed copy has already been received by maintenance staff.');
+                ->with('error', 'This report is locked. It has already been approved by your department head.');
         }
 
         $myVehicleIds = DriverVehicleAssignment::where('user_id', $driver->user_id)
@@ -166,10 +171,7 @@ class DefectReportController extends Controller
             'defect_date'          => ['required', 'date', 'before_or_equal:today'],
             'severity'             => ['required', 'in:minor,moderate,critical'],
             'description'          => ['required', 'string', 'max:2000'],
-            'department_head_name' => ['required', 'string', 'max:255'],
         ]);
-
-        $validated['department_head_name'] = strtoupper($validated['department_head_name']);
 
         $defect->update($validated);
 
@@ -195,12 +197,6 @@ class DefectReportController extends Controller
 
         $defect->delete();
 
-        // Notify staff2 + admin so it disappears from their queue too
-        $this->notifyStaff(
-            "Defect report {$refNumber} for vehicle {$identifier} has been withdrawn by {$driver->name}.",
-            $vehicleId
-        );
-
         return redirect()->route('driver.defects.index')
             ->with('success', "Report {$refNumber} has been rejected and removed.");
     }
@@ -211,7 +207,7 @@ class DefectReportController extends Controller
 
     public function printForm(DefectReport $defect)
     {
-        $defect->load('vehicle', 'reporter');
+        $defect->load('vehicle', 'reporter', 'approvedBy');
         return view('defects.request-form', ['report' => $defect]);
     }
 

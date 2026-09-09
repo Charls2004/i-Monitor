@@ -165,6 +165,10 @@ class VehicleController extends Controller
             $request->merge(['insurance_issue_date' => now()->toDateString()]);
         }
 
+        $request->merge([
+            'department' => $request->input('assigned_to'),
+        ]);
+
         $isFloater = $request->input('vehicle_type') === 'floater';
 
         if ($isFloater) {
@@ -183,6 +187,7 @@ class VehicleController extends Controller
             'specifications' => ['nullable', 'string'],
             'engine_number' => ['nullable', 'string', 'max:255'],
             'chassis_number' => ['nullable', 'string', 'max:255'],
+            'department' => ['nullable', 'string', 'max:255'],
             'color' => ['nullable', 'string', 'max:255'],
             'status' => ['required', 'in:serviceable,unserviceable'],
             'remarks' => ['nullable', 'string', 'max:255'],
@@ -215,6 +220,7 @@ class VehicleController extends Controller
             'specifications',
             'engine_number',
             'chassis_number',
+            'department',
             'color',
             'status',
             'remarks',
@@ -340,6 +346,10 @@ class VehicleController extends Controller
     {
         $this->normalizeVehicleFormOptionInputs($request);
 
+        $request->merge([
+            'department' => $request->input('assigned_to'),
+        ]);
+
         $isFloater = $request->input('vehicle_type') === 'floater';
 
         if ($isFloater) {
@@ -358,6 +368,7 @@ class VehicleController extends Controller
             'specifications' => ['nullable', 'string'],
             'engine_number' => ['nullable', 'string', 'max:255'],
             'chassis_number' => ['nullable', 'string', 'max:255'],
+            'department' => ['nullable', 'string', 'max:255'],
             'color' => ['nullable', 'string', 'max:255'],
             'status' => ['required', 'in:serviceable,unserviceable'],
             'remarks' => ['nullable', 'string', 'max:255'],
@@ -390,6 +401,7 @@ class VehicleController extends Controller
             'specifications',
             'engine_number',
             'chassis_number',
+            'department',
             'color',
             'status',
             'remarks',
@@ -614,10 +626,23 @@ class VehicleController extends Controller
 
     private function getVehicleFormOptions(): array
     {
+        $assignedTo = $this->pluckVehicleFormOptions('assigned_to');
+        $userDepartments = \App\Models\User::whereNotNull('department')
+            ->select('department')
+            ->distinct()
+            ->pluck('department')
+            ->map(fn ($value) => $this->normalizeVehicleFormOptionValue($value))
+            ->filter()
+            ->values()
+            ->all();
+
+        $mergedAssignedTo = collect($assignedTo)->merge($userDepartments)->unique()->sort()->values()->all();
+
         return [
             'specific_vehicle_type' => $this->pluckVehicleFormOptions('specific_vehicle_type'),
             'classification_model' => $this->pluckVehicleFormOptions('classification_model'),
-            'assigned_to' => $this->pluckVehicleFormOptions('assigned_to'),
+            'assigned_to' => $mergedAssignedTo,
+            'department' => $this->pluckVehicleFormOptions('department'),
             'remarks' => $this->pluckVehicleFormOptions('remarks'),
         ];
     }
@@ -627,6 +652,7 @@ class VehicleController extends Controller
         $request->merge([
             'classification_model' => $this->normalizeVehicleFormOptionValue($request->input('classification_model')),
             'assigned_to' => $this->normalizeVehicleFormOptionValue($request->input('assigned_to')),
+            'department' => $this->normalizeVehicleFormOptionValue($request->input('department')),
             'remarks' => $this->normalizeVehicleFormOptionValue($request->input('remarks')),
         ]);
     }

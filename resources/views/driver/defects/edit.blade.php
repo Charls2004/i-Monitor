@@ -13,7 +13,7 @@
 <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
     <div>
         <h2 class="text-2xl font-bold text-gray-900">Edit Defect Report</h2>
-        <p class="text-sm text-gray-500 mt-1">Editing {{ $defect->ref_number }} — only available while awaiting signature.</p>
+        <p class="text-sm text-gray-500 mt-1">Editing {{ $defect->ref_number }} — only editable while pending department head approval.</p>
     </div>
     <a href="{{ route('driver.defects.index') }}" class="maint-btn-action">← Back to My Reports</a>
 </div>
@@ -25,7 +25,7 @@
         </div>
         <div>
             <h3>Edit Report</h3>
-            <p>Update the details below. Once staff confirms the signed copy, this report will lock.</p>
+            <p>Update the details below. Once your department head approves this report, it will be locked.</p>
         </div>
     </div>
 
@@ -76,18 +76,6 @@
             </div>
         </div>
 
-        {{-- Department Head Name --}}
-        <div class="maint-field">
-            <label class="maint-field__label">Department Head Name</label>
-            <div class="maint-field__box">
-                <input type="text"
-                       name="department_head_name"
-                       value="{{ old('department_head_name', $defect->department_head_name) }}"
-                       required
-                       style="text-transform:uppercase; font-weight:600; letter-spacing:0.04em;"
-                       placeholder="TYPE FULL NAME IN CAPS">
-            </div>
-        </div>
 
         <div class="maint-modal__footer" style="padding:0; margin-top:1rem;">
             <a href="{{ route('driver.defects.index') }}" class="maint-btn-cancel">Cancel</a>

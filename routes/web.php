@@ -17,6 +17,8 @@ use App\Http\Controllers\VehicleDocumentController;
 use App\Http\Controllers\ProfileSettingsController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\DepartmentUserManagementController;
+use App\Http\Controllers\DepartmentHeadDefectController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\WithdrawalSlipController;
 
@@ -46,6 +48,15 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
         Route::delete('/users/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
         Route::patch('/users/{user}/toggle-active', [UserManagementController::class, 'toggleActive'])->name('users.toggle-active');
+    });
+
+    Route::middleware('role:admin')->group(function (): void {
+        Route::get('/department-users', [DepartmentUserManagementController::class, 'index'])->name('department-users.index');
+        Route::post('/department-users', [DepartmentUserManagementController::class, 'store'])->name('department-users.store');
+        Route::get('/department-users/{department_user}/edit', [DepartmentUserManagementController::class, 'edit'])->name('department-users.edit');
+        Route::put('/department-users/{department_user}', [DepartmentUserManagementController::class, 'update'])->name('department-users.update');
+        Route::delete('/department-users/{department_user}', [DepartmentUserManagementController::class, 'destroy'])->name('department-users.destroy');
+        Route::patch('/department-users/{department_user}/toggle-active', [DepartmentUserManagementController::class, 'toggleActive'])->name('department-users.toggle-active');
     });
 
     Route::middleware('role:admin,staff1')->group(function (): void {
@@ -95,7 +106,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/maintenance/{maintenance}/mark-paid', [MaintenanceController::class, 'markPaid'])->name('maintenance.mark-paid');
     });
 
-    Route::middleware('role:fuel_staff,driver')->prefix('fuel')->name('fuel.')->group(function (): void {
+    Route::middleware('role:fuel_staff,driver,department_head')->prefix('fuel')->name('fuel.')->group(function (): void {
         Route::get('/dashboard', [FuelDashboardController::class, 'index'])->name('dashboard');
         
         Route::get('/records/archived', [FuelRecordController::class, 'archived'])->name('records.archived');
@@ -146,7 +157,7 @@ Route::middleware('auth')->group(function (): void {
     });
 
     // ── Driver: self-service vehicle assets ──────────────────────────────────
-    Route::middleware('role:driver')->prefix('driver')->name('driver.')->group(function (): void {
+    Route::middleware('role:driver,department_head')->prefix('driver')->name('driver.')->group(function (): void {
         Route::get('/my-vehicles', [DriverVehicleController::class, 'index'])->name('my-vehicles');
         Route::post('/my-vehicles/{vehicle}/add', [DriverVehicleController::class, 'add'])->name('my-vehicles.add');
         Route::post('/my-vehicles/add-bulk', [DriverVehicleController::class, 'addBulk'])->name('my-vehicles.add-bulk');
@@ -160,6 +171,15 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/defects/{defect}/edit', [DefectReportController::class, 'edit'])->name('defects.edit');
         Route::put('/defects/{defect}', [DefectReportController::class, 'update'])->name('defects.update');
         Route::delete('/defects/{defect}/reject', [DefectReportController::class, 'reject'])->name('defects.reject');
+        Route::get('/defects/{defect}/print-form', [DefectReportController::class, 'printForm'])->name('defects.print-form');
+    });
+
+    // ── Department Head portal ─────────────────────────────────────────────
+    Route::middleware('role:department_head')->prefix('department-head')->name('department-head.')->group(function (): void {
+        Route::get('/defects', [DepartmentHeadDefectController::class, 'index'])->name('defects.index');
+        Route::post('/defects', [DepartmentHeadDefectController::class, 'store'])->name('defects.store');
+        Route::patch('/defects/{defect}/approve', [DepartmentHeadDefectController::class, 'approve'])->name('defects.approve');
+        Route::delete('/defects/{defect}/reject', [DepartmentHeadDefectController::class, 'reject'])->name('defects.reject');
         Route::get('/defects/{defect}/print-form', [DefectReportController::class, 'printForm'])->name('defects.print-form');
     });
 

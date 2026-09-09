@@ -17,6 +17,7 @@ class DefectReport extends Model
         'defect_date',
         'department_head_name',
         'status',
+        'approved_by',
         'signed_confirmed_by',
         'signed_confirmed_at',
         'maintenance_id',
@@ -48,12 +49,22 @@ class DefectReport extends Model
         return $this->belongsTo(User::class, 'signed_confirmed_by', 'user_id');
     }
 
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by', 'user_id');
+    }
+
     public function maintenance(): BelongsTo
     {
         return $this->belongsTo(Maintenance::class, 'maintenance_id', 'maintenance_id');
     }
 
     /* ─── Status Helpers ─────────────────────────────── */
+
+    public function isPendingApproval(): bool
+    {
+        return $this->status === 'pending_approval';
+    }
 
     public function isAwaitingSignature(): bool
     {
@@ -70,10 +81,10 @@ class DefectReport extends Model
         return $this->status === 'maintenance_created';
     }
 
-    /** Report can be edited/rejected only by the driver while awaiting signature */
+    /** Report can be edited/rejected only by the driver while pending approval */
     public function isEditableBy(User $user): bool
     {
-        return $this->isAwaitingSignature()
+        return $this->isPendingApproval()
             && $this->reported_by === $user->user_id;
     }
 

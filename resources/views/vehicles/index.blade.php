@@ -614,6 +614,7 @@
             ])
             </div>
 
+
             {{-- Status + Remarks row --}}
             <div class="vd-type-row">
                 <div class="maint-field">

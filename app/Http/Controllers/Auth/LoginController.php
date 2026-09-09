@@ -111,6 +111,14 @@ class LoginController extends Controller
             return redirect()->route('fuel.dashboard');
         }
 
+        if ($user->hasRole('driver')) {
+            return redirect()->route('driver.defects.index');
+        }
+
+        if ($user->hasRole('department_head')) {
+            return redirect()->route('department-head.defects.index');
+        }
+
         return redirect()->route('dashboard');
     }
 

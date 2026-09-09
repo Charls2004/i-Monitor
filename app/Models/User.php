@@ -32,6 +32,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'department',
         'must_change_password',
         'is_active',
         'temporary_password_expires_at',
@@ -125,5 +126,10 @@ class User extends Authenticatable
     public function hasRole(string $role): bool
     {
         return $this->role === $role;
+    }
+
+    public function isDepartmentHead(): bool
+    {
+        return $this->role === 'department_head';
     }
 }

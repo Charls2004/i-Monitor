@@ -277,9 +277,15 @@
             {{-- Approved By --}}
             <div class="mrf-sig-box">
                 <div class="mrf-sig-title">Approved By</div>
-                {{-- Department head name in ALL CAPS, bold, pre-filled --}}
-                <div class="mrf-sig-name" style="font-size:13pt; letter-spacing:.04em;">{{ strtoupper($report->department_head_name) }}</div>
-                <div class="mrf-sig-role">Department Head</div>
+                @php
+                    // Try approved_by user first, then fall back to stored text
+                    $approverName = $report->approvedBy?->name
+                        ? strtoupper($report->approvedBy->name)
+                        : strtoupper($report->department_head_name ?? '');
+                    $approverTitle = $report->approvedBy?->department ?? 'Department Head';
+                @endphp
+                <div class="mrf-sig-name" style="font-size:13pt; letter-spacing:.04em;">{{ $approverName ?: '—' }}</div>
+                <div class="mrf-sig-role">{{ $approverTitle }}</div>
                 <div class="mrf-sig-line"></div>
                 <div class="mrf-sig-line-label">(Signature)</div>
                 <div class="mrf-date-line">Date: <div class="mrf-underline"></div></div>

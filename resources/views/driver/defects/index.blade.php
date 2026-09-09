@@ -117,24 +117,6 @@
                     </div>
                 </div>
 
-                {{-- Department Head Name --}}
-                <div class="maint-field">
-                    <label class="maint-field__label">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                        Department Head Name
-                    </label>
-                    <div class="maint-field__box">
-                        <input type="text"
-                               name="department_head_name"
-                               value="{{ old('department_head_name') }}"
-                               required
-                               style="text-transform:uppercase; font-weight:600; letter-spacing:0.04em;"
-                               placeholder="TYPE FULL NAME IN CAPS — e.g. JUAN DELA CRUZ"
-                               autocomplete="off">
-                    </div>
-                    <p class="maint-field__hint">This name will be pre-filled in the Approved By box on the printed form.</p>
-                </div>
-
                 <button type="submit" class="maint-btn-submit">
                     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
                     Submit Defect Report
@@ -174,8 +156,12 @@
                             </td>
                             <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">{{ $report->defect_date->format('M d, Y') }}</td>
                             <td class="px-4 py-4 whitespace-nowrap text-center">
-                                @if($report->status === 'awaiting_signature')
-                                    <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a;">🟡 Awaiting Signature</span>
+                                @if($report->status === 'pending_approval')
+                                    <span class="maint-badge" style="background:#f5f3ff; color:#5b21b6; border:1px solid #ddd6fe;">⏳ Pending Approval</span>
+                                @elseif($report->status === 'rejected')
+                                    <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">✕ Rejected</span>
+                                @elseif($report->status === 'awaiting_signature')
+                                    <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a;">🖊 Awaiting Signature</span>
                                 @elseif($report->status === 'signature_received')
                                     <span class="maint-badge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">🔵 Signature Received</span>
                                 @else
@@ -184,7 +170,6 @@
                             </td>
                             <td class="px-4 py-4 whitespace-nowrap text-right">
                                 <div class="maint-row-actions">
-                                    {{-- Print/Download form (only when maintenance is received) --}}
                                     @if($report->isMaintenanceCreated())
                                         <a href="{{ route('driver.defects.print-form', $report) }}" target="_blank"
                                            class="maint-icon-btn maint-icon-btn--pay" title="Download Request Form" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">
@@ -192,24 +177,24 @@
                                         </a>
                                     @endif
 
-                                    @if($report->isAwaitingSignature())
-                                        {{-- Edit --}}
+                                    @if($report->isPendingApproval())
+                                        {{-- Edit (only while pending dept head approval) --}}
                                         <a href="{{ route('driver.defects.edit', $report) }}"
                                            class="maint-icon-btn maint-icon-btn--pay" title="Edit report">
                                             @include('partials.action-icons', ['name' => 'edit'])
                                         </a>
 
-                                        {{-- Reject (delete) --}}
+                                        {{-- Retract (delete while pending) --}}
                                         <form method="POST" action="{{ route('driver.defects.reject', $report) }}"
                                               class="confirm-action inline"
-                                              data-title="Reject Defect Report"
-                                              data-message="Are you sure you want to reject report {{ $report->ref_number }}? This will permanently remove it from the system for both you and maintenance staff."
-                                              data-confirm-text="Reject Report"
+                                              data-title="Retract Defect Report"
+                                              data-message="Are you sure you want to retract report {{ $report->ref_number }}? This will remove it from the system."
+                                              data-confirm-text="Retract Report"
                                               data-record="{{ $report->ref_number }}"
                                               data-type="danger">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="maint-icon-btn maint-icon-btn--unserviceable" title="Reject & remove report">
+                                            <button type="submit" class="maint-icon-btn maint-icon-btn--unserviceable" title="Retract & remove report">
                                                 @include('partials.action-icons', ['name' => 'delete'])
                                             </button>
                                         </form>
