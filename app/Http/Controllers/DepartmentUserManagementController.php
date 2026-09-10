@@ -12,11 +12,11 @@ use Illuminate\Validation\Rule;
 
 class DepartmentUserManagementController extends Controller
 {
-    private const ROLES = 'department_head,driver';
+    private const ROLES = 'department_head';
 
     public function index(Request $request)
     {
-        $query = User::whereIn('role', ['department_head', 'driver']);
+        $query = User::where('role', 'department_head');
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -39,9 +39,9 @@ class DepartmentUserManagementController extends Controller
         };
 
         return view('department_users.index', [
-            'users' => $query->get(),
-            'search' => $search ?? '',
-            'sort' => $sort,
+            'users'       => $query->get(),
+            'search'      => $search ?? '',
+            'sort'        => $sort,
             'departments' => User::whereNotNull('department')->where('department', '!=', '')->pluck('department')->unique()->sort()->values(),
         ]);
     }
@@ -74,7 +74,7 @@ class DepartmentUserManagementController extends Controller
 
     public function edit(User $department_user)
     {
-        if (!in_array($department_user->role, ['department_head', 'driver'])) {
+        if ($department_user->role !== 'department_head') {
             abort(403, 'Unauthorized action.');
         }
         return view('department_users.edit', [
@@ -85,7 +85,7 @@ class DepartmentUserManagementController extends Controller
 
     public function update(Request $request, User $department_user)
     {
-        if (!in_array($department_user->role, ['department_head', 'driver'])) {
+        if ($department_user->role !== 'department_head') {
             abort(403, 'Unauthorized action.');
         }
 
@@ -121,7 +121,7 @@ class DepartmentUserManagementController extends Controller
 
     public function toggleActive(User $department_user)
     {
-        if (!in_array($department_user->role, ['department_head', 'driver'])) {
+        if ($department_user->role !== 'department_head') {
             abort(403, 'Unauthorized action.');
         }
 
@@ -139,7 +139,7 @@ class DepartmentUserManagementController extends Controller
 
     public function destroy(User $department_user)
     {
-        if (!in_array($department_user->role, ['department_head', 'driver'])) {
+        if ($department_user->role !== 'department_head') {
             abort(403, 'Unauthorized action.');
         }
 

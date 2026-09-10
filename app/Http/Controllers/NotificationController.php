@@ -14,6 +14,13 @@ class NotificationController extends Controller
 {
     public function index()
     {
+        // Auto-dismiss notifications whose vehicle has been deleted
+        Notification::where('user_id', Auth::id())
+            ->where('is_read', false)
+            ->whereNotNull('vehicle_id')
+            ->whereDoesntHave('vehicle')
+            ->update(['is_read' => true]);
+
         $baseQuery = Notification::where('user_id', Auth::id())
             ->where('is_read', false)
             ->orderBy('due_date', 'asc');
@@ -55,6 +62,15 @@ class NotificationController extends Controller
             ->count();
 
         return response()->json(['count' => $count]);
+    }
+
+    public function markAllRead()
+    {
+        Notification::where('user_id', Auth::id())
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+
+        return back()->with('success', 'All reminders have been dismissed.');
     }
 
     public function markRead(Notification $notification)

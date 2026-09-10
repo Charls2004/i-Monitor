@@ -9,6 +9,9 @@ use App\Models\Vehicle;
 use App\Models\Insurance;
 use Illuminate\Http\Request;
 
+use App\Models\FuelRecord;
+use App\Models\FuelWithdrawalSlip;
+
 class DashboardController extends Controller
 {
     public function index(Request $request): \Illuminate\View\View|\Illuminate\Http\RedirectResponse
@@ -62,6 +65,17 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
+        // Fuel stats for Admin
+        $totalFuelExpenses = FuelRecord::where('is_archived', false)->sum('expense_amount');
+        $totalFuelLiters   = FuelRecord::where('is_archived', false)->sum('liters');
+        $pendingFuelSlips  = $user->hasRole('admin')
+            ? FuelWithdrawalSlip::with('creator')->where('is_archived', false)->where('status', 'pending')->latest('created_at')->get()
+            : collect();
+
+        $recentFuelRecords = $user->hasRole('admin')
+            ? FuelRecord::with(['vehicle', 'user'])->where('is_archived', false)->orderByDesc('transaction_date')->orderByDesc('created_at')->limit(5)->get()
+            : collect();
+
         // Expenses for graphs (Admin)
         $monthlyExpenses = [];
         if ($user->hasRole('admin')) {
@@ -84,18 +98,19 @@ class DashboardController extends Controller
             })->values()->toArray();
         }
 
-        // Staff expense comparison totals
+        // Staff & Fuel expense comparison totals
         $staff1Total = Expense::whereIn('category', ['registration', 'insurance'])->sum('amount');
         $staff2Total = Expense::where('category', 'maintenance')->sum('amount');
         $staffExpenseComparison = [
-            ['staff' => 'Staff 1', 'amount' => $staff1Total],
-            ['staff' => 'Staff 2', 'amount' => $staff2Total],
+            ['staff' => 'Registration & Insurance', 'amount' => (float) $staff1Total],
+            ['staff' => 'Maintenance', 'amount' => (float) $staff2Total],
+            ['staff' => 'Fuel Management', 'amount' => (float) $totalFuelExpenses],
         ];
 
-        // Monthly vehicle activity summary for current year
+        // Monthly vehicle & fuel activity summary for current year
         $currentYear = now()->year;
         $months = collect(range(1,12))->mapWithKeys(function($m) use ($currentYear){
-            return [sprintf('%02d', $m) => ['month' => date('M Y', mktime(0,0,0,$m,1,$currentYear)), 'registration' => 0, 'insurance' => 0, 'maintenance' => 0]];
+            return [sprintf('%02d', $m) => ['month' => date('M Y', mktime(0,0,0,$m,1,$currentYear)), 'registration' => 0, 'insurance' => 0, 'maintenance' => 0, 'fuel' => 0]];
         });
         // Registrations completed per month
         \App\Models\Registration::selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
@@ -104,7 +119,9 @@ class DashboardController extends Controller
             ->get()
             ->each(function($r) use (&$months){
                 $key = sprintf('%02d', $r->m);
-                $months->put($key, array_merge($months->get($key), ['registration' => $r->cnt]));
+                if ($months->has($key)) {
+                    $months->put($key, array_merge($months->get($key), ['registration' => $r->cnt]));
+                }
             });
         // Insurances completed per month
         \App\Models\Insurance::selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
@@ -113,9 +130,11 @@ class DashboardController extends Controller
             ->get()
             ->each(function($i) use (&$months){
                 $key = sprintf('%02d', $i->m);
-                $months->put($key, array_merge($months->get($key), ['insurance' => $i->cnt]));
+                if ($months->has($key)) {
+                    $months->put($key, array_merge($months->get($key), ['insurance' => $i->cnt]));
+                }
             });
-        // Maintenance completed per month (is_paid true?)
+        // Maintenance completed per month (is_paid true)
         \App\Models\Maintenance::where('is_paid', true)
             ->selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
             ->whereYear('created_at', $currentYear)
@@ -123,23 +142,46 @@ class DashboardController extends Controller
             ->get()
             ->each(function($m) use (&$months){
                 $key = sprintf('%02d', $m->m);
-                $months->put($key, array_merge($months->get($key), ['maintenance' => $m->cnt]));
+                if ($months->has($key)) {
+                    $months->put($key, array_merge($months->get($key), ['maintenance' => $m->cnt]));
+                }
             });
+        // Fuel records per month
+        FuelRecord::where('is_archived', false)
+            ->whereNotNull('transaction_date')
+            ->selectRaw('MONTH(transaction_date) as m, COUNT(*) as cnt')
+            ->whereYear('transaction_date', $currentYear)
+            ->groupBy('m')
+            ->get()
+            ->each(function($f) use (&$months){
+                $key = sprintf('%02d', $f->m);
+                if ($months->has($key)) {
+                    $months->put($key, array_merge($months->get($key), ['fuel' => $f->cnt]));
+                }
+            });
+
         $monthlyActivity = $months->values()->map(function($item){
             return [
                 'month' => $item['month'],
                 'registration' => $item['registration'],
                 'insurance' => $item['insurance'],
                 'maintenance' => $item['maintenance'],
+                'fuel' => $item['fuel'],
             ];
         })->toArray();
+
+        $combinedTotalExpenses = Expense::sum('amount') + $totalFuelExpenses;
 
         return view('dashboard.index', [
             'user'                  => $user,
             'totalVehicles'         => Vehicle::where('vehicle_type', '!=', 'machinery')->count(),
             'serviceableVehicles'   => Vehicle::where('vehicle_type', '!=', 'machinery')->where('status', 'serviceable')->count(),
             'unserviceableVehicles' => Vehicle::where('vehicle_type', '!=', 'machinery')->where('status', 'unserviceable')->count(),
-            'totalExpenses'         => Expense::sum('amount'),
+            'totalExpenses'         => $combinedTotalExpenses,
+            'totalFuelExpenses'     => $totalFuelExpenses,
+            'totalFuelLiters'       => $totalFuelLiters,
+            'pendingFuelSlips'      => $pendingFuelSlips,
+            'recentFuelRecords'     => $recentFuelRecords,
             'unreadNotifications'   => Notification::where('is_read', false)->count(),
             'vehicles'              => $vehicles,
             'pendingMaintenances'   => $pendingMaintenances,

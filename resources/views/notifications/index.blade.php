@@ -56,9 +56,20 @@
     }
 </style>
 
-<div class="mb-6">
-    <h2 class="text-2xl font-bold text-gray-900">{{ auth()->user()->role === 'fuel_staff' ? 'Notifications' : 'Reminders' }}</h2>
-    <p class="text-sm text-gray-500 mt-1">System alerts, vehicle document expirations, and important messages.</p>
+<div class="mb-6 flex items-start justify-between gap-4 flex-wrap">
+    <div>
+        <h2 class="text-2xl font-bold text-gray-900">{{ auth()->user()->role === 'fuel_staff' ? 'Notifications' : 'Reminders' }}</h2>
+        <p class="text-sm text-gray-500 mt-1">System alerts, vehicle document expirations, and important messages.</p>
+    </div>
+    @if($unreadCount > 0)
+    <form method="POST" action="{{ route('notifications.mark-all-read') }}" class="flex-shrink-0 mt-1">
+        @csrf
+        <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            Dismiss All ({{ $unreadCount }})
+        </button>
+    </form>
+    @endif
 </div>
 
 @php

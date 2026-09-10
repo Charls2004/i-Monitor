@@ -44,7 +44,7 @@
                 </div>
                 <div>
                     <h3>Add New User</h3>
-                    <p>Create staff or administrator accounts.</p>
+                    <p>Create staff or administrator accounts (not drivers).</p>
                 </div>
             </div>
             <form method="POST" action="{{ route('users.store') }}" class="maint-record-form">
@@ -66,7 +66,6 @@
                             <option value="staff1">Staff 1 (Registration)</option>
                             <option value="staff2">Staff 2 (Maintenance)</option>
                             <option value="fuel_staff">Fuel Staff</option>
-                            <option value="driver">Driver</option>
                         </select>
                     </div>
                 </div>

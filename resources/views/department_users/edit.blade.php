@@ -47,11 +47,10 @@
             </div>
 
             <div class="maint-field">
-                <label class="maint-field__label" for="edit-role">Role</label>
+                <label class="maint-field__label">Role</label>
                 <div class="maint-field__box maint-field__box--plain">
-                    <select name="role" id="edit-role" required onchange="handleEditRoleChange(this)">
-                        <option value="department_head" {{ old('role', $user->role) === 'department_head' ? 'selected' : '' }}>Department Head</option>
-                        <option value="driver" {{ old('role', $user->role) === 'driver' ? 'selected' : '' }}>Driver</option>
+                    <select name="role" id="edit-role" required>
+                        <option value="department_head" selected>Department Head</option>
                     </select>
                 </div>
             </div>
@@ -95,26 +94,7 @@
     </form>
 </div>
 
-<script>
-function handleEditRoleChange(selectEl) {
-    const form = selectEl.closest('form');
-    const hint = form.querySelector('.department-dropdown-wrapper .maint-field__hint');
-    const footer = form.querySelector('.department-dropdown-wrapper .vehicle-option-manager__footer');
 
-    if (selectEl.value === 'driver') {
-        if (hint) hint.textContent = "Choose the department this driver belongs to. They will report to that department's Head.";
-        if (footer) footer.style.display = 'none';
-    } else {
-        if (hint) hint.textContent = 'All drivers assigned to the same department will report to this Department Head.';
-        if (footer) footer.style.display = 'block';
-    }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-    const roleSelect = document.getElementById('edit-role');
-    if (roleSelect) handleEditRoleChange(roleSelect);
-});
-</script>
 
 @include('vehicles._managed_option_script')
 @endsection

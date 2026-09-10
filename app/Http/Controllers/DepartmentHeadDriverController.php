@@ -1,0 +1,145 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use App\Mail\TemporaryPasswordMail;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class DepartmentHeadDriverController extends Controller
+{
+    /**
+     * Only department heads who share the same department as the driver may manage that driver.
+     */
+    private function authorizeDriver(User $driver): void
+    {
+        $head = auth()->user();
+
+        if ($driver->role !== 'driver') {
+            abort(403, 'Unauthorized action.');
+        }
+
+        if ($driver->department !== $head->department) {
+            abort(403, 'You can only manage drivers in your own department.');
+        }
+    }
+
+    public function index(Request $request)
+    {
+        $head = auth()->user();
+
+        $query = User::where('role', 'driver')
+            ->where('department', $head->department);
+
+        if ($search = $request->input('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        $sort = $request->input('sort', 'name_asc');
+        $query = match ($sort) {
+            'name_desc' => $query->orderBy('name', 'desc'),
+            'email_asc'  => $query->orderBy('email', 'asc'),
+            'email_desc' => $query->orderBy('email', 'desc'),
+            default      => $query->orderBy('name', 'asc'),
+        };
+
+        return view('department_head.drivers.index', [
+            'drivers'    => $query->get(),
+            'search'     => $search ?? '',
+            'sort'       => $sort,
+            'department' => $head->department,
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $head = auth()->user();
+
+        $validated = $request->validate([
+            'name'  => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+        ]);
+
+        $temporaryPassword = Str::random(8);
+
+        $user = User::create([
+            'name'                 => $validated['name'],
+            'email'                => $validated['email'],
+            'password'             => Hash::make($temporaryPassword),
+            'role'                 => 'driver',
+            'department'           => $head->department,
+            'must_change_password' => true,
+            'is_active'            => true,
+        ]);
+
+        Mail::to($user->email)->send(new TemporaryPasswordMail($temporaryPassword, 'new_account'));
+
+        return back()->with('success', 'Driver created successfully. A temporary password has been emailed to them.');
+    }
+
+    public function edit(User $driver)
+    {
+        $this->authorizeDriver($driver);
+
+        return view('department_head.drivers.edit', [
+            'driver'     => $driver,
+            'department' => auth()->user()->department,
+        ]);
+    }
+
+    public function update(Request $request, User $driver)
+    {
+        $this->authorizeDriver($driver);
+
+        $validated = $request->validate([
+            'name'      => ['required', 'string', 'max:255'],
+            'email'     => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($driver->user_id, 'user_id')],
+            'password'  => ['nullable', 'string', 'min:8'],
+            'is_active' => ['sometimes', 'in:0,1'],
+        ]);
+
+        $driver->name  = $validated['name'];
+        $driver->email = $validated['email'];
+
+        if (array_key_exists('is_active', $validated)) {
+            $driver->is_active = (bool) $validated['is_active'];
+        }
+
+        if (! empty($validated['password'])) {
+            $driver->password             = Hash::make($validated['password']);
+            $driver->must_change_password = true;
+        }
+
+        $driver->save();
+
+        return redirect()->route('department-head.drivers.index')->with('success', 'Driver updated successfully.');
+    }
+
+    public function toggleActive(User $driver)
+    {
+        $this->authorizeDriver($driver);
+
+        $driver->is_active = ! $driver->is_active;
+        $driver->save();
+
+        $status = $driver->is_active ? 'activated' : 'deactivated';
+
+        return back()->with('success', "Driver {$driver->name} has been {$status}.");
+    }
+
+    public function destroy(User $driver)
+    {
+        $this->authorizeDriver($driver);
+
+        $driver->delete();
+
+        return back()->with('success', 'Driver deleted successfully.');
+    }
+}

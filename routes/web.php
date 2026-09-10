@@ -19,6 +19,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\DepartmentUserManagementController;
 use App\Http\Controllers\DepartmentHeadDefectController;
+use App\Http\Controllers\DepartmentHeadDriverController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\WithdrawalSlipController;
 
@@ -50,6 +51,7 @@ Route::middleware('auth')->group(function (): void {
         Route::patch('/users/{user}/toggle-active', [UserManagementController::class, 'toggleActive'])->name('users.toggle-active');
     });
 
+    // Admin manages Department Heads only (no drivers)
     Route::middleware('role:admin')->group(function (): void {
         Route::get('/department-users', [DepartmentUserManagementController::class, 'index'])->name('department-users.index');
         Route::post('/department-users', [DepartmentUserManagementController::class, 'store'])->name('department-users.store');
@@ -87,6 +89,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/{notification}/update', [NotificationController::class, 'updateDocument'])->name('notifications.update-document');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
 
     Route::middleware('role:admin,staff2')->group(function (): void {
@@ -106,7 +109,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/maintenance/{maintenance}/mark-paid', [MaintenanceController::class, 'markPaid'])->name('maintenance.mark-paid');
     });
 
-    Route::middleware('role:fuel_staff,driver,department_head')->prefix('fuel')->name('fuel.')->group(function (): void {
+    Route::middleware('role:admin,fuel_staff,driver,department_head')->prefix('fuel')->name('fuel.')->group(function (): void {
         Route::get('/dashboard', [FuelDashboardController::class, 'index'])->name('dashboard');
         
         Route::get('/records/archived', [FuelRecordController::class, 'archived'])->name('records.archived');
@@ -127,7 +130,7 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('/withdrawal-slip/{withdrawalSlip}', [WithdrawalSlipController::class, 'destroy'])->name('withdrawal-slip.destroy');
     });
 
-    Route::middleware('role:fuel_staff')->prefix('fuel')->name('fuel.')->group(function (): void {
+    Route::middleware('role:admin,fuel_staff')->prefix('fuel')->name('fuel.')->group(function (): void {
         Route::get('/assets', [FuelAssetController::class, 'index'])->name('assets.index');
         Route::get('/assets/archived', [FuelAssetController::class, 'archived'])->name('assets.archived');
         Route::post('/assets/assign', [FuelAssetController::class, 'assign'])->name('assets.assign');
@@ -181,6 +184,14 @@ Route::middleware('auth')->group(function (): void {
         Route::patch('/defects/{defect}/approve', [DepartmentHeadDefectController::class, 'approve'])->name('defects.approve');
         Route::delete('/defects/{defect}/reject', [DepartmentHeadDefectController::class, 'reject'])->name('defects.reject');
         Route::get('/defects/{defect}/print-form', [DefectReportController::class, 'printForm'])->name('defects.print-form');
+
+        // Department Head manages their own department's drivers
+        Route::get('/drivers', [DepartmentHeadDriverController::class, 'index'])->name('drivers.index');
+        Route::post('/drivers', [DepartmentHeadDriverController::class, 'store'])->name('drivers.store');
+        Route::get('/drivers/{driver}/edit', [DepartmentHeadDriverController::class, 'edit'])->name('drivers.edit');
+        Route::put('/drivers/{driver}', [DepartmentHeadDriverController::class, 'update'])->name('drivers.update');
+        Route::patch('/drivers/{driver}/toggle-active', [DepartmentHeadDriverController::class, 'toggleActive'])->name('drivers.toggle-active');
+        Route::delete('/drivers/{driver}', [DepartmentHeadDriverController::class, 'destroy'])->name('drivers.destroy');
     });
 
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');

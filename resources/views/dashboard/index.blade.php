@@ -79,7 +79,7 @@
 @if(auth()->user()->hasRole('admin'))
 
     <div class="mb-8">
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                 <div class="maint-stat-card">
                     <div class="maint-stat-card__label">Total Vehicles</div>
                     <div class="maint-stat-card__value-row">
@@ -114,6 +114,15 @@
                             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
                         </span>
                         <span class="maint-stat-card__value {{ $pendingMaintenances->count() > 0 ? 'text-orange-500' : '' }}">{{ $pendingMaintenances->count() }}</span>
+                    </div>
+                </div>
+                <div class="maint-stat-card">
+                    <div class="maint-stat-card__label">Fuel Expenses</div>
+                    <div class="maint-stat-card__value-row">
+                        <span class="maint-stat-card__icon maint-stat-card__icon--success" aria-hidden="true" style="background:#ecfdf5; color:#059669;">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 22V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v17M15 11a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1M3 22h10M7 9h2"/></svg>
+                        </span>
+                        <span class="maint-stat-card__value maint-stat-card__value--currency text-emerald-600">&#8369;{{ number_format($totalFuelExpenses, 2) }}</span>
                     </div>
                 </div>
                 <div class="maint-stat-card">
@@ -228,7 +237,7 @@
 
     <div class="maint-table-card maint-table-card--fluid mb-8 p-6">
         <div class="maint-table-card__header">
-            <h3> Vehicle Expense</h3>
+            <h3>Vehicle & Fuel Expense Comparison</h3>
         </div>
         <div class="dashboard-chart-scroll" style="height: 300px;">
             <canvas id="staffExpenseChart"></canvas>
@@ -237,10 +246,119 @@
 
     <div class="maint-table-card maint-table-card--fluid mb-8 p-6">
         <div class="maint-table-card__header">
-            <h3>Monthly Vehicle Activity Summary</h3>
+            <h3>Monthly Vehicle & Fuel Activity Summary</h3>
         </div>
         <div class="dashboard-chart-scroll" style="height: 300px;">
             <canvas id="activityChart"></canvas>
+        </div>
+    </div>
+
+    {{-- Pending Fuel Withdrawal Slips --}}
+    <div class="maint-table-card maint-table-card--fluid mb-8">
+        <div class="maint-table-card__header flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <h3>Pending Fuel Withdrawal Slips</h3>
+                <span class="maint-badge {{ $pendingFuelSlips->count() > 0 ? 'maint-badge--danger' : 'maint-badge--info' }}">{{ $pendingFuelSlips->count() }} Pending</span>
+            </div>
+            <a href="{{ route('fuel.withdrawal-slip.index') }}" class="text-xs font-semibold text-blue-600 hover:text-blue-800">View All Slips &rarr;</a>
+        </div>
+        <div class="overflow-x-auto w-full maint-table-card__scroll">
+            <table class="maint-dashboard-table divide-y divide-gray-200">
+                <thead>
+                    <tr>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Slip #</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Driver / Charged To</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Plate Number</th>
+                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Quantity</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Date</th>
+                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @foreach($pendingFuelSlips as $slip)
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                                {{ $slip->slip_number ?? ('SLIP-'.$slip->fuel_withdrawal_slip_id) }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                {{ $slip->driver_name ?: ($slip->charged_to ?: 'N/A') }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
+                                {{ $slip->plate_number ?: 'N/A' }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-blue-600">
+                                {{ number_format($slip->quantity, 2) }} {{ $slip->unit ?: 'L' }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                {{ $slip->date ? \Carbon\Carbon::parse($slip->date)->format('M d, Y') : $slip->created_at->format('M d, Y') }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                                <a href="{{ route('fuel.withdrawal-slip.review', $slip) }}" class="inline-flex items-center px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-md shadow-sm transition-colors">
+                                    Review & Approve
+                                </a>
+                            </td>
+                        </tr>
+                    @endforeach
+                    @if($pendingFuelSlips->isEmpty())
+                        <tr><td colspan="6" class="px-6 py-8 text-center text-gray-500 text-sm">No pending fuel withdrawal slips.</td></tr>
+                    @endif
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- Recent Fuel Records --}}
+    <div class="maint-table-card maint-table-card--fluid mb-8">
+        <div class="maint-table-card__header flex justify-between items-center">
+            <h3>Recent Fuel Records</h3>
+            <a href="{{ route('fuel.records.index') }}" class="text-xs font-semibold text-blue-600 hover:text-blue-800">View All Fuel Records &rarr;</a>
+        </div>
+        <div class="overflow-x-auto w-full maint-table-card__scroll">
+            <table class="maint-dashboard-table divide-y divide-gray-200">
+                <thead>
+                    <tr>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Date</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle / Asset</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Recorded By</th>
+                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Liters</th>
+                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Expense Amount</th>
+                        <th scope="col" class="px-6 py-3 text-center text-xs font-medium uppercase tracking-wider">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @foreach($recentFuelRecords as $fuelRec)
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
+                                {{ $fuelRec->transaction_date ? \Carbon\Carbon::parse($fuelRec->transaction_date)->format('M d, Y') : $fuelRec->created_at->format('M d, Y') }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                                {{ $fuelRec->vehicle->display_identifier ?? 'N/A' }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                                {{ $fuelRec->user->name ?? 'N/A' }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-bold text-blue-600">
+                                {{ number_format($fuelRec->liters, 2) }} L
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-bold text-gray-900">
+                                &#8369;{{ number_format($fuelRec->expense_amount, 2) }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-center">
+                                @if($fuelRec->approval_status === 'approved')
+                                    <span class="maint-badge maint-badge--success">Approved</span>
+                                @elseif($fuelRec->approval_status === 'pending')
+                                    <span class="maint-badge maint-badge--warning">Pending</span>
+                                @else
+                                    <span class="maint-badge maint-badge--danger">{{ ucfirst($fuelRec->approval_status ?? 'Draft') }}</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                    @if($recentFuelRecords->isEmpty())
+                        <tr><td colspan="6" class="px-6 py-8 text-center text-gray-500 text-sm">No fuel records logged yet.</td></tr>
+                    @endif
+                </tbody>
+            </table>
         </div>
     </div>
 
@@ -561,8 +679,8 @@
                 datasets: [{
                     label: 'Total Expenses',
                     data: expenseValues,
-                    backgroundColor: ['rgba(59,130,246,0.7)','rgba(239,68,68,0.7)'],
-                    borderColor: ['rgb(37,99,235)','rgb(220,38,38)'],
+                    backgroundColor: ['rgba(59,130,246,0.7)','rgba(239,68,68,0.7)','rgba(16,185,129,0.7)'],
+                    borderColor: ['rgb(37,99,235)','rgb(220,38,38)','rgb(5,150,105)'],
                     borderWidth: 1,
                     borderRadius: 4,
                 }]
@@ -595,6 +713,7 @@
         const regData = activityData.map(d => d.registration);
         const insData = activityData.map(d => d.insurance);
         const maintData = activityData.map(d => d.maintenance);
+        const fuelData = activityData.map(d => d.fuel);
         new Chart(activityCtx, {
             type: 'line',
             data: {
@@ -602,7 +721,8 @@
                 datasets: [
                     {label: 'Registration Renewals', data: regData, borderColor: 'rgb(21,128,61)', backgroundColor: 'rgba(34,197,94,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
                     {label: 'Insurance Renewals', data: insData, borderColor: 'rgb(190,24,93)', backgroundColor: 'rgba(236,72,153,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
-                    {label: 'Maintenance Completed', data: maintData, borderColor: 'rgb(194,65,12)', backgroundColor: 'rgba(249,115,22,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6}
+                    {label: 'Maintenance Completed', data: maintData, borderColor: 'rgb(194,65,12)', backgroundColor: 'rgba(249,115,22,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
+                    {label: 'Fuel Transactions', data: fuelData, borderColor: 'rgb(5,150,105)', backgroundColor: 'rgba(16,185,129,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6}
                 ]
             },
             options: {

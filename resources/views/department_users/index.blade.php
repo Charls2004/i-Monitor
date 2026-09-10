@@ -15,7 +15,7 @@
 <div class="im-page-header mb-6">
     <div class="im-page-header__intro">
         <h2 class="text-2xl font-bold text-gray-900">Department User Management</h2>
-        <p class="text-sm text-gray-500">Manage Department Heads and Drivers, and assign their departments.</p>
+        <p class="text-sm text-gray-500">Manage Department Heads and assign their departments. Drivers are managed by their Department Head.</p>
     </div>
     @include('partials.list-filter-open', [
         'action' => route('department-users.index'),
@@ -44,8 +44,8 @@
                     <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
                 </div>
                 <div>
-                    <h3>Add New Department User</h3>
-                    <p>Create a Department Head or Driver account.</p>
+                    <h3>Add New Department Head</h3>
+                    <p>Create a Department Head account and assign a department.</p>
                 </div>
             </div>
             <form method="POST" action="{{ route('department-users.store') }}" class="maint-record-form" id="add-user-form">
@@ -59,15 +59,7 @@
                     <div class="maint-field__box"><input type="email" name="email" value="{{ old('email') }}" required></div>
                 </div>
 
-                <div class="maint-field">
-                    <label class="maint-field__label" for="add-role">Role</label>
-                    <div class="maint-field__box maint-field__box--plain">
-                        <select name="role" id="add-role" required onchange="handleRoleChange(this)">
-                            <option value="department_head" {{ old('role') === 'department_head' ? 'selected' : '' }}>Department Head</option>
-                            <option value="driver" {{ old('role') === 'driver' ? 'selected' : '' }}>Driver</option>
-                        </select>
-                    </div>
-                </div>
+                <input type="hidden" name="role" value="department_head">
 
                 @include('vehicles._managed_option_field', [
                     'name' => 'department',
@@ -82,7 +74,7 @@
                     'hint' => 'All drivers assigned to the same department will report to the Department Head of that department.',
                 ])
 
-                <button type="submit" class="maint-btn-submit mt-2">Create User</button>
+                <button type="submit" class="maint-btn-submit mt-2">Create Department Head</button>
             </form>
         </div>
     </div>
@@ -171,26 +163,7 @@
     </div>
 </div>
 
-<script>
-function handleRoleChange(selectEl) {
-    const form = selectEl.closest('form');
-    const hint = form.querySelector('.department-dropdown-wrapper .maint-field__hint');
-    const footer = form.querySelector('.department-dropdown-wrapper .vehicle-option-manager__footer');
 
-    if (selectEl.value === 'driver') {
-        if (hint) hint.textContent = 'Choose the department this driver belongs to. They will report to that department\'s Head.';
-        if (footer) footer.style.display = 'none';
-    } else {
-        if (hint) hint.textContent = 'All drivers assigned to the same department will report to the Department Head of that department.';
-        if (footer) footer.style.display = 'block';
-    }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-    const roleSelect = document.getElementById('add-role');
-    if (roleSelect) handleRoleChange(roleSelect);
-});
-</script>
 
 @include('vehicles._managed_option_script')
 @endsection

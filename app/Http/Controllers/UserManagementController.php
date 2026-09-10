@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 
 class UserManagementController extends Controller
 {
-    private const ROLES = 'admin,staff1,staff2,fuel_staff,driver';
+    private const ROLES = 'admin,staff1,staff2,fuel_staff';
 
     public function index(Request $request)
     {

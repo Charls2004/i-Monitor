@@ -60,7 +60,6 @@
                         <option value="staff1" {{ old('role', $user->role) === 'staff1' ? 'selected' : '' }}>Staff 1 (Registration)</option>
                         <option value="staff2" {{ old('role', $user->role) === 'staff2' ? 'selected' : '' }}>Staff 2 (Maintenance)</option>
                         <option value="fuel_staff" {{ old('role', $user->role) === 'fuel_staff' ? 'selected' : '' }}>Fuel Staff</option>
-                        <option value="driver" {{ old('role', $user->role) === 'driver' ? 'selected' : '' }}>Driver</option>
                     </select>
                 </div>
                 @if(auth()->id() === $user->user_id)
