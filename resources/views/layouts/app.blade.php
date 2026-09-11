@@ -234,7 +234,7 @@
     @yield('page_css')
 </head>
 
-<body class="@yield('body_class', 'bg-gray-50') text-gray-900 antialiased h-screen overflow-y-auto">
+<body class="@yield('body_class', 'bg-[#F5F6F8]') text-gray-900 antialiased h-screen overflow-y-auto">
 
 <!-- Scripts for modals -->
 

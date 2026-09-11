@@ -25,58 +25,67 @@
 @endsection
 
 @section('content')
-<div class="mb-6">
-    <div class="im-page-header mb-0">
-        <div class="im-page-header__intro">
-            <h2 class="text-2xl font-bold text-gray-900">Archived Vehicles</h2>
-            <p class="text-sm text-gray-500">Manage and restore unserviceable vehicles in the archive.</p>
-        </div>
+{{-- Navy page header — matches Dashboard design system --}}
+<div class="im-navy-page-header">
+    <div>
+        <h2 class="im-navy-page-header__title">Archived Vehicles</h2>
+        <p class="im-navy-page-header__sub">Manage and restore unserviceable vehicles in the archive.</p>
     </div>
+    <div class="im-header-date flex-shrink-0">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8" />
+        </svg>
+        <span>{{ now()->format('l, F j, Y') }}</span>
+    </div>
+</div>
 
-    <div class="im-page-action-row">
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <a href="{{ route('vehicles.index') }}" class="w-full sm:w-auto maint-btn-inline flex items-center justify-center gap-1.5" style="background: linear-gradient(180deg, #475569 0%, #334155 100%); box-shadow: 0 2px 8px rgba(71, 85, 105, 0.35);">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                </svg>
-                Back to Directory
-            </a>
+<div class="im-page-action-row">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <a href="{{ route('vehicles.index') }}" class="w-full sm:w-auto maint-btn-inline flex items-center justify-center gap-1.5" style="background: linear-gradient(180deg, #475569 0%, #334155 100%); box-shadow: 0 2px 8px rgba(71, 85, 105, 0.35);">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+            Back to Directory
+        </a>
 
-            <div class="w-full sm:w-auto flex-1 sm:flex-none">
-                @include('partials.list-filter-open', [
-                    'action' => route('vehicles.archived'),
-                    'search' => $search ?? '',
-                    'searchPlaceholder' => 'Search plate, chassis, type...',
-                    'wide' => true,
-                ])
-                    <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="im-filter-select">
-                        <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
-                        <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
-                        <option value="vehicle_type" {{ ($sort ?? '') == 'vehicle_type' ? 'selected' : '' }}>Sort by Type</option>
-                        <option value="classification_model" {{ ($sort ?? '') == 'classification_model' ? 'selected' : '' }}>Sort by Model</option>
-                        <option value="assigned_to" {{ ($sort ?? '') == 'assigned_to' ? 'selected' : '' }}>Sort by Department</option>
-                        <option value="registration" {{ ($sort ?? '') == 'registration' ? 'selected' : '' }}>Registration Expiry</option>
-                        <option value="insurance" {{ ($sort ?? '') == 'insurance' ? 'selected' : '' }}>Insurance Expiry</option>
-                    </select>
-                    <select name="vehicle_type_filter" id="vehicleTypeFilterSelect" onchange="this.form.submit()" class="im-filter-select">
-                        <option value="" {{ empty($vehicleTypeFilter) ? 'selected' : '' }}>All Types</option>
-                        <option value="motorcycle" {{ ($vehicleTypeFilter ?? '') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
-                        <option value="four_wheels" {{ ($vehicleTypeFilter ?? '') === 'four_wheels' ? 'selected' : '' }}>Four Wheels</option>
-                        <option value="floater" {{ ($vehicleTypeFilter ?? '') === 'floater' ? 'selected' : '' }}>Floater</option>
-                    </select>
-                @include('partials.list-filter-close', [
-                    'action' => route('vehicles.archived'),
-                    'search' => $search ?? '',
-                    'clearUrl' => route('vehicles.archived'),
-                ])
-            </div>
+        <div class="w-full sm:w-auto flex-1 sm:flex-none">
+            @include('partials.list-filter-open', [
+                'action' => route('vehicles.archived'),
+                'search' => $search ?? '',
+                'searchPlaceholder' => 'Search plate, chassis, type...',
+                'wide' => true,
+            ])
+                <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="im-filter-select">
+                    <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
+                    <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
+                    <option value="vehicle_type" {{ ($sort ?? '') == 'vehicle_type' ? 'selected' : '' }}>Sort by Type</option>
+                    <option value="classification_model" {{ ($sort ?? '') == 'classification_model' ? 'selected' : '' }}>Sort by Model</option>
+                    <option value="assigned_to" {{ ($sort ?? '') == 'assigned_to' ? 'selected' : '' }}>Sort by Department</option>
+                    <option value="registration" {{ ($sort ?? '') == 'registration' ? 'selected' : '' }}>Registration Expiry</option>
+                    <option value="insurance" {{ ($sort ?? '') == 'insurance' ? 'selected' : '' }}>Insurance Expiry</option>
+                </select>
+                <select name="vehicle_type_filter" id="vehicleTypeFilterSelect" onchange="this.form.submit()" class="im-filter-select">
+                    <option value="" {{ empty($vehicleTypeFilter) ? 'selected' : '' }}>All Types</option>
+                    <option value="motorcycle" {{ ($vehicleTypeFilter ?? '') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
+                    <option value="four_wheels" {{ ($vehicleTypeFilter ?? '') === 'four_wheels' ? 'selected' : '' }}>Four Wheels</option>
+                    <option value="floater" {{ ($vehicleTypeFilter ?? '') === 'floater' ? 'selected' : '' }}>Floater</option>
+                </select>
+            @include('partials.list-filter-close', [
+                'action' => route('vehicles.archived'),
+                'search' => $search ?? '',
+                'clearUrl' => route('vehicles.archived'),
+            ])
         </div>
     </div>
 </div>
 
-<div class="maint-table-card opacity-90">
-    <div class="maint-table-card__header bg-gray-50 border-b border-gray-200">
-        <h3 class="text-gray-700">Archived (Unserviceable) Vehicles</h3>
+
+<div class="maint-table-card">
+    <div class="maint-table-card__header">
+        <div>
+            <h3>Archived (Unserviceable) Vehicles</h3>
+            <p>Vehicles removed from active fleet</p>
+        </div>
         <span class="maint-badge maint-badge--danger">{{ $archivedVehicles->count() }} archived</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">

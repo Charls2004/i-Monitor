@@ -23,28 +23,28 @@
 <div class="space-y-8">
 
     {{-- ── DEFECT REQUESTS QUEUE ─────────────────────────── --}}
-    <div class="maint-table-card border-l-4 shadow-sm" style="border-left-color: #2563eb;">
-        <div class="maint-table-card__header" style="background: #eff6ff; border-bottom: 1px solid #bfdbfe;">
+    <div class="maint-table-card shadow-sm">
+        <div class="maint-table-card__header">
             <div style="display:flex; align-items:center; gap:0.75rem;">
-                <svg class="h-6 w-6 text-blue-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <svg class="h-6 w-6 text-white flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                 </svg>
                 <div>
-                    <h3 class="text-slate-900 font-bold text-lg" style="color: #0f172a;">Active Defect Requests</h3>
-                    <p class="text-slate-600 text-sm font-medium" style="color: #334155;">Manage reports submitted by drivers. Print, confirm signatures, and initiate maintenance.</p>
+                    <h3 class="text-white font-bold text-lg">Active Defect Requests</h3>
+                    <p class="text-white/80 text-sm font-medium">Manage reports submitted by drivers. Print, confirm signatures, and initiate maintenance.</p>
                 </div>
             </div>
-            <div class="text-blue-900 font-bold text-xl bg-blue-200/60 px-3 py-1 rounded-full" style="color: #1e3a8a;">{{ $requests->count() }}</div>
+            <span class="maint-badge maint-badge--warning">{{ $requests->count() }} active</span>
         </div>
         <div class="maint-table-card__scroll overflow-x-auto w-full">
             <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-blue-50">
+                <thead>
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-blue-800 uppercase tracking-wider">Ref No.</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-blue-800 uppercase tracking-wider">Driver / Vehicle</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-blue-800 uppercase tracking-wider">Details</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-blue-800 uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-3 text-right text-xs font-semibold text-blue-800 uppercase tracking-wider">Actions</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Ref No.</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Driver / Vehicle</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Details</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">

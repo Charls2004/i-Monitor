@@ -2,10 +2,20 @@
 @section('title', 'Reports')
 
 @section('content')
-<div class="mb-6">
-    <h2 class="text-2xl font-bold text-gray-900">Reports Generation</h2>
-    <p class="text-sm text-gray-500 mt-1">Export fleet data and metrics to Excel.</p>
+{{-- Navy page header — matches Dashboard design system --}}
+<div class="im-navy-page-header mb-6">
+    <div>
+        <h2 class="im-navy-page-header__title">Reports Generation</h2>
+        <p class="im-navy-page-header__sub">Export fleet data and metrics to Excel or preview records.</p>
+    </div>
+    <div class="im-header-date flex-shrink-0">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span>{{ now()->format('l, F j, Y') }}</span>
+    </div>
 </div>
+
 
 <div class="maint-panel-card max-w-4xl">
     <div class="maint-panel-card__header flex items-center space-x-3">
