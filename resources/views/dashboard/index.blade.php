@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Dashboard')
+@section('main_class', 'bg-[#F5F6F8]')
 
 @section('content')
 <style>
@@ -21,7 +22,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        max-width: 150px; /* Provide a max-width so truncation works */
+        max-width: 150px;
     }
 
     .dashboard-expiring-documents-table .expiry-cell,
@@ -32,17 +33,9 @@
 
     .dashboard-expiring-documents-table .action-cell {
         width: 5rem;
-    }
-
-    .dashboard-expiring-documents-table .action-cell,
-    .dashboard-expiring-documents-table .action-cell * {
+        padding-right: 0.875rem;
         overflow: visible;
     }
-
-    .dashboard-expiring-documents-table .action-cell {
-        padding-right: 0.875rem;
-    }
-
 
     .dashboard-expiring-action-btn {
         width: 1.75rem;
@@ -56,6 +49,99 @@
         height: 0.875rem;
     }
 
+    /* Enterprise Navy Header Styling */
+    .navy-card-header {
+        background-color: #0F1F3D !important;
+        color: #ffffff !important;
+    }
+    .navy-card-header h3, 
+    .navy-card-header h2 {
+        color: #ffffff !important;
+    }
+    .navy-card-header select,
+    .navy-card-header select option {
+        color: #0f172a !important;
+        background-color: #ffffff !important;
+    }
+
+    .maint-table-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .maint-table-card__header {
+        background-color: #0F1F3D !important;
+        color: #ffffff !important;
+        padding: 0.875rem 1.25rem;
+    }
+
+    .maint-table-card__header h3 {
+        color: #ffffff !important;
+        font-size: 0.9375rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    /* Tab Button States */
+    .dashboard-tab-btn {
+        transition: all 0.2s ease-in-out;
+        border: 1px solid transparent;
+        cursor: pointer;
+    }
+
+    .dashboard-tab-btn.active-tab {
+        background-color: #0F1F3D !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 6px rgba(15, 31, 61, 0.25) !important;
+        border-color: #0F1F3D !important;
+    }
+
+    .dashboard-tab-btn.active-tab span {
+        color: #ffffff !important;
+    }
+
+    .dashboard-tab-btn.inactive-tab {
+        background-color: #ffffff !important;
+        color: #334155 !important;
+        border-color: #cbd5e1 !important;
+    }
+
+    .dashboard-tab-btn.inactive-tab:hover {
+        background-color: #f1f5f9 !important;
+        color: #0f172a !important;
+    }
+
+    /* Tab Count Badges */
+    .tab-count-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.125rem 0.5rem;
+        font-size: 0.65rem;
+        font-weight: 800;
+        border-radius: 9999px;
+        line-height: 1;
+    }
+    .tab-count-badge--danger {
+        background-color: #ef4444 !important;
+        color: #ffffff !important;
+    }
+    .tab-count-badge--secondary {
+        background-color: #64748b !important;
+        color: #ffffff !important;
+    }
+    .tab-count-badge--warning {
+        background-color: #d97706 !important;
+        color: #ffffff !important;
+    }
+    .tab-count-badge--success {
+        background-color: #10b981 !important;
+        color: #ffffff !important;
+    }
+
     @media (max-width: 767px) {
         .dashboard-expiring-documents-scroll {
             overflow-x: auto;
@@ -65,434 +151,731 @@
             min-width: 22rem;
         }
     }
-
-
 </style>
-<div class="mb-6">
-    <h2 class="text-2xl font-bold text-gray-900">Dashboard Overview</h2>
-    <p class="text-sm text-gray-500 mt-1">Welcome back, {{ $user->name }}. Here is the latest update on your fleet.</p>
+
+{{-- Top Bar Header: Navy (#0F1F3D / #1E3A5F) background --}}
+<div class="mb-6 rounded-xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 navy-card-header" style="background: linear-gradient(135deg, #0F1F3D 0%, #1E3A5F 100%) !important;">
+    <div>
+        <h2 class="text-2xl font-bold text-white tracking-tight">Dashboard Overview</h2>
+        <p class="text-xs text-slate-300 mt-1">Enterprise Fleet Overview &amp; System Status</p>
+    </div>
+    
+    <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2 text-white text-xs font-semibold bg-white/15 px-3 py-2 rounded-lg backdrop-blur-sm border border-white/20 shadow-sm">
+            <svg class="w-4 h-4 text-sky-300 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span class="text-slate-100">{{ now()->format('l, F j, Y') }}</span>
+        </div>
+
+        <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2">
+            <select name="month" class="text-xs font-bold rounded-lg border border-slate-300 text-slate-900 bg-white shadow-sm hover:bg-slate-50 focus:ring-2 focus:ring-sky-400 px-3 py-2 cursor-pointer transition-all" style="color: #0f172a !important; background-color: #ffffff !important;" onchange="this.form.submit()">
+                @for($m = 1; $m <= 12; $m++)
+                    <option value="{{ $m }}" style="color: #0f172a !important; background-color: #ffffff !important;" {{ ($currentMonth ?? now()->month) == $m ? 'selected' : '' }}>
+                        {{ date('F', mktime(0, 0, 0, $m, 1)) }}
+                    </option>
+                @endfor
+            </select>
+            <select name="year" class="text-xs font-bold rounded-lg border border-slate-300 text-slate-900 bg-white shadow-sm hover:bg-slate-50 focus:ring-2 focus:ring-sky-400 px-3 py-2 cursor-pointer transition-all" style="color: #0f172a !important; background-color: #ffffff !important;" onchange="this.form.submit()">
+                @for($y = date('Y'); $y >= 2020; $y--)
+                    <option value="{{ $y }}" style="color: #0f172a !important; background-color: #ffffff !important;" {{ ($currentYear ?? now()->year) == $y ? 'selected' : '' }}>{{ $y }}</option>
+                @endfor
+            </select>
+        </form>
+    </div>
 </div>
 
 {{-- =========================================================
-     ADMIN DASHBOARD - sees everything
+     ADMIN DASHBOARD - Enterprise Fleet Overview
      ========================================================= --}}
 @if(auth()->user()->hasRole('admin'))
 
+    {{-- Key Metrics Row (6 Stat Cards with thin colored left borders & cohesive Lucide outline icons) --}}
     <div class="mb-8">
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-                <div class="maint-stat-card">
-                    <div class="maint-stat-card__label">Total Vehicles</div>
-                    <div class="maint-stat-card__value-row">
-                        <span class="maint-stat-card__icon maint-stat-card__icon--vehicles" aria-hidden="true">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
-                        </span>
-                        <span class="maint-stat-card__value">{{ $totalVehicles }}</span>
-                    </div>
+            {{-- Total Fleet Card (Blue border & Car icon) --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-blue-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Fleet</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 rounded">Active</span>
                 </div>
-                <div class="maint-stat-card">
-                    <div class="maint-stat-card__label">Serviceable</div>
-                    <div class="maint-stat-card__value-row">
-                        <span class="maint-stat-card__icon maint-stat-card__icon--success" aria-hidden="true">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
-                        </span>
-                        <span class="maint-stat-card__value text-green-600">{{ $serviceableVehicles }}</span>
-                    </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $totalVehicles }}</span>
+                    <span class="text-blue-600 bg-blue-50 p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+                            <circle cx="7" cy="17" r="2"/>
+                            <path d="M9 17h6"/>
+                            <circle cx="17" cy="17" r="2"/>
+                        </svg>
+                    </span>
                 </div>
-                <div class="maint-stat-card">
-                    <div class="maint-stat-card__label">Unserviceable</div>
-                    <div class="maint-stat-card__value-row">
-                        <span class="maint-stat-card__icon maint-stat-card__icon--danger" aria-hidden="true">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                        </span>
-                        <span class="maint-stat-card__value text-red-600">{{ $unserviceableVehicles }}</span>
-                    </div>
-                </div>
-                <div class="maint-stat-card">
-                    <div class="maint-stat-card__label">Pending Maintenance</div>
-                    <div class="maint-stat-card__value-row">
-                        <span class="maint-stat-card__icon maint-stat-card__icon--repair" aria-hidden="true">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-                        </span>
-                        <span class="maint-stat-card__value {{ $pendingMaintenances->count() > 0 ? 'text-orange-500' : '' }}">{{ $pendingMaintenances->count() }}</span>
-                    </div>
-                </div>
-                <div class="maint-stat-card">
-                    <div class="maint-stat-card__label">Fuel Expenses</div>
-                    <div class="maint-stat-card__value-row">
-                        <span class="maint-stat-card__icon maint-stat-card__icon--success" aria-hidden="true" style="background:#ecfdf5; color:#059669;">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 22V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v17M15 11a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1M3 22h10M7 9h2"/></svg>
-                        </span>
-                        <span class="maint-stat-card__value maint-stat-card__value--currency text-emerald-600">&#8369;{{ number_format($totalFuelExpenses, 2) }}</span>
-                    </div>
-                </div>
-                <div class="maint-stat-card">
-                    <div class="maint-stat-card__label">Total Expenses</div>
-                    <div class="maint-stat-card__value-row">
-                        <span class="maint-stat-card__icon maint-stat-card__icon--expense" aria-hidden="true">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
-                        </span>
-                        <span class="maint-stat-card__value maint-stat-card__value--currency">&#8369;{{ number_format($totalExpenses, 2) }}</span>
-                    </div>
-                </div>
-        </div>
-    </div>
-
-    <div class="mb-8">
-        <div class="dashboard-expiring-documents-grid grid grid-cols-1 gap-6 items-start md:grid-cols-2">
-                <div class="maint-table-card maint-table-card--fluid">
-                    <div class="maint-table-card__header">
-                        <h3>Expiring Registrations</h3>
-                        <span class="maint-badge maint-badge--danger">{{ $expiringRegistrations->count() }} Expiring</span>
-                    </div>
-                    <div class="dashboard-expiring-documents-scroll w-full">
-                        <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="vehicle-cell text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                                    <th scope="col" class="expiry-cell text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
-                                    <th scope="col" class="time-left-cell text-left text-xs font-medium uppercase tracking-wider">Time Left</th>
-                                    <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
-                                @foreach($expiringRegistrations as $reg)
-                                    @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
-                                    <tr class="hover:bg-gray-50 transition-colors">
-                                        <td class="vehicle-cell text-sm font-medium text-gray-900">
-                                            <div class="truncate" title="{{ $reg->vehicle->display_identifier ?? 'N/A' }}">{{ $reg->vehicle->display_identifier ?? 'N/A' }}</div>
-                                        </td>
-                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ \Carbon\Carbon::parse($reg->expiry_date)->format('M d, Y') }}</td>
-                                        <td class="time-left-cell text-sm">
-                                            @if($daysLeft > 0)
-                                                <span class="text-orange-600 font-semibold">{{ (int)$daysLeft }}d left</span>
-                                            @elseif($daysLeft == 0)
-                                                <span class="text-red-600 font-bold">Due today</span>
-                                            @else
-                                                <span class="text-red-600 font-bold">{{ abs((int)$daysLeft) }}d overdue</span>
-                                            @endif
-                                        </td>
-                                        <td class="action-cell text-right">
-                                            <div class="maint-row-actions justify-end">
-                                                <a href="{{ route('dashboard.update-document', ['type' => 'registration', 'vehicleId' => $reg->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update registration" aria-label="Update registration for {{ $reg->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                                @if($expiringRegistrations->isEmpty())
-                                    <tr><td colspan="4" class="px-3 py-8 text-center text-gray-500 text-sm">No registrations expiring.</td></tr>
-                                @endif
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="maint-table-card maint-table-card--fluid">
-                    <div class="maint-table-card__header">
-                        <h3>Expiring Insurances</h3>
-                        <span class="maint-badge maint-badge--danger">{{ $expiringInsurances->count() }} Expiring</span>
-                    </div>
-                    <div class="dashboard-expiring-documents-scroll w-full">
-                        <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="vehicle-cell text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                                    <th scope="col" class="expiry-cell text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
-                                    <th scope="col" class="time-left-cell text-left text-xs font-medium uppercase tracking-wider">Time Left</th>
-                                    <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
-                                @foreach($expiringInsurances as $ins)
-                                    @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp
-                                    <tr class="hover:bg-gray-50 transition-colors">
-                                        <td class="vehicle-cell text-sm font-medium text-gray-900">
-                                            <div class="truncate" title="{{ $ins->vehicle->display_identifier ?? 'N/A' }}">{{ $ins->vehicle->display_identifier ?? 'N/A' }}</div>
-                                        </td>
-                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ \Carbon\Carbon::parse($ins->expiry_date)->format('M d, Y') }}</td>
-                                        <td class="time-left-cell text-sm">
-                                            @if($daysLeft > 0)
-                                                <span class="text-orange-600 font-semibold">{{ (int)$daysLeft }}d left</span>
-                                            @elseif($daysLeft == 0)
-                                                <span class="text-red-600 font-bold">Due today</span>
-                                            @else
-                                                <span class="text-red-600 font-bold">{{ abs((int)$daysLeft) }}d overdue</span>
-                                            @endif
-                                        </td>
-                                        <td class="action-cell text-right">
-                                            <div class="maint-row-actions justify-end">
-                                                <a href="{{ route('dashboard.update-document', ['type' => 'insurance', 'vehicleId' => $ins->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update insurance" aria-label="Update insurance for {{ $ins->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                                @if($expiringInsurances->isEmpty())
-                                    <tr><td colspan="4" class="px-3 py-8 text-center text-gray-500 text-sm">No insurances expiring.</td></tr>
-                                @endif
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-        </div>
-    </div>
-
-    <div class="maint-table-card maint-table-card--fluid mb-8 p-6">
-        <div class="maint-table-card__header">
-            <h3>Vehicle & Fuel Expense Comparison</h3>
-        </div>
-        <div class="dashboard-chart-scroll" style="height: 300px;">
-            <canvas id="staffExpenseChart"></canvas>
-        </div>
-    </div>
-
-    <div class="maint-table-card maint-table-card--fluid mb-8 p-6">
-        <div class="maint-table-card__header">
-            <h3>Monthly Vehicle & Fuel Activity Summary</h3>
-        </div>
-        <div class="dashboard-chart-scroll" style="height: 300px;">
-            <canvas id="activityChart"></canvas>
-        </div>
-    </div>
-
-    {{-- Pending Fuel Withdrawal Slips --}}
-    <div class="maint-table-card maint-table-card--fluid mb-8">
-        <div class="maint-table-card__header flex justify-between items-center">
-            <div class="flex items-center space-x-2">
-                <h3>Pending Fuel Withdrawal Slips</h3>
-                <span class="maint-badge {{ $pendingFuelSlips->count() > 0 ? 'maint-badge--danger' : 'maint-badge--info' }}">{{ $pendingFuelSlips->count() }} Pending</span>
             </div>
-            <a href="{{ route('fuel.withdrawal-slip.index') }}" class="text-xs font-semibold text-blue-600 hover:text-blue-800">View All Slips &rarr;</a>
-        </div>
-        <div class="overflow-x-auto w-full maint-table-card__scroll">
-            <table class="maint-dashboard-table divide-y divide-gray-200">
-                <thead>
-                    <tr>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Slip #</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Driver / Charged To</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Plate Number</th>
-                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Quantity</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Date</th>
-                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Action</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @foreach($pendingFuelSlips as $slip)
-                        <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                                {{ $slip->slip_number ?? ('SLIP-'.$slip->fuel_withdrawal_slip_id) }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                {{ $slip->driver_name ?: ($slip->charged_to ?: 'N/A') }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
-                                {{ $slip->plate_number ?: 'N/A' }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-blue-600">
-                                {{ number_format($slip->quantity, 2) }} {{ $slip->unit ?: 'L' }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                {{ $slip->date ? \Carbon\Carbon::parse($slip->date)->format('M d, Y') : $slip->created_at->format('M d, Y') }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
-                                <a href="{{ route('fuel.withdrawal-slip.review', $slip) }}" class="inline-flex items-center px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-md shadow-sm transition-colors">
-                                    Review & Approve
-                                </a>
-                            </td>
-                        </tr>
-                    @endforeach
-                    @if($pendingFuelSlips->isEmpty())
-                        <tr><td colspan="6" class="px-6 py-8 text-center text-gray-500 text-sm">No pending fuel withdrawal slips.</td></tr>
-                    @endif
-                </tbody>
-            </table>
+
+            {{-- Serviceable Card (Green border & CircleCheck icon) --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-emerald-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Serviceable</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">Ready</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $serviceableVehicles }}</span>
+                    <span class="text-emerald-600 bg-emerald-50 p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="m9 12 2 2 4-4"/>
+                        </svg>
+                    </span>
+                </div>
+            </div>
+
+            {{-- Under Repair Card (Rose/Red border & TriangleAlert icon) --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-rose-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Under Repair</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded">Attention</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span class="text-2xl font-bold text-rose-600 tracking-tight">{{ $unserviceableVehicles }}</span>
+                    <span class="text-rose-600 bg-rose-50 p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                    </span>
+                </div>
+            </div>
+
+            {{-- Pending Maint Card (Orange/Amber border & Wrench icon) --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Maint.</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 rounded">{{ $pendingMaintenances->count() }} Due</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span class="text-2xl font-bold text-amber-600 tracking-tight">{{ $pendingMaintenances->count() }}</span>
+                    <span class="text-amber-600 bg-amber-50 p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                        </svg>
+                    </span>
+                </div>
+            </div>
+
+            {{-- Fuel Cost Card (Teal border & Fuel pump icon) --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-teal-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Fuel Cost</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-teal-50 text-teal-700 rounded">Fuel Log</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span class="text-xl font-bold text-slate-900 tracking-tight">&#8369;{{ number_format($totalFuelExpenses, 2) }}</span>
+                    <span class="text-teal-600 bg-teal-50 p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="3" y1="22" x2="15" y2="22"/>
+                            <path d="M4 9h8"/>
+                            <path d="M14 22V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v18"/>
+                            <path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>
+                        </svg>
+                    </span>
+                </div>
+            </div>
+
+            {{-- Total Expense Card (Indigo border & Wallet icon) --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-indigo-600 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Expense</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-indigo-50 text-indigo-700 rounded">Operating</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span class="text-xl font-bold text-slate-900 tracking-tight">&#8369;{{ number_format($totalExpenses, 2) }}</span>
+                    <span class="text-indigo-600 bg-indigo-50 p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v4a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V7"/>
+                            <path d="M16 14h.01"/>
+                        </svg>
+                    </span>
+                </div>
+            </div>
         </div>
     </div>
 
-    {{-- Recent Fuel Records --}}
-    <div class="maint-table-card maint-table-card--fluid mb-8">
-        <div class="maint-table-card__header flex justify-between items-center">
-            <h3>Recent Fuel Records</h3>
-            <a href="{{ route('fuel.records.index') }}" class="text-xs font-semibold text-blue-600 hover:text-blue-800">View All Fuel Records &rarr;</a>
+    {{-- Row 1: Monthly Fleet Expenses & Activity Trends (2 cols) + Donut Expense Comparison (1 col) --}}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 items-stretch">
+        {{-- Primary Combined Trends Chart Card (2 cols) --}}
+        <div class="lg:col-span-2">
+            <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden h-full flex flex-col">
+                <div class="px-5 py-4 flex items-center justify-between navy-card-header">
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Monthly Fleet Expenses & Activity Trends</h3>
+                        <p class="text-xs text-slate-300">Consolidated operational metrics across fuel, maintenance, and compliance.</p>
+                    </div>
+                </div>
+                <div class="p-5 flex-1 flex items-center">
+                    <div class="w-full" style="height: 280px;">
+                        <canvas id="activityChart"></canvas>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="overflow-x-auto w-full maint-table-card__scroll">
-            <table class="maint-dashboard-table divide-y divide-gray-200">
-                <thead>
-                    <tr>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Date</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle / Asset</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Recorded By</th>
-                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Liters</th>
-                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Expense Amount</th>
-                        <th scope="col" class="px-6 py-3 text-center text-xs font-medium uppercase tracking-wider">Status</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @foreach($recentFuelRecords as $fuelRec)
-                        <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
-                                {{ $fuelRec->transaction_date ? \Carbon\Carbon::parse($fuelRec->transaction_date)->format('M d, Y') : $fuelRec->created_at->format('M d, Y') }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                                {{ $fuelRec->vehicle->display_identifier ?? 'N/A' }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                {{ $fuelRec->user->name ?? 'N/A' }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-bold text-blue-600">
-                                {{ number_format($fuelRec->liters, 2) }} L
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-bold text-gray-900">
-                                &#8369;{{ number_format($fuelRec->expense_amount, 2) }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-center">
-                                @if($fuelRec->approval_status === 'approved')
-                                    <span class="maint-badge maint-badge--success">Approved</span>
-                                @elseif($fuelRec->approval_status === 'pending')
-                                    <span class="maint-badge maint-badge--warning">Pending</span>
-                                @else
-                                    <span class="maint-badge maint-badge--danger">{{ ucfirst($fuelRec->approval_status ?? 'Draft') }}</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                    @if($recentFuelRecords->isEmpty())
-                        <tr><td colspan="6" class="px-6 py-8 text-center text-gray-500 text-sm">No fuel records logged yet.</td></tr>
-                    @endif
-                </tbody>
-            </table>
+
+        {{-- Compact Donut Chart: Vehicle & Fuel Expense Comparison (1 col, height matched to line chart) --}}
+        <div class="lg:col-span-1">
+            <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden h-full flex flex-col justify-between">
+                <div class="px-5 py-4 flex items-center justify-between navy-card-header">
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Vehicle & Fuel Expense Comparison</h3>
+                        <p class="text-xs text-slate-300">Distribution of operational spending by functional category.</p>
+                    </div>
+                </div>
+                <div class="p-4 flex flex-col items-center justify-between flex-1">
+                    <div class="relative w-36 h-36 mx-auto my-auto">
+                        <canvas id="staffExpenseChart"></canvas>
+                    </div>
+                    {{-- Compact Legend --}}
+                    <div id="expenseLegend" class="w-full space-y-1 pt-2.5 border-t border-slate-100"></div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <div class="maint-table-card maint-table-card--fluid mb-8">
-        <div class="maint-table-card__header">
-            <h3>Pending Maintenance</h3>
-            <span class="maint-badge maint-badge--repair">{{ $pendingMaintenances->count() }} For Repair</span>
-        </div>
-        <div class="overflow-x-auto w-full maint-table-card__scroll">
-            <table class="maint-dashboard-table divide-y divide-gray-200">
-                <thead>
-                    <tr>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider w-[18%]">Vehicle</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Details</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider w-[14%]">Status</th>
-                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider w-[10%]">Action</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @foreach($pendingMaintenances as $maintenance)
-                        <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->display_identifier ?? 'N/A' }}</div>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="text-sm text-gray-900 line-clamp-2" title="{{ $maintenance->description }}">{{ $maintenance->description }}</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="maint-badge maint-badge--repair">For Repair</span>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right">
-                                <div class="maint-row-actions">
-                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View maintenance" aria-label="View maintenance for {{ $maintenance->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'view'])</a>
+    {{-- Row 2: Urgent Compliance Items (2 cols) + Recent Activity Feed (1 col) --}}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 items-stretch">
+        {{-- Urgent Items Panel (2 cols) --}}
+        <div class="lg:col-span-2">
+            <div class="bg-[#FFFBEB] border border-amber-200 rounded-xl shadow-sm overflow-hidden h-full">
+                <div class="px-5 py-4 flex items-center justify-between navy-card-header">
+                    <div class="flex items-center space-x-2">
+                        <h3 class="text-sm font-bold text-white">Urgent Compliance Items</h3>
+                        <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-amber-400 text-slate-950 rounded-full">Requires Scanning</span>
+                    </div>
+                    <a href="{{ route('vehicle-documents.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Documents &rarr;</a>
+                </div>
+
+                <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {{-- Expiring Registrations --}}
+                    <div class="border border-amber-200/80 rounded-lg overflow-hidden bg-white shadow-2xs">
+                        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-800">Expiring Registrations</span>
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ $expiringRegistrations->count() > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600' }}">{{ $expiringRegistrations->count() }}</span>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            @forelse($expiringRegistrations->take(5) as $reg)
+                                @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
+                                <div class="p-3 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-900 truncate max-w-[140px]">{{ $reg->vehicle->display_identifier ?? 'N/A' }}</p>
+                                        <p class="text-[11px] text-slate-500">Exp: {{ \Carbon\Carbon::parse($reg->expiry_date)->format('M d, Y') }}</p>
+                                    </div>
+                                    <div class="text-right">
+                                        @if($daysLeft > 0)
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 rounded border border-amber-200">{{ (int)$daysLeft }}d left</span>
+                                        @elseif($daysLeft == 0)
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded border border-rose-200">Due today</span>
+                                        @else
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-800 rounded border border-rose-300">{{ abs((int)$daysLeft) }}d overdue</span>
+                                        @endif
+                                    </div>
                                 </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                    @if($pendingMaintenances->isEmpty())
-                        <tr><td colspan="4" class="px-6 py-8 text-center text-gray-500 text-sm">No pending maintenance requests.</td></tr>
-                    @endif
-                </tbody>
-            </table>
+                            @empty
+                                <div class="p-6 text-center">
+                                    <svg class="w-10 h-10 text-emerald-500 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <p class="text-xs text-slate-600 font-medium">All vehicle registrations are up to date.</p>
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    {{-- Expiring Insurances --}}
+                    <div class="border border-amber-200/80 rounded-lg overflow-hidden bg-white shadow-2xs">
+                        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-800">Expiring Insurances</span>
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ $expiringInsurances->count() > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600' }}">{{ $expiringInsurances->count() }}</span>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            @forelse($expiringInsurances->take(5) as $ins)
+                                @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp
+                                <div class="p-3 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-900 truncate max-w-[140px]">{{ $ins->vehicle->display_identifier ?? 'N/A' }}</p>
+                                        <p class="text-[11px] text-slate-500">Exp: {{ \Carbon\Carbon::parse($ins->expiry_date)->format('M d, Y') }}</p>
+                                    </div>
+                                    <div class="text-right">
+                                        @if($daysLeft > 0)
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 rounded border border-amber-200">{{ (int)$daysLeft }}d left</span>
+                                        @elseif($daysLeft == 0)
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded border border-rose-200">Due today</span>
+                                        @else
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-800 rounded border border-rose-300">{{ abs((int)$daysLeft) }}d overdue</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="p-6 text-center">
+                                    <svg class="w-10 h-10 text-emerald-500 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <p class="text-xs text-slate-600 font-medium">All insurance policies are up to date.</p>
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Recent Activity Feed (1 col) --}}
+        <div class="lg:col-span-1">
+            <div class="bg-[#EFF6FF] border border-blue-200 rounded-xl shadow-sm overflow-hidden h-full flex flex-col">
+                <div class="px-5 py-4 flex items-center justify-between navy-card-header">
+                    <h3 class="text-sm font-bold text-white">Recent Activity Feed</h3>
+                    <span class="px-2.5 py-0.5 text-[11px] font-semibold text-cyan-300 rounded-full" style="background: rgba(255,255,255,0.12);">Real-time</span>
+                </div>
+                <div class="p-4 space-y-3 max-h-[360px] overflow-y-auto flex-1">
+                    @forelse($recentActivityFeed as $activity)
+                        <div class="p-3 bg-white border border-blue-100 rounded-lg shadow-2xs flex items-start space-x-3">
+                            <div class="p-2 rounded-lg bg-slate-100 text-slate-600 flex-shrink-0 mt-0.5">
+                                @if(($activity['type'] ?? '') === 'fuel')
+                                    <svg class="w-5 h-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 22V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v17M15 11a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1M3 22h10M7 9h2"/></svg>
+                                @else
+                                    <svg class="w-5 h-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                                @endif
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between">
+                                    <p class="text-xs font-bold text-slate-900 truncate">{{ $activity['title'] }}</p>
+                                    <span class="px-1.5 py-0.5 text-[9px] font-bold rounded uppercase bg-slate-100 text-slate-700">{{ $activity['badge'] }}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-600 mt-0.5">{{ $activity['subtitle'] }}</p>
+                                <p class="text-[10px] text-slate-400 mt-1">{{ \Carbon\Carbon::parse($activity['timestamp'])->diffForHumans() }}</p>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="py-12 text-center text-slate-400 bg-white border border-blue-100 rounded-lg p-6">
+                            <svg class="w-10 h-10 mx-auto mb-2 text-blue-400 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <p class="text-xs font-medium text-slate-500">No recent activity logged yet.</p>
+                        </div>
+                    @endforelse
+                </div>
+            </div>
         </div>
     </div>
 
-    <div class="maint-table-card maint-table-card--fluid">
-        <div class="maint-table-card__header">
-            <h3>Comprehensive Fleet Status</h3>
-            <span class="maint-badge maint-badge--success">Active Vehicles Only</span>
+    {{-- Dynamic Tabbed Section for Fleet Tables --}}
+    <div class="mb-8">
+        {{-- Segmented Tab Bar --}}
+        <div class="mb-4 bg-slate-200/80 p-1.5 rounded-xl flex items-center gap-2 overflow-x-auto border border-slate-300/60 shadow-inner">
+            <button type="button" 
+                    onclick="switchDashboardTab('fuel-slips')" 
+                    id="tab-btn-fuel-slips" 
+                    class="dashboard-tab-btn active-tab flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-xs font-bold flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 text-cyan-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span>Fuel Slips</span>
+                <span class="tab-count-badge tab-count-badge--danger shadow-2xs">{{ $pendingFuelSlips->count() }}</span>
+            </button>
+            <button type="button" 
+                    onclick="switchDashboardTab('fuel-records')" 
+                    id="tab-btn-fuel-records" 
+                    class="dashboard-tab-btn inactive-tab flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 22V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v17M15 11a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1M3 22h10M7 9h2"/></svg>
+                <span>Fuel Records</span>
+                <span class="tab-count-badge tab-count-badge--secondary border border-slate-300">{{ $recentFuelRecords->count() }}</span>
+            </button>
+            <button type="button" 
+                    onclick="switchDashboardTab('maintenance')" 
+                    id="tab-btn-maintenance" 
+                    class="dashboard-tab-btn inactive-tab flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                <span>Maintenance</span>
+                <span class="tab-count-badge tab-count-badge--warning">{{ $pendingMaintenances->count() }}</span>
+            </button>
+            <button type="button" 
+                    onclick="switchDashboardTab('fleet-status')" 
+                    id="tab-btn-fleet-status" 
+                    class="dashboard-tab-btn inactive-tab flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+                <span>Fleet Status</span>
+                <span class="tab-count-badge tab-count-badge--success">{{ $vehicles->count() }}</span>
+            </button>
         </div>
-        @include('dashboard._fleet_table', ['vehicles' => $vehicles])
+
+        {{-- Tab 1: Pending Fuel Withdrawal Slips --}}
+        <div id="tab-panel-fuel-slips" class="dashboard-tab-panel">
+            <div class="maint-table-card maint-table-card--fluid">
+                <div class="maint-table-card__header flex justify-between items-center navy-card-header">
+                    <div class="flex items-center space-x-2">
+                        <h3 class="text-white font-bold">Pending Fuel Withdrawal Slips</h3>
+                        <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-rose-500 text-white rounded-full">{{ $pendingFuelSlips->count() }} Pending</span>
+                    </div>
+                    <a href="{{ route('fuel.withdrawal-slip.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Slips &rarr;</a>
+                </div>
+                <div class="overflow-x-auto w-full maint-table-card__scroll">
+                    <table class="maint-dashboard-table w-full table-fixed divide-y divide-gray-200">
+                        <colgroup>
+                            <col style="width: 16%;">
+                            <col style="width: 32%;">
+                            <col style="width: 18%;">
+                            <col style="width: 14%;">
+                            <col style="width: 12%;">
+                            <col style="width: 8%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-800">Slip #</th>
+                                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-800">Driver / Charged To</th>
+                                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-800">Plate Number</th>
+                                <th scope="col" class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-slate-800">Quantity</th>
+                                <th scope="col" class="px-5 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-800">Date</th>
+                                <th scope="col" class="px-5 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-800">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            @foreach($pendingFuelSlips as $slip)
+                                <tr class="hover:bg-slate-50 transition-colors">
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs font-bold text-slate-900">
+                                        {{ $slip->slip_number ?? ('SLIP-'.$slip->fuel_withdrawal_slip_id) }}
+                                    </td>
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-700">
+                                        {{ $slip->driver_name ?: ($slip->charged_to ?: 'N/A') }}
+                                    </td>
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-900 font-semibold">
+                                        {{ $slip->plate_number ?: 'N/A' }}
+                                    </td>
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-right font-bold text-blue-600">
+                                        {{ number_format($slip->quantity, 2) }} {{ $slip->unit ?: 'L' }}
+                                    </td>
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-center text-slate-500">
+                                        {{ $slip->date ? \Carbon\Carbon::parse($slip->date)->format('M d, Y') : $slip->created_at->format('M d, Y') }}
+                                    </td>
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-center text-xs">
+                                        <div class="flex justify-center items-center">
+                                            <a href="{{ route('fuel.withdrawal-slip.review', $slip) }}" class="maint-icon-btn maint-icon-btn--view" title="Review & Approve" aria-label="Review slip">
+                                                @include('partials.action-icons', ['name' => 'view'])
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                            @if($pendingFuelSlips->isEmpty())
+                                <tr>
+                                    <td colspan="6" class="px-6 py-12 text-center bg-white">
+                                        <svg class="w-10 h-10 text-slate-300 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                        <p class="text-xs font-semibold text-slate-500">No pending fuel withdrawal slips yet.</p>
+                                    </td>
+                                </tr>
+                            @endif
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        {{-- Tab 2: Recent Fuel Records --}}
+        <div id="tab-panel-fuel-records" class="dashboard-tab-panel hidden">
+            <div class="maint-table-card maint-table-card--fluid">
+                <div class="maint-table-card__header flex justify-between items-center navy-card-header">
+                    <div class="flex items-center space-x-2">
+                        <h3 class="text-white font-bold">Recent Fuel Records</h3>
+                        <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-blue-500 text-white rounded-full">{{ $recentFuelRecords->count() }} Logged</span>
+                    </div>
+                    <a href="{{ route('fuel.records.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Fuel Records &rarr;</a>
+                </div>
+                <div class="overflow-x-auto w-full maint-table-card__scroll">
+                    <table class="maint-dashboard-table w-full table-fixed divide-y divide-gray-200">
+                        <colgroup>
+                            <col style="width: 14%;">
+                            <col style="width: 26%;">
+                            <col style="width: 22%;">
+                            <col style="width: 12%;">
+                            <col style="width: 14%;">
+                            <col style="width: 12%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-800">Date</th>
+                                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-800">Vehicle / Asset</th>
+                                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-800">Recorded By</th>
+                                <th scope="col" class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-slate-800">Liters</th>
+                                <th scope="col" class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-slate-800">Expense Amount</th>
+                                <th scope="col" class="px-5 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-800">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            @foreach($recentFuelRecords as $fuelRec)
+                                <tr class="hover:bg-slate-50 transition-colors">
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-700 font-medium">
+                                        {{ $fuelRec->transaction_date ? \Carbon\Carbon::parse($fuelRec->transaction_date)->format('M d, Y') : $fuelRec->created_at->format('M d, Y') }}
+                                    </td>
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs font-bold text-slate-900">
+                                        {{ $fuelRec->vehicle->display_identifier ?? 'N/A' }}
+                                    </td>
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-600">
+                                        {{ $fuelRec->user->name ?? 'N/A' }}
+                                    </td>
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-right font-bold text-blue-600">
+                                        {{ number_format($fuelRec->liters, 2) }} L
+                                    </td>
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-right font-bold text-slate-900">
+                                        &#8369;{{ number_format($fuelRec->expense_amount, 2) }}
+                                    </td>
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-center text-xs">
+                                        @if($fuelRec->approval_status === 'approved')
+                                            <span class="px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">Approved</span>
+                                        @elseif($fuelRec->approval_status === 'pending')
+                                            <span class="px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">Pending</span>
+                                        @else
+                                            <span class="px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-800">{{ ucfirst($fuelRec->approval_status ?? 'Draft') }}</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                            @if($recentFuelRecords->isEmpty())
+                                <tr>
+                                    <td colspan="6" class="px-6 py-12 text-center bg-white">
+                                        <svg class="w-10 h-10 text-slate-300 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 22V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v17M15 11a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1M3 22h10M7 9h2"/></svg>
+                                        <p class="text-xs font-semibold text-slate-500">No fuel records logged yet.</p>
+                                    </td>
+                                </tr>
+                            @endif
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        {{-- Tab 3: Pending Maintenance --}}
+        <div id="tab-panel-maintenance" class="dashboard-tab-panel hidden">
+            <div class="maint-table-card maint-table-card--fluid">
+                <div class="maint-table-card__header flex justify-between items-center navy-card-header">
+                    <div class="flex items-center space-x-2">
+                        <h3 class="text-white font-bold">Pending Maintenance</h3>
+                        <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-amber-500 text-white rounded-full">{{ $pendingMaintenances->count() }} For Repair</span>
+                    </div>
+                    <a href="{{ route('maintenance.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Maintenance &rarr;</a>
+                </div>
+                <div class="overflow-x-auto w-full maint-table-card__scroll">
+                    <table class="maint-dashboard-table w-full table-fixed divide-y divide-gray-200">
+                        <colgroup>
+                            <col style="width: 25%;">
+                            <col style="width: 53%;">
+                            <col style="width: 12%;">
+                            <col style="width: 10%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-800">Vehicle</th>
+                                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-800">Details</th>
+                                <th scope="col" class="px-5 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-800">Status</th>
+                                <th scope="col" class="px-5 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-800">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            @foreach($pendingMaintenances as $maintenance)
+                                <tr class="hover:bg-slate-50 transition-colors">
+                                    <td class="px-5 py-3.5 whitespace-nowrap">
+                                        <div class="text-xs font-bold text-slate-900">{{ $maintenance->vehicle->display_identifier ?? 'N/A' }}</div>
+                                    </td>
+                                    <td class="px-5 py-3.5">
+                                        <div class="text-xs text-slate-700 line-clamp-2" title="{{ $maintenance->description }}">{{ $maintenance->description }}</div>
+                                    </td>
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-center">
+                                        <span class="px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">For Repair</span>
+                                    </td>
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-center text-xs">
+                                        <div class="flex justify-center items-center">
+                                            <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View maintenance" aria-label="View maintenance">
+                                                @include('partials.action-icons', ['name' => 'view'])
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                            @if($pendingMaintenances->isEmpty())
+                                <tr>
+                                    <td colspan="4" class="px-6 py-12 text-center bg-white">
+                                        <svg class="w-10 h-10 text-slate-300 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                                        <p class="text-xs font-semibold text-slate-500">No pending maintenance requests yet.</p>
+                                    </td>
+                                </tr>
+                            @endif
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        {{-- Tab 4: Comprehensive Fleet Status --}}
+        <div id="tab-panel-fleet-status" class="dashboard-tab-panel hidden">
+            <div class="maint-table-card maint-table-card--fluid">
+                <div class="maint-table-card__header flex justify-between items-center navy-card-header">
+                    <div class="flex items-center space-x-2">
+                        <h3 class="text-white font-bold">Comprehensive Fleet Status</h3>
+                        <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-600 text-white rounded-full">Active Vehicles Only</span>
+                    </div>
+                    <a href="{{ route('vehicles.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Vehicles &rarr;</a>
+                </div>
+                @include('dashboard._fleet_table', ['vehicles' => $vehicles])
+            </div>
+        </div>
     </div>
+
+    {{-- JavaScript tab switcher --}}
+    <script>
+        function switchDashboardTab(tabId) {
+            document.querySelectorAll('.dashboard-tab-panel').forEach(panel => {
+                panel.classList.add('hidden');
+            });
+            
+            document.querySelectorAll('.dashboard-tab-btn').forEach(btn => {
+                btn.classList.remove('active-tab');
+                btn.classList.add('inactive-tab');
+                const svg = btn.querySelector('svg');
+                if (svg) {
+                    svg.classList.remove('text-cyan-300');
+                    svg.classList.add('text-slate-500');
+                }
+            });
+
+            const targetPanel = document.getElementById('tab-panel-' + tabId);
+            if (targetPanel) {
+                targetPanel.classList.remove('hidden');
+            }
+
+            const activeBtn = document.getElementById('tab-btn-' + tabId);
+            if (activeBtn) {
+                activeBtn.classList.remove('inactive-tab');
+                activeBtn.classList.add('active-tab');
+                const activeSvg = activeBtn.querySelector('svg');
+                if (activeSvg) {
+                    activeSvg.classList.remove('text-slate-500');
+                    activeSvg.classList.add('text-cyan-300');
+                }
+            }
+        }
+    </script>
 
 {{-- =========================================================
      MAINTENANCE STAFF (staff2) - maintenance only
      ========================================================= --}}
 @elseif(auth()->user()->hasRole('staff2'))
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div class="maint-stat-card">
-            <div class="maint-stat-card__label">Total Vehicles</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--vehicles" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
-                </span>
-                <span class="maint-stat-card__value">{{ $totalVehicles }}</span>
+    {{-- Key Metrics: 4 Stat Cards --}}
+    <div class="mb-8">
+        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {{-- Total Vehicles --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-blue-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Fleet</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 rounded">Active</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $totalVehicles }}</span>
+                    <span class="text-blue-600 bg-blue-50 p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+                            <circle cx="7" cy="17" r="2"/>
+                            <path d="M9 17h6"/>
+                            <circle cx="17" cy="17" r="2"/>
+                        </svg>
+                    </span>
+                </div>
             </div>
-        </div>
-        <div class="maint-stat-card">
-            <div class="maint-stat-card__label">Serviceable</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--success" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
-                </span>
-                <span class="maint-stat-card__value text-green-600">{{ $serviceableVehicles }}</span>
+            {{-- Serviceable --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-emerald-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Serviceable</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">Ready</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $serviceableVehicles }}</span>
+                    <span class="text-emerald-600 bg-emerald-50 p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+                        </svg>
+                    </span>
+                </div>
             </div>
-        </div>
-        <div class="maint-stat-card">
-            <div class="maint-stat-card__label">Unserviceable</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--danger" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                </span>
-                <span class="maint-stat-card__value text-red-600">{{ $unserviceableVehicles }}</span>
+            {{-- Under Repair --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-rose-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Under Repair</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded">Attention</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span class="text-2xl font-bold text-rose-600 tracking-tight">{{ $unserviceableVehicles }}</span>
+                    <span class="text-rose-600 bg-rose-50 p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                    </span>
+                </div>
             </div>
-        </div>
-        <div class="maint-stat-card">
-            <div class="maint-stat-card__label">Total Expenses</div>
-            <div class="maint-stat-card__value-row">
-                <span class="maint-stat-card__icon maint-stat-card__icon--expense" aria-hidden="true">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
-                </span>
-                <span class="maint-stat-card__value maint-stat-card__value--currency">&#8369;{{ number_format($totalExpenses, 2) }}</span>
+            {{-- Pending Maintenance --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Maint.</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 rounded">{{ $pendingMaintenances->count() }} Due</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span class="text-2xl font-bold text-amber-600 tracking-tight">{{ $pendingMaintenances->count() }}</span>
+                    <span class="text-amber-600 bg-amber-50 p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                        </svg>
+                    </span>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="maint-table-card maint-table-card--fluid mb-8">
-        <div class="maint-table-card__header">
-            <h3>Maintenance For Repair</h3>
-            <span class="maint-badge maint-badge--repair">{{ $pendingMaintenances->count() }} For Repair</span>
+    {{-- Pending Maintenance Table --}}
+    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden mb-8">
+        <div class="px-5 py-4 flex items-center justify-between navy-card-header">
+            <div class="flex items-center gap-2.5">
+                <h3 class="text-sm font-bold text-white">Pending Maintenance</h3>
+                <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-amber-400 text-slate-950 rounded-full">{{ $pendingMaintenances->count() }} For Repair</span>
+            </div>
+            <a href="{{ route('maintenance.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
         </div>
-        <div class="overflow-x-auto w-full maint-table-card__scroll">
-            <table class="maint-dashboard-table divide-y divide-gray-200">
-                <thead>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <colgroup>
+                    <col style="width:30%">
+                    <col style="width:45%">
+                    <col style="width:15%">
+                    <col style="width:10%">
+                </colgroup>
+                <thead class="bg-slate-50 border-b border-slate-200">
                     <tr>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider w-[18%]">Vehicle</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Details</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider w-[14%]">Status</th>
-                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider w-[10%]">Action</th>
+                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Vehicle</th>
+                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Description</th>
+                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Status</th>
+                        <th class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-slate-500">Action</th>
                     </tr>
                 </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @foreach($pendingMaintenances as $maintenance)
-                        <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">{{ $maintenance->vehicle->display_identifier ?? 'N/A' }}</div>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse($pendingMaintenances as $maintenance)
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="px-5 py-3.5 font-semibold text-slate-900">{{ $maintenance->vehicle->display_identifier ?? 'N/A' }}</td>
+                            <td class="px-5 py-3.5 text-slate-600 max-w-xs truncate" title="{{ $maintenance->description }}">{{ $maintenance->description }}</td>
+                            <td class="px-5 py-3.5">
+                                <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-amber-100 text-amber-800 border border-amber-200">For Repair</span>
                             </td>
-                            <td class="px-6 py-4">
-                                <div class="text-sm text-gray-900 line-clamp-2" title="{{ $maintenance->description }}">{{ $maintenance->description }}</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="maint-badge maint-badge--repair">For Repair</span>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right">
-                                <div class="maint-row-actions">
-                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--pay" title="Record payment" aria-label="Record payment for {{ $maintenance->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'pay'])</a>
+                            <td class="px-5 py-3.5 text-right">
+                                <div class="flex items-center justify-end gap-1">
+                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--pay" title="View" aria-label="View maintenance">@include('partials.action-icons', ['name' => 'pay'])</a>
                                 </div>
                             </td>
                         </tr>
-                    @endforeach
-                    @if($pendingMaintenances->isEmpty())
-                        <tr><td colspan="4" class="px-6 py-8 text-center text-gray-500 text-sm">No pending maintenance requests.</td></tr>
-                    @endif
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-5 py-10 text-center">
+                                <svg class="w-8 h-8 text-slate-300 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                                <p class="text-sm text-slate-500">No pending maintenance yet</p>
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
@@ -503,154 +886,201 @@
      ========================================================= --}}
 @elseif(auth()->user()->hasRole('staff1'))
 
-    <div class="mb-8">
-        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="maint-stat-card">
-                    <div class="maint-stat-card__label">Total Vehicles</div>
-                    <div class="maint-stat-card__value-row">
-                        <span class="maint-stat-card__icon maint-stat-card__icon--vehicles" aria-hidden="true">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
-                        </span>
-                        <span class="maint-stat-card__value">{{ $totalVehicles }}</span>
-                    </div>
+    {{-- Key Metrics: Restructured Layout --}}
+    {{-- LEFT: 2 headline stat cards | MIDDLE: 2 mini expiring cards | RIGHT: Registry Cost donut --}}
+    <div class="mb-8 grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+
+        {{-- LEFT COLUMN: Total Fleet + Serviceable stacked --}}
+        <div class="flex flex-col gap-4 h-full">
+            {{-- Total Fleet --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-blue-500 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all flex-1">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Fleet</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 rounded">Active</span>
                 </div>
-                <div class="maint-stat-card">
-                    <div class="maint-stat-card__label">Expiring Registrations</div>
-                    <div class="maint-stat-card__value-row">
-                        <span class="maint-stat-card__icon maint-stat-card__icon--alert" aria-hidden="true">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                        </span>
-                        <span class="maint-stat-card__value {{ $expiringRegistrations->count() > 0 ? 'text-red-500' : '' }}">{{ $expiringRegistrations->count() }}</span>
-                    </div>
+                <div class="mt-2 flex items-center justify-between">
+                    <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $totalVehicles }}</span>
+                    <span class="text-blue-600 bg-blue-50 p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+                            <circle cx="7" cy="17" r="2"/>
+                            <path d="M9 17h6"/>
+                            <circle cx="17" cy="17" r="2"/>
+                        </svg>
+                    </span>
                 </div>
-                <div class="maint-stat-card">
-                    <div class="maint-stat-card__label">Expiring Insurances</div>
-                    <div class="maint-stat-card__value-row">
-                        <span class="maint-stat-card__icon maint-stat-card__icon--danger" aria-hidden="true">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2-1 4-3 5.98-5.352A1 1 0 0 1 12 0a1 1 0 0 1 .9.65C15 3.05 17 5 19 6a1 1 0 0 1 1 1Z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-                        </span>
-                        <span class="maint-stat-card__value {{ $expiringInsurances->count() > 0 ? 'text-red-500' : '' }}">{{ $expiringInsurances->count() }}</span>
-                    </div>
+            </div>
+            {{-- Serviceable --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-emerald-500 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all flex-1">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Serviceable</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">Ready</span>
                 </div>
-                <div class="maint-stat-card">
-                    <div class="maint-stat-card__label">Vehicles Serviceable</div>
-                    <div class="maint-stat-card__value-row">
-                        <span class="maint-stat-card__icon maint-stat-card__icon--success" aria-hidden="true">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
-                        </span>
-                        <span class="maint-stat-card__value text-green-600">{{ $serviceableVehicles }}</span>
-                    </div>
+                <div class="mt-2 flex items-center justify-between">
+                    <span class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $serviceableVehicles }}</span>
+                    <span class="text-emerald-600 bg-emerald-50 p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+                        </svg>
+                    </span>
                 </div>
+            </div>
+        </div>
+
+        {{-- MIDDLE COLUMN: Expiring Registration + Expiring Insurance stacked (secondary/supporting) --}}
+        <div class="flex flex-col gap-4 h-full">
+            {{-- Expiring Registration (mini) --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-rose-500 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all flex-1">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Expiring Registration</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold {{ $expiringRegistrations->count() > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700' }} rounded">{{ $expiringRegistrations->count() > 0 ? 'Urgent' : 'Clear' }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-xl font-bold {{ $expiringRegistrations->count() > 0 ? 'text-rose-600' : 'text-slate-900' }} tracking-tight">{{ $expiringRegistrations->count() }}</span>
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex-shrink-0">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" fill="#fee2e2" stroke="currentColor"/>
+                            <rect x="3" y="4" width="18" height="7" rx="2" fill="#f43f5e" stroke="none"/>
+                            <line x1="16" y1="2" x2="16" y2="6" stroke="#f43f5e" stroke-width="2.5"/>
+                            <line x1="8" y1="2" x2="8" y2="6" stroke="#f43f5e" stroke-width="2.5"/>
+                            <line x1="10" y1="14" x2="14" y2="18" stroke="#e11d48" stroke-width="2.5"/>
+                            <line x1="14" y1="14" x2="10" y2="18" stroke="#e11d48" stroke-width="2.5"/>
+                        </svg>
+                    </span>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-1">Within next 30 days</p>
+            </div>
+            {{-- Expiring Insurance (mini) --}}
+            <div class="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all flex-1">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Expiring Insurance</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold {{ $expiringInsurances->count() > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700' }} rounded">{{ $expiringInsurances->count() > 0 ? 'Urgent' : 'Clear' }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-xl font-bold {{ $expiringInsurances->count() > 0 ? 'text-rose-600' : 'text-slate-900' }} tracking-tight">{{ $expiringInsurances->count() }}</span>
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex-shrink-0">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="#fbbf24" stroke="#d97706"/>
+                            <line x1="12" y1="8" x2="12" y2="13" stroke="#7c2d12" stroke-width="2"/>
+                            <circle cx="12" cy="16.5" r="1" fill="#7c2d12" stroke="none"/>
+                        </svg>
+                    </span>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-1">Within next 30 days</p>
+            </div>
+        </div>
+
+        {{-- RIGHT COLUMN: Registry Cost Overview Donut Chart — height capped to match stat card columns --}}
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col h-full">
+            <div class="px-4 py-2 flex items-center justify-between navy-card-header flex-shrink-0">
+                <div>
+                    <h3 class="text-sm font-bold text-white">Registry Cost Overview</h3>
+                    <p class="text-[10px] text-slate-300 leading-tight">Registration & insurance spend</p>
+                </div>
+            </div>
+            <div class="px-3 py-2 flex items-center gap-4 flex-1 min-h-0 overflow-hidden">
+                {{-- Donut (left, fixed square) --}}
+                <div class="relative flex-shrink-0" style="width:90px;height:90px;">
+                    <canvas id="registryCostChart"></canvas>
+                </div>
+                {{-- Legend (right, fills remaining width) --}}
+                <div id="registryCostLegend" class="flex-1 min-w-0 space-y-1.5"></div>
+            </div>
+        </div>
+
+    </div>
+
+    {{-- Compliance Documents — 2 col grid --}}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        {{-- Expiring Registrations Panel --}}
+        <div class="bg-[#FFFBEB] border border-amber-200 rounded-xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 flex items-center justify-between navy-card-header">
+                <div class="flex items-center gap-2">
+                    <h3 class="text-sm font-bold text-white">Expiring Registrations</h3>
+                    <span class="px-2.5 py-0.5 text-[11px] font-semibold {{ $expiringRegistrations->count() > 0 ? 'bg-rose-500 text-white' : 'bg-slate-600 text-white' }} rounded-full">{{ $expiringRegistrations->count() }} Expiring</span>
+                </div>
+                <a href="{{ route('vehicle-documents.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
+            </div>
+            <div class="divide-y divide-amber-100">
+                @forelse($expiringRegistrations->take(6) as $reg)
+                    @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
+                    <div class="px-4 py-3 flex items-center justify-between hover:bg-amber-50/60 transition-colors">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-900 truncate max-w-[160px]">{{ $reg->vehicle->display_identifier ?? 'N/A' }}</p>
+                            <p class="text-[11px] text-slate-500">Exp: {{ \Carbon\Carbon::parse($reg->expiry_date)->format('M d, Y') }}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            @if($daysLeft > 0)
+                                <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 rounded border border-amber-200">{{ (int)$daysLeft }}d left</span>
+                            @elseif($daysLeft == 0)
+                                <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded border border-rose-200">Due today</span>
+                            @else
+                                <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-800 rounded border border-rose-300">{{ abs((int)$daysLeft) }}d overdue</span>
+                            @endif
+                            <a href="{{ route('dashboard.update-document', ['type' => 'registration', 'vehicleId' => $reg->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update registration">@include('partials.action-icons', ['name' => 'edit'])</a>
+                        </div>
+                    </div>
+                @empty
+                    <div class="px-4 py-8 text-center">
+                        <svg class="w-8 h-8 text-emerald-400 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                        <p class="text-xs text-slate-600 font-medium">All registrations are up to date.</p>
+                    </div>
+                @endforelse
+            </div>
+        </div>
+
+        {{-- Expiring Insurances Panel --}}
+        <div class="bg-[#FFFBEB] border border-amber-200 rounded-xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 flex items-center justify-between navy-card-header">
+                <div class="flex items-center gap-2">
+                    <h3 class="text-sm font-bold text-white">Expiring Insurances</h3>
+                    <span class="px-2.5 py-0.5 text-[11px] font-semibold {{ $expiringInsurances->count() > 0 ? 'bg-orange-500 text-white' : 'bg-slate-600 text-white' }} rounded-full">{{ $expiringInsurances->count() }} Expiring</span>
+                </div>
+                <a href="{{ route('vehicle-documents.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
+            </div>
+            <div class="divide-y divide-amber-100">
+                @forelse($expiringInsurances->take(6) as $ins)
+                    @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp
+                    <div class="px-4 py-3 flex items-center justify-between hover:bg-amber-50/60 transition-colors">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-900 truncate max-w-[160px]">{{ $ins->vehicle->display_identifier ?? 'N/A' }}</p>
+                            <p class="text-[11px] text-slate-500">Exp: {{ \Carbon\Carbon::parse($ins->expiry_date)->format('M d, Y') }}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            @if($daysLeft > 0)
+                                <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 rounded border border-amber-200">{{ (int)$daysLeft }}d left</span>
+                            @elseif($daysLeft == 0)
+                                <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded border border-rose-200">Due today</span>
+                            @else
+                                <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-800 rounded border border-rose-300">{{ abs((int)$daysLeft) }}d overdue</span>
+                            @endif
+                            <a href="{{ route('dashboard.update-document', ['type' => 'insurance', 'vehicleId' => $ins->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update insurance">@include('partials.action-icons', ['name' => 'edit'])</a>
+                        </div>
+                    </div>
+                @empty
+                    <div class="px-4 py-8 text-center">
+                        <svg class="w-8 h-8 text-emerald-400 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                        <p class="text-xs text-slate-600 font-medium">All insurance policies are up to date.</p>
+                    </div>
+                @endforelse
+            </div>
         </div>
     </div>
 
-    <div class="mb-8">
-        <div class="dashboard-expiring-documents-grid grid grid-cols-1 gap-6 items-start md:grid-cols-2">
-                <div class="maint-table-card maint-table-card--fluid">
-                    <div class="maint-table-card__header">
-                        <h3>Expiring Registrations (30 days)</h3>
-                        <span class="maint-badge maint-badge--danger">{{ $expiringRegistrations->count() }} Expiring</span>
-                    </div>
-                    <div class="dashboard-expiring-documents-scroll w-full">
-                        <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="vehicle-cell text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                                    <th scope="col" class="expiry-cell text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
-                                    <th scope="col" class="time-left-cell text-left text-xs font-medium uppercase tracking-wider">Time Left</th>
-                                    <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
-                                @foreach($expiringRegistrations as $reg)
-                                    @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
-                                    <tr class="hover:bg-gray-50 transition-colors">
-                                        <td class="vehicle-cell text-sm font-medium text-gray-900">
-                                            <div class="truncate" title="{{ $reg->vehicle->display_identifier ?? 'N/A' }}">{{ $reg->vehicle->display_identifier ?? 'N/A' }}</div>
-                                        </td>
-                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ \Carbon\Carbon::parse($reg->expiry_date)->format('M d, Y') }}</td>
-                                        <td class="time-left-cell text-sm">
-                                            @if($daysLeft > 0)
-                                                <span class="text-orange-600 font-semibold">{{ (int)$daysLeft }}d left</span>
-                                            @elseif($daysLeft == 0)
-                                                <span class="text-red-600 font-bold">Due today</span>
-                                            @else
-                                                <span class="text-red-600 font-bold">{{ abs((int)$daysLeft) }}d overdue</span>
-                                            @endif
-                                        </td>
-                                        <td class="action-cell text-right">
-                                            <div class="maint-row-actions justify-end">
-                                                <a href="{{ route('dashboard.update-document', ['type' => 'registration', 'vehicleId' => $reg->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update registration" aria-label="Update registration for {{ $reg->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                                @if($expiringRegistrations->isEmpty())
-                                    <tr><td colspan="4" class="px-3 py-8 text-center text-gray-500 text-sm">No registrations expiring within 30 days.</td></tr>
-                                @endif
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="maint-table-card maint-table-card--fluid">
-                    <div class="maint-table-card__header">
-                        <h3>Expiring Insurances (30 days)</h3>
-                        <span class="maint-badge maint-badge--danger">{{ $expiringInsurances->count() }} Expiring</span>
-                    </div>
-                    <div class="dashboard-expiring-documents-scroll w-full">
-                        <table class="maint-dashboard-table dashboard-expiring-documents-table divide-y divide-gray-200">
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="vehicle-cell text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                                    <th scope="col" class="expiry-cell text-left text-xs font-medium uppercase tracking-wider">Expiry Date</th>
-                                    <th scope="col" class="time-left-cell text-left text-xs font-medium uppercase tracking-wider">Time Left</th>
-                                    <th scope="col" class="action-cell text-right text-xs font-medium uppercase tracking-wider">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
-                                @foreach($expiringInsurances as $ins)
-                                    @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp
-                                    <tr class="hover:bg-gray-50 transition-colors">
-                                        <td class="vehicle-cell text-sm font-medium text-gray-900">
-                                            <div class="truncate" title="{{ $ins->vehicle->display_identifier ?? 'N/A' }}">{{ $ins->vehicle->display_identifier ?? 'N/A' }}</div>
-                                        </td>
-                                        <td class="expiry-cell text-sm text-red-600 font-medium">{{ \Carbon\Carbon::parse($ins->expiry_date)->format('M d, Y') }}</td>
-                                        <td class="time-left-cell text-sm">
-                                            @if($daysLeft > 0)
-                                                <span class="text-orange-600 font-semibold">{{ (int)$daysLeft }}d left</span>
-                                            @elseif($daysLeft == 0)
-                                                <span class="text-red-600 font-bold">Due today</span>
-                                            @else
-                                                <span class="text-red-600 font-bold">{{ abs((int)$daysLeft) }}d overdue</span>
-                                            @endif
-                                        </td>
-                                        <td class="action-cell text-right">
-                                            <div class="maint-row-actions justify-end">
-                                                <a href="{{ route('dashboard.update-document', ['type' => 'insurance', 'vehicleId' => $ins->vehicle_id]) }}" class="maint-icon-btn maint-icon-btn--edit dashboard-expiring-action-btn" title="Update insurance" aria-label="Update insurance for {{ $ins->vehicle->display_identifier ?? 'Unknown' }}">@include('partials.action-icons', ['name' => 'edit'])</a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                                @if($expiringInsurances->isEmpty())
-                                    <tr><td colspan="4" class="px-3 py-8 text-center text-gray-500 text-sm">No insurances expiring within 30 days.</td></tr>
-                                @endif
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-        </div>
-    </div>
-
-    <div class="maint-table-card maint-table-card--fluid">
-        <div class="maint-table-card__header">
-            <h3>Fleet Registration & Insurance Status</h3>
-            <span class="maint-badge maint-badge--info">All Vehicles</span>
+    {{-- Fleet Registration & Insurance Status Table --}}
+    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden mb-8">
+        <div class="px-5 py-4 flex items-center justify-between navy-card-header">
+            <div class="flex items-center gap-2.5">
+                <h3 class="text-sm font-bold text-white">Fleet Registration &amp; Insurance Status</h3>
+                <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-600 text-white rounded-full">All Vehicles</span>
+            </div>
+            <a href="{{ route('vehicle-documents.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
         </div>
         @include('dashboard._fleet_table', ['vehicles' => $vehicles])
     </div>
 
 @endif
+
 
 @endsection
 
@@ -666,45 +1096,72 @@
         const existingActivityChart = Chart.getChart('activityChart');
         if (existingActivityChart) existingActivityChart.destroy();
 
-        // Vehicle Expense Comparison Chart
+        // Vehicle Expense Comparison Donut Chart
         const expenseCtx = document.getElementById('staffExpenseChart').getContext('2d');
         const staffData = @json($staffExpenseComparison ?? []);
-        const expenseLabels = staffData.map(d => d.staff);
-        const expenseValues = staffData.map(d => d.amount);
-        const formatCurrency = (value) => 'PHP ' + Number(value).toLocaleString('en-PH', {minimumFractionDigits: 2});
+        const categories = staffData.map(d => d.staff);
+        const amounts = staffData.map(d => d.amount);
+        const totalSum = amounts.reduce((a, b) => a + b, 0);
+
+        const colorPalette = ['#3B82F6', '#F59E0B', '#10B981'];
+        const formatCurrency = (val) => '₱' + Number(val).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
         new Chart(expenseCtx, {
-            type: 'bar',
+            type: 'doughnut',
             data: {
-                labels: expenseLabels,
+                labels: categories,
                 datasets: [{
-                    label: 'Total Expenses',
-                    data: expenseValues,
-                    backgroundColor: ['rgba(59,130,246,0.7)','rgba(239,68,68,0.7)','rgba(16,185,129,0.7)'],
-                    borderColor: ['rgb(37,99,235)','rgb(220,38,38)','rgb(5,150,105)'],
-                    borderWidth: 1,
-                    borderRadius: 4,
+                    data: totalSum > 0 ? amounts : [1, 1, 1],
+                    backgroundColor: totalSum > 0 ? colorPalette : ['#E2E8F0', '#CBD5E1', '#94A3B8'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                    hoverOffset: 4
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                cutout: '70%',
                 plugins: {
-                    legend: {display: false},
-                    tooltip: {callbacks: {label: ctx => formatCurrency(ctx.raw)}},
-                    datalabels: {
-                        anchor: 'end',
-                        align: 'end',
-                        offset: 2,
-                        formatter: (value) => value ? formatCurrency(value) : '',
-                        font: {size: 10, weight: '600'},
-                        color: 'rgb(29,78,216)'
-                    }
-                },
-                scales: {
-                    y: {beginAtZero: true, ticks: {callback: v => formatCurrency(v)}}
+                    legend: { display: false },
+                    tooltip: {
+                        enabled: totalSum > 0,
+                        callbacks: {
+                            label: function(ctx) {
+                                const val = amounts[ctx.dataIndex];
+                                const pct = totalSum > 0 ? ((val / totalSum) * 100).toFixed(1) + '%' : '0%';
+                                return ctx.label + ': ' + formatCurrency(val) + ' (' + pct + ')';
+                            }
+                        }
+                    },
+                    datalabels: { display: false }
                 }
             }
         });
+
+        // Render Legend
+        const legendContainer = document.getElementById('expenseLegend');
+        if (legendContainer) {
+            let html = '';
+            categories.forEach((cat, idx) => {
+                const val = amounts[idx];
+                const pct = totalSum > 0 ? ((val / totalSum) * 100).toFixed(1) : '0';
+                const color = colorPalette[idx];
+                html += `
+                    <div class="flex items-center justify-between text-xs py-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-3.5 h-3.5 rounded-full flex-shrink-0 shadow-2xs" style="background-color: ${color};"></span>
+                            <span class="font-semibold text-slate-700 truncate max-w-[120px]" title="${cat}">${cat}</span>
+                        </div>
+                        <div class="text-right whitespace-nowrap pl-2">
+                            <span class="font-bold text-slate-900">${formatCurrency(val)}</span>
+                            <span class="text-[10px] text-slate-400 font-medium ml-1">(${pct}%)</span>
+                        </div>
+                    </div>
+                `;
+            });
+            legendContainer.innerHTML = html;
+        }
 
         // Monthly Vehicle Activity Summary Chart
         const activityCtx = document.getElementById('activityChart').getContext('2d');
@@ -738,6 +1195,78 @@
                 }
             }
         });
+    });
+    </script>
+@elseif(auth()->user()->hasRole('staff1'))
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Registry Cost Overview Donut Chart (staff1)
+        const regCtx = document.getElementById('registryCostChart');
+        if (!regCtx) return;
+
+        const regCostData  = @json($registryCostBreakdown ?? []);
+        const regLabels    = regCostData.map(d => d.label);
+        const regAmounts   = regCostData.map(d => d.amount);
+        const regTotal     = regAmounts.reduce((a, b) => a + b, 0);
+        const regColors    = ['#3B82F6', '#F59E0B'];
+        const formatCurrency = (val) => '₱' + Number(val).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+        new Chart(regCtx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: regLabels,
+                datasets: [{
+                    data: regTotal > 0 ? regAmounts : [1, 1],
+                    backgroundColor: regTotal > 0 ? regColors : ['#E2E8F0', '#CBD5E1'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        enabled: regTotal > 0,
+                        callbacks: {
+                            label: function(ctx) {
+                                const val = regAmounts[ctx.dataIndex];
+                                const pct = regTotal > 0 ? ((val / regTotal) * 100).toFixed(1) + '%' : '0%';
+                                return ctx.label + ': ' + formatCurrency(val) + ' (' + pct + ')';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Render Registry Cost Legend
+        const regLegend = document.getElementById('registryCostLegend');
+        if (regLegend) {
+            let html = '';
+            regLabels.forEach((label, idx) => {
+                const val   = regAmounts[idx];
+                const pct   = regTotal > 0 ? ((val / regTotal) * 100).toFixed(1) : '0';
+                const color = regColors[idx];
+                html += `
+                    <div class="flex items-center justify-between text-xs py-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-3.5 h-3.5 rounded-full flex-shrink-0" style="background-color: ${color};"></span>
+                            <span class="font-semibold text-slate-700 truncate" title="${label}">${label}</span>
+                        </div>
+                        <div class="text-right whitespace-nowrap pl-2">
+                            <span class="font-bold text-slate-900">${formatCurrency(val)}</span>
+                            <span class="text-[10px] text-slate-400 font-medium ml-1">(${pct}%)</span>
+                        </div>
+                    </div>
+                `;
+            });
+            regLegend.innerHTML = html;
+        }
     });
     </script>
 @endif

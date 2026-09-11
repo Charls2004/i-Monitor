@@ -556,48 +556,88 @@ document.addEventListener('keydown', function(e) {
     @endphp
 
     @if(in_array($role, ['fuel_staff', 'driver', 'department_head']))
+
+    {{-- ════════════════════════════════════════════ --}}
+    {{-- FUEL STAFF SIDEBAR                            --}}
+    {{-- ════════════════════════════════════════════ --}}
+    @if($role === 'fuel_staff')
+
+    {{-- ── Overview ───────────────────────────────── --}}
     <a href="{{ route('fuel.dashboard') }}" class="{{ $navLink(request()->routeIs('fuel.dashboard')) }}">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
         </svg>
         Dashboard
     </a>
-    @if($role === 'fuel_staff')
+
+    {{-- ── Fuel Management ────────────────────────── --}}
+    <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Fuel Management</p>
     <a href="{{ route('fuel.assets.index') }}" class="{{ $navLink(request()->routeIs('fuel.assets.*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11h14l-1.5-5H6.5L5 11zm0 0H3m16 0h2"/></svg>
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="22" x2="15" y2="22"/>
+            <path d="M4 9h8"/>
+            <path d="M14 22V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v18"/>
+            <path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>
+        </svg>
         Managed Assets
     </a>
-    @endif
-
-    {{-- Department Head: Manage Drivers (primary management responsibility) --}}
-    @if($role === 'department_head')
-    <a href="{{ route('department-head.drivers.index') }}" class="{{ $navLink(request()->routeIs('department-head.drivers.*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-        Manage Drivers
+    <a href="{{ route('fuel.withdrawal-slip.index') }}" class="{{ $navLink(request()->routeIs('fuel.withdrawal-slip.*')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Withdrawal Slip
     </a>
+    <a href="{{ route('fuel.records.index') }}" class="{{ $navLink(request()->routeIs('fuel.records.*')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+        Fuel Records
+    </a>
+    <a href="{{ route('fuel.reports.index') }}" class="{{ $navLink(request()->routeIs('fuel.reports.*')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Fuel Reports
+    </a>
+
+    {{-- ── Other ──────────────────────────────────── --}}
+    <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Other</p>
+    <a href="{{ route('notifications.index') }}" class="{{ $navLink(request()->routeIs('notifications.*')) }} relative">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        <span class="flex-1 flex items-center justify-between">Notifications <span id="sidebar-notif-badge" class="text-white font-bold hidden ml-2"></span></span>
+    </a>
+
     @endif
 
-    @if(in_array($role, ['driver', 'department_head']))
+    {{-- ════════════════════════════════════════════ --}}
+    {{-- DRIVER SIDEBAR                               --}}
+    {{-- ════════════════════════════════════════════ --}}
+    @if($role === 'driver')
+
+    {{-- ── Overview ───────────────────────────────── --}}
+    <a href="{{ route('fuel.dashboard') }}" class="{{ $navLink(request()->routeIs('fuel.dashboard')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        </svg>
+        Dashboard
+    </a>
+
+    {{-- ── Vehicle Registry ───────────────────────── --}}
+    <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Vehicle Registry</p>
     <a href="{{ route('driver.my-vehicles') }}" class="{{ $navLink(request()->routeIs('driver.my-vehicles*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11h14l-1.5-5H6.5L5 11zm0 0H3m16 0h2"/></svg>
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+            <circle cx="7" cy="17" r="2"/>
+            <path d="M9 17h6"/>
+            <circle cx="17" cy="17" r="2"/>
+        </svg>
         My Vehicles
     </a>
-    @endif
-
-    @if(in_array($role, ['driver', 'department_head']))
     <a href="{{ route('driver.defects.index') }}" class="{{ $navLink(request()->routeIs('driver.defects.*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
         Defect Records
     </a>
-    @endif
 
-    @if($role === 'department_head')
-    <a href="{{ route('department-head.defects.index') }}" class="{{ $navLink(request()->routeIs('department-head.defects.*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-        Defect Requests
-    </a>
-    @endif
-
+    {{-- ── Fuel Management ────────────────────────── --}}
+    <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Fuel Management</p>
     <a href="{{ route('fuel.withdrawal-slip.index') }}" class="{{ $navLink(request()->routeIs('fuel.withdrawal-slip.*')) }}">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
         Withdrawal Slip
@@ -607,23 +647,79 @@ document.addEventListener('keydown', function(e) {
         Fuel Records
     </a>
 
-    @if($role === 'fuel_staff')
-    <a href="{{ route('fuel.reports.index') }}" class="{{ $navLink(request()->routeIs('fuel.reports.*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-        Fuel Reports
-    </a>
+    {{-- ── Other ──────────────────────────────────── --}}
+    <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Other</p>
     <a href="{{ route('notifications.index') }}" class="{{ $navLink(request()->routeIs('notifications.*')) }} relative">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
         <span class="flex-1 flex items-center justify-between">Notifications <span id="sidebar-notif-badge" class="text-white font-bold hidden ml-2"></span></span>
     </a>
+
     @endif
 
-    @if(in_array($role, ['driver', 'department_head']))
+    {{-- ════════════════════════════════════════════ --}}
+    {{-- DEPARTMENT HEAD SIDEBAR                      --}}
+    {{-- ════════════════════════════════════════════ --}}
+    @if($role === 'department_head')
+
+    {{-- ── Overview ───────────────────────────────── --}}
+    <a href="{{ route('fuel.dashboard') }}" class="{{ $navLink(request()->routeIs('fuel.dashboard')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        </svg>
+        Dashboard
+    </a>
+
+    {{-- ── User Management ────────────────────────── --}}
+    <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">User Management</p>
+    <a href="{{ route('department-head.drivers.index') }}" class="{{ $navLink(request()->routeIs('department-head.drivers.*')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Manage Drivers
+    </a>
+
+    {{-- ── Vehicle Registry ───────────────────────── --}}
+    <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Vehicle Registry</p>
+    <a href="{{ route('driver.my-vehicles') }}" class="{{ $navLink(request()->routeIs('driver.my-vehicles*')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+            <circle cx="7" cy="17" r="2"/>
+            <path d="M9 17h6"/>
+            <circle cx="17" cy="17" r="2"/>
+        </svg>
+        My Vehicles
+    </a>
+    <a href="{{ route('driver.defects.index') }}" class="{{ $navLink(request()->routeIs('driver.defects.*')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        Defect Records
+    </a>
+    <a href="{{ route('department-head.defects.index') }}" class="{{ $navLink(request()->routeIs('department-head.defects.*')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        Defect Requests
+    </a>
+
+    {{-- ── Fuel Management ────────────────────────── --}}
+    <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Fuel Management</p>
+    <a href="{{ route('fuel.withdrawal-slip.index') }}" class="{{ $navLink(request()->routeIs('fuel.withdrawal-slip.*')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Withdrawal Slip
+    </a>
+    <a href="{{ route('fuel.records.index') }}" class="{{ $navLink(request()->routeIs('fuel.records.*')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+        Fuel Records
+    </a>
+
+    {{-- ── Other ──────────────────────────────────── --}}
+    <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Other</p>
     <a href="{{ route('notifications.index') }}" class="{{ $navLink(request()->routeIs('notifications.*')) }} relative">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
         <span class="flex-1 flex items-center justify-between">Notifications <span id="sidebar-notif-badge" class="text-white font-bold hidden ml-2"></span></span>
     </a>
+
     @endif
+
     @else
     {{-- ══════════════════════════════════════════ --}}
     {{-- ADMIN / STAFF SIDEBAR                      --}}
@@ -653,7 +749,12 @@ document.addEventListener('keydown', function(e) {
     @if($role === 'admin' || $role === 'staff1')
     <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Vehicle Registry</p>
     <a href="{{ route('vehicles.index') }}" class="{{ $navLink(request()->routeIs('vehicles.*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11h14l-1.5-5H6.5L5 11zm0 0H3m16 0h2"/></svg>
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+            <circle cx="7" cy="17" r="2"/>
+            <path d="M9 17h6"/>
+            <circle cx="17" cy="17" r="2"/>
+        </svg>
         Vehicles
     </a>
     <a href="{{ route('vehicle-documents.index') }}" class="{{ $navLink(request()->routeIs('vehicle-documents.*')) }}">
@@ -668,11 +769,17 @@ document.addEventListener('keydown', function(e) {
     @if($role === 'admin' || $role === 'staff2')
     <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Maintenance</p>
     <a href="{{ route('maintenance.index') }}" class="{{ $navLink(request()->routeIs('maintenance.index')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
         Maintenance
     </a>
     <a href="{{ route('maintenance.defect-requests') }}" class="{{ $navLink(request()->routeIs('maintenance.defect-requests')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
         Maintenance Requests
     </a>
     @endif
@@ -685,7 +792,12 @@ document.addEventListener('keydown', function(e) {
         Fuel Dashboard
     </a>
     <a href="{{ route('fuel.assets.index') }}" class="{{ $navLink(request()->routeIs('fuel.assets.*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11h14l-1.5-5H6.5L5 11zm0 0H3m16 0h2"/></svg>
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="22" x2="15" y2="22"/>
+            <path d="M4 9h8"/>
+            <path d="M14 22V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v18"/>
+            <path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>
+        </svg>
         Fuel Assets
     </a>
     <a href="{{ route('fuel.records.index') }}" class="{{ $navLink(request()->routeIs('fuel.records.*')) }}">

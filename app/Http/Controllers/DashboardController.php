@@ -22,6 +22,9 @@ class DashboardController extends Controller
             return redirect()->route('fuel.dashboard');
         }
 
+        $currentYear = (int) $request->input('year', now()->format('Y'));
+        $currentMonth = (int) $request->input('month', now()->format('n'));
+
         (new NotificationController())->generateDueNotifications();
 
         $vehicles = Vehicle::with(['registrations', 'insurances'])
@@ -107,6 +110,14 @@ class DashboardController extends Controller
             ['staff' => 'Fuel Management', 'amount' => (float) $totalFuelExpenses],
         ];
 
+        // Registry cost breakdown for staff1 donut chart
+        $regFees      = Expense::where('category', 'registration')->sum('amount');
+        $insPremiums  = Expense::where('category', 'insurance')->sum('amount');
+        $registryCostBreakdown = [
+            ['label' => 'Registration Fees',   'amount' => (float) $regFees],
+            ['label' => 'Insurance Premiums',  'amount' => (float) $insPremiums],
+        ];
+
         // Monthly vehicle & fuel activity summary for current year
         $currentYear = now()->year;
         $months = collect(range(1,12))->mapWithKeys(function($m) use ($currentYear){
@@ -171,9 +182,35 @@ class DashboardController extends Controller
         })->toArray();
 
         $combinedTotalExpenses = Expense::sum('amount') + $totalFuelExpenses;
+        $lastUpdated = now()->format('Y-m-d H:i:s');
+
+        // Recent Activity Feed compilation
+        $recentActivityFeed = collect();
+        foreach ($recentFuelRecords as $fuel) {
+            $recentActivityFeed->push([
+                'type' => 'fuel',
+                'title' => 'Fuel Issued: ' . ($fuel->vehicle->display_identifier ?? 'Asset'),
+                'subtitle' => number_format($fuel->liters, 1) . 'L • ₱' . number_format($fuel->expense_amount, 2) . ' by ' . ($fuel->user->name ?? 'Staff'),
+                'timestamp' => $fuel->transaction_date ? \Carbon\Carbon::parse($fuel->transaction_date) : $fuel->created_at,
+                'badge' => ucfirst($fuel->approval_status ?? 'Approved'),
+                'badge_color' => ($fuel->approval_status === 'approved' ? 'emerald' : 'amber'),
+            ]);
+        }
+        foreach ($pendingMaintenances as $maint) {
+            $recentActivityFeed->push([
+                'type' => 'maintenance',
+                'title' => 'Maintenance Request: ' . ($maint->vehicle->display_identifier ?? 'Vehicle'),
+                'subtitle' => \Illuminate\Support\Str::limit($maint->description ?? 'For Repair', 45),
+                'timestamp' => $maint->created_at,
+                'badge' => 'For Repair',
+                'badge_color' => 'amber',
+            ]);
+        }
+        $recentActivityFeed = $recentActivityFeed->sortByDesc('timestamp')->take(6)->values();
 
         return view('dashboard.index', [
             'user'                  => $user,
+            'lastUpdated'           => $lastUpdated,
             'totalVehicles'         => Vehicle::where('vehicle_type', '!=', 'machinery')->count(),
             'serviceableVehicles'   => Vehicle::where('vehicle_type', '!=', 'machinery')->where('status', 'serviceable')->count(),
             'unserviceableVehicles' => Vehicle::where('vehicle_type', '!=', 'machinery')->where('status', 'unserviceable')->count(),
@@ -182,6 +219,7 @@ class DashboardController extends Controller
             'totalFuelLiters'       => $totalFuelLiters,
             'pendingFuelSlips'      => $pendingFuelSlips,
             'recentFuelRecords'     => $recentFuelRecords,
+            'recentActivityFeed'    => $recentActivityFeed,
             'unreadNotifications'   => Notification::where('is_read', false)->count(),
             'vehicles'              => $vehicles,
             'pendingMaintenances'   => $pendingMaintenances,
@@ -190,6 +228,9 @@ class DashboardController extends Controller
             'staffExpenseComparison' => $staffExpenseComparison,
             'monthlyActivity'       => $monthlyActivity,
             'monthlyExpenses'       => $monthlyExpenses,
+            'currentMonth'          => $currentMonth,
+            'currentYear'           => $currentYear,
+            'registryCostBreakdown' => $registryCostBreakdown,
         ]);
     }
 
