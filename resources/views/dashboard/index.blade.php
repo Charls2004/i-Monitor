@@ -49,6 +49,77 @@
         height: 0.875rem;
     }
 
+    /* Scrollable quick-glance panels */
+    .dash-scroll-panel {
+        max-height: 320px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .dash-scroll-panel::-webkit-scrollbar {
+        width: 4px;
+    }
+    .dash-scroll-panel::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .dash-scroll-panel::-webkit-scrollbar-thumb {
+        background: #CBD5E1;
+        border-radius: 9999px;
+    }
+
+    /* Pagination controls for paginated tables */
+    .dash-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.625rem 1.25rem;
+        border-top: 1px solid #E2E8F0;
+        background: #F8FAFC;
+        font-size: 0.75rem;
+        color: #64748B;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .dash-pagination:empty {
+        display: none;
+    }
+    .dash-pagination .dp-info {
+        font-size: 0.7rem;
+        color: #94A3B8;
+    }
+    .dash-pagination .dp-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    .dash-page-btn {
+        min-width: 1.75rem;
+        height: 1.75rem;
+        padding: 0 0.375rem;
+        border-radius: 0.375rem;
+        border: 1px solid #E2E8F0;
+        background: #fff;
+        color: #475569;
+        font-size: 0.7rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s, border-color 0.15s;
+        line-height: 1;
+    }
+    .dash-page-btn:hover:not(:disabled) {
+        background: #0F1F3D;
+        color: #fff;
+        border-color: #0F1F3D;
+    }
+    .dash-page-btn.active {
+        background: #0F1F3D;
+        color: #fff;
+        border-color: #0F1F3D;
+    }
+    .dash-page-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
     /* Enterprise Navy Header Styling */
     .navy-card-header {
         background-color: #0F1F3D !important;
@@ -66,7 +137,7 @@
 
     .maint-table-card {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #000000;
         border-radius: 0.75rem;
         overflow: hidden;
         box-shadow: 0 1px 3px rgba(0,0,0,0.05);
@@ -199,9 +270,9 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Fleet</span>
                     <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 rounded">Active</span>
                 </div>
-                <div class="mt-3 flex items-baseline justify-between">
+                <div class="mt-3 flex items-center justify-between">
                     <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $totalVehicles }}</span>
-                    <span class="text-blue-600 bg-blue-50 p-2 rounded-lg">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #dbeafe !important; color: #2563eb !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
                             <circle cx="7" cy="17" r="2"/>
@@ -218,9 +289,9 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Serviceable</span>
                     <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">Ready</span>
                 </div>
-                <div class="mt-3 flex items-baseline justify-between">
+                <div class="mt-3 flex items-center justify-between">
                     <span class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $serviceableVehicles }}</span>
-                    <span class="text-emerald-600 bg-emerald-50 p-2 rounded-lg">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #d1fae5 !important; color: #059669 !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"/>
                             <path d="m9 12 2 2 4-4"/>
@@ -235,9 +306,9 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Under Repair</span>
                     <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded">Attention</span>
                 </div>
-                <div class="mt-3 flex items-baseline justify-between">
+                <div class="mt-3 flex items-center justify-between">
                     <span class="text-2xl font-bold text-rose-600 tracking-tight">{{ $unserviceableVehicles }}</span>
-                    <span class="text-rose-600 bg-rose-50 p-2 rounded-lg">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #ffe4e6 !important; color: #e11d48 !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
                             <line x1="12" y1="9" x2="12" y2="13"/>
@@ -253,9 +324,9 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Maint.</span>
                     <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 rounded">{{ $pendingMaintenances->count() }} Due</span>
                 </div>
-                <div class="mt-3 flex items-baseline justify-between">
+                <div class="mt-3 flex items-center justify-between">
                     <span class="text-2xl font-bold text-amber-600 tracking-tight">{{ $pendingMaintenances->count() }}</span>
-                    <span class="text-amber-600 bg-amber-50 p-2 rounded-lg">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #fef3c7 !important; color: #d97706 !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
                         </svg>
@@ -269,9 +340,9 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Fuel Cost</span>
                     <span class="px-2 py-0.5 text-[10px] font-semibold bg-teal-50 text-teal-700 rounded">Fuel Log</span>
                 </div>
-                <div class="mt-3 flex items-baseline justify-between">
+                <div class="mt-3 flex items-center justify-between">
                     <span class="text-xl font-bold text-slate-900 tracking-tight">&#8369;{{ number_format($totalFuelExpenses, 2) }}</span>
-                    <span class="text-teal-600 bg-teal-50 p-2 rounded-lg">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #ccfbf1 !important; color: #0d9488 !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="3" y1="22" x2="15" y2="22"/>
                             <path d="M4 9h8"/>
@@ -288,9 +359,9 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Expense</span>
                     <span class="px-2 py-0.5 text-[10px] font-semibold bg-indigo-50 text-indigo-700 rounded">Operating</span>
                 </div>
-                <div class="mt-3 flex items-baseline justify-between">
+                <div class="mt-3 flex items-center justify-between">
                     <span class="text-xl font-bold text-slate-900 tracking-tight">&#8369;{{ number_format($totalExpenses, 2) }}</span>
-                    <span class="text-indigo-600 bg-indigo-50 p-2 rounded-lg">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #e0e7ff !important; color: #4f46e5 !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v4a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V7"/>
                             <path d="M16 14h.01"/>
@@ -344,7 +415,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 items-stretch">
         {{-- Urgent Items Panel (2 cols) --}}
         <div class="lg:col-span-2">
-            <div class="bg-[#FFFBEB] border border-amber-200 rounded-xl shadow-sm overflow-hidden h-full">
+            <div class="bg-[#FFFBEB] border border-black rounded-xl shadow-sm overflow-hidden h-full">
                 <div class="px-5 py-4 flex items-center justify-between navy-card-header">
                     <div class="flex items-center space-x-2">
                         <h3 class="text-sm font-bold text-white">Urgent Compliance Items</h3>
@@ -355,13 +426,13 @@
 
                 <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
                     {{-- Expiring Registrations --}}
-                    <div class="border border-amber-200/80 rounded-lg overflow-hidden bg-white shadow-2xs">
-                        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
-                            <span class="text-xs font-bold text-slate-800">Expiring Registrations</span>
-                            <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ $expiringRegistrations->count() > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600' }}">{{ $expiringRegistrations->count() }}</span>
+                    <div class="border border-black rounded-lg overflow-hidden bg-white shadow-2xs">
+                        <div class="px-4 py-2.5 flex justify-between items-center navy-card-header">
+                            <span class="text-xs font-bold text-white">Expiring Registrations</span>
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ $expiringRegistrations->count() > 0 ? 'bg-rose-500 text-white' : 'bg-slate-700 text-slate-200' }}">{{ $expiringRegistrations->count() }}</span>
                         </div>
-                        <div class="divide-y divide-slate-100">
-                            @forelse($expiringRegistrations->take(5) as $reg)
+                        <div class="divide-y divide-slate-100 dash-scroll-panel">
+                            @forelse($expiringRegistrations as $reg)
                                 @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
                                 <div class="p-3 flex items-center justify-between hover:bg-slate-50 transition-colors">
                                     <div>
@@ -388,13 +459,13 @@
                     </div>
 
                     {{-- Expiring Insurances --}}
-                    <div class="border border-amber-200/80 rounded-lg overflow-hidden bg-white shadow-2xs">
-                        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
-                            <span class="text-xs font-bold text-slate-800">Expiring Insurances</span>
-                            <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ $expiringInsurances->count() > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600' }}">{{ $expiringInsurances->count() }}</span>
+                    <div class="border border-black rounded-lg overflow-hidden bg-white shadow-2xs">
+                        <div class="px-4 py-2.5 flex justify-between items-center navy-card-header">
+                            <span class="text-xs font-bold text-white">Expiring Insurances</span>
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ $expiringInsurances->count() > 0 ? 'bg-amber-500 text-white' : 'bg-slate-700 text-slate-200' }}">{{ $expiringInsurances->count() }}</span>
                         </div>
-                        <div class="divide-y divide-slate-100">
-                            @forelse($expiringInsurances->take(5) as $ins)
+                        <div class="divide-y divide-slate-100 dash-scroll-panel">
+                            @forelse($expiringInsurances as $ins)
                                 @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp
                                 <div class="p-3 flex items-center justify-between hover:bg-slate-50 transition-colors">
                                     <div>
@@ -425,7 +496,7 @@
 
         {{-- Recent Activity Feed (1 col) --}}
         <div class="lg:col-span-1">
-            <div class="bg-[#EFF6FF] border border-blue-200 rounded-xl shadow-sm overflow-hidden h-full flex flex-col">
+            <div class="bg-[#EFF6FF] border border-black rounded-xl shadow-sm overflow-hidden h-full flex flex-col">
                 <div class="px-5 py-4 flex items-center justify-between navy-card-header">
                     <h3 class="text-sm font-bold text-white">Recent Activity Feed</h3>
                     <span class="px-2.5 py-0.5 text-[11px] font-semibold text-cyan-300 rounded-full" style="background: rgba(255,255,255,0.12);">Real-time</span>
@@ -433,11 +504,11 @@
                 <div class="p-4 space-y-3 max-h-[360px] overflow-y-auto flex-1">
                     @forelse($recentActivityFeed as $activity)
                         <div class="p-3 bg-white border border-blue-100 rounded-lg shadow-2xs flex items-start space-x-3">
-                            <div class="p-2 rounded-lg bg-slate-100 text-slate-600 flex-shrink-0 mt-0.5">
+                            <div class="inline-flex items-center justify-center w-9 h-9 rounded-xl flex-shrink-0 mt-0.5 {{ ($activity['type'] ?? '') === 'fuel' ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600' }}">
                                 @if(($activity['type'] ?? '') === 'fuel')
-                                    <svg class="w-5 h-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 22V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v17M15 11a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1M3 22h10M7 9h2"/></svg>
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 22V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v17M15 11a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1M3 22h10M7 9h2"/></svg>
                                 @else
-                                    <svg class="w-5 h-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
                                 @endif
                             </div>
                             <div class="flex-1 min-w-0">
@@ -504,7 +575,7 @@
                 <div class="maint-table-card__header flex justify-between items-center navy-card-header">
                     <div class="flex items-center space-x-2">
                         <h3 class="text-white font-bold">Pending Fuel Withdrawal Slips</h3>
-                        <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-rose-500 text-white rounded-full">{{ $pendingFuelSlips->count() }} Pending</span>
+                        <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #f43f5e !important; color: #ffffff !important;">{{ $pendingFuelSlips->count() }} Pending</span>
                     </div>
                     <a href="{{ route('fuel.withdrawal-slip.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Slips &rarr;</a>
                 </div>
@@ -528,7 +599,7 @@
                                 <th scope="col" class="px-5 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-800">Action</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
+                        <tbody id="tbody-fuel-slips" data-paginated="true" class="bg-white divide-y divide-gray-200">
                             @foreach($pendingFuelSlips as $slip)
                                 <tr class="hover:bg-slate-50 transition-colors">
                                     <td class="px-5 py-3.5 whitespace-nowrap text-xs font-bold text-slate-900">
@@ -566,6 +637,7 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="dash-pagination" data-for="tbody-fuel-slips"></div>
             </div>
         </div>
 
@@ -575,7 +647,7 @@
                 <div class="maint-table-card__header flex justify-between items-center navy-card-header">
                     <div class="flex items-center space-x-2">
                         <h3 class="text-white font-bold">Recent Fuel Records</h3>
-                        <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-blue-500 text-white rounded-full">{{ $recentFuelRecords->count() }} Logged</span>
+                        <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #3b82f6 !important; color: #ffffff !important;">{{ $recentFuelRecords->count() }} Logged</span>
                     </div>
                     <a href="{{ route('fuel.records.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Fuel Records &rarr;</a>
                 </div>
@@ -599,7 +671,7 @@
                                 <th scope="col" class="px-5 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-800">Status</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
+                        <tbody id="tbody-fuel-records" data-paginated="true" class="bg-white divide-y divide-gray-200">
                             @foreach($recentFuelRecords as $fuelRec)
                                 <tr class="hover:bg-slate-50 transition-colors">
                                     <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-700 font-medium">
@@ -639,6 +711,7 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="dash-pagination" data-for="tbody-fuel-records"></div>
             </div>
         </div>
 
@@ -648,7 +721,7 @@
                 <div class="maint-table-card__header flex justify-between items-center navy-card-header">
                     <div class="flex items-center space-x-2">
                         <h3 class="text-white font-bold">Pending Maintenance</h3>
-                        <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-amber-500 text-white rounded-full">{{ $pendingMaintenances->count() }} For Repair</span>
+                        <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #f59e0b !important; color: #ffffff !important;">{{ $pendingMaintenances->count() }} For Repair</span>
                     </div>
                     <a href="{{ route('maintenance.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Maintenance &rarr;</a>
                 </div>
@@ -668,7 +741,7 @@
                                 <th scope="col" class="px-5 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-800">Action</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
+                        <tbody id="tbody-admin-maintenance" data-paginated="true" class="bg-white divide-y divide-gray-200">
                             @foreach($pendingMaintenances as $maintenance)
                                 <tr class="hover:bg-slate-50 transition-colors">
                                     <td class="px-5 py-3.5 whitespace-nowrap">
@@ -700,6 +773,7 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="dash-pagination" data-for="tbody-admin-maintenance"></div>
             </div>
         </div>
 
@@ -709,7 +783,7 @@
                 <div class="maint-table-card__header flex justify-between items-center navy-card-header">
                     <div class="flex items-center space-x-2">
                         <h3 class="text-white font-bold">Comprehensive Fleet Status</h3>
-                        <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-600 text-white rounded-full">Active Vehicles Only</span>
+                        <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #10b981 !important; color: #ffffff !important;">{{ $vehicles->count() }} Active</span>
                     </div>
                     <a href="{{ route('vehicles.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Vehicles &rarr;</a>
                 </div>
@@ -767,9 +841,9 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Fleet</span>
                     <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 rounded">Active</span>
                 </div>
-                <div class="mt-3 flex items-baseline justify-between">
+                <div class="mt-3 flex items-center justify-between">
                     <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $totalVehicles }}</span>
-                    <span class="text-blue-600 bg-blue-50 p-2 rounded-lg">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
                             <circle cx="7" cy="17" r="2"/>
@@ -785,9 +859,9 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Serviceable</span>
                     <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">Ready</span>
                 </div>
-                <div class="mt-3 flex items-baseline justify-between">
+                <div class="mt-3 flex items-center justify-between">
                     <span class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $serviceableVehicles }}</span>
-                    <span class="text-emerald-600 bg-emerald-50 p-2 rounded-lg">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #d1fae5 !important; color: #059669 !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
                         </svg>
@@ -800,9 +874,9 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Under Repair</span>
                     <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded">Attention</span>
                 </div>
-                <div class="mt-3 flex items-baseline justify-between">
+                <div class="mt-3 flex items-center justify-between">
                     <span class="text-2xl font-bold text-rose-600 tracking-tight">{{ $unserviceableVehicles }}</span>
-                    <span class="text-rose-600 bg-rose-50 p-2 rounded-lg">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #ffe4e6 !important; color: #e11d48 !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
                             <line x1="12" y1="9" x2="12" y2="13"/>
@@ -817,9 +891,9 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Maint.</span>
                     <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 rounded">{{ $pendingMaintenances->count() }} Due</span>
                 </div>
-                <div class="mt-3 flex items-baseline justify-between">
+                <div class="mt-3 flex items-center justify-between">
                     <span class="text-2xl font-bold text-amber-600 tracking-tight">{{ $pendingMaintenances->count() }}</span>
-                    <span class="text-amber-600 bg-amber-50 p-2 rounded-lg">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #fef3c7 !important; color: #d97706 !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
                         </svg>
@@ -854,7 +928,7 @@
                         <th class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-slate-500">Action</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody id="tbody-staff2-maintenance" data-paginated="true" class="divide-y divide-slate-100">
                     @forelse($pendingMaintenances as $maintenance)
                         <tr class="hover:bg-slate-50 transition-colors">
                             <td class="px-5 py-3.5 font-semibold text-slate-900">{{ $maintenance->vehicle->display_identifier ?? 'N/A' }}</td>
@@ -879,6 +953,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="dash-pagination" data-for="tbody-staff2-maintenance"></div>
     </div>
 
 {{-- =========================================================
@@ -900,7 +975,7 @@
                 </div>
                 <div class="mt-2 flex items-center justify-between">
                     <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $totalVehicles }}</span>
-                    <span class="text-blue-600 bg-blue-50 p-2 rounded-lg">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #dbeafe !important; color: #2563eb !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
                             <circle cx="7" cy="17" r="2"/>
@@ -918,7 +993,7 @@
                 </div>
                 <div class="mt-2 flex items-center justify-between">
                     <span class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $serviceableVehicles }}</span>
-                    <span class="text-emerald-600 bg-emerald-50 p-2 rounded-lg">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #d1fae5 !important; color: #059669 !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
                         </svg>
@@ -937,7 +1012,7 @@
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-xl font-bold {{ $expiringRegistrations->count() > 0 ? 'text-rose-600' : 'text-slate-900' }} tracking-tight">{{ $expiringRegistrations->count() }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex-shrink-0">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #ffe4e6 !important; color: #e11d48 !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="3" y="4" width="18" height="18" rx="2" ry="2" fill="#fee2e2" stroke="currentColor"/>
                             <rect x="3" y="4" width="18" height="7" rx="2" fill="#f43f5e" stroke="none"/>
@@ -958,7 +1033,7 @@
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-xl font-bold {{ $expiringInsurances->count() > 0 ? 'text-rose-600' : 'text-slate-900' }} tracking-tight">{{ $expiringInsurances->count() }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex-shrink-0">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #fef3c7 !important; color: #d97706 !important;">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="#fbbf24" stroke="#d97706"/>
                             <line x1="12" y1="8" x2="12" y2="13" stroke="#7c2d12" stroke-width="2"/>
@@ -1001,8 +1076,8 @@
                 </div>
                 <a href="{{ route('vehicle-documents.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
             </div>
-            <div class="divide-y divide-amber-100">
-                @forelse($expiringRegistrations->take(6) as $reg)
+            <div class="divide-y divide-amber-100 dash-scroll-panel">
+                @forelse($expiringRegistrations as $reg)
                     @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
                     <div class="px-4 py-3 flex items-center justify-between hover:bg-amber-50/60 transition-colors">
                         <div>
@@ -1038,8 +1113,8 @@
                 </div>
                 <a href="{{ route('vehicle-documents.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
             </div>
-            <div class="divide-y divide-amber-100">
-                @forelse($expiringInsurances->take(6) as $ins)
+            <div class="divide-y divide-amber-100 dash-scroll-panel">
+                @forelse($expiringInsurances as $ins)
                     @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp
                     <div class="px-4 py-3 flex items-center justify-between hover:bg-amber-50/60 transition-colors">
                         <div>
@@ -1270,4 +1345,87 @@
     });
     </script>
 @endif
+
+<script>
+(function () {
+    var PAGE_SIZE = 10;
+
+    function initDashPagination() {
+        document.querySelectorAll('tbody[data-paginated="true"]').forEach(function (tbody) {
+            var tbodyId = tbody.id;
+            var slot = document.querySelector('.dash-pagination[data-for="' + tbodyId + '"]');
+            if (!slot) return;
+
+            // Collect only real data rows (not empty-state rows)
+            var allRows = Array.from(tbody.querySelectorAll('tr')).filter(function (tr) {
+                return !tr.querySelector('td[colspan]');
+            });
+
+            var totalRows = allRows.length;
+            if (totalRows <= PAGE_SIZE) {
+                slot.innerHTML = '';
+                return; // no pagination needed
+            }
+
+            var totalPages = Math.ceil(totalRows / PAGE_SIZE);
+            var currentPage = 1;
+
+            function render(page) {
+                currentPage = page;
+                var start = (page - 1) * PAGE_SIZE;
+                var end = start + PAGE_SIZE;
+                allRows.forEach(function (tr, i) {
+                    tr.style.display = (i >= start && i < end) ? '' : 'none';
+                });
+                renderControls();
+            }
+
+            function renderControls() {
+                var start = (currentPage - 1) * PAGE_SIZE + 1;
+                var end = Math.min(currentPage * PAGE_SIZE, totalRows);
+
+                var html = '<span class="dp-info">Showing ' + start + '&ndash;' + end + ' of ' + totalRows + '</span>';
+                html += '<div class="dp-controls">';
+                html += '<button class="dash-page-btn" onclick="dashGoPage(\''+tbodyId+'\', '+(currentPage-1)+')" ' + (currentPage === 1 ? 'disabled' : '') + '>&laquo; Prev</button>';
+
+                // Page number buttons — show up to 5 around current
+                var startP = Math.max(1, currentPage - 2);
+                var endP   = Math.min(totalPages, currentPage + 2);
+                if (startP > 1)  html += '<button class="dash-page-btn" onclick="dashGoPage(\''+tbodyId+'\', 1)">1</button>' + (startP > 2 ? '<span style="padding:0 4px;color:#94A3B8">…</span>' : '');
+                for (var p = startP; p <= endP; p++) {
+                    html += '<button class="dash-page-btn' + (p === currentPage ? ' active' : '') + '" onclick="dashGoPage(\''+tbodyId+'\', '+p+')">'+p+'</button>';
+                }
+                if (endP < totalPages) html += (endP < totalPages - 1 ? '<span style="padding:0 4px;color:#94A3B8">…</span>' : '') + '<button class="dash-page-btn" onclick="dashGoPage(\''+tbodyId+'\', '+totalPages+')">'+totalPages+'</button>';
+
+                html += '<button class="dash-page-btn" onclick="dashGoPage(\''+tbodyId+'\', '+(currentPage+1)+')" ' + (currentPage === totalPages ? 'disabled' : '') + '>Next &raquo;</button>';
+                html += '</div>';
+                slot.innerHTML = html;
+            }
+
+            // Store state on the tbody element
+            tbody._dashRender = render;
+            render(1);
+        });
+    }
+
+    // Global helper called by inline onclick handlers
+    window.dashGoPage = function (tbodyId, page) {
+        var tbody = document.getElementById(tbodyId);
+        if (tbody && tbody._dashRender) {
+            var totalRows = Array.from(tbody.querySelectorAll('tr')).filter(function (tr) {
+                return !tr.querySelector('td[colspan]');
+            }).length;
+            var totalPages = Math.ceil(totalRows / PAGE_SIZE);
+            if (page < 1 || page > totalPages) return;
+            tbody._dashRender(page);
+        }
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initDashPagination);
+    } else {
+        initDashPagination();
+    }
+})();
+</script>
 @endsection

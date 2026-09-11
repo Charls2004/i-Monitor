@@ -16,7 +16,7 @@
                 <th scope="col" class="px-5 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-800">Action</th>
             </tr>
         </thead>
-        <tbody class="bg-white divide-y divide-gray-200">
+        <tbody id="tbody-fleet-status" data-paginated="true" class="bg-white divide-y divide-gray-200">
             @foreach($vehicles as $vehicle)
                 @php
                     $latestReg = $vehicle->registrations->sortByDesc('expiry_date')->first();
@@ -111,4 +111,5 @@
         </tbody>
     </table>
 </div>
+<div class="dash-pagination" data-for="tbody-fleet-status"></div>
 

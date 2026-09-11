@@ -2,6 +2,17 @@
 @section('title', 'Fuel Dashboard')
 
 @section('content')
+<style>
+    .navy-card-header {
+        background-color: #0F1F3D !important;
+        color: #ffffff !important;
+    }
+    .navy-card-header h3,
+    .navy-card-header h2 {
+        color: #ffffff !important;
+    }
+</style>
+
 {{-- Top Bar Header: Navy (#0F1F3D / #1E3A5F) background --}}
 <div class="mb-6 rounded-xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 navy-card-header" style="background: linear-gradient(135deg, #0F1F3D 0%, #1E3A5F 100%) !important;">
     <div>
@@ -43,12 +54,12 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Managed Assets</span>
                 <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 rounded">Vehicles / Mach.</span>
             </div>
-            <div class="mt-3 flex items-baseline justify-between">
+            <div class="mt-3 flex items-center justify-between">
                 <div>
                     <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $managedVehiclesCount }}</span>
                     <span class="text-sm font-semibold text-slate-400">/ {{ $managedMachineryCount }}</span>
                 </div>
-                <span class="text-blue-600 bg-blue-50 p-2.5 rounded-lg">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #dbeafe !important; color: #2563eb !important;">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
                         <circle cx="7" cy="17" r="2"/>
@@ -65,9 +76,9 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Liters Issued</span>
                 <span class="px-2 py-0.5 text-[10px] font-semibold bg-cyan-50 text-cyan-700 rounded">Monthly</span>
             </div>
-            <div class="mt-3 flex items-baseline justify-between">
+            <div class="mt-3 flex items-center justify-between">
                 <span class="text-2xl font-bold text-cyan-700 tracking-tight">{{ number_format($monthlyLiters, 2) }} <span class="text-sm font-semibold text-slate-500">L</span></span>
-                <span class="text-cyan-600 bg-cyan-50 p-2.5 rounded-lg">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #cffaff !important; color: #0891b2 !important;">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>
                     </svg>
@@ -81,9 +92,9 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Fuel Expenses</span>
                 <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">Monthly</span>
             </div>
-            <div class="mt-3 flex items-baseline justify-between">
+            <div class="mt-3 flex items-center justify-between">
                 <span class="text-2xl font-bold text-emerald-600 tracking-tight">₱{{ number_format($monthlyExpense, 2) }}</span>
-                <span class="text-emerald-600 bg-emerald-50 w-9 h-9 flex items-center justify-center rounded-lg font-black text-xl select-none leading-none">₱</span>
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl font-black text-xl select-none leading-none flex-shrink-0" style="background-color: #d1fae5 !important; color: #059669 !important;">₱</span>
             </div>
         </div>
 
@@ -93,9 +104,9 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Transactions</span>
                 <span class="px-2 py-0.5 text-[10px] font-semibold bg-violet-50 text-violet-700 rounded">Records</span>
             </div>
-            <div class="mt-3 flex items-baseline justify-between">
+            <div class="mt-3 flex items-center justify-between">
                 <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $transactionCount }}</span>
-                <span class="text-violet-600 bg-violet-50 p-2.5 rounded-lg">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #ede9fe !important; color: #7c3aed !important;">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                         <polyline points="14 2 14 8 20 8"/>
@@ -120,8 +131,8 @@
             <p class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $completeCount }}</p>
             <p class="text-xs text-slate-400 mt-1">Has receipt, slip, and trip ticket</p>
         </div>
-        <div class="text-emerald-500 bg-emerald-50 p-3 rounded-full">
-            <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <div class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #d1fae5 !important; color: #059669 !important;">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
         </div>
@@ -136,7 +147,7 @@
             <p class="text-2xl font-bold text-amber-600 tracking-tight">{{ $incompleteCount }}</p>
             <p class="text-xs text-slate-400 mt-1">Missing required documents</p>
         </div>
-        <div class="text-amber-500 bg-amber-50 p-3 rounded-full">
+        <div class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #fef3c7 !important; color: #d97706 !important;">
             <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
@@ -151,6 +162,7 @@
         <div class="px-5 py-4 flex items-center justify-between navy-card-header">
             <div class="flex items-center gap-2.5">
                 <h3 class="text-sm font-bold text-white">Assets by Category</h3>
+                <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #3b82f6 !important; color: #ffffff !important;">{{ count($categoryCounts) }} Categories</span>
             </div>
             <a href="{{ route('fuel.assets.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">Manage &rarr;</a>
         </div>
@@ -174,6 +186,7 @@
         <div class="px-5 py-4 flex items-center justify-between navy-card-header">
             <div class="flex items-center gap-2.5">
                 <h3 class="text-sm font-bold text-white">Recent Fuel Records</h3>
+                <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #10b981 !important; color: #ffffff !important;">{{ count($recentRecords) }} Logged</span>
             </div>
             <a href="{{ route('fuel.records.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
         </div>

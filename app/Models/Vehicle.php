@@ -18,6 +18,7 @@ class Vehicle extends Model
     protected $primaryKey = 'vehicle_id';
 
     protected $fillable = [
+        'file_no',
         'plate_number',
         'vehicle_type',
         'specific_vehicle_type',

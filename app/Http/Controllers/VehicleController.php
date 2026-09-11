@@ -179,6 +179,7 @@ class VehicleController extends Controller
         }
 
         $validated = $request->validate([
+            'file_no' => ['required', 'string', 'max:255', 'unique:vehicles,file_no'],
             'plate_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255', 'unique:vehicles,plate_number'],
             'vehicle_type' => ['required', 'in:motorcycle,four_wheels,floater'],
             'specific_vehicle_type' => ['nullable', 'string', 'max:255'],
@@ -212,6 +213,7 @@ class VehicleController extends Controller
         }
 
         $vehiclePayload = collect($validated)->only([
+            'file_no',
             'plate_number',
             'vehicle_type',
             'specific_vehicle_type',
@@ -360,6 +362,7 @@ class VehicleController extends Controller
         }
 
         $validated = $request->validate([
+            'file_no' => ['required', 'string', 'max:255', 'unique:vehicles,file_no,'.$vehicle->vehicle_id.',vehicle_id'],
             'plate_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255', 'unique:vehicles,plate_number,'.$vehicle->vehicle_id.',vehicle_id'],
             'vehicle_type' => ['required', 'in:motorcycle,four_wheels,floater'],
             'specific_vehicle_type' => ['nullable', 'string', 'max:255'],
@@ -393,6 +396,7 @@ class VehicleController extends Controller
         }
 
         $updatePayload = collect($validated)->only([
+            'file_no',
             'plate_number',
             'vehicle_type',
             'specific_vehicle_type',

@@ -515,16 +515,24 @@
             <div class="maint-modal__body" style="max-height: 60vh; overflow-y: auto;">
             @csrf
 
-            {{-- Vehicle Category --}}
-            <div class="maint-field">
-                <label class="maint-field__label">Vehicle Category <span class="text-red-500">*</span></label>
-                <div class="maint-field__box maint-field__box--plain">
-                    <select name="vehicle_type" id="addVehicleTypeSelect" required class="mt-1 block w-full h-11">
-                        <option value="motorcycle" {{ old('vehicle_type', 'motorcycle') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
-                        <option value="four_wheels" {{ old('vehicle_type') === 'four_wheels' ? 'selected' : '' }}>Four-Wheel</option>
-                        <option value="floater" {{ old('vehicle_type') === 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
-                        {{-- Machinery is NOT available here; it is managed exclusively by Fuel Staff --}}
-                    </select>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {{-- Vehicle Category --}}
+                <div class="maint-field">
+                    <label class="maint-field__label">Vehicle Category <span class="text-red-500">*</span></label>
+                    <div class="maint-field__box maint-field__box--plain">
+                        <select name="vehicle_type" id="addVehicleTypeSelect" required class="mt-1 block w-full h-11">
+                            <option value="motorcycle" {{ old('vehicle_type', 'motorcycle') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
+                            <option value="four_wheels" {{ old('vehicle_type') === 'four_wheels' ? 'selected' : '' }}>Four-Wheel</option>
+                            <option value="floater" {{ old('vehicle_type') === 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
+                            {{-- Machinery is NOT available here; it is managed exclusively by Fuel Staff --}}
+                        </select>
+                    </div>
+                </div>
+
+                {{-- File No (Vehicle ID equivalent) --}}
+                <div class="maint-field">
+                    <label class="maint-field__label">File No. <span class="text-red-500">*</span></label>
+                    <div class="maint-field__box maint-field__box--plain"><input type="text" name="file_no" id="addVehicleFileNoInput" value="{{ old('file_no') }}" required placeholder="e.g. FN-001" class="mt-1 block w-full h-11"></div>
                 </div>
             </div>
 
