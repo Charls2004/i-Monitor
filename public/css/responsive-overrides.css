@@ -451,7 +451,7 @@ th {
     align-items: center;
     justify-content: flex-end;
     gap: 0.375rem;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
 }
 
 .toolbar {

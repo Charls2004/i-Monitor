@@ -56,6 +56,10 @@ return new class extends Migration
 
     private function constraintExists(string $table, string $constraint): bool
     {
+        if (DB::getDriverName() !== 'mysql') {
+            return false;
+        }
+
         return collect(DB::select('
             SELECT CONSTRAINT_NAME
             FROM information_schema.TABLE_CONSTRAINTS
@@ -67,7 +71,7 @@ return new class extends Migration
 
     private function ensureIndex(string $table, string $index, string $sql): void
     {
-        if (! $this->constraintExists($table, $index)) {
+        if (DB::getDriverName() === 'mysql' && ! $this->constraintExists($table, $index)) {
             DB::statement($sql);
         }
     }
@@ -80,7 +84,7 @@ return new class extends Migration
         string $referencedColumn,
         string $onDelete
     ): void {
-        if (! $this->constraintExists($table, $constraint)) {
+        if (DB::getDriverName() === 'mysql' && ! $this->constraintExists($table, $constraint)) {
             DB::statement(sprintf(
                 'ALTER TABLE `%s` ADD CONSTRAINT `%s` FOREIGN KEY (`%s`) REFERENCES `%s` (`%s`) ON DELETE %s',
                 $table,

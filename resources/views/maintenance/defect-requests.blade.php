@@ -81,6 +81,11 @@
                                     @include('partials.action-icons', ['name' => 'view'])
                                 </a>
 
+                                <a href="{{ route('defects.staff-edit', $req) }}"
+                                   class="maint-icon-btn maint-icon-btn--edit" title="Edit Request">
+                                    @include('partials.action-icons', ['name' => 'edit'])
+                                </a>
+
                                 @if($req->status === 'awaiting_signature')
                                     <form method="POST" action="{{ route('defects.confirm-signed', $req) }}"
                                           class="confirm-action inline"
@@ -90,7 +95,7 @@ Vehicle: {{ $req->vehicle->display_identifier ?? '—' }}
 Driver: {{ $req->reporter->name ?? '—' }}
 Report: {{ $req->ref_number }}
 
-⚠ This action cannot be undone. Once confirmed, the driver will no longer be able to edit or reject this report."
+⚠ This action cannot be undone."
                                           data-confirm-text="Yes, I Have the Signed Copy">
                                         @csrf
                                         @method('PATCH')
@@ -98,12 +103,11 @@ Report: {{ $req->ref_number }}
                                             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                         </button>
                                     </form>
-                                @elseif($req->status === 'signature_received')
-                                    <a href="{{ route('maintenance.index', ['from_defect' => $req->defect_report_id, 'vehicle_id' => $req->vehicle_id, 'description' => $req->description]) }}"
-                                       class="maint-icon-btn maint-icon-btn--pay" title="Create Maintenance Record" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">
-                                       <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                                    </a>
                                 @endif
+
+                                <button type="button" class="maint-icon-btn maint-icon-btn--delete" onclick="openStaffDeclineDefectModal({{ $req->defect_report_id }})" title="Decline Request">
+                                    @include('partials.action-icons', ['name' => 'delete'])
+                                </button>
                             </div>
                         </td>
                     </tr>
@@ -120,4 +124,39 @@ Report: {{ $req->ref_number }}
     </div>
 </div>
 
+<!-- Staff Decline Defect Request Modal -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 hidden" id="staffDeclineDefectModalBackdrop">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
+        <div class="bg-red-700 px-6 py-4 flex items-center justify-between text-white">
+            <h3 class="font-bold text-lg">Decline Defect Request</h3>
+            <button type="button" onclick="closeStaffDeclineDefectModal()" class="text-white hover:text-gray-200 text-xl font-bold">✕</button>
+        </div>
+        <form method="POST" id="staffDeclineDefectForm" action="">
+            @csrf @method('PATCH')
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">
+                        Feedback / Reason for Decline <span class="text-red-500">*</span>
+                    </label>
+                    <textarea name="feedback" required rows="4" class="w-full rounded-md border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:ring-red-500" placeholder="Please provide feedback or reason for declining this request..."></textarea>
+                </div>
+            </div>
+            <div class="bg-gray-50 px-6 py-3 border-t flex justify-end gap-2">
+                <button type="button" onclick="closeStaffDeclineDefectModal()" class="px-4 py-2 bg-gray-500 text-white rounded-md text-sm font-medium hover:bg-gray-600">Cancel</button>
+                <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-md text-sm font-medium hover:bg-red-700">Confirm Decline</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openStaffDeclineDefectModal(defectId) {
+    const form = document.getElementById('staffDeclineDefectForm');
+    form.action = '/maintenance/defect-requests/' + defectId + '/decline';
+    document.getElementById('staffDeclineDefectModalBackdrop').classList.remove('hidden');
+}
+function closeStaffDeclineDefectModal() {
+    document.getElementById('staffDeclineDefectModalBackdrop').classList.add('hidden');
+}
+</script>
 @endsection

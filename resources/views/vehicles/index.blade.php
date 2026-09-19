@@ -1539,7 +1539,7 @@
                     if (!response.ok || !data.success) {
                         const errors = data.errors || {};
                         const message = Object.values(errors).flat().filter(Boolean).join('<br>');
-                        setFormFeedback(message || 'Unable to save the vehicle. Please try again.', 'error');
+                        setFormFeedback(message || data.message || 'Unable to save the vehicle. Please try again.', 'error');
                         // Re-enable submit button on error
                         if (submitBtn) {
                             submitBtn.disabled = false;

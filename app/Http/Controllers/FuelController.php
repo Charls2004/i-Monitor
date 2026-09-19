@@ -16,6 +16,12 @@ abstract class FuelController extends Controller
                 ->all();
         }
 
+        if ($request->user()->hasRole('department_head')) {
+            return Vehicle::where('department', $request->user()->department)
+                ->pluck('vehicle_id')
+                ->all();
+        }
+
         return $request->user()
             ->managedFuelAssets()
             ->pluck('vehicles.vehicle_id')
@@ -24,6 +30,10 @@ abstract class FuelController extends Controller
 
     protected function ensureManagesVehicle(Request $request, int $vehicleId): void
     {
+        if ($request->user()->hasRole('admin')) {
+            return;
+        }
+
         abort_unless(
             in_array($vehicleId, $this->managedVehicleIds($request), true),
             403,
@@ -33,9 +43,23 @@ abstract class FuelController extends Controller
 
     protected function ensureOwnsFuelRecord(Request $request, FuelRecord $fuelRecord): void
     {
+        if ($request->user()->hasRole('admin')) {
+            return;
+        }
+
         // Fuel staff can access records for vehicles they manage
         if ($request->user()->hasRole('fuel_staff')) {
             $this->ensureManagesVehicle($request, $fuelRecord->vehicle_id);
+            return;
+        }
+
+        if ($request->user()->hasRole('department_head')) {
+            $deptUserIds = \App\Models\User::where('department', $request->user()->department)->pluck('user_id')->all();
+            abort_unless(
+                in_array($fuelRecord->user_id, $deptUserIds, true),
+                403,
+                'You are not authorized to access this fuel record.'
+            );
             return;
         }
 

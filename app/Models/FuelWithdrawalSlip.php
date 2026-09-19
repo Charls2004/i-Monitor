@@ -23,6 +23,9 @@ class FuelWithdrawalSlip extends Model
         'purpose',
         'is_archived',
         'status',
+        'feedback',
+        'dept_head_approved_at',
+        'dept_head_id',
         'user_id',
     ];
 
@@ -32,12 +35,18 @@ class FuelWithdrawalSlip extends Model
             'date' => 'date',
             'quantity' => 'decimal:2',
             'is_archived' => 'boolean',
+            'dept_head_approved_at' => 'datetime',
         ];
     }
 
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id', 'user_id');
+    }
+
+    public function departmentHead(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'dept_head_id', 'user_id');
     }
 
     public function fuelRecord(): BelongsTo
@@ -52,12 +61,27 @@ class FuelWithdrawalSlip extends Model
 
     public function isPending(): bool
     {
-        return $this->status === 'pending';
+        return in_array($this->status, ['pending', 'pending_dept_head', 'pending_staff'], true);
+    }
+
+    public function isPendingDeptHead(): bool
+    {
+        return $this->status === 'pending_dept_head' || $this->status === 'pending';
+    }
+
+    public function isPendingStaff(): bool
+    {
+        return $this->status === 'pending_staff';
     }
 
     public function isApproved(): bool
     {
         return $this->status === 'approved';
+    }
+
+    public function isDeclined(): bool
+    {
+        return in_array($this->status, ['declined', 'rejected'], true);
     }
 
     public function scopeStandalone($query)

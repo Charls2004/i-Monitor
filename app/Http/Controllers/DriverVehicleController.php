@@ -16,6 +16,8 @@ class DriverVehicleController extends Controller
     {
         $driver = auth()->user();
 
+        \App\Services\VehicleAssignmentService::syncAssignmentsForUser($driver);
+
         $myVehicleIds = DriverVehicleAssignment::where('user_id', $driver->user_id)
             ->pluck('vehicle_id')
             ->toArray();

@@ -282,6 +282,8 @@ class FuelAssetController extends FuelController
             'assigned_by_user_id' => $user->user_id,
         ]);
 
+        \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle);
+
         $this->logFuelActivity(
             'fuel_asset_create',
             "Created fuel asset #{$vehicle->vehicle_id} ({$vehicle->fuel_identifier})"
@@ -343,8 +345,17 @@ class FuelAssetController extends FuelController
 
         unset($validated['image']);
 
+        // Only Admin can assign/change vehicle department
+        if (! $request->user()->hasRole('admin')) {
+            $validated['assigned_to'] = $vehicle->assigned_to;
+            $validated['department']  = $vehicle->department;
+        }
+
+        $oldAssignedTo = $vehicle->assigned_to;
         $original = $vehicle->only(array_keys($validated));
         $vehicle->update($validated);
+
+        \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle, $oldAssignedTo);
 
         $changes = collect($validated)
             ->filter(fn ($val, $key) => ($original[$key] ?? null) != $val)

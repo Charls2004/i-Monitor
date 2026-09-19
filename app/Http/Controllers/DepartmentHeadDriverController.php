@@ -79,6 +79,8 @@ class DepartmentHeadDriverController extends Controller
             'is_active'            => true,
         ]);
 
+        \App\Services\VehicleAssignmentService::syncAssignmentsForUser($user);
+
         Mail::to($user->email)->send(new TemporaryPasswordMail($temporaryPassword, 'new_account'));
 
         return back()->with('success', 'Driver created successfully. A temporary password has been emailed to them.');
@@ -118,6 +120,8 @@ class DepartmentHeadDriverController extends Controller
         }
 
         $driver->save();
+
+        \App\Services\VehicleAssignmentService::syncAssignmentsForUser($driver);
 
         return redirect()->route('department-head.drivers.index')->with('success', 'Driver updated successfully.');
     }

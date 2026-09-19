@@ -4,26 +4,30 @@ namespace App\Http\Controllers;
 
 use App\Models\DriverVehicleAssignment;
 use App\Models\FuelWithdrawalSlip;
+use App\Models\Notification;
+use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
 
 class WithdrawalSlipController extends FuelController
 {
     /**
-     * Show the withdrawal slip form.
+     * Show the withdrawal slip form and list.
      */
     public function index(Request $request)
     {
         $user = $request->user();
 
-        // For drivers: only show vehicles they have personally added/assigned to themselves.
-        // For fuel_staff: show only their managed assets.
         if ($user->hasRole('driver')) {
             $myVehicleIds = DriverVehicleAssignment::where('user_id', $user->user_id)
                 ->pluck('vehicle_id')
                 ->toArray();
 
             $managedAssets = Vehicle::whereIn('vehicle_id', $myVehicleIds)
+                ->orderBy('plate_number')
+                ->get();
+        } elseif ($user->hasRole('department_head')) {
+            $managedAssets = Vehicle::where('department', $user->department)
                 ->orderBy('plate_number')
                 ->get();
         } else {
@@ -43,7 +47,7 @@ class WithdrawalSlipController extends FuelController
             $nextSlipNumber = (int) $lastSlip->slip_number + 1;
         }
 
-        // Get all saved options for dropdowns (from previous slips)
+        // Dropdown options
         $savedChargedTo = FuelWithdrawalSlip::whereNotNull('charged_to')
             ->distinct()->pluck('charged_to')->filter()->unique()->values()->toArray();
         $savedDrivers = FuelWithdrawalSlip::whereNotNull('driver_name')
@@ -53,26 +57,21 @@ class WithdrawalSlipController extends FuelController
         $savedParticulars = FuelWithdrawalSlip::whereNotNull('particulars')
             ->distinct()->pluck('particulars')->filter()->unique()->values()->toArray();
 
-        // Merge defaults into saved lists
-        $chargedToOptions = collect(array_merge(['M.O'], $savedChargedTo))->unique()->sort()->values()->toArray();
-        $unitOptions      = collect(array_merge(['LITERS'], $savedUnits))->unique()->sort()->values()->toArray();
+        $chargedToOptions   = collect(array_merge(['M.O'], $savedChargedTo))->unique()->sort()->values()->toArray();
+        $unitOptions        = collect(array_merge(['LITERS'], $savedUnits))->unique()->sort()->values()->toArray();
         $particularsOptions = collect(array_merge(['XCS'], $savedParticulars))->unique()->sort()->values()->toArray();
-        $driverOptions    = collect($savedDrivers)->unique()->sort()->values()->toArray();
+        $driverOptions      = collect($savedDrivers)->unique()->sort()->values()->toArray();
 
         $search = $request->input('ws_search', '');
         $sort   = $request->input('ws_sort', 'latest');
 
-        $query = FuelWithdrawalSlip::query()->standalone()->active()->with('fuelRecord');
+        $query = FuelWithdrawalSlip::query()->standalone()->active()->with(['fuelRecord', 'creator', 'departmentHead']);
 
         if ($user->hasRole('driver')) {
             $query->where('user_id', $user->user_id);
-        } elseif ($user->hasRole('fuel_staff')) {
-            $query->where('status', 'pending');
-            $query->where(function($q) {
-                $q->whereHas('creator', function ($q2) {
-                    $q2->where('role', 'driver');
-                })->orWhereNull('user_id');
-            });
+        } elseif ($user->hasRole('department_head')) {
+            $deptUserIds = User::where('department', $user->department)->pluck('user_id')->toArray();
+            $query->whereIn('user_id', $deptUserIds);
         }
 
         if (filled($search)) {
@@ -125,13 +124,21 @@ class WithdrawalSlipController extends FuelController
             'purpose'     => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $isFuelStaff = $request->user()->hasRole('fuel_staff');
+        $user = $request->user();
+
+        if ($user->hasRole('driver')) {
+            $status = 'pending_dept_head';
+        } elseif ($user->hasRole('department_head')) {
+            $status = 'pending_staff';
+        } else {
+            $status = 'approved';
+        }
 
         $slip = FuelWithdrawalSlip::create([
             ...$validated,
-            'issued_by' => $request->user()->name,
-            'user_id'   => $request->user()->user_id,
-            'status'    => $isFuelStaff ? 'approved' : 'pending',
+            'issued_by' => $user->name,
+            'user_id'   => $user->user_id,
+            'status'    => $status,
         ]);
 
         $this->logFuelActivity(
@@ -139,57 +146,203 @@ class WithdrawalSlipController extends FuelController
             "Created withdrawal slip #{$slip->slip_number}"
         );
 
+        // Notify Department Head if filed by Driver
+        if ($status === 'pending_dept_head') {
+            $deptHeads = User::where('role', 'department_head')
+                ->where('department', $user->department)
+                ->get();
+
+            foreach ($deptHeads as $head) {
+                Notification::create([
+                    'user_id' => $head->user_id,
+                    'title'   => 'New Withdrawal Slip Pending Approval',
+                    'message' => "Driver {$user->name} requested withdrawal slip #{$slip->slip_number} for {$slip->plate_number}. Requires your approval.",
+                    'sent_at' => now(),
+                ]);
+            }
+
+            $message = 'Withdrawal slip submitted to your Department Head for approval.';
+        } elseif ($status === 'pending_staff') {
+            $fuelStaffs = User::where('role', 'fuel_staff')->get();
+            foreach ($fuelStaffs as $fs) {
+                Notification::create([
+                    'user_id' => $fs->user_id,
+                    'title'   => 'Withdrawal Slip Approved by Department Head',
+                    'message' => "Withdrawal slip #{$slip->slip_number} for {$slip->plate_number} requires fuel staff approval.",
+                    'sent_at' => now(),
+                ]);
+            }
+            $message = 'Withdrawal slip submitted to Fuel Staff for approval.';
+        } else {
+            $message = 'Withdrawal slip created and approved.';
+        }
+
         if ($request->has('print') && $slip->isApproved()) {
             return redirect()->route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id)
                 ->with('success', 'Withdrawal slip saved. Ready to print.');
         }
 
-        $message = $slip->isPending() 
-            ? 'Withdrawal slip requested successfully. Awaiting approval.' 
-            : 'Withdrawal slip saved successfully.';
-
-        return redirect()->route('fuel.withdrawal-slip.index')
-            ->with('success', $message);
+        return redirect()->route('fuel.withdrawal-slip.index')->with('success', $message);
     }
 
     /**
-     * Show a slip for review by Fuel Staff before approval.
+     * Department Head approves a withdrawal slip.
      */
-    public function review(Request $request, FuelWithdrawalSlip $withdrawalSlip)
+    public function deptHeadApprove(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
-        return view('fuel.withdrawal-slip.review', [
-            'slip' => $withdrawalSlip->load('creator'),
-        ]);
-    }
+        $user = $request->user();
 
-    /**
-     * Approve a pending withdrawal slip.
-     */
-    public function approve(Request $request, FuelWithdrawalSlip $withdrawalSlip)
-    {
-        if (!$withdrawalSlip->isPending()) {
-            return redirect()->route('fuel.withdrawal-slip.index')
-                ->with('error', 'This slip has already been approved.');
+        if (!in_array($user->role, ['department_head', 'admin'], true)) {
+            abort(403, 'Unauthorized action.');
         }
 
         $withdrawalSlip->update([
-            'status' => 'approved',
-            'approved_by' => $request->user()->name,
+            'status'                => 'pending_staff',
+            'dept_head_id'          => $user->user_id,
+            'dept_head_approved_at' => now(),
         ]);
 
+        // Notify Fuel Staff
+        $fuelStaffs = User::whereIn('role', ['fuel_staff', 'admin'])->get();
+        foreach ($fuelStaffs as $fs) {
+            Notification::create([
+                'user_id' => $fs->user_id,
+                'title'   => 'Withdrawal Slip Approved by Department Head',
+                'message' => "Withdrawal slip #{$withdrawalSlip->slip_number} for {$withdrawalSlip->plate_number} was approved by Department Head {$user->name}. Awaiting Fuel Staff approval.",
+                'sent_at' => now(),
+            ]);
+        }
+
+        // Notify Driver
+        if ($withdrawalSlip->user_id) {
+            Notification::create([
+                'user_id' => $withdrawalSlip->user_id,
+                'title'   => 'Withdrawal Slip Approved by Department Head',
+                'message' => "Your withdrawal slip #{$withdrawalSlip->slip_number} was approved by your department head and forwarded to Fuel Staff.",
+                'sent_at' => now(),
+            ]);
+        }
+
         $slipNumber = $withdrawalSlip->slip_number ?? $withdrawalSlip->fuel_withdrawal_slip_id;
-        $this->logFuelActivity(
-            'withdrawal_slip_approve',
-            "Approved withdrawal slip #{$slipNumber}"
-        );
+        $this->logFuelActivity('withdrawal_slip_dept_approve', "Department Head approved withdrawal slip #{$slipNumber}");
+
+        return back()->with('success', "Withdrawal slip #{$slipNumber} approved and forwarded to Fuel Staff.");
+    }
+
+    /**
+     * Fuel Staff approves a pending withdrawal slip.
+     */
+    public function approve(Request $request, FuelWithdrawalSlip $withdrawalSlip)
+    {
+        $user = $request->user();
+
+        if (!in_array($user->role, ['fuel_staff', 'admin'], true)) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $withdrawalSlip->update([
+            'status'      => 'approved',
+            'approved_by' => $user->name,
+        ]);
+
+        if ($withdrawalSlip->user_id) {
+            Notification::create([
+                'user_id' => $withdrawalSlip->user_id,
+                'title'   => 'Withdrawal Slip Final Approval',
+                'message' => "Your withdrawal slip #{$withdrawalSlip->slip_number} has been fully approved by Fuel Staff.",
+                'sent_at' => now(),
+            ]);
+        }
+
+        $slipNumber = $withdrawalSlip->slip_number ?? $withdrawalSlip->fuel_withdrawal_slip_id;
+        $this->logFuelActivity('withdrawal_slip_approve', "Approved withdrawal slip #{$slipNumber}");
 
         return redirect()->route('fuel.withdrawal-slip.index')
             ->with('success', "Withdrawal slip #{$slipNumber} has been approved.");
     }
 
     /**
-     * Show a saved slip for printing.
+     * Decline a withdrawal slip with required feedback.
      */
+    public function decline(Request $request, FuelWithdrawalSlip $withdrawalSlip)
+    {
+        $user = $request->user();
+
+        if (!in_array($user->role, ['department_head', 'fuel_staff', 'admin'], true)) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $validated = $request->validate([
+            'feedback' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $withdrawalSlip->update([
+            'status'   => 'declined',
+            'feedback' => $validated['feedback'],
+        ]);
+
+        if ($withdrawalSlip->user_id) {
+            Notification::create([
+                'user_id' => $withdrawalSlip->user_id,
+                'title'   => 'Withdrawal Slip Declined',
+                'message' => "Your withdrawal slip #{$withdrawalSlip->slip_number} was declined by {$user->name}. Feedback: {$validated['feedback']}",
+                'sent_at' => now(),
+            ]);
+        }
+
+        $slipNumber = $withdrawalSlip->slip_number ?? $withdrawalSlip->fuel_withdrawal_slip_id;
+        $this->logFuelActivity('withdrawal_slip_decline', "Declined withdrawal slip #{$slipNumber}");
+
+        return back()->with('success', "Withdrawal slip #{$slipNumber} declined with feedback provided.");
+    }
+
+    /**
+     * Edit form / data for a withdrawal slip.
+     */
+    public function edit(Request $request, FuelWithdrawalSlip $withdrawalSlip)
+    {
+        $user = $request->user();
+
+        return view('fuel.withdrawal-slip.edit', [
+            'slip' => $withdrawalSlip,
+        ]);
+    }
+
+    /**
+     * Update withdrawal slip details.
+     */
+    public function update(Request $request, FuelWithdrawalSlip $withdrawalSlip)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'slip_number' => ['nullable', 'string', 'max:50'],
+            'date'        => ['required', 'date'],
+            'charged_to'  => ['required', 'string', 'max:255'],
+            'driver_name' => ['required', 'string', 'max:255'],
+            'plate_number'=> ['required', 'string', 'max:255'],
+            'approved_by' => ['nullable', 'string', 'max:255'],
+            'quantity'    => ['required', 'numeric', 'min:0.01'],
+            'unit'        => ['required', 'string', 'max:100'],
+            'particulars' => ['required', 'string', 'max:255'],
+            'purpose'     => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $withdrawalSlip->update($validated);
+
+        $slipNumber = $withdrawalSlip->slip_number ?? $withdrawalSlip->fuel_withdrawal_slip_id;
+        $this->logFuelActivity('withdrawal_slip_update', "Updated withdrawal slip #{$slipNumber}");
+
+        return redirect()->route('fuel.withdrawal-slip.index')->with('success', "Withdrawal slip #{$slipNumber} updated.");
+    }
+
+    public function review(Request $request, FuelWithdrawalSlip $withdrawalSlip)
+    {
+        return view('fuel.withdrawal-slip.review', [
+            'slip' => $withdrawalSlip->load(['creator', 'departmentHead']),
+        ]);
+    }
+
     public function print(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
         return view('fuel.withdrawal-slip.print', [
@@ -197,9 +350,6 @@ class WithdrawalSlipController extends FuelController
         ]);
     }
 
-    /**
-     * Delete a withdrawal slip (only if not yet used in a fuel record).
-     */
     public function destroy(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
         if ($withdrawalSlip->isUsedInRecord()) {
@@ -208,21 +358,14 @@ class WithdrawalSlipController extends FuelController
         }
 
         $slipNumber = $withdrawalSlip->slip_number ?? $withdrawalSlip->fuel_withdrawal_slip_id;
-
         $withdrawalSlip->delete();
 
-        $this->logFuelActivity(
-            'withdrawal_slip_delete',
-            "Deleted withdrawal slip #{$slipNumber}"
-        );
+        $this->logFuelActivity('withdrawal_slip_delete', "Deleted withdrawal slip #{$slipNumber}");
 
         return redirect()->route('fuel.withdrawal-slip.index')
             ->with('success', "Withdrawal slip #{$slipNumber} has been deleted.");
     }
 
-    /**
-     * Archive a withdrawal slip.
-     */
     public function archive(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
         if (!$withdrawalSlip->isUsedInRecord()) {
@@ -233,34 +376,25 @@ class WithdrawalSlipController extends FuelController
         $withdrawalSlip->update(['is_archived' => true]);
 
         $slipNumber = $withdrawalSlip->slip_number ?? $withdrawalSlip->fuel_withdrawal_slip_id;
-        $this->logFuelActivity(
-            'withdrawal_slip_archive',
-            "Archived withdrawal slip #{$slipNumber}"
-        );
+        $this->logFuelActivity('withdrawal_slip_archive', "Archived withdrawal slip #{$slipNumber}");
 
         return redirect()->back()
             ->with('success', "Withdrawal slip #{$slipNumber} has been archived.");
     }
 
-    /**
-     * Show archived withdrawal slips.
-     */
     public function archived(Request $request)
     {
         $search = $request->input('ws_search', '');
         $sort   = $request->input('ws_sort', 'latest');
 
-        $query = FuelWithdrawalSlip::query()->standalone()->archived()->with('fuelRecord');
+        $query = FuelWithdrawalSlip::query()->standalone()->archived()->with(['fuelRecord', 'creator']);
 
         $user = $request->user();
         if ($user->hasRole('driver')) {
             $query->where('user_id', $user->user_id);
-        } elseif ($user->hasRole('fuel_staff')) {
-            $query->where(function($q) {
-                $q->whereHas('creator', function ($q2) {
-                    $q2->where('role', 'driver');
-                })->orWhereNull('user_id');
-            });
+        } elseif ($user->hasRole('department_head')) {
+            $deptUserIds = User::where('department', $user->department)->pluck('user_id')->toArray();
+            $query->whereIn('user_id', $deptUserIds);
         }
 
         if (filled($search)) {
@@ -287,25 +421,19 @@ class WithdrawalSlipController extends FuelController
         ]);
     }
 
-    /**
-     * Show approved withdrawal slips.
-     */
     public function approved(Request $request)
     {
         $search = $request->input('ws_search', '');
         $sort   = $request->input('ws_sort', 'latest');
 
-        $query = FuelWithdrawalSlip::query()->standalone()->active()->where('status', 'approved')->with('fuelRecord');
+        $query = FuelWithdrawalSlip::query()->standalone()->active()->where('status', 'approved')->with(['fuelRecord', 'creator']);
 
         $user = $request->user();
         if ($user->hasRole('driver')) {
             $query->where('user_id', $user->user_id);
-        } elseif ($user->hasRole('fuel_staff')) {
-            $query->where(function($q) {
-                $q->whereHas('creator', function ($q2) {
-                    $q2->where('role', 'driver');
-                })->orWhereNull('user_id');
-            });
+        } elseif ($user->hasRole('department_head')) {
+            $deptUserIds = User::where('department', $user->department)->pluck('user_id')->toArray();
+            $query->whereIn('user_id', $deptUserIds);
         }
 
         if (filled($search)) {

@@ -27,26 +27,28 @@ return new class extends Migration
             }
         });
 
-        if (Schema::hasColumn('vehicles', 'created_by_user_id')) {
-            DB::statement('ALTER TABLE vehicles MODIFY created_by_user_id INT NULL');
-        }
+        if (DB::getDriverName() === 'mysql') {
+            if (Schema::hasColumn('vehicles', 'created_by_user_id')) {
+                DB::statement('ALTER TABLE vehicles MODIFY created_by_user_id INT NULL');
+            }
 
-        $foreignKeyExists = collect(DB::select("
-            SELECT CONSTRAINT_NAME
-            FROM information_schema.KEY_COLUMN_USAGE
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'vehicles'
-              AND COLUMN_NAME = 'created_by_user_id'
-              AND REFERENCED_TABLE_NAME = 'users'
-        "))->isNotEmpty();
+            $foreignKeyExists = collect(DB::select("
+                SELECT CONSTRAINT_NAME
+                FROM information_schema.KEY_COLUMN_USAGE
+                WHERE TABLE_SCHEMA = DATABASE()
+                  AND TABLE_NAME = 'vehicles'
+                  AND COLUMN_NAME = 'created_by_user_id'
+                  AND REFERENCED_TABLE_NAME = 'users'
+            "))->isNotEmpty();
 
-        if (! $foreignKeyExists) {
-            Schema::table('vehicles', function (Blueprint $table) {
-                $table->foreign('created_by_user_id')
-                    ->references('user_id')
-                    ->on('users')
-                    ->nullOnDelete();
-            });
+            if (! $foreignKeyExists) {
+                Schema::table('vehicles', function (Blueprint $table) {
+                    $table->foreign('created_by_user_id')
+                        ->references('user_id')
+                        ->on('users')
+                        ->nullOnDelete();
+                });
+            }
         }
     }
 

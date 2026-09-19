@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
+use App\Models\Vehicle;
+
 class DepartmentUserManagementController extends Controller
 {
     private const ROLES = 'department_head';
@@ -38,11 +40,17 @@ class DepartmentUserManagementController extends Controller
             default => $query->orderBy('name', 'asc'),
         };
 
+        $users = $query->get();
+
+        // Get all vehicles grouped by department or assigned user for quick display
+        $allVehicles = Vehicle::orderBy('vehicle_type', 'asc')->orderBy('plate_number', 'asc')->get();
+
         return view('department_users.index', [
-            'users'       => $query->get(),
+            'users'       => $users,
             'search'      => $search ?? '',
             'sort'        => $sort,
             'departments' => User::whereNotNull('department')->where('department', '!=', '')->pluck('department')->unique()->sort()->values(),
+            'allVehicles' => $allVehicles,
         ]);
     }
 
@@ -66,6 +74,8 @@ class DepartmentUserManagementController extends Controller
             'must_change_password' => true,
             'is_active' => true,
         ]);
+
+        \App\Services\VehicleAssignmentService::syncAssignmentsForUser($user);
 
         Mail::to($user->email)->send(new TemporaryPasswordMail($temporaryPassword, 'new_account'));
 
@@ -116,6 +126,8 @@ class DepartmentUserManagementController extends Controller
 
         $department_user->save();
 
+        \App\Services\VehicleAssignmentService::syncAssignmentsForUser($department_user);
+
         return redirect()->route('department-users.index')->with('success', 'User updated successfully.');
     }
 
@@ -150,5 +162,32 @@ class DepartmentUserManagementController extends Controller
         $department_user->delete();
 
         return back()->with('success', 'User deleted successfully.');
+    }
+
+    public function assignVehicle(Request $request)
+    {
+        $validated = $request->validate([
+            'vehicle_id' => ['required', 'exists:vehicles,vehicle_id'],
+            'department' => ['required', 'string', 'max:255'],
+        ]);
+
+        $vehicle = Vehicle::findOrFail($validated['vehicle_id']);
+        $vehicle->department = $validated['department'];
+        $vehicle->save();
+
+        \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle);
+
+        return back()->with('success', "Vehicle {$vehicle->display_identifier} assigned to {$validated['department']} department.");
+    }
+
+    public function removeVehicle(Vehicle $vehicle)
+    {
+        $oldDepartment = $vehicle->department;
+        $vehicle->department = null;
+        $vehicle->save();
+
+        \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle, $oldDepartment);
+
+        return back()->with('success', "Vehicle {$vehicle->display_identifier} removed from {$oldDepartment} department.");
     }
 }

@@ -733,44 +733,80 @@
                     <td>{{ $slip->unit ?? '—' }}</td>
                     <td>{{ $slip->particulars ?? '—' }}</td>
                     <td>
-                        @if($slip->isPending())
-                            <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#fef3c7;color:#92400e;font-size:0.75rem;font-weight:600;border-radius:999px;">Pending</span>
+                        @if($slip->status === 'pending_dept_head' || ($slip->status === 'pending' && $slip->creator?->role === 'driver'))
+                            <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#fef3c7;color:#92400e;font-size:0.75rem;font-weight:600;border-radius:999px;">
+                                Pending Dept Head
+                            </span>
+                        @elseif($slip->status === 'pending_staff' || $slip->status === 'pending')
+                            <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#dbeafe;color:#1e40af;font-size:0.75rem;font-weight:600;border-radius:999px;">
+                                Pending Fuel Staff
+                            </span>
+                        @elseif($slip->isApproved())
+                            <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#dcfce7;color:#166534;font-size:0.75rem;font-weight:600;border-radius:999px;">
+                                Approved
+                            </span>
+                        @elseif($slip->isDeclined())
+                            <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#fee2e2;color:#991b1b;font-size:0.75rem;font-weight:600;border-radius:999px;">
+                                Declined
+                            </span>
                         @else
-                            <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#dcfce7;color:#166534;font-size:0.75rem;font-weight:600;border-radius:999px;">Approved</span>
+                            <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#f3f4f6;color:#374151;font-size:0.75rem;font-weight:600;border-radius:999px;">
+                                {{ ucfirst($slip->status) }}
+                            </span>
+                        @endif
+                        @if($slip->isDeclined() && $slip->feedback)
+                            <div class="text-xs text-red-600 mt-1 font-medium">Feedback: {{ $slip->feedback }}</div>
                         @endif
                     </td>
                     <td style="text-align:center; white-space:nowrap;">
                         <div style="display:flex;gap:0.4rem;justify-content:center;align-items:center;">
-                            @if(!$slip->isUsedInRecord())
-                                @if(auth()->user()->hasRole('fuel_staff') && $slip->isPending())
-                                    <a href="{{ route('fuel.withdrawal-slip.review', $slip->fuel_withdrawal_slip_id) }}" 
-                                       class="ws-action-btn ws-action-btn--primary" style="background:#f59e0b;" title="Review & Approve this slip">
-                                        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                        Review
-                                    </a>
-                                @elseif($slip->isApproved())
-                                    <a href="{{ route('fuel.records.create', [
-                                            'ws_id'           => $slip->fuel_withdrawal_slip_id,
-                                            'ws_slip_number'  => $slip->slip_number,
-                                            'ws_date'         => $slip->date?->format('Y-m-d'),
-                                            'ws_charged_to'   => $slip->charged_to,
-                                            'ws_driver_name'  => $slip->driver_name,
-                                            'ws_plate_number' => $slip->plate_number,
-                                            'ws_quantity'     => $slip->quantity,
-                                            'ws_unit'         => $slip->unit,
-                                            'ws_particulars'  => $slip->particulars,
-                                            'ws_approved_by'  => $slip->approved_by,
-                                        ]) }}"
-                                       class="ws-action-btn ws-action-btn--primary"
-                                       title="Use this slip to create a Fuel Record">
-                                        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-                                        Use in Record
-                                    </a>
-                                @endif
+                            {{-- Department Head Approve Action --}}
+                            @if(auth()->user()->hasRole('department_head') && $slip->isPendingDeptHead())
+                                <form method="POST" action="{{ route('fuel.withdrawal-slip.dept-head-approve', $slip) }}" class="inline">
+                                    @csrf @method('PATCH')
+                                    <button type="submit" class="ws-action-btn ws-action-btn--primary" style="background:#16a34a;" title="Approve this slip">
+                                        Approve
+                                    </button>
+                                </form>
+                                <button type="button" class="ws-action-btn" style="background:#dc2626;color:#fff;" onclick="openDeclineWsModal({{ $slip->fuel_withdrawal_slip_id }})" title="Decline this slip">
+                                    Decline
+                                </button>
+                            @endif
+
+                            {{-- Fuel Staff / Admin Approve Action --}}
+                            @if((auth()->user()->hasRole('fuel_staff') || auth()->user()->hasRole('admin')) && $slip->isPendingStaff())
+                                <form method="POST" action="{{ route('fuel.withdrawal-slip.approve', $slip) }}" class="inline">
+                                    @csrf @method('PATCH')
+                                    <button type="submit" class="ws-action-btn ws-action-btn--primary" style="background:#16a34a;" title="Approve this slip">
+                                        Approve
+                                    </button>
+                                </form>
+                                <button type="button" class="ws-action-btn" style="background:#dc2626;color:#fff;" onclick="openDeclineWsModal({{ $slip->fuel_withdrawal_slip_id }})" title="Decline this slip">
+                                    Decline
+                                </button>
+                            @endif
+
+                            @if(!$slip->isUsedInRecord() && $slip->isApproved())
+                                <a href="{{ route('fuel.records.create', [
+                                        'ws_id'           => $slip->fuel_withdrawal_slip_id,
+                                        'ws_slip_number'  => $slip->slip_number,
+                                        'ws_date'         => $slip->date?->format('Y-m-d'),
+                                        'ws_charged_to'   => $slip->charged_to,
+                                        'ws_driver_name'  => $slip->driver_name,
+                                        'ws_plate_number' => $slip->plate_number,
+                                        'ws_quantity'     => $slip->quantity,
+                                        'ws_unit'         => $slip->unit,
+                                        'ws_particulars'  => $slip->particulars,
+                                        'ws_approved_by'  => $slip->approved_by,
+                                    ]) }}"
+                                   class="ws-action-btn ws-action-btn--primary"
+                                   title="Use this slip to create a Fuel Record">
+                                    <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                                    Use in Record
+                                </a>
                             @endif
 
                             @if($slip->isApproved())
-                                {{-- Print slip --}}
                                 <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
                                    class="ws-action-btn ws-action-btn--print"
                                    title="Print this slip"
@@ -788,7 +824,6 @@
                                     Download
                                 </a>
                             @endif
-
                         </div>
                     </td>
                 </tr>
@@ -1193,5 +1228,41 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
     renderList('');
 });
 
+</script>
+
+<!-- Decline Withdrawal Slip Modal -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 hidden" id="declineWsModalBackdrop">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
+        <div class="bg-red-700 px-6 py-4 flex items-center justify-between text-white">
+            <h3 class="font-bold text-lg">Decline Withdrawal Slip</h3>
+            <button type="button" onclick="closeDeclineWsModal()" class="text-white hover:text-gray-200 text-xl font-bold">✕</button>
+        </div>
+        <form method="POST" id="declineWsForm" action="">
+            @csrf @method('PATCH')
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">
+                        Feedback / Reason for Decline <span class="text-red-500">*</span>
+                    </label>
+                    <textarea name="feedback" required rows="4" class="w-full rounded-md border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:ring-red-500" placeholder="Please provide feedback or reason for declining this request..."></textarea>
+                </div>
+            </div>
+            <div class="bg-gray-50 px-6 py-3 border-t flex justify-end gap-2">
+                <button type="button" onclick="closeDeclineWsModal()" class="px-4 py-2 bg-gray-500 text-white rounded-md text-sm font-medium hover:bg-gray-600">Cancel</button>
+                <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-md text-sm font-medium hover:bg-red-700">Confirm Decline</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openDeclineWsModal(slipId) {
+    const form = document.getElementById('declineWsForm');
+    form.action = '/fuel/withdrawal-slip/' + slipId + '/decline';
+    document.getElementById('declineWsModalBackdrop').classList.remove('hidden');
+}
+function closeDeclineWsModal() {
+    document.getElementById('declineWsModalBackdrop').classList.add('hidden');
+}
 </script>
 @endsection

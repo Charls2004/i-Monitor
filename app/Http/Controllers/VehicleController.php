@@ -286,6 +286,8 @@ class VehicleController extends Controller
 
         $this->vehicleQrService->generateFor($vehicle);
 
+        \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle);
+
         ActivityLog::create([
             'user_id' => auth()->id(),
             'action' => 'vehicle_create',
@@ -411,6 +413,12 @@ class VehicleController extends Controller
             'remarks',
         ])->all();
 
+        // Only Admin can assign/change vehicle department
+        if (! $request->user()->hasRole('admin')) {
+            $updatePayload['assigned_to'] = $vehicle->assigned_to;
+            $updatePayload['department']  = $vehicle->department;
+        }
+
         if ($request->hasFile('vehicle_image')) {
             if ($vehicle->image_path) {
                 Storage::disk('public')->delete($vehicle->image_path);
@@ -419,8 +427,11 @@ class VehicleController extends Controller
         }
 
         $oldStatus = $vehicle->status;
+        $oldAssignedTo = $vehicle->assigned_to;
 
         $vehicle->update($updatePayload);
+
+        \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle, $oldAssignedTo);
 
         // If status just changed TO unserviceable, notify ASSIGNED fuel staff
         if ($oldStatus !== 'unserviceable' && $vehicle->status === 'unserviceable') {

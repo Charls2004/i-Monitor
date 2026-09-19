@@ -50,13 +50,16 @@
     @endif
 
     <!-- ==================== Withdrawal Slip ==================== -->
+    @php
+        $isWsLocked = !empty($wsPrefill) || old('source_withdrawal_slip_id') || ($record->exists && $record->withdrawalSlip && $record->withdrawalSlip->issued_by);
+    @endphp
     <div class="maint-panel-card mb-6" id="withdrawalSlipSection">
         <div class="maint-panel-card__header border-b border-gray-100 bg-gray-50/50 px-6 py-4" style="display:flex;align-items:center;justify-content:space-between;">
             <h3 class="text-lg font-bold text-gray-900">Withdrawal Slip</h3>
-            @if(!empty($wsPrefill))
-            <span style="display:inline-flex;align-items:center;gap:0.4rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:999px;padding:0.2rem 0.75rem;font-size:0.75rem;font-weight:600;color:#166534;">
-                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                Auto-filled from Withdrawal Slip
+            @if($isWsLocked)
+            <span style="display:inline-flex;align-items:center;gap:0.4rem;background:#fef2f2;border:1px solid #fca5a5;border-radius:999px;padding:0.25rem 0.85rem;font-size:0.75rem;font-weight:700;color:#991b1b;">
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                Auto-filled from Withdrawal Slip (Locked)
             </span>
             @endif
         </div>
@@ -64,68 +67,75 @@
             @php
                 // Helper: get value with wsPrefill as fallback for new records
                 $wsVal = fn($key, $fallback = null) => old('withdrawal_slip.'.$key, $record->withdrawalSlip ? ($record->withdrawalSlip->$key ?? $fallback) : ($wsPrefill[$key] ?? $fallback));
+                $lockAttr = $isWsLocked ? 'readonly' : '';
+                $lockClass = $isWsLocked ? 'bg-slate-100 text-slate-600 cursor-not-allowed pointer-events-none' : '';
             @endphp
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Slip Number</label>
-                    <div class="maint-field__box">
-                        <input type="text" name="withdrawal_slip[slip_number]" value="{{ $wsVal('slip_number') }}" placeholder="e.g. 0001">
+                    <div class="maint-field__box {{ $lockClass }}">
+                        <input type="text" name="withdrawal_slip[slip_number]" value="{{ $wsVal('slip_number') }}" placeholder="e.g. 0001" {{ $lockAttr }}>
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Date</label>
-                    <div class="maint-field__box">
-                        <input type="date" name="withdrawal_slip[date]" value="{{ $wsVal('date', now()->format('Y-m-d')) }}">
+                    <div class="maint-field__box {{ $lockClass }}">
+                        <input type="date" name="withdrawal_slip[date]" value="{{ $wsVal('date', now()->format('Y-m-d')) }}" {{ $lockAttr }}>
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Charged To</label>
-                    <div class="maint-field__box">
-                        <input type="text" name="withdrawal_slip[charged_to]" value="{{ $wsVal('charged_to') }}" placeholder="e.g. Mayor's Office">
+                    <div class="maint-field__box {{ $lockClass }}">
+                        <input type="text" name="withdrawal_slip[charged_to]" value="{{ $wsVal('charged_to') }}" placeholder="e.g. Mayor's Office" {{ $lockAttr }}>
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Driver Name</label>
-                    <div class="maint-field__box">
-                        <input type="text" name="withdrawal_slip[driver_name]" value="{{ $wsVal('driver_name', $record->tripTicket?->driver_name) }}" placeholder="Driver's full name">
+                    <div class="maint-field__box {{ $lockClass }}">
+                        <input type="text" name="withdrawal_slip[driver_name]" value="{{ $wsVal('driver_name', $record->tripTicket?->driver_name) }}" placeholder="Driver's full name" {{ $lockAttr }}>
                     </div>
                     <p class="maint-field__hint">Auto-filled from Trip Ticket if blank.</p>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Plate Number</label>
-                    <div class="maint-field__box">
-                        <input type="text" name="withdrawal_slip[plate_number]" value="{{ $wsVal('plate_number', $record->tripTicket?->plate_number) }}" placeholder="Plate / Serial number">
+                    <div class="maint-field__box {{ $lockClass }}">
+                        <input type="text" name="withdrawal_slip[plate_number]" value="{{ $wsVal('plate_number', $record->tripTicket?->plate_number) }}" placeholder="Plate / Serial number" {{ $lockAttr }}>
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Approved By</label>
-                    <div class="maint-field__box">
-                        <input type="text" name="withdrawal_slip[approved_by]" value="{{ $wsVal('approved_by') }}" placeholder="Approving officer name">
+                    <div class="maint-field__box {{ $lockClass }}">
+                        <input type="text" name="withdrawal_slip[approved_by]" value="{{ $wsVal('approved_by') }}" placeholder="Approving officer name" {{ $lockAttr }}>
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Quantity (Liters) <span class="text-red-500">*</span></label>
-                    <div class="maint-field__box">
-                        <input type="number" id="ws_quantity" name="withdrawal_slip[quantity]" value="{{ $wsVal('quantity', $record->liters) }}" step="0.01" min="0" oninput="checkLiters(); updateWords()">
+                    <div class="maint-field__box {{ $lockClass }}">
+                        <input type="number" id="ws_quantity" name="withdrawal_slip[quantity]" value="{{ $wsVal('quantity', $record->liters) }}" step="0.01" min="0" oninput="checkLiters(); updateWords()" {{ $lockAttr }}>
                     </div>
                     <div id="ws_warning" class="text-xs text-amber-600 hidden mt-1 font-medium">⚠ Quantity differs from Fuel Summary liters.</div>
                     <p id="ws_quantity_words" class="maint-field__hint text-blue-700 font-medium"></p>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Unit</label>
-                    <div class="maint-field__box">
+                    <div class="maint-field__box {{ $lockClass }}">
                         @php $wsUnit = $wsVal('unit', 'Liters'); @endphp
-                        <select name="withdrawal_slip[unit]">
-                            <option value="Liters" {{ strtolower($wsUnit) === 'liters' ? 'selected' : '' }}>Liters</option>
-                            <option value="Gallons" {{ strtolower($wsUnit) === 'gallons' ? 'selected' : '' }}>Gallons</option>
-                            <option value="LITERS" {{ strtoupper($wsUnit) === 'LITERS' && $wsUnit !== 'Liters' ? 'selected' : '' }}>LITERS</option>
-                        </select>
+                        @if($isWsLocked)
+                            <input type="hidden" name="withdrawal_slip[unit]" value="{{ $wsUnit }}">
+                            <input type="text" value="{{ $wsUnit }}" readonly class="bg-slate-100 text-slate-600 cursor-not-allowed">
+                        @else
+                            <select name="withdrawal_slip[unit]">
+                                <option value="Liters" {{ strtolower($wsUnit) === 'liters' ? 'selected' : '' }}>Liters</option>
+                                <option value="Gallons" {{ strtolower($wsUnit) === 'gallons' ? 'selected' : '' }}>Gallons</option>
+                                <option value="LITERS" {{ strtoupper($wsUnit) === 'LITERS' && $wsUnit !== 'Liters' ? 'selected' : '' }}>LITERS</option>
+                            </select>
+                        @endif
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Particulars</label>
-                    <div class="maint-field__box">
-                        <input type="text" name="withdrawal_slip[particulars]" value="{{ $wsVal('particulars', 'XCS') }}">
+                    <div class="maint-field__box {{ $lockClass }}">
+                        <input type="text" name="withdrawal_slip[particulars]" value="{{ $wsVal('particulars', 'XCS') }}" {{ $lockAttr }}>
                     </div>
                 </div>
             </div>

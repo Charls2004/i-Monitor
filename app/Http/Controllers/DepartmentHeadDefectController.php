@@ -20,6 +20,9 @@ class DepartmentHeadDefectController extends Controller
             ->pluck('user_id')
             ->toArray();
 
+        // Include department head's own reports as well
+        $driverIds[] = $head->user_id;
+
         // Get pending reports
         $pendingReports = DefectReport::with(['vehicle', 'reporter'])
             ->whereIn('reported_by', $driverIds)
@@ -28,7 +31,7 @@ class DepartmentHeadDefectController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        // Get reports they already approved/rejected (for history)
+        // Get reports they already approved/declined (for history)
         $historyReports = DefectReport::with(['vehicle', 'reporter'])
             ->whereIn('reported_by', $driverIds)
             ->whereIn('status', ['awaiting_signature', 'signature_received', 'maintenance_created', 'rejected'])
@@ -36,7 +39,7 @@ class DepartmentHeadDefectController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        // Get vehicles in their department for filing on behalf
+        // Get vehicles in their department
         $departmentVehicles = Vehicle::where('department', $head->department)
             ->orderBy('plate_number')
             ->get();
@@ -52,7 +55,6 @@ class DepartmentHeadDefectController extends Controller
     {
         $head = auth()->user();
 
-        // Ensure this report belongs to a driver in their department
         $driver = $defect->reporter;
         if (!$driver || $driver->department !== $head->department) {
             abort(403, 'Unauthorized action.');
@@ -65,29 +67,28 @@ class DepartmentHeadDefectController extends Controller
         $defect->update([
             'status' => 'awaiting_signature',
             'approved_by' => $head->user_id,
+            'dept_head_approved_at' => now(),
         ]);
 
-        // Notify Staff
         $this->notifyStaff(
             "New defect report ({$defect->ref_number}) approved for vehicle " .
             ($defect->vehicle->display_identifier ?? '—') .
-            ". Awaiting signed copy.",
+            ". Awaiting maintenance processing.",
             $defect->vehicle_id
         );
 
-        // Notify Driver
         Notification::create([
             'user_id'    => $defect->reported_by,
             'vehicle_id' => $defect->vehicle_id,
             'title'      => 'Defect Report Approved',
-            'message'    => "Your defect report ({$defect->ref_number}) has been approved by your department head.",
+            'message'    => "Your defect report ({$defect->ref_number}) has been approved by your department head and sent to maintenance staff.",
             'sent_at'    => now(),
         ]);
 
         return back()->with('success', "Report {$defect->ref_number} approved successfully. It has been forwarded to maintenance staff.");
     }
 
-    public function reject(DefectReport $defect)
+    public function decline(Request $request, DefectReport $defect)
     {
         $head = auth()->user();
 
@@ -96,31 +97,54 @@ class DepartmentHeadDefectController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        if (!$defect->isPendingApproval()) {
-            return back()->with('error', 'This report cannot be rejected right now.');
-        }
-
-        $defect->update([
-            'status' => 'rejected',
+        $validated = $request->validate([
+            'feedback' => ['required', 'string', 'max:1000'],
         ]);
 
-        // Notify Driver
+        $defect->update([
+            'status'   => 'rejected',
+            'feedback' => $validated['feedback'],
+        ]);
+
         Notification::create([
             'user_id'    => $defect->reported_by,
             'vehicle_id' => $defect->vehicle_id,
-            'title'      => 'Defect Report Rejected',
-            'message'    => "Your defect report ({$defect->ref_number}) was rejected by your department head.",
+            'title'      => 'Defect Report Declined',
+            'message'    => "Your defect report ({$defect->ref_number}) was declined by your department head. Reason: {$validated['feedback']}",
             'sent_at'    => now(),
         ]);
 
-        return back()->with('success', "Report {$defect->ref_number} has been rejected.");
+        return back()->with('success', "Report {$defect->ref_number} has been declined with feedback.");
     }
 
-    public function store(Request $request)
+    public function edit(DefectReport $defect)
     {
-        $head = $request->user();
+        $head = auth()->user();
 
-        // Get department vehicles
+        $driver = $defect->reporter;
+        if (!$driver || $driver->department !== $head->department) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $departmentVehicles = Vehicle::where('department', $head->department)
+            ->orderBy('plate_number')
+            ->get();
+
+        return view('department_head.defects.edit', [
+            'defect' => $defect,
+            'departmentVehicles' => $departmentVehicles,
+        ]);
+    }
+
+    public function update(Request $request, DefectReport $defect)
+    {
+        $head = auth()->user();
+
+        $driver = $defect->reporter;
+        if (!$driver || $driver->department !== $head->department) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $departmentVehicleIds = Vehicle::where('department', $head->department)
             ->pluck('vehicle_id')
             ->toArray();
@@ -132,24 +156,49 @@ class DepartmentHeadDefectController extends Controller
             'description' => ['required', 'string', 'max:2000'],
         ]);
 
-        // Filed by department head on behalf of a driver or just for their department
-        // Auto-approve it immediately
+        $defect->update($validated);
+
+        return redirect()->route('department-head.defects.index')
+            ->with('success', "Defect report {$defect->ref_number} updated successfully.");
+    }
+
+    public function reject(DefectReport $defect)
+    {
+        return $this->decline(request(), $defect);
+    }
+
+    public function store(Request $request)
+    {
+        $head = $request->user();
+
+        $departmentVehicleIds = Vehicle::where('department', $head->department)
+            ->pluck('vehicle_id')
+            ->toArray();
+
+        $validated = $request->validate([
+            'vehicle_id'  => ['required', 'integer', 'in:' . implode(',', $departmentVehicleIds ?: [0])],
+            'defect_date' => ['required', 'date', 'before_or_equal:today'],
+            'severity'    => ['required', 'in:minor,moderate,critical'],
+            'description' => ['required', 'string', 'max:2000'],
+        ]);
+
         $report = DefectReport::create([
             ...$validated,
-            'reported_by' => $head->user_id, // Head is reporting it themselves
-            'status'      => 'awaiting_signature', // Skip approval
-            'approved_by' => $head->user_id, // They approved it themselves
+            'reported_by' => $head->user_id,
+            'status'      => 'awaiting_signature',
+            'approved_by' => $head->user_id,
+            'dept_head_approved_at' => now(),
         ]);
 
         $this->notifyStaff(
             "New defect report ({$report->ref_number}) filed and approved for vehicle " .
             ($report->vehicle->display_identifier ?? '—') .
-            " by Department Head {$head->name}. Awaiting signed copy.",
+            " by Department Head {$head->name}.",
             $report->vehicle_id
         );
 
         return redirect()->route('department-head.defects.index')
-            ->with('success', "Report {$report->ref_number} submitted and auto-approved. Please print the request form and sign it.");
+            ->with('success', "Report {$report->ref_number} submitted and auto-approved.");
     }
 
     private function notifyStaff(string $message, ?int $vehicleId): void

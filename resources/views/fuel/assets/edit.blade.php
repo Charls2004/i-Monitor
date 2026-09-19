@@ -53,7 +53,12 @@
             </div>
             <div class="maint-field">
                 <label class="maint-field__label">Assigned Office / Department *</label>
-                <div class="maint-field__box"><input type="text" name="assigned_to" value="{{ old('assigned_to', $vehicle->assigned_to) }}" required></div>
+                @if(auth()->user()->hasRole('admin'))
+                    <div class="maint-field__box"><input type="text" name="assigned_to" value="{{ old('assigned_to', $vehicle->assigned_to) }}" required></div>
+                @else
+                    <div class="maint-field__box bg-gray-100 text-gray-600"><input type="text" value="{{ $vehicle->assigned_to }}" readonly class="cursor-not-allowed bg-gray-100 text-gray-600"></div>
+                    <p class="text-xs text-gray-500 mt-1">Only Administrators can change vehicle department assignments.</p>
+                @endif
             </div>
             <div class="maint-field">
                 <label class="maint-field__label">Status *</label>

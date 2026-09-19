@@ -39,9 +39,13 @@ class FuelRecordController extends FuelController
         $query = FuelRecord::with(['vehicle', 'documents'])
             ->where('is_archived', $archived);
 
-        // Drivers see their own records. Fuel staff sees all records (for assets they manage, which is handled below or inherently)
         if ($user->hasRole('driver')) {
-            $query->where('user_id', $user->user_id);
+            abort(403, 'Drivers are not authorized to access fuel records.');
+        }
+
+        if ($user->hasRole('department_head')) {
+            $deptUserIds = \App\Models\User::where('department', $user->department)->pluck('user_id')->all();
+            $query->whereIn('user_id', $deptUserIds);
         }
 
         if ($year) $query->where('record_year', $year);
@@ -94,8 +98,8 @@ class FuelRecordController extends FuelController
             $records = $records->sortBy(fn($r) => $r->vehicle?->fuel_service_category)->values();
         }
 
-        if ($user->hasRole('driver')) {
-            $managedVehicles = \App\Models\Vehicle::has('managingFuelStaff')
+        if ($user->hasRole('department_head')) {
+            $managedVehicles = \App\Models\Vehicle::where('department', $user->department)
                 ->get()
                 ->sortBy(fn ($v) => $v->fuel_identifier)
                 ->values();
@@ -132,7 +136,11 @@ class FuelRecordController extends FuelController
     public function create(Request $request)
     {
         if ($request->user()->hasRole('driver')) {
-            $managedVehicles = \App\Models\Vehicle::has('managingFuelStaff')->get();
+            abort(403, 'Drivers cannot create fuel records.');
+        }
+
+        if ($request->user()->hasRole('department_head')) {
+            $managedVehicles = \App\Models\Vehicle::where('department', $request->user()->department)->get();
         } else {
             $managedVehicles = $request->user()->managedFuelAssets()->get();
         }

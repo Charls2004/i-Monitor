@@ -17,6 +17,8 @@ class DefectReport extends Model
         'defect_date',
         'department_head_name',
         'status',
+        'feedback',
+        'dept_head_approved_at',
         'approved_by',
         'signed_confirmed_by',
         'signed_confirmed_at',
@@ -25,9 +27,10 @@ class DefectReport extends Model
     ];
 
     protected $casts = [
-        'defect_date'        => 'date',
-        'signed_confirmed_at'=> 'datetime',
-        'is_archived'        => 'boolean',
+        'defect_date'          => 'date',
+        'signed_confirmed_at'  => 'datetime',
+        'dept_head_approved_at'=> 'datetime',
+        'is_archived'          => 'boolean',
     ];
 
     protected $table = 'vehicle_defect_reports';

@@ -35,8 +35,8 @@
     ])
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-1">
+<div class="flex flex-col lg:flex-row items-start gap-6">
+    <div class="dept-form-col w-full lg:w-[260px] shrink-0" style="flex: 0 0 260px;">
         <div class="maint-form-card">
             <div class="maint-form-card__header">
                 <div class="maint-form-card__icon" aria-hidden="true">
@@ -74,7 +74,7 @@
         </div>
     </div>
 
-    <div class="lg:col-span-2">
+    <div class="flex-1 w-full min-w-0" style="flex: 1 1 0%; min-width: 0;">
         <div class="maint-table-card">
             <div class="maint-table-card__header">
                 <h3>System Users</h3>
@@ -122,7 +122,7 @@
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right">
-                                    <div class="maint-row-actions">
+                                    <div class="maint-row-actions flex-nowrap">
                                         <a href="{{ route('users.edit', $u) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit user" aria-label="Edit {{ $u->name }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                         @if(auth()->id() !== $u->user_id)
                                             <form method="POST" action="{{ route('users.toggle-active', $u) }}" class="inline">

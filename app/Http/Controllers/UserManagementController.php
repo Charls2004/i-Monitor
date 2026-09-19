@@ -16,7 +16,7 @@ class UserManagementController extends Controller
 
     public function index(Request $request)
     {
-        $query = User::query();
+        $query = User::where('role', '!=', 'department_head');
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -61,6 +61,8 @@ class UserManagementController extends Controller
             'is_active' => true,
         ]);
 
+        \App\Services\VehicleAssignmentService::syncAssignmentsForUser($user);
+
         Mail::to($user->email)->send(new TemporaryPasswordMail($temporaryPassword, 'new_account'));
 
         return back()->with('success', 'User created successfully. A temporary password has been emailed to them.');
@@ -68,11 +70,19 @@ class UserManagementController extends Controller
 
     public function edit(User $user)
     {
+        if ($user->role === 'department_head') {
+            return redirect()->route('department-users.edit', $user);
+        }
+
         return view('users.edit', compact('user'));
     }
 
     public function update(Request $request, User $user)
     {
+        if ($user->role === 'department_head') {
+            return redirect()->route('department-users.edit', $user);
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->user_id, 'user_id')],
@@ -97,6 +107,8 @@ class UserManagementController extends Controller
         }
 
         $user->save();
+
+        \App\Services\VehicleAssignmentService::syncAssignmentsForUser($user);
 
         return redirect()->route('users.index')->with('success', 'User updated successfully.');
     }

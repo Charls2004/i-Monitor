@@ -271,6 +271,62 @@ class DefectReportController extends Controller
         return back()->with('success', "Report {$defect->ref_number} confirmed. A maintenance record has been automatically created.");
     }
 
+    /**
+     * Staff2 / Admin: edit defect request details.
+     */
+    public function staffEdit(DefectReport $defect)
+    {
+        $vehicles = Vehicle::orderBy('plate_number')->get();
+        return view('maintenance.defect-edit', [
+            'defect'   => $defect,
+            'vehicles' => $vehicles,
+        ]);
+    }
+
+    /**
+     * Staff2 / Admin: update defect request details.
+     */
+    public function staffUpdate(Request $request, DefectReport $defect)
+    {
+        $validated = $request->validate([
+            'vehicle_id'  => ['required', 'integer', 'exists:vehicles,vehicle_id'],
+            'defect_date' => ['required', 'date', 'before_or_equal:today'],
+            'severity'    => ['required', 'in:minor,moderate,critical'],
+            'description' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $defect->update($validated);
+
+        return redirect()->route('maintenance.defect-requests')
+            ->with('success', "Defect report {$defect->ref_number} updated successfully.");
+    }
+
+    /**
+     * Staff2 / Admin: decline defect request with required feedback.
+     */
+    public function staffDecline(Request $request, DefectReport $defect)
+    {
+        $validated = $request->validate([
+            'feedback' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $defect->update([
+            'status'   => 'rejected',
+            'feedback' => $validated['feedback'],
+        ]);
+
+        // Notify Driver
+        Notification::create([
+            'user_id'    => $defect->reported_by,
+            'vehicle_id' => $defect->vehicle_id,
+            'title'      => 'Defect Report Declined by Maintenance Staff',
+            'message'    => "Your defect report ({$defect->ref_number}) was declined by maintenance staff. Feedback: {$validated['feedback']}",
+            'sent_at'    => now(),
+        ]);
+
+        return back()->with('success', "Report {$defect->ref_number} declined with feedback.");
+    }
+
     /* ══════════════════════════════════════════════════════
      *  PRIVATE HELPERS
      * ══════════════════════════════════════════════════════ */
