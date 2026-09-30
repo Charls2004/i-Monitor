@@ -17,20 +17,25 @@
 <div class="im-page-header mb-6 flex flex-col md:flex-row md:items-center justify-between">
     <div class="im-page-header__intro mb-4 md:mb-0">
         <h2 class="text-2xl font-bold text-gray-900">Fuel Records</h2>
+        @unless(auth()->user()->hasRole('department_head'))
         <p class="text-sm text-gray-500">Manage monthly fuel consumption, structured forms, and supporting documents.</p>
+        @endunless
     </div>
     <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
         <a href="{{ route('fuel.records.archived') }}" class="whitespace-nowrap inline-flex items-center justify-center gap-2 px-6 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg shadow-sm hover:bg-gray-50 hover:text-gray-900 transition-all w-full md:w-auto min-w-[140px]">
             <svg class="w-4 h-4 flex-shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
             View Archive
         </a>
+        @unless(auth()->user()->hasRole('department_head'))
         <a href="{{ route('fuel.records.create') }}" class="maint-btn-submit w-full md:w-auto flex items-center justify-center">
             <svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
             New Transaction
         </a>
+        @endunless
     </div>
 </div>
 
+@unless(auth()->user()->hasRole('department_head'))
 <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200 mb-6">
     <div class="mb-4">
         <h3 class="text-sm font-semibold text-gray-800 uppercase tracking-wide">Filter Records</h3>
@@ -126,6 +131,7 @@
         </div>
     </form>
 </div>
+@endunless
 
 <div class="maint-table-card">
     <div class="maint-table-card__header">
@@ -162,34 +168,12 @@
                         <td class="px-3 py-3 text-sm text-right text-gray-600">₱{{ number_format($record->price_per_liter, 2) }}</td>
                         <td class="px-3 py-3 text-sm text-center">
                             @php
-                                $docs = $record->documents->pluck('document_type')->toArray();
-                                $hasReceiptUpload = in_array('receipt', $docs);
-                                $hasSlipUpload = in_array('withdrawal_slip', $docs);
-                                $hasTripUpload = in_array('trip_ticket', $docs);
-                                $hasReceiptForm = $record->relationLoaded('receipt') ? $record->receipt : $record->receipt()->exists();
-                                $hasSlipForm = $record->relationLoaded('withdrawalSlip') ? $record->withdrawalSlip : $record->withdrawalSlip()->exists();
-                                $hasTripForm = $record->relationLoaded('tripTicket') ? $record->tripTicket : $record->tripTicket()->exists();
-                                
                                 $status = $record->record_status;
                                 $badgeClass = $status === 'Complete' ? 'bg-green-100 text-green-800' : ($status === 'Incomplete' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800');
                             @endphp
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium {{ $badgeClass }} mb-1">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium {{ $badgeClass }}">
                                 {{ $status }}
                             </span>
-                            <div class="grid grid-cols-2 gap-x-2 text-[10px] text-gray-400 font-medium">
-                                <div class="text-right">Form:</div>
-                                <div class="flex space-x-1 justify-start">
-                                    <span class="{{ $hasReceiptForm ? 'text-green-500 font-bold' : '' }}" title="Receipt Form">R</span>
-                                    <span class="{{ $hasSlipForm ? 'text-green-500 font-bold' : '' }}" title="Slip Form">S</span>
-                                    <span class="{{ $hasTripForm ? 'text-green-500 font-bold' : '' }}" title="Trip Form">T</span>
-                                </div>
-                                <div class="text-right">File:</div>
-                                <div class="flex space-x-1 justify-start">
-                                    <span class="{{ $hasReceiptUpload ? 'text-green-500 font-bold' : '' }}" title="Receipt Upload">R</span>
-                                    <span class="{{ $hasSlipUpload ? 'text-green-500 font-bold' : '' }}" title="Slip Upload">S</span>
-                                    <span class="{{ $hasTripUpload ? 'text-green-500 font-bold' : '' }}" title="Trip Upload">T</span>
-                                </div>
-                            </div>
                         </td>
                         <td class="px-3 py-3 text-sm text-center">
                             @php

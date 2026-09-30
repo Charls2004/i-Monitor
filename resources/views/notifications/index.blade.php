@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', auth()->user()->role === 'fuel_staff' ? 'Notifications' : 'Reminders')
+@section('title', auth()->user()->role === 'driver' || auth()->user()->role === 'fuel_staff' ? 'Notifications' : 'Reminders')
 
 @section('content')
 <style>
@@ -41,7 +41,7 @@
         min-width: 4rem;
         padding-right: 0.875rem;
     }
-    
+
     .dashboard-expiring-documents-table .action-cell * {
         overflow: visible;
     }
@@ -58,15 +58,29 @@
 
 <div class="mb-6 flex items-start justify-between gap-4 flex-wrap">
     <div>
-        <h2 class="text-2xl font-bold text-gray-900">{{ auth()->user()->role === 'fuel_staff' ? 'Notifications' : 'Reminders' }}</h2>
-        <p class="text-sm text-gray-500 mt-1">System alerts, vehicle document expirations, and important messages.</p>
+        <h2 class="text-2xl font-bold text-gray-900">
+            @if(in_array(auth()->user()->role, ['driver', 'fuel_staff', 'department_head'], true))
+                Notifications
+            @else
+                Reminders
+            @endif
+        </h2>
+        <p class="text-sm text-gray-500 mt-1">
+            @if(auth()->user()->role === 'driver')
+                Activity involving you as a driver.
+            @elseif(auth()->user()->role === 'department_head')
+                System alerts and notifications for your department vehicles.
+            @else
+                System alerts, vehicle document expirations, and important messages.
+            @endif
+        </p>
     </div>
     @if($unreadCount > 0)
     <form method="POST" action="{{ route('notifications.mark-all-read') }}" class="flex-shrink-0 mt-1">
         @csrf
-        <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors">
+        <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors">
             <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-            Dismiss All ({{ $unreadCount }})
+            Mark all as read ({{ $unreadCount }})
         </button>
     </form>
     @endif
@@ -97,7 +111,80 @@
     };
 @endphp
 
-@if(auth()->user()->role !== 'fuel_staff')
+@if(auth()->user()->role === 'driver')
+
+{{-- ===== DRIVER: ACTIVITY FEED ===== --}}
+<div class="maint-table-card">
+    <div class="maint-table-card__header">
+        <h3>&#128276; Activity Feed</h3>
+        <span class="maint-badge maint-badge--info">{{ $unreadCount }} unread</span>
+    </div>
+    <div class="maint-table-card__scroll w-full" style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; table-layout:fixed;" class="divide-y divide-gray-200">
+            <colgroup>
+                <col style="width:auto;">   {{-- Activity --}}
+                <col style="width:150px;">  {{-- Date & Time --}}
+                <col style="width:90px;">   {{-- Action --}}
+            </colgroup>
+            <thead>
+                <tr>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Activity</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:150px;">Date &amp; Time</th>
+                    <th scope="col" class="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider" style="width:90px;">Action</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                @forelse($driverNotifications as $notification)
+                    <tr class="hover:bg-blue-50/50 transition-colors {{ !$notification->is_read ? 'bg-blue-50/40' : 'bg-white' }}">
+                        <td class="px-4 py-4 overflow-hidden">
+                            <div class="flex items-start gap-3">
+                                <div class="flex-shrink-0 mt-0.5 p-2 rounded-lg {{ $notification->expiry_type === 'withdrawal_slip_created' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                    @if($notification->expiry_type === 'withdrawal_slip_created')
+                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                    @else
+                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                    @endif
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="text-sm flex items-center {{ !$notification->is_read ? 'font-bold text-gray-900' : 'font-semibold text-gray-700' }}">
+                                        @if(!$notification->is_read)
+                                            <span class="inline-block h-2 w-2 rounded-full bg-blue-600 mr-1.5 flex-shrink-0" title="Unread"></span>
+                                        @endif
+                                        <span>{{ $notification->title }}</span>
+                                    </div>
+                                    <div class="text-sm text-gray-600 mt-0.5 whitespace-normal break-words">{!! $notification->message !!}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600" style="width:150px;">
+                            <div>{{ $notification->created_at ? $notification->created_at->format('M d, Y') : '—' }}</div>
+                            <div class="text-xs text-gray-400 mt-0.5">{{ $notification->created_at ? $notification->created_at->format('h:i A') : '' }}</div>
+                        </td>
+                        <td class="px-4 py-4 whitespace-nowrap text-right text-sm" style="width:90px;">
+                            <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
+                                @csrf
+                                <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors">
+                                    View
+                                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="3" class="px-6 py-12 text-center text-gray-500 text-sm">
+                            <svg class="mx-auto h-12 w-12 text-gray-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                            <p class="font-semibold text-gray-700">No notifications yet.</p>
+                            <p class="text-gray-400 mt-1 text-xs">You'll be notified when a transaction is made in your name.</p>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@elseif(!in_array(auth()->user()->role, ['fuel_staff', 'department_head'], true))
 
 {{-- ===== REGISTRATION EXPIRATION BOX ===== --}}
 <div class="dashboard-expiring-documents-grid grid grid-cols-1 gap-6 items-start md:grid-cols-2 mb-6">

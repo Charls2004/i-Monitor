@@ -160,34 +160,12 @@
                         <td class="px-3 py-3 text-sm text-right text-gray-600">&#8369;{{ number_format($record->price_per_liter, 2) }}</td>
                         <td class="px-3 py-3 text-sm text-center">
                             @php
-                                $docs = $record->documents->pluck('document_type')->toArray();
-                                $hasReceiptUpload = in_array('receipt', $docs);
-                                $hasSlipUpload = in_array('withdrawal_slip', $docs);
-                                $hasTripUpload = in_array('trip_ticket', $docs);
-                                $hasReceiptForm = $record->relationLoaded('receipt') ? $record->receipt : $record->receipt()->exists();
-                                $hasSlipForm = $record->relationLoaded('withdrawalSlip') ? $record->withdrawalSlip : $record->withdrawalSlip()->exists();
-                                $hasTripForm = $record->relationLoaded('tripTicket') ? $record->tripTicket : $record->tripTicket()->exists();
-
                                 $status = $record->record_status;
                                 $badgeClass = $status === 'Complete' ? 'bg-green-100 text-green-800' : ($status === 'Incomplete' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800');
                             @endphp
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium {{ $badgeClass }} mb-1">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium {{ $badgeClass }}">
                                 {{ $status }}
                             </span>
-                            <div class="grid grid-cols-2 gap-x-2 text-[10px] text-gray-400 font-medium">
-                                <div class="text-right">Form:</div>
-                                <div class="flex space-x-1 justify-start">
-                                    <span class="{{ $hasReceiptForm ? 'text-green-500 font-bold' : '' }}" title="Receipt Form">R</span>
-                                    <span class="{{ $hasSlipForm ? 'text-green-500 font-bold' : '' }}" title="Slip Form">S</span>
-                                    <span class="{{ $hasTripForm ? 'text-green-500 font-bold' : '' }}" title="Trip Form">T</span>
-                                </div>
-                                <div class="text-right">File:</div>
-                                <div class="flex space-x-1 justify-start">
-                                    <span class="{{ $hasReceiptUpload ? 'text-green-500 font-bold' : '' }}" title="Receipt Upload">R</span>
-                                    <span class="{{ $hasSlipUpload ? 'text-green-500 font-bold' : '' }}" title="Slip Upload">S</span>
-                                    <span class="{{ $hasTripUpload ? 'text-green-500 font-bold' : '' }}" title="Trip Upload">T</span>
-                                </div>
-                            </div>
                         </td>
                         <td class="px-3 py-3 text-right">
                             <div class="flex justify-end space-x-2">

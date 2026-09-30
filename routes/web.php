@@ -88,11 +88,14 @@ Route::middleware('auth')->group(function (): void {
         });
     });
 
-    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::get('/notifications/{notification}/update', [NotificationController::class, 'updateDocument'])->name('notifications.update-document');
-    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
-    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
-    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+    // Reminders / Notifications — blocked for admin and staff2 (maintenance staff)
+    Route::middleware('role:staff1,fuel_staff,department_head,driver')->group(function (): void {
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::get('/notifications/{notification}/update', [NotificationController::class, 'updateDocument'])->name('notifications.update-document');
+        Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+        Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
+        Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+    });
 
     // Maintenance staff (staff2) + admin defect management
     Route::middleware('role:admin,staff2')->group(function (): void {
@@ -113,6 +116,10 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/maintenance/{maintenance}/export', [MaintenanceController::class, 'export'])->name('maintenance.export');
         Route::get('/maintenance/{maintenance}/reports/{reportType}', [MaintenanceController::class, 'exportReport'])->name('maintenance.report');
         Route::post('/maintenance/{maintenance}/mark-paid', [MaintenanceController::class, 'markPaid'])->name('maintenance.mark-paid');
+        // Admin: file defect on behalf of a driver
+        Route::post('/maintenance/defect-requests/admin-store', [DefectReportController::class, 'adminStore'])->name('defects.admin-store');
+        // Admin: update a defect (PUT, before the staff-update catch-all)
+        Route::put('/maintenance/defect-requests/{defect}/admin-update', [DefectReportController::class, 'adminUpdate'])->name('defects.admin-update');
     });
 
     // Fuel Dashboard: Fuel Staff, Driver, Department Head ONLY (Excluded Admin)
@@ -135,6 +142,7 @@ Route::middleware('auth')->group(function (): void {
     // Withdrawal Slips: All fuel roles can create/list, department head & fuel staff can approve/edit/decline
     Route::middleware('role:admin,fuel_staff,driver,department_head')->prefix('fuel')->name('fuel.')->group(function (): void {
         Route::get('/withdrawal-slip', [WithdrawalSlipController::class, 'index'])->name('withdrawal-slip.index');
+        Route::get('/withdrawal-slip/driver-vehicles/{driver}', [WithdrawalSlipController::class, 'driverVehicles'])->name('withdrawal-slip.driver-vehicles');
         Route::get('/withdrawal-slip/archived', [WithdrawalSlipController::class, 'archived'])->name('withdrawal-slip.archived');
         Route::get('/withdrawal-slip/approved', [WithdrawalSlipController::class, 'approved'])->name('withdrawal-slip.approved');
         Route::post('/withdrawal-slip', [WithdrawalSlipController::class, 'store'])->name('withdrawal-slip.store');

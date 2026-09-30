@@ -102,26 +102,8 @@ class FuelRecord extends Model
 
     public function getRecordStatusAttribute(): string
     {
-        // Require at least liters to move past Draft
-        if ((float) $this->liters <= 0) {
+        if ((float) $this->liters <= 0 || !$this->vehicle_id) {
             return 'Draft';
-        }
-
-        $docs = $this->relationLoaded('documents') ? $this->documents : $this->documents()->get();
-        $types = $docs->pluck('document_type')->toArray();
-        $required = ['receipt', 'withdrawal_slip', 'trip_ticket'];
-
-        if (count(array_diff($required, $types)) !== 0) {
-            return 'Incomplete'; // Missing document uploads
-        }
-
-        // Also check if structured relationships exist
-        $hasReceipt = $this->relationLoaded('receipt') ? $this->receipt : $this->receipt()->first();
-        $hasSlip = $this->relationLoaded('withdrawalSlip') ? $this->withdrawalSlip : $this->withdrawalSlip()->first();
-        $hasTrip = $this->relationLoaded('tripTicket') ? $this->tripTicket : $this->tripTicket()->first();
-
-        if (!$hasReceipt || !$hasSlip || !$hasTrip) {
-            return 'Incomplete'; // Missing structured data
         }
 
         return 'Complete';

@@ -135,15 +135,11 @@ class FuelRecordController extends FuelController
 
     public function create(Request $request)
     {
-        if ($request->user()->hasRole('driver')) {
-            abort(403, 'Drivers cannot create fuel records.');
+        if ($request->user()->hasRole('driver') || $request->user()->hasRole('department_head')) {
+            abort(403, 'Unauthorized action.');
         }
 
-        if ($request->user()->hasRole('department_head')) {
-            $managedVehicles = \App\Models\Vehicle::where('department', $request->user()->department)->get();
-        } else {
-            $managedVehicles = $request->user()->managedFuelAssets()->get();
-        }
+        $managedVehicles = $request->user()->managedFuelAssets()->get();
 
         // Prefill withdrawal slip fields if coming from Withdrawal Slip page
         $wsPrefill = [];
@@ -189,6 +185,26 @@ class FuelRecordController extends FuelController
 
     public function store(Request $request)
     {
+        if ($request->user()->hasRole('driver') || $request->user()->hasRole('department_head')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $wsDate = $request->input('withdrawal_slip.date') ?: ($request->input('receipt.receipt_date') ?: now()->format('Y-m-d'));
+        try {
+            $dateObj = \Carbon\Carbon::parse($wsDate);
+        } catch (\Throwable $e) {
+            $dateObj = now();
+        }
+
+        $request->merge([
+            'transaction_date' => $request->input('transaction_date') ?: $wsDate,
+            'record_year' => $request->input('record_year') ?: $dateObj->year,
+            'record_month' => $request->input('record_month') ?: $dateObj->month,
+            'liters' => $request->input('liters') ?: ($request->input('withdrawal_slip.quantity') ?: $request->input('receipt.liters', 0)),
+            'expense_amount' => $request->input('expense_amount') ?: $request->input('receipt.amount', 0),
+            'notes' => $request->input('notes') ?: $request->input('receipt.remarks'),
+        ]);
+
         $validated = $request->validate([
             'vehicle_id' => ['required', 'integer', 'exists:vehicles,vehicle_id'],
             'record_year' => ['required', 'integer', 'min:2000', 'max:2100'],
@@ -197,10 +213,6 @@ class FuelRecordController extends FuelController
             'liters' => ['required', 'numeric', 'min:0.01'],
             'expense_amount' => ['required', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'receipt_file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
-            'withdrawal_slip_file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
-            'trip_ticket_file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
-            'trip_ticket.approx_distance' => ['required', 'date_format:H:i'],
             'source_withdrawal_slip_id' => [
                 'nullable',
                 'integer',
@@ -261,6 +273,22 @@ class FuelRecordController extends FuelController
         $this->ensureOwnsFuelRecord($request, $fuelRecord);
         $this->ensureManagesVehicle($request, $fuelRecord->vehicle_id);
 
+        $wsDate = $request->input('withdrawal_slip.date') ?: ($request->input('receipt.receipt_date') ?: now()->format('Y-m-d'));
+        try {
+            $dateObj = \Carbon\Carbon::parse($wsDate);
+        } catch (\Throwable $e) {
+            $dateObj = now();
+        }
+
+        $request->merge([
+            'transaction_date' => $request->input('transaction_date') ?: $wsDate,
+            'record_year' => $request->input('record_year') ?: $dateObj->year,
+            'record_month' => $request->input('record_month') ?: $dateObj->month,
+            'liters' => $request->input('liters') ?: ($request->input('withdrawal_slip.quantity') ?: $request->input('receipt.liters', 0)),
+            'expense_amount' => $request->input('expense_amount') ?: $request->input('receipt.amount', 0),
+            'notes' => $request->input('notes') ?: $request->input('receipt.remarks'),
+        ]);
+
         $validated = $request->validate([
             'record_year' => ['required', 'integer', 'min:2000', 'max:2100'],
             'record_month' => ['required', 'integer', 'min:1', 'max:12'],
@@ -271,7 +299,6 @@ class FuelRecordController extends FuelController
             'receipt_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
             'withdrawal_slip_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
             'trip_ticket_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
-            'trip_ticket.approx_distance' => ['required', 'date_format:H:i'],
         ]);
 
         $fuelRecord->update([
@@ -363,7 +390,6 @@ class FuelRecordController extends FuelController
         $tripData = $request->input('trip_ticket', []);
         $a = (float) ($tripData['gas_balance_a'] ?? 0);
         $b = (float) ($tripData['gas_issued_b'] ?? 0);
-        // gas_purchased_c may be null/empty — treat empty string as null
         $cRaw = $tripData['gas_purchased_c'] ?? null;
         $c = ($cRaw !== null && $cRaw !== '') ? (float) $cRaw : null;
         $tripData['gas_purchased_c'] = $c;

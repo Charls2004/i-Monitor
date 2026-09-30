@@ -512,6 +512,7 @@ class VehicleController extends Controller
 
         // Notify only ASSIGNED fuel staff users and remove their assignment
         $this->notifyAndRemoveFuelStaff($vehicle);
+        $this->notifyDepartmentHeadUnserviceable($vehicle);
 
         ActivityLog::create([
             'user_id' => auth()->id(),
@@ -560,6 +561,33 @@ class VehicleController extends Controller
         }
     }
 
+    private function notifyDepartmentHeadUnserviceable(Vehicle $vehicle): void
+    {
+        if (empty($vehicle->department)) return;
+
+        $deptHeads = \App\Models\User::where('role', 'department_head')
+            ->where('department', $vehicle->department)
+            ->get();
+
+        if ($deptHeads->isEmpty()) return;
+
+        $markedBy = auth()->user()->name ?? 'Staff';
+        $title    = 'Department Vehicle Unserviceable';
+        $message  = "Vehicle <strong>{$vehicle->display_identifier}</strong> belonging to your department (<strong>{$vehicle->department}</strong>) has been marked as <strong>unserviceable</strong> by <strong>{$markedBy}</strong>.";
+
+        foreach ($deptHeads as $head) {
+            \App\Models\Notification::create([
+                'user_id'     => $head->user_id,
+                'vehicle_id'  => $vehicle->vehicle_id,
+                'title'       => $title,
+                'message'     => $message,
+                'expiry_type' => 'unserviceable',
+                'is_read'     => false,
+                'sent_at'     => now(),
+            ]);
+        }
+    }
+
     /**
      * Restore assigned fuel_staff users when a vehicle is marked serviceable again.
      */
@@ -602,6 +630,33 @@ class VehicleController extends Controller
         }
     }
 
+    private function notifyDepartmentHeadServiceable(Vehicle $vehicle): void
+    {
+        if (empty($vehicle->department)) return;
+
+        $deptHeads = \App\Models\User::where('role', 'department_head')
+            ->where('department', $vehicle->department)
+            ->get();
+
+        if ($deptHeads->isEmpty()) return;
+
+        $markedBy = auth()->user()->name ?? 'Staff';
+        $title    = 'Department Vehicle Restored';
+        $message  = "Vehicle <strong>{$vehicle->display_identifier}</strong> belonging to your department (<strong>{$vehicle->department}</strong>) has been marked as <strong>serviceable</strong> by <strong>{$markedBy}</strong>.";
+
+        foreach ($deptHeads as $head) {
+            \App\Models\Notification::create([
+                'user_id'     => $head->user_id,
+                'vehicle_id'  => $vehicle->vehicle_id,
+                'title'       => $title,
+                'message'     => $message,
+                'expiry_type' => 'unserviceable',
+                'is_read'     => false,
+                'sent_at'     => now(),
+            ]);
+        }
+    }
+
     public function markServiceable(Vehicle $vehicle)
     {
         if ($vehicle->status === 'serviceable') {
@@ -611,6 +666,7 @@ class VehicleController extends Controller
         $vehicle->update(['status' => 'serviceable']);
 
         $this->notifyAndRestoreFuelStaff($vehicle);
+        $this->notifyDepartmentHeadServiceable($vehicle);
 
         ActivityLog::create([
             'user_id'     => auth()->id(),

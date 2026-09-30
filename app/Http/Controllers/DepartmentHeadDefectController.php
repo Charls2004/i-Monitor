@@ -126,6 +126,10 @@ class DepartmentHeadDefectController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        if (!$defect->isPendingApproval()) {
+            abort(403, 'Approved or processed defect reports cannot be edited.');
+        }
+
         $departmentVehicles = Vehicle::where('department', $head->department)
             ->orderBy('plate_number')
             ->get();
@@ -145,6 +149,13 @@ class DepartmentHeadDefectController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        if (!$defect->isPendingApproval()) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['message' => 'Approved or processed defect reports cannot be edited.'], 403);
+            }
+            abort(403, 'Approved or processed defect reports cannot be edited.');
+        }
+
         $departmentVehicleIds = Vehicle::where('department', $head->department)
             ->pluck('vehicle_id')
             ->toArray();
@@ -157,6 +168,14 @@ class DepartmentHeadDefectController extends Controller
         ]);
 
         $defect->update($validated);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Defect report {$defect->ref_number} updated successfully.",
+                'defect'  => $defect->fresh(['vehicle', 'reporter']),
+            ]);
+        }
 
         return redirect()->route('department-head.defects.index')
             ->with('success', "Defect report {$defect->ref_number} updated successfully.");
@@ -189,6 +208,24 @@ class DepartmentHeadDefectController extends Controller
             'approved_by' => $head->user_id,
             'dept_head_approved_at' => now(),
         ]);
+
+        $targetDriverId = $request->input('driver_id');
+        if ($targetDriverId && (int) $targetDriverId !== (int) $head->user_id) {
+            $targetDriver = User::find($targetDriverId);
+            if ($targetDriver) {
+                $refNo = str_starts_with($report->ref_number, '#') ? $report->ref_number : ('#' . $report->ref_number);
+                $vehicleIdent = $report->vehicle->display_identifier ?? 'vehicle';
+                Notification::create([
+                    'user_id'     => $targetDriver->user_id,
+                    'vehicle_id'  => $report->vehicle_id,
+                    'title'       => 'Defect Request Filed for You',
+                    'message'     => "A defect request {$refNo} for vehicle {$vehicleIdent} was filed for you by {$head->name} (Department Head).",
+                    'expiry_type' => 'defect_request_created',
+                    'is_read'     => false,
+                    'sent_at'     => now(),
+                ]);
+            }
+        }
 
         $this->notifyStaff(
             "New defect report ({$report->ref_number}) filed and approved for vehicle " .

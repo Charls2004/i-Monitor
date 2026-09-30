@@ -648,12 +648,10 @@
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
             Archived Slips
         </a>
-        @if(auth()->user()->hasRole('driver'))
         <button type="button" class="ws-new-btn" id="openWsModalBtn">
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            New Withdrawal Slip
+            + New Withdrawal Slip
         </button>
-        @endif
     </div>
 </div>
 
@@ -772,87 +770,130 @@
                     </td>
                     <td style="text-align:center; white-space:nowrap;">
                         <div style="display:flex;gap:0.4rem;justify-content:center;align-items:center;">
-                            {{-- Department Head Approve Action --}}
-                            @if(auth()->user()->hasRole('department_head') && $slip->isPendingDeptHead())
-                                <form method="POST" action="{{ route('fuel.withdrawal-slip.dept-head-approve', $slip) }}" class="inline">
-                                    @csrf @method('PATCH')
-                                    <button type="submit" class="ws-action-btn ws-action-btn--primary" style="background:#16a34a;" title="Approve this slip">
-                                        Approve
-                                    </button>
-                                </form>
-                                <button type="button" class="ws-action-btn" style="background:#dc2626;color:#fff;" onclick="openDeclineWsModal({{ $slip->fuel_withdrawal_slip_id }})" title="Decline this slip">
-                                    Decline
-                                </button>
-                            @endif
-
-                            {{-- Fuel Staff / Admin Approve Action --}}
-                            @if((auth()->user()->hasRole('fuel_staff') || auth()->user()->hasRole('admin')) && $slip->isPendingStaff())
-                                <form method="POST" action="{{ route('fuel.withdrawal-slip.approve', $slip) }}" class="inline">
-                                    @csrf @method('PATCH')
-                                    <button type="submit" class="ws-action-btn ws-action-btn--primary" style="background:#16a34a;" title="Approve this slip">
-                                        Approve
-                                    </button>
-                                </form>
-                                <button type="button" class="ws-action-btn" style="background:#dc2626;color:#fff;" onclick="openDeclineWsModal({{ $slip->fuel_withdrawal_slip_id }})" title="Decline this slip">
-                                    Decline
-                                </button>
-                            @endif
-
-                            @if(!$slip->isUsedInRecord() && $slip->isApproved())
-                                <a href="{{ route('fuel.records.create', [
-                                        'ws_id'           => $slip->fuel_withdrawal_slip_id,
-                                        'ws_slip_number'  => $slip->slip_number,
-                                        'ws_date'         => $slip->date?->format('Y-m-d'),
-                                        'ws_charged_to'   => $slip->charged_to,
-                                        'ws_driver_name'  => $slip->driver_name,
-                                        'ws_plate_number' => $slip->plate_number,
-                                        'ws_quantity'     => $slip->quantity,
-                                        'ws_unit'         => $slip->unit,
-                                        'ws_particulars'  => $slip->particulars,
-                                        'ws_approved_by'  => $slip->approved_by,
-                                    ]) }}"
-                                   class="ws-action-btn ws-action-btn--primary"
-                                   title="Use this slip to create a Fuel Record">
-                                    <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-                                    Use in Record
-                                </a>
-                            @endif
-
-                            @if($slip->isApproved())
-                                <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
-                                   class="ws-action-btn ws-action-btn--print"
-                                   title="Print this slip"
-                                   target="_blank">
-                                    <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                                    Print
-                                </a>
-
-                                 {{-- Download slip --}}
-                                <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
-                                   class="ws-action-btn ws-action-btn--download"
-                                   title="Download this slip"
-                                   target="_blank" style="background:#0ea5e9;color:#fff;border-color:#0284c7;">
-                                    <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                                    Download
-                                </a>
-
-                                @if(auth()->user()->hasRole('driver'))
-                                    {{-- Archive slip --}}
+                            @if(auth()->user()->hasRole('driver'))
+                                @if($slip->isApproved())
+                                    <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
+                                       class="ws-action-btn ws-action-btn--print"
+                                       title="Print this slip" target="_blank">
+                                        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                        Print
+                                    </a>
+                                    <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
+                                       class="ws-action-btn ws-action-btn--download"
+                                       title="Download this slip" target="_blank" style="background:#0ea5e9;color:#fff;border-color:#0284c7;">
+                                        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                        Download
+                                    </a>
                                     <form method="POST" action="{{ route('fuel.withdrawal-slip.archive', $slip->fuel_withdrawal_slip_id) }}"
                                           class="confirm-action inline"
                                           data-title="Archive Withdrawal Slip"
                                           data-message="Are you sure you want to archive slip #{{ $slip->slip_number ?? $slip->fuel_withdrawal_slip_id }}?"
-                                          data-confirm-text="Archive"
-                                          data-type="warning">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button type="submit"
-                                                class="ws-action-btn ws-action-btn--archive"
-                                                title="Archive this slip">
+                                          data-confirm-text="Archive" data-type="warning">
+                                        @csrf @method('PATCH')
+                                        <button type="submit" class="ws-action-btn ws-action-btn--archive" title="Archive this slip">
                                             <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
                                             Archive
                                         </button>
                                     </form>
+                                @endif
+                            @else
+                                {{-- Non-Driver Roles: Department Head, Admin, Fuel Staff --}}
+                                @if(!$slip->isApproved())
+                                    {{-- 1. View / Preview Button (Icon-only) --}}
+                                    <button type="button" class="ws-action-btn" aria-label="View" style="width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#4b5563;color:#fff;border-color:#374151;border-radius:0.5rem;flex-shrink:0;"
+                                            data-id="{{ $slip->fuel_withdrawal_slip_id }}"
+                                            data-slip_number="{{ $slip->slip_number }}"
+                                            data-date="{{ $slip->date ? $slip->date->format('Y-m-d') : '' }}"
+                                            data-date_display="{{ $slip->date ? $slip->date->format('M d, Y') : '—' }}"
+                                            data-charged_to="{{ $slip->charged_to }}"
+                                            data-driver_name="{{ $slip->driver_name }}"
+                                            data-user_id="{{ $slip->user_id }}"
+                                            data-plate_number="{{ $slip->plate_number }}"
+                                            data-quantity="{{ $slip->quantity }}"
+                                            data-unit="{{ $slip->unit }}"
+                                            data-particulars="{{ $slip->particulars }}"
+                                            data-purpose="{{ $slip->purpose }}"
+                                            data-status="{{ $slip->status }}"
+                                            data-issued_by="{{ $slip->issued_by ?? $slip->creator?->name ?? '—' }}"
+                                            data-is_approved="{{ $slip->isApproved() ? '1' : '0' }}"
+                                            data-can_approve="{{ (auth()->user()->hasRole('department_head') && $slip->isPendingDeptHead()) || ((auth()->user()->hasRole('fuel_staff') || auth()->user()->hasRole('admin')) && $slip->isPendingStaff()) ? '1' : '0' }}"
+                                            data-approve_url="{{ auth()->user()->hasRole('department_head') ? route('fuel.withdrawal-slip.dept-head-approve', $slip) : route('fuel.withdrawal-slip.approve', $slip) }}"
+                                            onclick="openPreviewWsModal(this.dataset)">
+                                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    </button>
+
+                                    {{-- 2. Edit Button (Icon-only) --}}
+                                    <button type="button" class="ws-action-btn" aria-label="Edit" style="width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#2563eb;color:#fff;border-color:#1d4ed8;border-radius:0.5rem;flex-shrink:0;"
+                                            data-id="{{ $slip->fuel_withdrawal_slip_id }}"
+                                            data-slip_number="{{ $slip->slip_number }}"
+                                            data-date="{{ $slip->date ? $slip->date->format('Y-m-d') : '' }}"
+                                            data-charged_to="{{ $slip->charged_to }}"
+                                            data-driver_name="{{ $slip->driver_name }}"
+                                            data-user_id="{{ $slip->user_id }}"
+                                            data-plate_number="{{ $slip->plate_number }}"
+                                            data-quantity="{{ $slip->quantity }}"
+                                            data-unit="{{ $slip->unit }}"
+                                            data-particulars="{{ $slip->particulars }}"
+                                            data-purpose="{{ $slip->purpose }}"
+                                            data-approved_by="{{ $slip->approved_by }}"
+                                            data-is_approved="{{ $slip->isApproved() ? '1' : '0' }}"
+                                            onclick="handleEditWsBtn(this.dataset)">
+                                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                    </button>
+
+                                    @if(auth()->user()->hasRole('department_head') && $slip->isPendingDeptHead())
+                                        <form method="POST" action="{{ route('fuel.withdrawal-slip.dept-head-approve', $slip) }}" class="inline">
+                                            @csrf @method('PATCH')
+                                            <button type="submit" class="ws-action-btn ws-action-btn--primary" style="background:#16a34a;" title="Approve this slip">
+                                                Approve
+                                            </button>
+                                        </form>
+                                        <button type="button" class="ws-action-btn" style="background:#dc2626;color:#fff;" onclick="openDeclineWsModal({{ $slip->fuel_withdrawal_slip_id }})" title="Decline this slip">
+                                            Decline
+                                        </button>
+                                    @elseif((auth()->user()->hasRole('fuel_staff') || auth()->user()->hasRole('admin')) && $slip->isPendingStaff())
+                                        <form method="POST" action="{{ route('fuel.withdrawal-slip.approve', $slip) }}" class="inline">
+                                            @csrf @method('PATCH')
+                                            <button type="submit" class="ws-action-btn ws-action-btn--primary" style="background:#16a34a;" title="Approve this slip">
+                                                Approve
+                                            </button>
+                                        </form>
+                                        <button type="button" class="ws-action-btn" style="background:#dc2626;color:#fff;" onclick="openDeclineWsModal({{ $slip->fuel_withdrawal_slip_id }})" title="Decline this slip">
+                                            Decline
+                                        </button>
+                                    @endif
+                                @else
+                                    {{-- Approved Slips Actions (Print & Download only, plus Use in Record if applicable) --}}
+                                    @if(!$slip->isUsedInRecord())
+                                        <a href="{{ route('fuel.records.create', [
+                                                'ws_id'           => $slip->fuel_withdrawal_slip_id,
+                                                'ws_slip_number'  => $slip->slip_number,
+                                                'ws_date'         => $slip->date?->format('Y-m-d'),
+                                                'ws_charged_to'   => $slip->charged_to,
+                                                'ws_driver_name'  => $slip->driver_name,
+                                                'ws_plate_number' => $slip->plate_number,
+                                                'ws_quantity'     => $slip->quantity,
+                                                'ws_unit'         => $slip->unit,
+                                                'ws_particulars'  => $slip->particulars,
+                                                'ws_approved_by'  => $slip->approved_by,
+                                            ]) }}"
+                                           class="ws-action-btn ws-action-btn--primary" title="Use this slip to create a Fuel Record">
+                                            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                                            Use in Record
+                                        </a>
+                                    @endif
+
+                                    <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
+                                       class="ws-action-btn ws-action-btn--print" title="Print this slip" target="_blank">
+                                        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                        Print
+                                    </a>
+
+                                    <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
+                                       class="ws-action-btn ws-action-btn--download" title="Download this slip" target="_blank" style="background:#0ea5e9;color:#fff;border-color:#0284c7;">
+                                        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                        Download
+                                    </a>
                                 @endif
                             @endif
                         </div>
@@ -865,7 +906,7 @@
     </div>
 </div>
 
-{{-- ===== NEW WITHDRAWAL SLIP MODAL ===== --}}
+{{-- ===== NEW / EDIT WITHDRAWAL SLIP MODAL ===== --}}
 <div class="ws-modal-backdrop" id="wsModalBackdrop">
     <div class="ws-modal" id="wsModal">
         {{-- Modal Header (styled like card header) --}}
@@ -873,7 +914,7 @@
             <img src="{{ asset('images/orglogo.png') }}" alt="Org Logo" style="width:44px;height:44px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;">
             <div style="flex:1">
                 <div style="font-size:0.68rem;color:rgba(255,255,255,0.78);font-weight:500;letter-spacing:0.04em;margin-bottom:2px;">Republic of the Philippines · Province of Davao del Norte · Municipality of Carmen</div>
-                <h3>OFFICE OF THE MAYOR – New Withdrawal Slip</h3>
+                <h3 id="wsModalHeaderTitle">OFFICE OF THE MAYOR – New Withdrawal Slip</h3>
             </div>
             <div class="ws-slip-no-badge">
                 <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
@@ -884,6 +925,7 @@
 
         <form method="POST" action="{{ route('fuel.withdrawal-slip.store') }}" id="withdrawalSlipForm">
             @csrf
+            <input type="hidden" name="_method" id="wsFormMethod" value="POST">
             <div class="ws-card__body">
                 {{-- ===== SLIP META ===== --}}
                 <div class="ws-section-title">Slip Details</div>
@@ -926,14 +968,13 @@
                                    style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;"
                                    required>
                         @else
-                            <input type="text" name="driver_name" id="driver_name_val" value="{{ old('driver_name', '') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
-                            @include('fuel.withdrawal-slip._dropdown', [
-                                'dropId'   => 'driverDropdown',
-                                'options'  => $driverOptions,
-                                'selected' => old('driver_name', ''),
-                                'placeholder' => 'Select or add driver...',
-                                'hiddenId' => 'driver_name_val',
-                            ])
+                            <select id="driver_select_field" class="ws-input" style="width:100%;height:38px;border-radius:0.5rem;border:1px solid #d1d5db;padding:0 0.75rem;font-size:0.875rem;" onchange="onDriverSelectChange(this)" required>
+                                <option value="" disabled selected>Select Driver...</option>
+                                @foreach($selectableDrivers as $d)
+                                    <option value="{{ $d->user_id }}" data-name="{{ $d->name }}">{{ $d->name }}</option>
+                                @endforeach
+                            </select>
+                            <input type="hidden" name="driver_name" id="driver_name_val" value="{{ old('driver_name', '') }}" required>
                         @endif
                     </div>
                 </div>
@@ -1026,7 +1067,7 @@
                 {{-- Purpose / Reason --}}
                 <div class="ws-field" style="margin-bottom:1rem;">
                     <label style="display:block;margin-bottom:0.25rem;">Purpose / Reason for Request <span style="color:#ef4444;">*</span></label>
-                    <textarea name="purpose" class="ws-input" rows="2" placeholder="e.g. For delivery trip to Manila, or refueling after daily route" style="width:100%;resize:vertical;" required>{{ old('purpose') }}</textarea>
+                    <textarea id="purpose" name="purpose" class="ws-input" rows="2" placeholder="e.g. For delivery trip to Manila, or refueling after daily route" style="width:100%;resize:vertical;" required>{{ old('purpose') }}</textarea>
                 </div>
 
                 <hr class="ws-divider">
@@ -1116,6 +1157,149 @@ function updatePreviewParticulars(val) { document.getElementById('prev_particula
     if (partHidden) updatePreviewParticulars(partHidden.value);
 })();
 
+function resetModalToCreate() {
+    const form = document.getElementById('withdrawalSlipForm');
+    form.action = "{{ route('fuel.withdrawal-slip.store') }}";
+    document.getElementById('wsFormMethod').value = 'POST';
+    document.getElementById('wsModalHeaderTitle').textContent = 'OFFICE OF THE MAYOR – New Withdrawal Slip';
+
+    document.getElementById('slip_number').value = "{{ $nextSlipNumber }}";
+    document.getElementById('slipNoDisplay').textContent = "{{ $nextSlipNumber }}";
+    document.getElementById('date').value = "{{ $today }}";
+    document.getElementById('ws_quantity').value = '';
+    document.getElementById('purpose').value = '';
+
+    const driverSelect = document.getElementById('driver_select_field');
+    if (driverSelect) {
+        driverSelect.selectedIndex = 0;
+        document.getElementById('driver_name_val').value = '';
+    }
+}
+
+function onDriverSelectChange(selectEl) {
+    const opt = selectEl.options[selectEl.selectedIndex];
+    if (opt && opt.dataset.name) {
+        document.getElementById('driver_name_val').value = opt.dataset.name;
+    }
+    const driverId = selectEl.value;
+    if (driverId) {
+        fetchDriverVehicles(driverId);
+    }
+}
+
+function fetchDriverVehicles(driverId, preselectPlate = null) {
+    fetch('/fuel/withdrawal-slip/driver-vehicles/' + driverId)
+        .then(res => res.json())
+        .then(vehicles => {
+            const wrap = document.getElementById('plateDropdown');
+            if (!wrap) return;
+            const list = wrap.querySelector('.ws-dropdown-list');
+            if (!list) return;
+            list.innerHTML = '';
+
+            vehicles.forEach(v => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'ws-dropdown-item';
+                item.dataset.value = v.identifier;
+                item.innerHTML = `<span class="ws-dropdown-item-label">${v.identifier}</span>`;
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    setDropdownVal(wrap, v.identifier);
+                });
+                list.appendChild(item);
+            });
+
+            if (preselectPlate) {
+                setDropdownVal(wrap, preselectPlate);
+            } else if (vehicles.length === 1) {
+                setDropdownVal(wrap, vehicles[0].identifier);
+            } else {
+                setDropdownVal(wrap, '');
+            }
+        });
+}
+
+function setDropdownVal(wrap, val) {
+    const hiddenId = wrap.dataset.hiddenId;
+    const hidden = hiddenId ? document.getElementById(hiddenId) : null;
+    const toggleVal = wrap.querySelector('.ws-toggle-val');
+    const toggle = wrap.querySelector('.ws-dropdown-toggle');
+    const list = wrap.querySelector('.ws-dropdown-list');
+
+    if (hidden) hidden.value = val;
+    if (toggleVal) {
+        toggleVal.textContent = val || (toggle ? toggle.dataset.placeholder : '');
+        toggleVal.classList.toggle('placeholder', !val);
+    }
+    if (list) {
+        list.querySelectorAll('.ws-dropdown-item').forEach(item => {
+            item.classList.toggle('is-selected', item.dataset.value === val);
+        });
+    }
+}
+
+function openEditWsModal(slip) {
+    const slipId = slip.id;
+    const slipNumber = slip.slipNumber || slip.slip_number || '';
+    const dateVal = slip.date || '';
+    const quantity = slip.quantity || '';
+    const purpose = slip.purpose || '';
+    const chargedTo = slip.chargedTo || slip.charged_to || 'M.O';
+    const unitVal = slip.unit || 'LITERS';
+    const particularsVal = slip.particulars || 'XCS';
+    const driverName = slip.driverName || slip.driver_name || '';
+    const userId = slip.userId || slip.user_id || '';
+    const plateNumber = slip.plateNumber || slip.plate_number || '';
+
+    const form = document.getElementById('withdrawalSlipForm');
+    form.action = '/fuel/withdrawal-slip/' + slipId;
+    document.getElementById('wsFormMethod').value = 'PUT';
+    document.getElementById('wsModalHeaderTitle').textContent = 'OFFICE OF THE MAYOR – Edit Withdrawal Slip #' + (slipNumber || slipId);
+
+    document.getElementById('slip_number').value = slipNumber;
+    document.getElementById('slipNoDisplay').textContent = slipNumber || '—';
+    document.getElementById('date').value = dateVal;
+    document.getElementById('ws_quantity').value = quantity;
+    if (typeof updateQtyWords === 'function') updateQtyWords(quantity);
+
+    const purposeEl = document.getElementById('purpose');
+    if (purposeEl) purposeEl.value = purpose;
+
+    const chargedWrap = document.getElementById('chargedToDropdown');
+    if (chargedWrap) setDropdownVal(chargedWrap, chargedTo);
+
+    const unitWrap = document.getElementById('unitDropdown');
+    if (unitWrap) setDropdownVal(unitWrap, unitVal);
+
+    const partWrap = document.getElementById('particularsDropdown');
+    if (partWrap) setDropdownVal(partWrap, particularsVal);
+
+    const driverSelect = document.getElementById('driver_select_field');
+    if (driverSelect) {
+        let found = false;
+        for (let i = 0; i < driverSelect.options.length; i++) {
+            if (driverSelect.options[i].dataset.name === driverName || driverSelect.options[i].value == userId) {
+                driverSelect.selectedIndex = i;
+                found = true;
+                break;
+            }
+        }
+        document.getElementById('driver_name_val').value = driverName;
+        if (found && driverSelect.value) {
+            fetchDriverVehicles(driverSelect.value, plateNumber);
+        } else {
+            const plateWrap = document.getElementById('plateDropdown');
+            if (plateWrap) setDropdownVal(plateWrap, plateNumber);
+        }
+    } else {
+        const plateWrap = document.getElementById('plateDropdown');
+        if (plateWrap) setDropdownVal(plateWrap, plateNumber);
+    }
+
+    openModal();
+}
+
 // ===================== MODAL =====================
 const backdrop = document.getElementById('wsModalBackdrop');
 const modal    = document.getElementById('wsModal');
@@ -1129,7 +1313,10 @@ function closeModal() {
     document.body.style.overflow = '';
 }
 
-document.getElementById('openWsModalBtn').addEventListener('click', openModal);
+document.getElementById('openWsModalBtn').addEventListener('click', function() {
+    resetModalToCreate();
+    openModal();
+});
 document.getElementById('closeWsModalBtn').addEventListener('click', closeModal);
 document.getElementById('closeWsModalBtn2').addEventListener('click', closeModal);
 backdrop.addEventListener('click', function(e) {
@@ -1261,6 +1448,81 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
 
 </script>
 
+<!-- Read-Only Preview Withdrawal Slip Modal -->
+<div class="ws-modal-backdrop" id="previewWsModalBackdrop">
+    <div class="ws-modal" style="max-width:36rem;">
+        <div class="ws-card__header" style="background:linear-gradient(135deg,#0f172a,#1e3a5f);">
+            <img src="{{ asset('images/orglogo.png') }}" alt="Org Logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;">
+            <div style="flex:1">
+                <div style="font-size:0.68rem;color:rgba(255,255,255,0.78);font-weight:500;letter-spacing:0.04em;">MUNICIPALITY OF CARMEN — FUEL MANAGEMENT</div>
+                <h3 id="previewWsTitle">Withdrawal Slip Details</h3>
+            </div>
+            <div class="ws-slip-no-badge">
+                Slip #<span id="previewWsSlipNo">—</span>
+            </div>
+            <button type="button" class="ws-modal-close" onclick="closePreviewWsModal()" title="Close">✕</button>
+        </div>
+        <div class="ws-card__body" style="padding:1.5rem;font-size:0.875rem;color:#374151;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;background:#f9fafb;padding:1rem;border-radius:0.75rem;border:1px solid #e5e7eb;margin-bottom:1rem;">
+                <div>
+                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Slip Number</span>
+                    <strong style="color:#111827;" id="pvWsSlipNo">—</strong>
+                </div>
+                <div>
+                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Date</span>
+                    <strong style="color:#111827;" id="pvWsDate">—</strong>
+                </div>
+                <div>
+                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Driver / Operator</span>
+                    <strong style="color:#111827;" id="pvWsDriver">—</strong>
+                </div>
+                <div>
+                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Charged To</span>
+                    <strong style="color:#111827;" id="pvWsChargedTo">—</strong>
+                </div>
+                <div>
+                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Plate / Body No.</span>
+                    <strong style="color:#111827;" id="pvWsPlate">—</strong>
+                </div>
+                <div>
+                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Quantity / Unit</span>
+                    <strong style="color:#111827;" id="pvWsQtyUnit">—</strong>
+                </div>
+                <div>
+                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Particulars</span>
+                    <strong style="color:#111827;" id="pvWsParticulars">—</strong>
+                </div>
+                <div>
+                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Status</span>
+                    <span id="pvWsStatus">—</span>
+                </div>
+            </div>
+            <div style="margin-bottom:1rem;">
+                <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;margin-bottom:0.25rem;">Issued / Created By</span>
+                <div style="background:#f3f4f6;padding:0.5rem 0.75rem;border-radius:0.5rem;font-weight:500;" id="pvWsIssuedBy">—</div>
+            </div>
+            <div style="margin-bottom:1rem;">
+                <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;margin-bottom:0.25rem;">Purpose / Notes</span>
+                <div style="background:#f3f4f6;padding:0.5rem 0.75rem;border-radius:0.5rem;white-space:pre-wrap;min-height:3rem;" id="pvWsPurpose">None</div>
+            </div>
+        </div>
+        <div style="background:#f9fafb;padding:1rem 1.5rem;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;">
+            <button type="button" id="pvWsEditBtn" class="ws-btn-cancel" style="background:#2563eb;color:#fff;border-color:#1d4ed8;">
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 002-2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                Edit Slip
+            </button>
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+                <button type="button" onclick="closePreviewWsModal()" class="ws-btn-cancel">Close</button>
+                <button type="button" id="pvWsDeclineBtn" class="ws-btn-cancel" style="background:#dc2626;color:#fff;display:none;">Decline</button>
+                <form method="POST" id="pvWsApproveForm" action="" style="display:none;margin:0;">
+                    @csrf @method('PATCH')
+                    <button type="submit" class="ws-new-btn" style="background:#16a34a;">Approve</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Decline Withdrawal Slip Modal -->
 <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 hidden" id="declineWsModalBackdrop">
     <div class="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
@@ -1287,11 +1549,62 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
 </div>
 
 <script>
+function openPreviewWsModal(data) {
+    document.getElementById('previewWsTitle').textContent = 'Withdrawal Slip Details — #' + (data.slip_number || data.id);
+    document.getElementById('previewWsSlipNo').textContent = data.slip_number || data.id;
+    document.getElementById('pvWsSlipNo').textContent = data.slip_number || '—';
+    document.getElementById('pvWsDate').textContent = data.date_display || data.date || '—';
+    document.getElementById('pvWsDriver').textContent = data.driver_name || '—';
+    document.getElementById('pvWsChargedTo').textContent = data.charged_to || '—';
+    document.getElementById('pvWsPlate').textContent = data.plate_number || '—';
+    document.getElementById('pvWsQtyUnit').textContent = (data.quantity ? data.quantity : '') + ' ' + (data.unit ? data.unit : '');
+    document.getElementById('pvWsParticulars').textContent = data.particulars || '—';
+    document.getElementById('pvWsStatus').textContent = (data.status || '—').toUpperCase();
+    document.getElementById('pvWsIssuedBy').textContent = data.issued_by || '—';
+    document.getElementById('pvWsPurpose').textContent = data.purpose || 'None';
+
+    const editBtn = document.getElementById('pvWsEditBtn');
+    editBtn.onclick = function() {
+        closePreviewWsModal();
+        handleEditWsBtn(data);
+    };
+
+    const approveForm = document.getElementById('pvWsApproveForm');
+    const declineBtn = document.getElementById('pvWsDeclineBtn');
+    if (data.can_approve === '1') {
+        approveForm.style.display = 'inline';
+        approveForm.action = data.approve_url;
+        declineBtn.style.display = 'inline';
+        declineBtn.onclick = function() {
+            closePreviewWsModal();
+            openDeclineWsModal(data.id);
+        };
+    } else {
+        approveForm.style.display = 'none';
+        declineBtn.style.display = 'none';
+    }
+
+    const backdrop = document.getElementById('previewWsModalBackdrop');
+    backdrop.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+}
+
+function closePreviewWsModal() {
+    const backdrop = document.getElementById('previewWsModalBackdrop');
+    backdrop.classList.remove('is-open');
+    document.body.style.overflow = '';
+}
+
+function handleEditWsBtn(data) {
+    openEditWsModal(data);
+}
+
 function openDeclineWsModal(slipId) {
     const form = document.getElementById('declineWsForm');
     form.action = '/fuel/withdrawal-slip/' + slipId + '/decline';
     document.getElementById('declineWsModalBackdrop').classList.remove('hidden');
 }
+
 function closeDeclineWsModal() {
     document.getElementById('declineWsModalBackdrop').classList.add('hidden');
 }

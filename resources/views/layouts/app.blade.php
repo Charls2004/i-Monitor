@@ -809,7 +809,7 @@ document.addEventListener('keydown', function(e) {
     {{-- ── Other ────────────────────────────────── --}}
     <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Other</p>
 
-    @if($role === 'admin' || $role === 'staff1')
+    @if($role === 'staff1')
     <a href="{{ route('notifications.index') }}" class="{{ $navLink(request()->routeIs('notifications.*')) }} relative">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
         <span class="flex-1 flex items-center justify-between">Reminders <span id="sidebar-notif-badge" class="text-white font-bold hidden ml-2"></span></span>
@@ -916,7 +916,7 @@ document.addEventListener('keydown', function(e) {
 <script>
     // ===================== NOTIFICATION COUNT =====================
     function updateNotificationCount() {
-        @if(auth()->user() && in_array(auth()->user()->role, ['admin', 'staff1', 'fuel_staff']))
+        @if(auth()->user() && in_array(auth()->user()->role, ['staff1', 'fuel_staff', 'driver', 'department_head']))
         fetch('{{ route("notifications.unread-count") }}')
             .then(response => response.json())
             .then(data => {
@@ -1029,6 +1029,7 @@ document.addEventListener('keydown', function(e) {
 </script>
 
 @yield('scripts')
+@stack('scripts')
 
 <div id="confirmModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" style="z-index: 999999;">
     <div class="maint-modal__backdrop" onclick="closeConfirmModal()"></div>

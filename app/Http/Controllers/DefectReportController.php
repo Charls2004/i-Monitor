@@ -103,6 +103,29 @@ class DefectReportController extends Controller
             'status'      => 'pending_approval',
         ]);
 
+        // Notify Driver if report was filed on their behalf by someone else
+        if ((int) $user->user_id !== (int) $driver->user_id) {
+            $creatorRoleLabel = match ($user->role) {
+                'admin' => 'Administrator',
+                'department_head' => 'Department Head',
+                'staff1', 'fuel_staff' => 'Fuel Staff',
+                'staff2' => 'Maintenance Staff',
+                default => ucfirst(str_replace('_', ' ', $user->role)),
+            };
+            $refNo = str_starts_with($report->ref_number, '#') ? $report->ref_number : ('#' . $report->ref_number);
+            $vehicleIdent = $report->vehicle->display_identifier ?? 'vehicle';
+
+            Notification::create([
+                'user_id'     => $driver->user_id,
+                'vehicle_id'  => $report->vehicle_id,
+                'title'       => 'Defect Request Filed for You',
+                'message'     => "A defect request {$refNo} for vehicle {$vehicleIdent} was filed for you by {$user->name} ({$creatorRoleLabel}).",
+                'expiry_type' => 'defect_request_created',
+                'is_read'     => false,
+                'sent_at'     => now(),
+            ]);
+        }
+
         // Notify Department Head
         $deptHeads = User::where('role', 'department_head')
             ->where('department', $driver->department)
@@ -216,17 +239,97 @@ class DefectReportController extends Controller
      * ══════════════════════════════════════════════════════ */
 
     /**
-     * Staff2: show Queue 1 (awaiting_signature) + Queue 2 (signature_received).
+     * Staff2 / Admin: show active (awaiting_signature) queue only.
      */
     public function staffIndex()
     {
-        $requests = DefectReport::with(['vehicle', 'reporter', 'confirmedBy'])
-            ->whereIn('status', ['awaiting_signature', 'signature_received'])
-            ->orderByRaw("FIELD(status, 'signature_received', 'awaiting_signature')")
+        // Active: awaiting signature only
+        $activeRequests = DefectReport::with(['vehicle', 'reporter', 'confirmedBy'])
+            ->where('status', 'awaiting_signature')
             ->orderByDesc('created_at')
             ->get();
 
-        return view('maintenance.defect-requests', compact('requests'));
+        // All vehicles needed by the edit-in-modal form
+        $allVehicles = Vehicle::orderBy('plate_number')->get();
+
+        return view('maintenance.defect-requests', compact(
+            'activeRequests', 'allVehicles'
+        ));
+    }
+
+    /**
+     * Admin: file a defect report — disabled (filing is done on the DH page).
+     */
+    public function adminStore(Request $request)
+    {
+        abort(403, 'Filing defect reports from the maintenance page is not permitted.');
+
+        $allVehicleIds = Vehicle::pluck('vehicle_id')->toArray();
+
+        $validated = $request->validate([
+            'driver_id'   => ['required', 'integer', 'exists:users,user_id'],
+            'vehicle_id'  => ['required', 'integer', 'in:' . implode(',', $allVehicleIds ?: [0])],
+            'defect_date' => ['required', 'date', 'before_or_equal:today'],
+            'severity'    => ['required', 'in:minor,moderate,critical'],
+            'description' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $driver = User::findOrFail($validated['driver_id']);
+
+        $report = DefectReport::create([
+            'vehicle_id'            => $validated['vehicle_id'],
+            'reported_by'           => $driver->user_id,
+            'defect_date'           => $validated['defect_date'],
+            'severity'              => $validated['severity'],
+            'description'           => $validated['description'],
+            'status'                => 'awaiting_signature',
+            'approved_by'           => $admin->user_id,
+            'dept_head_approved_at' => now(),
+        ]);
+
+        $this->notifyStaff(
+            "New defect report ({$report->ref_number}) filed by Admin {$admin->name} for driver {$driver->name}, vehicle " .
+            ($report->vehicle->display_identifier ?? '—') . ".",
+            $report->vehicle_id
+        );
+
+        return redirect()->route('maintenance.defect-requests')
+            ->with('success', "Report {$report->ref_number} submitted and auto-approved.");
+    }
+
+    /**
+     * Admin: update a defect report. Blocks editing if already confirmed/maintenance-created.
+     */
+    public function adminUpdate(Request $request, DefectReport $defect)
+    {
+        if (in_array($defect->status, ['maintenance_created', 'rejected'], true)) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['message' => 'This report has already been processed and cannot be edited.'], 403);
+            }
+            abort(403, 'This report has already been processed and cannot be edited.');
+        }
+
+        $allVehicleIds = Vehicle::pluck('vehicle_id')->toArray();
+
+        $validated = $request->validate([
+            'vehicle_id'  => ['required', 'integer', 'in:' . implode(',', $allVehicleIds ?: [0])],
+            'defect_date' => ['required', 'date', 'before_or_equal:today'],
+            'severity'    => ['required', 'in:minor,moderate,critical'],
+            'description' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $defect->update($validated);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Defect report {$defect->ref_number} updated successfully.",
+                'defect'  => $defect->fresh(['vehicle', 'reporter']),
+            ]);
+        }
+
+        return redirect()->route('maintenance.defect-requests')
+            ->with('success', "Defect report {$defect->ref_number} updated successfully.");
     }
 
     /**

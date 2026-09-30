@@ -21,6 +21,43 @@ class NotificationController extends Controller
             ->whereDoesntHave('vehicle')
             ->update(['is_read' => true]);
 
+        if (Auth::user()->hasRole('driver')) {
+            $driverNotifications = Notification::where('user_id', Auth::id())
+                ->where(function ($query) {
+                    $query->where('is_read', false)
+                          ->orWhere('updated_at', '>=', now()->subDay());
+                })
+                ->with('vehicle')
+                ->orderBy('created_at', 'desc')
+                ->get();
+
+            $unreadCount = Notification::where('user_id', Auth::id())
+                ->where('is_read', false)
+                ->count();
+
+            return view('notifications.index', [
+                'driverNotifications' => $driverNotifications,
+                'unreadCount'         => $unreadCount,
+            ]);
+        }
+
+        if (Auth::user()->hasRole('department_head')) {
+            $notifications = Notification::where('user_id', Auth::id())
+                ->where('is_read', false)
+                ->with('vehicle')
+                ->orderBy('created_at', 'desc')
+                ->get();
+
+            $unreadCount = Notification::where('user_id', Auth::id())
+                ->where('is_read', false)
+                ->count();
+
+            return view('notifications.index', [
+                'notifications' => $notifications,
+                'unreadCount'   => $unreadCount,
+            ]);
+        }
+
         $baseQuery = Notification::where('user_id', Auth::id())
             ->where('is_read', false)
             ->orderBy('due_date', 'asc');
@@ -70,7 +107,7 @@ class NotificationController extends Controller
             ->where('is_read', false)
             ->update(['is_read' => true]);
 
-        return back()->with('success', 'All reminders have been dismissed.');
+        return back()->with('success', 'All notifications have been marked as read.');
     }
 
     public function markRead(Notification $notification)
@@ -82,11 +119,24 @@ class NotificationController extends Controller
         $notification->is_read = true;
         $notification->save();
 
+        if (auth()->user()->hasRole('driver')) {
+            if ($notification->expiry_type === 'withdrawal_slip_created') {
+                return redirect()->route('fuel.withdrawal-slip.index');
+            }
+            if ($notification->expiry_type === 'defect_request_created') {
+                return redirect()->route('driver.defects.index');
+            }
+        }
+
         return back()->with('success', 'Notification marked as read.');
     }
 
     public function updateDocument(Notification $notification)
     {
+        if (auth()->user()->hasRole('driver')) {
+            abort(403, 'Drivers are not permitted to access vehicle document updates.');
+        }
+
         if ((int) $notification->user_id !== (int) auth()->user()->user_id) {
             abort(403, 'Unauthorized');
         }
