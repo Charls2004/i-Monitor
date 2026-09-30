@@ -12,8 +12,11 @@
 <div class="im-page-header mb-6">
     <div class="im-page-header__intro">
         <h2 class="text-2xl font-bold text-gray-900">My Vehicles</h2>
+        @unless(auth()->user()->hasRole('driver'))
         <p class="text-sm text-gray-500">Add or remove vehicles from your personal asset list. You can only file defect reports for vehicles in your list.</p>
+        @endunless
     </div>
+    @unless(auth()->user()->hasRole('driver'))
     <div class="flex items-center gap-3">
         <button type="button" class="inline-flex items-center justify-center rounded-lg border border-transparent bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all gap-2"
                 onclick="document.getElementById('addVehicleModal').style.display='block'; document.getElementById('vehicleSearchAll').value=''; filterAllVehicles();">
@@ -21,6 +24,7 @@
             Add Vehicle
         </button>
     </div>
+    @endunless
 </div>
 
 <div class="w-full">
@@ -43,7 +47,9 @@
                         <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Plate / ID</th>
                         <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Type</th>
                         <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Status</th>
+                        @unless(auth()->user()->hasRole('driver'))
                         <th class="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider">Action</th>
+                        @endunless
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
@@ -58,6 +64,7 @@
                                 <span class="maint-badge maint-badge--repair">Unserviceable</span>
                             @endif
                         </td>
+                        @unless(auth()->user()->hasRole('driver'))
                         <td class="px-4 py-3 text-right">
                             <form method="POST" action="{{ route('driver.my-vehicles.remove', $v) }}"
                                   class="confirm-action inline"
@@ -72,11 +79,12 @@
                                 </button>
                             </form>
                         </td>
+                        @endunless
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="4" class="px-4 py-8 text-center text-sm text-gray-500">
-                            No vehicles in your list yet. Add some from the panel on the right.
+                        <td colspan="{{ auth()->user()->hasRole('driver') ? 3 : 4 }}" class="px-4 py-8 text-center text-sm text-gray-500">
+                            No vehicles in your list yet.
                         </td>
                     </tr>
                     @endforelse
@@ -87,6 +95,7 @@
 
 </div>
 
+@unless(auth()->user()->hasRole('driver'))
 {{-- ── ADD VEHICLE MODAL ─────────────────────────── --}}
 <div id="addVehicleModal" style="display:none; position:fixed; inset:0; z-index:9999;" role="dialog" aria-modal="true">
 
@@ -209,6 +218,7 @@
         </div>{{-- /modal panel --}}
     </div>{{-- /scroll container --}}
 </div>{{-- /modal root --}}
+@endunless
 
 
 <style>

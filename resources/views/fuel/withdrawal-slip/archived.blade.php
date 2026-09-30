@@ -628,10 +628,12 @@
         <p>View past withdrawal slips that have been archived.</p>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;">
+        @unless(auth()->user()->hasRole('driver'))
         <a href="{{ route('fuel.withdrawal-slip.approved') }}" class="ws-btn-cancel" style="background: #fff; text-decoration:none; color: #059669;">
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             Approved Slips
         </a>
+        @endunless
         <a href="{{ route('fuel.withdrawal-slip.index') }}" class="ws-btn-cancel" style="background: #fff; text-decoration:none;">
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             Back to Active Slips

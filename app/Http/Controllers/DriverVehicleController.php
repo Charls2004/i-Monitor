@@ -46,6 +46,8 @@ class DriverVehicleController extends Controller
     {
         $driver = auth()->user();
 
+        abort_if($driver->hasRole('driver'), 403, 'Drivers are not allowed to add or remove vehicles.');
+
         abort_unless(
             $this->driverCanAssignVehicle($driver, $vehicle),
             403,
@@ -66,6 +68,8 @@ class DriverVehicleController extends Controller
     public function addBulk(Request $request)
     {
         $driver = auth()->user();
+
+        abort_if($driver->hasRole('driver'), 403, 'Drivers are not allowed to add or remove vehicles.');
 
         $ids = $request->input('vehicle_ids', []);
 
@@ -104,6 +108,8 @@ class DriverVehicleController extends Controller
     public function remove(Request $request, Vehicle $vehicle)
     {
         $driver = auth()->user();
+
+        abort_if($driver->hasRole('driver'), 403, 'Drivers are not allowed to add or remove vehicles.');
 
         DriverVehicleAssignment::where('user_id', $driver->user_id)
             ->where('vehicle_id', $vehicle->vehicle_id)

@@ -167,6 +167,16 @@
     background: #1e3a8a;
     border-color: #1e3a8a;
 }
+.ws-action-btn--archive {
+    background: #475569;
+    color: #fff;
+    border: 1px solid #334155;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.18);
+}
+.ws-action-btn--archive:hover {
+    background: #334155;
+    border-color: #1e293b;
+}
 .ws-action-btn--used {
     background: #fee2e2;
     color: #991b1b;
@@ -628,10 +638,12 @@
         <p>Manage and track all issued withdrawal slips.</p>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;">
+        @unless(auth()->user()->hasRole('driver'))
         <a href="{{ route('fuel.withdrawal-slip.approved') }}" class="ws-btn-cancel" style="background: #fff; text-decoration:none; color: #059669;">
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             Approved Slips
         </a>
+        @endunless
         <a href="{{ route('fuel.withdrawal-slip.archived') }}" class="ws-btn-cancel" style="background: #fff; text-decoration:none;">
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
             Archived Slips
@@ -815,7 +827,7 @@
                                     Print
                                 </a>
 
-                                {{-- Download slip --}}
+                                 {{-- Download slip --}}
                                 <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
                                    class="ws-action-btn ws-action-btn--download"
                                    title="Download this slip"
@@ -823,6 +835,25 @@
                                     <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                                     Download
                                 </a>
+
+                                @if(auth()->user()->hasRole('driver'))
+                                    {{-- Archive slip --}}
+                                    <form method="POST" action="{{ route('fuel.withdrawal-slip.archive', $slip->fuel_withdrawal_slip_id) }}"
+                                          class="confirm-action inline"
+                                          data-title="Archive Withdrawal Slip"
+                                          data-message="Are you sure you want to archive slip #{{ $slip->slip_number ?? $slip->fuel_withdrawal_slip_id }}?"
+                                          data-confirm-text="Archive"
+                                          data-type="warning">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit"
+                                                class="ws-action-btn ws-action-btn--archive"
+                                                title="Archive this slip">
+                                            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                                            Archive
+                                        </button>
+                                    </form>
+                                @endif
                             @endif
                         </div>
                     </td>

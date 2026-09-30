@@ -406,11 +406,6 @@ class WithdrawalSlipController extends FuelController
     {
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
 
-        if (! $withdrawalSlip->isUsedInRecord()) {
-            return redirect()->back()
-                ->with('error', 'Cannot archive a slip that has not been used in a fuel record yet.');
-        }
-
         $withdrawalSlip->update(['is_archived' => true]);
 
         $slipNumber = $withdrawalSlip->slip_number ?? $withdrawalSlip->fuel_withdrawal_slip_id;
