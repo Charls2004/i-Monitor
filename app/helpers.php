@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 if (! function_exists('storage_public_url')) {
     /**
@@ -22,5 +23,36 @@ if (! function_exists('storage_public_exists')) {
     function storage_public_exists(?string $path): bool
     {
         return filled($path) && Storage::disk('public')->exists($path);
+    }
+}
+
+if (! function_exists('temporary_password')) {
+    function temporary_password(): string
+    {
+        return Str::password(12, letters: true, numbers: true, symbols: false);
+    }
+}
+
+if (! function_exists('send_temporary_password_mail')) {
+    /**
+     * Send the temporary-password mailable. Returns false on transport failure (logged).
+     */
+    function send_temporary_password_mail(string $email, string $plainPassword, string $context = 'new_account'): bool
+    {
+        try {
+            \Illuminate\Support\Facades\Mail::to($email)->send(
+                new \App\Mail\TemporaryPasswordMail($plainPassword, $context)
+            );
+
+            return true;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Temporary password email failed', [
+                'email' => $email,
+                'context' => $context,
+                'exception' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
     }
 }

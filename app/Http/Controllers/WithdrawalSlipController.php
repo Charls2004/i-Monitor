@@ -192,8 +192,17 @@ class WithdrawalSlipController extends FuelController
     {
         $user = $request->user();
 
-        if (!in_array($user->role, ['department_head', 'admin'], true)) {
+        if (! in_array($user->role, ['department_head', 'admin'], true)) {
             abort(403, 'Unauthorized action.');
+        }
+
+        if (! $user->hasRole('admin')) {
+            $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+            abort_unless(
+                $withdrawalSlip->isPendingDeptHead(),
+                422,
+                'This withdrawal slip is not awaiting department head approval.'
+            );
         }
 
         $withdrawalSlip->update([
@@ -236,9 +245,15 @@ class WithdrawalSlipController extends FuelController
     {
         $user = $request->user();
 
-        if (!in_array($user->role, ['fuel_staff', 'admin'], true)) {
+        if (! in_array($user->role, ['fuel_staff', 'admin'], true)) {
             abort(403, 'Unauthorized action.');
         }
+
+        abort_unless(
+            $withdrawalSlip->isPendingStaff(),
+            422,
+            'This withdrawal slip is not awaiting fuel staff approval.'
+        );
 
         $withdrawalSlip->update([
             'status'      => 'approved',
@@ -268,8 +283,23 @@ class WithdrawalSlipController extends FuelController
     {
         $user = $request->user();
 
-        if (!in_array($user->role, ['department_head', 'fuel_staff', 'admin'], true)) {
+        if (! in_array($user->role, ['department_head', 'fuel_staff', 'admin'], true)) {
             abort(403, 'Unauthorized action.');
+        }
+
+        if ($user->hasRole('department_head')) {
+            $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+            abort_unless(
+                $withdrawalSlip->isPendingDeptHead(),
+                422,
+                'This withdrawal slip cannot be declined at this stage.'
+            );
+        } elseif ($user->hasRole('fuel_staff')) {
+            abort_unless(
+                $withdrawalSlip->isPendingStaff(),
+                422,
+                'This withdrawal slip cannot be declined at this stage.'
+            );
         }
 
         $validated = $request->validate([
@@ -301,7 +331,7 @@ class WithdrawalSlipController extends FuelController
      */
     public function edit(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
-        $user = $request->user();
+        $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
 
         return view('fuel.withdrawal-slip.edit', [
             'slip' => $withdrawalSlip,
@@ -313,7 +343,7 @@ class WithdrawalSlipController extends FuelController
      */
     public function update(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
-        $user = $request->user();
+        $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
 
         $validated = $request->validate([
             'slip_number' => ['nullable', 'string', 'max:50'],
@@ -338,6 +368,8 @@ class WithdrawalSlipController extends FuelController
 
     public function review(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
+        $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+
         return view('fuel.withdrawal-slip.review', [
             'slip' => $withdrawalSlip->load(['creator', 'departmentHead']),
         ]);
@@ -345,6 +377,8 @@ class WithdrawalSlipController extends FuelController
 
     public function print(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
+        $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+
         return view('fuel.withdrawal-slip.print', [
             'slip' => $withdrawalSlip,
         ]);
@@ -352,6 +386,8 @@ class WithdrawalSlipController extends FuelController
 
     public function destroy(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
+        $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+
         if ($withdrawalSlip->isUsedInRecord()) {
             return redirect()->route('fuel.withdrawal-slip.index')
                 ->with('error', 'Cannot delete a slip that has already been used in a fuel record.');
@@ -368,7 +404,9 @@ class WithdrawalSlipController extends FuelController
 
     public function archive(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
-        if (!$withdrawalSlip->isUsedInRecord()) {
+        $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+
+        if (! $withdrawalSlip->isUsedInRecord()) {
             return redirect()->back()
                 ->with('error', 'Cannot archive a slip that has not been used in a fuel record yet.');
         }

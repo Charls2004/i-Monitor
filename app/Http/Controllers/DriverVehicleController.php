@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Vehicle;
 use App\Models\DriverVehicleAssignment;
+use App\Models\User;
+use App\Models\Vehicle;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class DriverVehicleController extends Controller
@@ -26,14 +28,7 @@ class DriverVehicleController extends Controller
             ->orderBy('plate_number')
             ->get();
 
-        $allVehicles = Vehicle::whereNotIn('vehicle_type', ['machinery', 'floater'])
-            ->where(function($q) {
-                $q->whereNull('fuel_service_category')
-                  ->orWhere('fuel_service_category', '!=', 'Machinery');
-            })
-            ->whereDoesntHave('createdByUser', function($q) {
-                $q->where('role', 'fuel_staff');
-            })
+        $allVehicles = $this->assignableVehiclesQuery($driver)
             ->orderBy('plate_number')
             ->get();
 
@@ -51,7 +46,12 @@ class DriverVehicleController extends Controller
     {
         $driver = auth()->user();
 
-        // Idempotent — silently skip if already assigned
+        abort_unless(
+            $this->driverCanAssignVehicle($driver, $vehicle),
+            403,
+            'You can only add vehicles assigned to your department.'
+        );
+
         DriverVehicleAssignment::firstOrCreate([
             'user_id'    => $driver->user_id,
             'vehicle_id' => $vehicle->vehicle_id,
@@ -76,7 +76,9 @@ class DriverVehicleController extends Controller
         $added = 0;
         foreach ($ids as $vehicleId) {
             $vehicle = Vehicle::find($vehicleId);
-            if (!$vehicle) continue;
+            if (! $vehicle || ! $this->driverCanAssignVehicle($driver, $vehicle)) {
+                continue;
+            }
 
             $result = DriverVehicleAssignment::firstOrCreate([
                 'user_id'    => $driver->user_id,
@@ -90,8 +92,7 @@ class DriverVehicleController extends Controller
 
         $msg = $added > 0
             ? "{$added} vehicle(s) added to your assets."
-            : 'Selected vehicles were already in your list.';
-
+            : 'Selected vehicles were already in your list or are not in your department.';
 
         return back()->with('success', $msg);
     }
@@ -109,5 +110,51 @@ class DriverVehicleController extends Controller
             ->delete();
 
         return back()->with('success', "Vehicle {$vehicle->display_identifier} removed from your assets.");
+    }
+
+    private function assignableVehiclesQuery(User $driver): Builder
+    {
+        $query = Vehicle::whereNotIn('vehicle_type', ['machinery', 'floater'])
+            ->where(function ($q) {
+                $q->whereNull('fuel_service_category')
+                    ->orWhere('fuel_service_category', '!=', 'Machinery');
+            })
+            ->whereDoesntHave('createdByUser', function ($q) {
+                $q->where('role', 'fuel_staff');
+            });
+
+        if ($driver->department) {
+            $department = $driver->department;
+            $query->where(function ($q) use ($department) {
+                $q->where('department', $department)
+                    ->orWhere('assigned_to', $department);
+            });
+        } else {
+            $query->whereRaw('1 = 0');
+        }
+
+        return $query;
+    }
+
+    private function driverCanAssignVehicle(User $driver, Vehicle $vehicle): bool
+    {
+        if (! $driver->department) {
+            return false;
+        }
+
+        if (in_array($vehicle->vehicle_type, ['machinery', 'floater'], true)) {
+            return false;
+        }
+
+        if ($vehicle->fuel_service_category === 'Machinery') {
+            return false;
+        }
+
+        if ($vehicle->createdByUser && $vehicle->createdByUser->role === 'fuel_staff') {
+            return false;
+        }
+
+        return $vehicle->department === $driver->department
+            || $vehicle->assigned_to === $driver->department;
     }
 }

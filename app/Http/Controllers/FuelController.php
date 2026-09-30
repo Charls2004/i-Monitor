@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\FuelRecord;
+use App\Models\FuelWithdrawalSlip;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
 
@@ -86,5 +87,39 @@ abstract class FuelController extends Controller
     {
         return Vehicle::query()
             ->whereIn('vehicle_id', $this->managedVehicleIds($request));
+    }
+
+    protected function ensureCanAccessWithdrawalSlip(Request $request, FuelWithdrawalSlip $slip): void
+    {
+        $user = $request->user();
+
+        if ($user->hasAnyRole(['admin', 'fuel_staff'])) {
+            return;
+        }
+
+        if ($user->hasRole('driver')) {
+            abort_unless(
+                (int) $slip->user_id === (int) $user->user_id,
+                403,
+                'You are not authorized to access this withdrawal slip.'
+            );
+
+            return;
+        }
+
+        if ($user->hasRole('department_head')) {
+            $slip->loadMissing('creator');
+            $creator = $slip->creator;
+
+            abort_unless(
+                $creator && $creator->department === $user->department,
+                403,
+                'You are not authorized to access this withdrawal slip.'
+            );
+
+            return;
+        }
+
+        abort(403, 'You are not authorized to access this withdrawal slip.');
     }
 }

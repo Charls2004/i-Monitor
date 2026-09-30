@@ -8,7 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasTable('fuel_trip_tickets') || ! Schema::hasColumn('fuel_trip_tickets', 'approx_distance')) {
+        if (
+            DB::getDriverName() !== 'mysql'
+            || ! Schema::hasTable('fuel_trip_tickets')
+            || ! Schema::hasColumn('fuel_trip_tickets', 'approx_distance')
+        ) {
             return;
         }
 
@@ -17,7 +21,11 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (! Schema::hasTable('fuel_trip_tickets') || ! Schema::hasColumn('fuel_trip_tickets', 'approx_distance')) {
+        if (
+            DB::getDriverName() !== 'mysql'
+            || ! Schema::hasTable('fuel_trip_tickets')
+            || ! Schema::hasColumn('fuel_trip_tickets', 'approx_distance')
+        ) {
             return;
         }
 

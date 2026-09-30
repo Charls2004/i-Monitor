@@ -11,10 +11,15 @@ use Tests\TestCase;
 class NotificationControllerTest extends TestCase
 {
     use RefreshDatabase;
+
     private User $user;
+
     private User $otherUser;
+
     private Vehicle $vehicle1;
+
     private Vehicle $vehicle2;
+
     private Vehicle $vehicle3;
 
     protected function setUp(): void
@@ -57,13 +62,14 @@ class NotificationControllerTest extends TestCase
         ]);
     }
 
-    public function test_user_can_view_their_notifications()
+    public function test_user_can_view_their_notifications(): void
     {
         Notification::create([
             'user_id' => $this->user->user_id,
             'vehicle_id' => $this->vehicle1->vehicle_id,
             'title' => 'Test Notification',
             'message' => 'This is a test',
+            'expiry_type' => 'unserviceable',
             'is_read' => false,
         ]);
 
@@ -73,13 +79,14 @@ class NotificationControllerTest extends TestCase
         $response->assertSee('Test Notification');
     }
 
-    public function test_user_can_only_see_their_own_notifications()
+    public function test_user_can_only_see_their_own_notifications(): void
     {
         Notification::create([
             'user_id' => $this->user->user_id,
             'vehicle_id' => $this->vehicle1->vehicle_id,
             'title' => 'My Notification',
             'message' => 'This is mine',
+            'expiry_type' => 'unserviceable',
             'is_read' => false,
         ]);
 
@@ -88,6 +95,7 @@ class NotificationControllerTest extends TestCase
             'vehicle_id' => $this->vehicle2->vehicle_id,
             'title' => 'Other Notification',
             'message' => 'This is theirs',
+            'expiry_type' => 'unserviceable',
             'is_read' => false,
         ]);
 
@@ -97,13 +105,14 @@ class NotificationControllerTest extends TestCase
         $response->assertDontSee('Other Notification');
     }
 
-    public function test_user_can_mark_notification_as_read()
+    public function test_user_can_mark_notification_as_read(): void
     {
         $notification = Notification::create([
             'user_id' => $this->user->user_id,
             'vehicle_id' => $this->vehicle1->vehicle_id,
             'title' => 'Test Notification',
             'message' => 'Mark me as read',
+            'expiry_type' => 'unserviceable',
             'is_read' => false,
         ]);
 
@@ -114,13 +123,14 @@ class NotificationControllerTest extends TestCase
         $response->assertSessionHas('success');
     }
 
-    public function test_user_cannot_mark_other_users_notification_as_read()
+    public function test_user_cannot_mark_other_users_notification_as_read(): void
     {
         $notification = Notification::create([
             'user_id' => $this->otherUser->user_id,
             'vehicle_id' => $this->vehicle1->vehicle_id,
             'title' => 'Other Notification',
             'message' => 'Not mine',
+            'expiry_type' => 'unserviceable',
             'is_read' => false,
         ]);
 
@@ -130,7 +140,7 @@ class NotificationControllerTest extends TestCase
         $this->assertFalse($notification->fresh()->is_read);
     }
 
-    public function test_unread_count_returns_correct_count()
+    public function test_unread_count_returns_correct_count(): void
     {
         Notification::create([
             'user_id' => $this->user->user_id,
@@ -162,13 +172,14 @@ class NotificationControllerTest extends TestCase
         $response->assertJson(['count' => 2]);
     }
 
-    public function test_read_notifications_are_not_displayed_in_index()
+    public function test_read_notifications_are_not_displayed_in_index(): void
     {
         Notification::create([
             'user_id' => $this->user->user_id,
             'vehicle_id' => $this->vehicle1->vehicle_id,
             'title' => 'Read Notification',
             'message' => 'Test',
+            'expiry_type' => 'unserviceable',
             'is_read' => true,
         ]);
 
@@ -177,6 +188,7 @@ class NotificationControllerTest extends TestCase
             'vehicle_id' => $this->vehicle2->vehicle_id,
             'title' => 'Unread Notification',
             'message' => 'Test',
+            'expiry_type' => 'unserviceable',
             'is_read' => false,
         ]);
 

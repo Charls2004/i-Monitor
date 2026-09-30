@@ -296,6 +296,7 @@ class FuelRecordController extends FuelController
     {
         // Fuel staff can approve pending records
         abort_unless($request->user()->hasRole('fuel_staff'), 403);
+        $this->ensureManagesVehicle($request, $fuelRecord->vehicle_id);
 
         $fuelRecord->update([
             'approval_status' => 'approved',
@@ -310,6 +311,7 @@ class FuelRecordController extends FuelController
     {
         // Fuel staff can decline pending records
         abort_unless($request->user()->hasRole('fuel_staff'), 403);
+        $this->ensureManagesVehicle($request, $fuelRecord->vehicle_id);
 
         $request->validate(['feedback' => 'required|string|max:1000']);
 

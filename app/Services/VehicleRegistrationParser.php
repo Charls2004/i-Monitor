@@ -23,11 +23,8 @@ class VehicleRegistrationParser
      */
     public static function parse(string $documentType, array $payload): array
     {
-        \Log::info("OCR Payload for {$documentType}", $payload);
-        
         $targets = self::DOCUMENT_FIELDS[$documentType] ?? [];
         $text = self::buildCorpus($payload);
-        \Log::info("OCR Corpus Text", ['text' => $text]);
 
         $extracted = match ($documentType) {
             'or_document' => self::parseOr($text, $payload),

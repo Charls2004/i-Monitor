@@ -3,11 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Mail\TemporaryPasswordMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class UserManagementController extends Controller
@@ -50,7 +47,7 @@ class UserManagementController extends Controller
             'role' => ['required', 'in:' . self::ROLES],
         ]);
 
-        $temporaryPassword = Str::random(8);
+        $temporaryPassword = temporary_password();
 
         $user = User::create([
             'name' => $validated['name'],
@@ -63,7 +60,12 @@ class UserManagementController extends Controller
 
         \App\Services\VehicleAssignmentService::syncAssignmentsForUser($user);
 
-        Mail::to($user->email)->send(new TemporaryPasswordMail($temporaryPassword, 'new_account'));
+        if (! send_temporary_password_mail($user->email, $temporaryPassword, 'new_account')) {
+            return back()->with(
+                'error',
+                'User was created, but the welcome email could not be sent. Check MAIL_* settings in .env, then use Forgot Password for this user.'
+            );
+        }
 
         return back()->with('success', 'User created successfully. A temporary password has been emailed to them.');
     }

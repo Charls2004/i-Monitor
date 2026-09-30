@@ -30,8 +30,9 @@ class VehicleRegistrationParserTest extends TestCase
 
         $this->assertSame('ABC1234567', $result['fields']['cr_number']);
         $this->assertSame('2024-02-20', $result['fields']['registration_issue_date']);
-        $this->assertSame('ENG123456 / CHS987654', $result['fields']['specifications']);
-        $this->assertCount(3, $result['filled']);
+        $this->assertSame('ENG123456', $result['fields']['engine_number']);
+        $this->assertSame('CHS987654', $result['fields']['chassis_number']);
+        $this->assertSame(['cr_number', 'registration_issue_date', 'engine_number', 'chassis_number'], $result['filled']);
         $this->assertSame([], $result['missing']);
     }
 }

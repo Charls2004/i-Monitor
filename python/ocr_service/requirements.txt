@@ -3,7 +3,7 @@ uvicorn[standard]==0.34.0
 python-multipart==0.0.20
 paddlepaddle==3.0.0
 paddleocr==2.9.1
-paddleclas
+paddleclas==2.5.2
 pymupdf==1.25.2
 opencv-python-headless==4.10.0.84
 numpy==1.26.4
