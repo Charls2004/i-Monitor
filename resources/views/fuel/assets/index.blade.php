@@ -176,12 +176,12 @@
                             <td class="px-4 py-3 text-sm">{{ $asset->assigned_to ?? '—' }}</td>
                             <td class="px-4 py-3 text-right">
                                 <div class="maint-row-actions justify-end">
-                                    <button type="button" class="maint-icon-btn maint-icon-btn--doc" title="View Details"
+                                    <button type="button" class="maint-icon-btn maint-icon-btn--view" title="View Details" aria-label="View details"
                                         onclick="openAssetDetail(this)"
                                         data-asset='{{ $assetJson }}'>
                                         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                     </button>
-                                    <a href="{{ route('fuel.assets.edit', $asset) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                    <a href="{{ route('fuel.assets.edit', $asset) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit" aria-label="Edit asset">@include('partials.action-icons', ['name' => 'edit'])</a>
                                     @php
                                         $isOwnMachinery = $asset->vehicle_type === 'machinery' && $asset->created_by_user_id === auth()->user()->user_id;
                                     @endphp
@@ -192,8 +192,7 @@
                                             data-message="Archive this machinery? It will be moved to the archived list and won't appear in your active assets."
                                             data-confirm-text="Archive">
                                             @csrf @method('PATCH')
-                                            <button type="submit" class="maint-icon-btn" title="Archive this machinery"
-                                                style="color:#64748b; background:#f1f5f9; border:1px solid #cbd5e1;">
+                                            <button type="submit" class="maint-icon-btn maint-icon-btn--archive" title="Archive this machinery" aria-label="Archive this machinery">
                                                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
                                                 </svg>
@@ -206,7 +205,7 @@
                                             data-message="Remove this asset from your managed list? Fuel history will be preserved."
                                             data-confirm-text="Remove">
                                             @csrf @method('DELETE')
-                                            <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Remove from list">@include('partials.action-icons', ['name' => 'delete'])</button>
+                                            <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Remove from list" aria-label="Remove from list">@include('partials.action-icons', ['name' => 'delete'])</button>
                                         </form>
                                     @endif
                                 </div>
@@ -538,7 +537,7 @@ function closeAssetDetail() {
                                         </select>
                                     </td>
                                     <td class="px-3 py-3 text-center">
-                                        <button type="button" class="uncat-remove-btn maint-icon-btn maint-icon-btn--delete" title="Remove from managed list" data-vid="{{ $asset->vehicle_id }}">
+                                        <button type="button" class="uncat-remove-btn maint-icon-btn maint-icon-btn--delete" title="Remove from managed list" aria-label="Remove from managed list" data-vid="{{ $asset->vehicle_id }}">
                                             <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                         </button>
                                         <input type="checkbox" name="remove_ids[]" value="{{ $asset->vehicle_id }}" class="uncat-remove-check hidden">

@@ -36,7 +36,7 @@
             <div class="maint-field">
                 <label class="maint-field__label">Full Name</label>
                 <div class="maint-field__box">
-                    <input type="text" name="name" value="{{ old('name', $user->name) }}" required>
+                    <input type="text" name="name" value="{{ old('name', $user->name) }}" data-uppercase-name required>
                 </div>
             </div>
             <div class="maint-field">

@@ -683,17 +683,13 @@ document.addEventListener('keydown', function(e) {
         </svg>
         My Vehicles
     </a>
-    <a href="{{ route('driver.defects.index') }}" class="{{ $navLink(request()->routeIs('driver.defects.*')) }}">
+    <a href="{{ route('driver.defects.index') }}" class="{{ $navLink(request()->routeIs('driver.defects.*') || request()->routeIs('department-head.defects.*')) }}">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
             <line x1="12" y1="9" x2="12" y2="13"/>
             <line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg>
         Defect Records
-    </a>
-    <a href="{{ route('department-head.defects.index') }}" class="{{ $navLink(request()->routeIs('department-head.defects.*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-        Defect Requests
     </a>
 
     {{-- ── Fuel Management ────────────────────────── --}}
@@ -882,8 +878,8 @@ document.addEventListener('keydown', function(e) {
                     <span class="sm:hidden">i-Monitor</span>
                 </h1>
             </div>
-            <div class="hidden sm:flex items-center gap-3">
-                <div class="text-sm text-gray-500 font-medium">GSO Carmen</div>
+            <div class="flex items-center gap-3 ml-auto">
+                <div class="text-sm text-slate-700 font-semibold whitespace-nowrap">GSO Carmen</div>
                 <img src="{{ asset('images/orglogo.png') }}" alt="GSO Logo" class="h-8 w-8 rounded-full object-cover shadow-sm border border-gray-200">
             </div>
         </header>

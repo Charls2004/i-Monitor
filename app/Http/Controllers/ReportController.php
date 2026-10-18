@@ -25,6 +25,7 @@ class ReportController extends Controller
     {
         $period = request('period', 'yearly');
         $category = request('category', 'all');
+        $sort = request('sort', 'file_no');
 
         $this->checkRole($type);
 
@@ -38,7 +39,7 @@ class ReportController extends Controller
                 if ($user->hasRole('staff2') && !in_array($t, ['vehicle', 'maintenance', 'expense'], true)) continue;
 
                 $config = ReportConfig::for($t, $category);
-                $rows = $this->getDataFor($t, $period, $category);
+                $rows = $this->getDataFor($t, $period, $category, $sort);
                 $data[$t] = collect(['headings' => $config['headings'], 'rows' => $rows->map(fn($r, $idx) => $this->formatRow($r, $config, $idx))]);
             }
 
@@ -49,7 +50,7 @@ class ReportController extends Controller
         }
 
         $config = ReportConfig::for($type, $category);
-        $rows = $this->getDataFor($type, $period, $category);
+        $rows = $this->getDataFor($type, $period, $category, $sort);
         
         if (isset($config['grouped']) && $config['grouped']) {
             $formattedRows = collect();
@@ -95,6 +96,7 @@ class ReportController extends Controller
     {
         $period = request('period', 'yearly');
         $category = request('category', 'all');
+        $sort = request('sort', 'file_no');
 
         $this->checkRole($type);
 
@@ -103,7 +105,7 @@ class ReportController extends Controller
         }
 
         $config = ReportConfig::for($type, $category);
-        $rows = $this->getDataFor($type, $period, $category);
+        $rows = $this->getDataFor($type, $period, $category, $sort);
         
         if (isset($config['grouped']) && $config['grouped']) {
             $groupMap = [
@@ -131,6 +133,7 @@ class ReportController extends Controller
             }
             return response()->json([
                 'grouped' => true,
+                'fileNoColumn' => true,
                 'groups' => $groupsData,
             ]);
         }
@@ -138,12 +141,13 @@ class ReportController extends Controller
         $formattedRows = $rows->take(5)->values()->map(fn($row, $idx) => $this->formatRow($row, $config, $idx));
         
         return response()->json([
+            'fileNoColumn' => ($config['type'] ?? null) === 'vehicle',
             'headings' => $config['headings'],
             'rows' => $formattedRows,
         ]);
     }
 
-    private function getDataFor(string $type, string $period, string $category = 'all'): Collection
+    private function getDataFor(string $type, string $period, string $category = 'all', string $sort = 'file_no'): Collection
     {
         $dateFilter = function ($query) use ($period): void {
             if ($period === 'all') {
@@ -166,7 +170,7 @@ class ReportController extends Controller
         }
 
         $query = match ($type) {
-            'vehicle' => Vehicle::query(),
+            'vehicle' => Vehicle::with(['latestRegistration', 'latestInsurance']),
             'registration' => Registration::with('vehicle'),
             'insurance' => Insurance::with('vehicle'),
             'maintenance' => Maintenance::with('vehicle'),
@@ -181,10 +185,60 @@ class ReportController extends Controller
 
         if (is_object($query) && method_exists($query, 'tap')) {
             $query->tap($dateFilter);
-            return collect($query->get());
+            $rows = collect($query->get());
+
+            if ($type === 'vehicle') {
+                return $this->sortVehicleRows($rows, $sort);
+            }
+
+            return $rows;
         }
 
         return collect();
+    }
+
+    private function sortVehicleRows(Collection $rows, string $sort): Collection
+    {
+        $allowedSorts = [
+            'model',
+            'plate_number',
+            'file_no',
+            'registration_due',
+            'insurance_due',
+            'office_department',
+        ];
+        $sort = in_array($sort, $allowedSorts, true) ? $sort : 'file_no';
+
+        return $rows->sort(function (Vehicle $left, Vehicle $right) use ($sort): int {
+            $leftValue = $this->vehicleSortValue($left, $sort);
+            $rightValue = $this->vehicleSortValue($right, $sort);
+
+            if (blank($leftValue) && ! blank($rightValue)) {
+                return 1;
+            }
+
+            if (! blank($leftValue) && blank($rightValue)) {
+                return -1;
+            }
+
+            $comparison = strnatcasecmp((string) $leftValue, (string) $rightValue);
+
+            return $comparison !== 0
+                ? $comparison
+                : $left->vehicle_id <=> $right->vehicle_id;
+        })->values();
+    }
+
+    private function vehicleSortValue(Vehicle $vehicle, string $sort): mixed
+    {
+        return match ($sort) {
+            'model' => $vehicle->classification_model,
+            'plate_number' => $vehicle->plate_number,
+            'registration_due' => optional($vehicle->latestRegistration)->expiry_date,
+            'insurance_due' => optional($vehicle->latestInsurance)->expiry_date,
+            'office_department' => $vehicle->assigned_to ?: $vehicle->department,
+            default => $vehicle->file_no,
+        };
     }
 
     private function checkRole(string $type)
@@ -236,6 +290,7 @@ class ReportController extends Controller
                 $flat[] = $val;
             } elseif (isset($config['type']) && $config['type'] === 'vehicle') {
                 $val = match ($column) {
+                    'file_no' => filled($row->file_no) ? (string) $row->file_no : '-',
                     'reg_issue_date' => optional($row->latestRegistration)->issue_date ? \Carbon\Carbon::parse($row->latestRegistration->issue_date)->format('Y-m-d') : '',
                     'reg_expiry_date' => optional($row->latestRegistration)->expiry_date ? \Carbon\Carbon::parse($row->latestRegistration->expiry_date)->format('Y-m-d') : '',
                     'ins_expiry_date' => optional($row->latestInsurance)->expiry_date ? \Carbon\Carbon::parse($row->latestInsurance->expiry_date)->format('Y-m-d') : '',

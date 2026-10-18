@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DefectReport extends Model
 {
@@ -12,7 +13,12 @@ class DefectReport extends Model
     protected $fillable = [
         'vehicle_id',
         'reported_by',
+        'created_by',
+        'created_by_role',
+        'is_on_behalf',
+        'department',
         'description',
+        'additional_notes',
         'severity',
         'defect_date',
         'department_head_name',
@@ -31,6 +37,7 @@ class DefectReport extends Model
         'signed_confirmed_at'  => 'datetime',
         'dept_head_approved_at'=> 'datetime',
         'is_archived'          => 'boolean',
+        'is_on_behalf'         => 'boolean',
     ];
 
     protected $table = 'vehicle_defect_reports';
@@ -47,6 +54,11 @@ class DefectReport extends Model
         return $this->belongsTo(User::class, 'reported_by', 'user_id');
     }
 
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by', 'user_id');
+    }
+
     public function confirmedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'signed_confirmed_by', 'user_id');
@@ -60,6 +72,11 @@ class DefectReport extends Model
     public function maintenance(): BelongsTo
     {
         return $this->belongsTo(Maintenance::class, 'maintenance_id', 'maintenance_id');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(DefectItem::class, 'defect_report_id', 'defect_report_id');
     }
 
     /* ─── Status Helpers ─────────────────────────────── */
@@ -84,11 +101,23 @@ class DefectReport extends Model
         return $this->status === 'maintenance_created';
     }
 
-    /** Report can be edited/rejected only by the driver while pending approval */
+    /** Report can be edited while pending approval by the driver or department head */
     public function isEditableBy(User $user): bool
     {
-        return $this->isPendingApproval()
-            && $this->reported_by === $user->user_id;
+        if (! $this->isPendingApproval()) {
+            return false;
+        }
+
+        if ($this->reported_by === $user->user_id) {
+            return true;
+        }
+
+        if ($user->role === 'department_head') {
+            return $this->department === $user->department
+                || ($this->reporter && $this->reporter->department === $user->department);
+        }
+
+        return false;
     }
 
     /* ─── Reference Number ───────────────────────────── */
@@ -102,11 +131,13 @@ class DefectReport extends Model
 
     public function getSeverityLabelAttribute(): string
     {
-        return match ($this->severity) {
-            'minor'    => 'Minor',
-            'moderate' => 'Moderate',
-            'critical' => 'Critical',
-            default    => ucfirst($this->severity),
+        $sev = strtolower($this->severity ?? 'low');
+        return match ($sev) {
+            'critical'          => 'Critical',
+            'high', 'major'     => 'High',
+            'moderate', 'medium'=> 'Medium',
+            'minor', 'low'      => 'Low',
+            default             => ucfirst($sev),
         };
     }
 }

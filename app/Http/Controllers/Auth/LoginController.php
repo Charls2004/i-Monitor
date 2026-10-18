@@ -98,6 +98,10 @@ class LoginController extends Controller
                 ->with('error', 'Please update your profile and set a new password before continuing.');
         }
 
+        if ($user->hasRole('admin')) {
+            return redirect()->route('dashboard');
+        }
+
         // Check for unread notifications
         $hasUnreadNotifications = \App\Models\Notification::where('user_id', $user->user_id)
             ->where('is_read', false)
@@ -116,7 +120,7 @@ class LoginController extends Controller
         }
 
         if ($user->hasRole('department_head')) {
-            return redirect()->route('department-head.defects.index');
+            return redirect()->route('driver.defects.index');
         }
 
         return redirect()->route('dashboard');

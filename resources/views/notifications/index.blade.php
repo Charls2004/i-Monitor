@@ -161,13 +161,15 @@
                             <div class="text-xs text-gray-400 mt-0.5">{{ $notification->created_at ? $notification->created_at->format('h:i A') : '' }}</div>
                         </td>
                         <td class="px-4 py-4 whitespace-nowrap text-right text-sm" style="width:90px;">
-                            <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
-                                @csrf
-                                <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors">
-                                    View
-                                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-                                </button>
-                            </form>
+                            <div class="maint-row-actions">
+                                <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
+                                    @csrf
+                                    <button type="submit" class="maint-icon-btn maint-icon-btn--view maint-icon-btn--labeled" title="View notification" aria-label="View notification">
+                                        View
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 @empty

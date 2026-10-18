@@ -49,7 +49,7 @@
                     <div class="maint-field">
                         <label class="maint-field__label">Full Name</label>
                         <div class="maint-field__box @error('name') maint-field__box--error @enderror">
-                            <input type="text" name="name" value="{{ old('name', $user->name) }}" required>
+                            <input type="text" name="name" value="{{ old('name', $user->name) }}" data-uppercase-name required>
                         </div>
                         @error('name')
                             <p class="maint-field__error">{{ $message }}</p>

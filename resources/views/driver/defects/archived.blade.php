@@ -5,7 +5,7 @@
 <div class="im-page-header mb-6">
     <div class="im-page-header__intro">
         <h2 class="text-2xl font-bold text-gray-900">Archived Defect Reports</h2>
-        <p class="text-sm text-gray-500">View past maintenance requests that have been completed and archived.</p>
+        <p class="text-sm text-gray-500">View past defect reports that have been completed and archived.</p>
     </div>
     <div class="flex items-center gap-3">
         <a href="{{ route('driver.defects.index') }}" class="maint-btn-action" style="background: #fff; color: #374151; border: 1px solid #d1d5db;">

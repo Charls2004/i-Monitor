@@ -28,20 +28,6 @@
             <span class="text-slate-100">{{ now()->format('l, F j, Y') }}</span>
         </div>
 
-        <form method="GET" action="{{ route('fuel.dashboard') }}" class="flex items-center gap-2">
-            <select name="month" class="text-xs font-bold rounded-lg border border-slate-300 text-slate-900 bg-white shadow-sm hover:bg-slate-50 focus:ring-2 focus:ring-sky-400 px-3 py-2 cursor-pointer transition-all" style="color: #0f172a !important; background-color: #ffffff !important;" onchange="this.form.submit()">
-                @for($m = 1; $m <= 12; $m++)
-                    <option value="{{ $m }}" style="color: #0f172a !important; background-color: #ffffff !important;" {{ $currentMonth == $m ? 'selected' : '' }}>
-                        {{ date('F', mktime(0, 0, 0, $m, 1)) }}
-                    </option>
-                @endfor
-            </select>
-            <select name="year" class="text-xs font-bold rounded-lg border border-slate-300 text-slate-900 bg-white shadow-sm hover:bg-slate-50 focus:ring-2 focus:ring-sky-400 px-3 py-2 cursor-pointer transition-all" style="color: #0f172a !important; background-color: #ffffff !important;" onchange="this.form.submit()">
-                @for($y = date('Y'); $y >= 2020; $y--)
-                    <option value="{{ $y }}" style="color: #0f172a !important; background-color: #ffffff !important;" {{ $currentYear == $y ? 'selected' : '' }}>{{ $y }}</option>
-                @endfor
-            </select>
-        </form>
     </div>
 </div>
 

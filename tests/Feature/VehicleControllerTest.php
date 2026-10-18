@@ -43,6 +43,7 @@ class VehicleControllerTest extends TestCase
         ]);
 
         $this->serviceableVehicle = Vehicle::create([
+            'file_no' => 'FILE-ACTIVE-001',
             'plate_number' => 'ABC-123',
             'vehicle_type' => 'four_wheels',
             'classification_model' => 'Active SUV',
@@ -51,6 +52,7 @@ class VehicleControllerTest extends TestCase
         ]);
 
         $this->unserviceableVehicle = Vehicle::create([
+            'file_no' => 'FILE-ARCHIVE-001',
             'plate_number' => 'XYZ-789',
             'vehicle_type' => 'four_wheels',
             'classification_model' => 'Archived Truck',
@@ -75,6 +77,8 @@ class VehicleControllerTest extends TestCase
         $response = $this->actingAs($this->staff1User)->get(route('vehicles.index'));
 
         $response->assertStatus(200);
+        $response->assertSee('File No.');
+        $response->assertSee('FILE-ACTIVE-001');
         $response->assertSee('ABC-123'); // Active vehicle
         $response->assertDontSee('XYZ-789'); // Archived vehicle
     }
@@ -84,6 +88,8 @@ class VehicleControllerTest extends TestCase
         $response = $this->actingAs($this->staff1User)->get(route('vehicles.archived'));
 
         $response->assertStatus(200);
+        $response->assertSee('File No.');
+        $response->assertSee('FILE-ARCHIVE-001');
         $response->assertSee('XYZ-789'); // Archived vehicle
         $response->assertDontSee('ABC-123'); // Active vehicle
     }
@@ -101,5 +107,38 @@ class VehicleControllerTest extends TestCase
             ->get(route('vehicles.archived', ['search' => 'ABC-123']));
         $response->assertStatus(200);
         $response->assertDontSee('XYZ-789');
+    }
+
+    public function test_vehicle_lists_can_be_searched_by_file_number()
+    {
+        $this->actingAs($this->adminUser)
+            ->get(route('vehicles.index', ['search' => 'FILE-ACTIVE-001']))
+            ->assertOk()
+            ->assertSee('ABC-123');
+
+        $this->actingAs($this->adminUser)
+            ->get(route('vehicles.archived', ['search' => 'FILE-ARCHIVE-001']))
+            ->assertOk()
+            ->assertSee('XYZ-789');
+    }
+
+    public function test_vehicle_list_can_be_sorted_naturally_by_file_number()
+    {
+        foreach ([
+            ['file_no' => 'NAT-10', 'plate_number' => 'NAT-010'],
+            ['file_no' => 'NAT-2', 'plate_number' => 'NAT-002'],
+        ] as $vehicle) {
+            Vehicle::create($vehicle + [
+                'vehicle_type' => 'motorcycle',
+                'classification_model' => 'Natural Sort Test',
+                'assigned_to' => 'GSO Carmen',
+                'status' => 'serviceable',
+            ]);
+        }
+
+        $this->actingAs($this->adminUser)
+            ->get(route('vehicles.index', ['sort' => 'file_no']))
+            ->assertOk()
+            ->assertSeeInOrder(['NAT-2', 'NAT-10']);
     }
 }

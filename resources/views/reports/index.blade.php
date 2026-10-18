@@ -76,6 +76,20 @@
                     </select>
                 </div>
             </div>
+
+            <div class="maint-field" id="vehicle-sort-field">
+                <label class="maint-field__label">Sort Vehicles By</label>
+                <div class="maint-field__box maint-field__box--plain">
+                    <select id="vehicle-sort" onchange="previewReport()">
+                        <option value="file_no">File No.</option>
+                        <option value="model">Model</option>
+                        <option value="plate_number">Plate No.</option>
+                        <option value="registration_due">Registration Due Date</option>
+                        <option value="insurance_due">Insurance Expiry / Due Date</option>
+                        <option value="office_department">Office / Department</option>
+                    </select>
+                </div>
+            </div>
         </div>
 
         <button type="button" onclick="generateReport()" class="maint-btn-submit w-full md:w-auto">
@@ -110,22 +124,27 @@
         const type = document.getElementById('report-type').value;
         const period = document.getElementById('report-period').value;
         const category = document.getElementById('vehicle-category').value;
-        window.location.href = `{{ url('/reports') }}/${type}?period=${period}&category=${category}`;
+        const sort = document.getElementById('vehicle-sort').value;
+        window.location.href = `{{ url('/reports') }}/${type}?period=${period}&category=${category}&sort=${sort}`;
     }
 
     async function previewReport() {
         const type = document.getElementById('report-type').value;
         const period = document.getElementById('report-period').value;
         const category = document.getElementById('vehicle-category').value;
+        const sort = document.getElementById('vehicle-sort').value;
         const container = document.getElementById('previewContainer');
         const head = document.getElementById('previewHead');
         const body = document.getElementById('previewBody');
         const catField = document.getElementById('vehicle-category-field');
+        const sortField = document.getElementById('vehicle-sort-field');
         
         if (type === 'vehicle') {
             catField.style.display = '';
+            sortField.style.display = '';
         } else {
             catField.style.display = 'none';
+            sortField.style.display = 'none';
         }
 
         container.classList.remove('hidden');
@@ -133,32 +152,32 @@
         body.innerHTML = '';
 
         try {
-            const response = await fetch(`{{ url('/reports/preview') }}/${type}?period=${period}&category=${category}`);
+            const response = await fetch(`{{ url('/reports/preview') }}/${type}?period=${period}&category=${category}&sort=${sort}`);
             const data = await response.json();
 
             if (data.grouped) {
                 let html = '';
                 data.groups.forEach(group => {
                     html += `<tr><td colspan="${group.headings.length}" class="px-6 py-3 text-left text-sm font-bold bg-gray-100 uppercase tracking-wider">${group.title}</td></tr>`;
-                    html += '<tr>' + group.headings.map(h => `<th class="px-6 py-2 text-left text-xs font-medium bg-gray-50 uppercase tracking-wider">${h}</th>`).join('') + '</tr>';
+                    html += '<tr>' + group.headings.map((h, index) => `<th class="px-6 py-2 text-left text-xs font-medium bg-gray-50 uppercase tracking-wider ${index === 0 ? 'min-w-[100px] whitespace-nowrap' : ''}">${h}</th>`).join('') + '</tr>';
                     if (group.rows.length === 0) {
                         html += `<tr><td colspan="${group.headings.length}" class="px-6 py-6 text-center text-gray-500">No records found.</td></tr>`;
                     } else {
                         html += group.rows.map(row =>
-                            '<tr class="hover:bg-gray-50/80">' + row.map(cell => `<td class="px-6 py-2 whitespace-nowrap">${cell ?? '-'}</td>`).join('') + '</tr>'
+                            '<tr class="hover:bg-gray-50/80">' + row.map((cell, index) => `<td class="px-6 py-2 whitespace-nowrap ${index === 0 ? 'min-w-[100px]' : ''}">${index === 0 && (cell === null || cell === '' || cell === '-') ? '<span class="text-gray-400">-</span>' : (cell ?? '-')}</td>`).join('') + '</tr>'
                         ).join('');
                     }
                 });
                 head.innerHTML = ''; // Hide global head
                 body.innerHTML = html;
             } else {
-                head.innerHTML = '<tr>' + data.headings.map(h => `<th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">${h}</th>`).join('') + '</tr>';
+                head.innerHTML = '<tr>' + data.headings.map((h, index) => `<th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${data.fileNoColumn && index === 0 ? 'min-w-[100px] whitespace-nowrap' : ''}">${h}</th>`).join('') + '</tr>';
 
                 if (data.rows.length === 0) {
                     body.innerHTML = `<tr><td colspan="${data.headings.length}" class="px-6 py-10 text-center text-gray-500">No records found.</td></tr>`;
                 } else {
                     body.innerHTML = data.rows.map(row =>
-                        '<tr class="hover:bg-gray-50/80">' + row.map(cell => `<td class="px-6 py-3 whitespace-nowrap">${cell ?? '-'}</td>`).join('') + '</tr>'
+                        '<tr class="hover:bg-gray-50/80">' + row.map((cell, index) => `<td class="px-6 py-3 whitespace-nowrap ${data.fileNoColumn && index === 0 ? 'min-w-[100px]' : ''}">${data.fileNoColumn && index === 0 && (cell === null || cell === '' || cell === '-') ? '<span class="text-gray-400">-</span>' : (cell ?? '-')}</td>`).join('') + '</tr>'
                     ).join('');
                 }
             }

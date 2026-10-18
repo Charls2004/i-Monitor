@@ -135,6 +135,90 @@
         background-color: #ffffff !important;
     }
 
+    .dashboard-stat-card {
+        border-left-color: var(--accent) !important;
+    }
+
+    .dashboard-stat-card--blue {
+        --accent: #3b82f6;
+        --accent-dark: #1d4ed8;
+        --accent-tint: #dbeafe;
+    }
+
+    .dashboard-stat-card--green {
+        --accent: #10b981;
+        --accent-dark: #047857;
+        --accent-tint: #d1fae5;
+    }
+
+    .dashboard-stat-card--red {
+        --accent: #f43f5e;
+        --accent-dark: #be123c;
+        --accent-tint: #ffe4e6;
+    }
+
+    .dashboard-stat-card--rose {
+        --accent: #f43f5e;
+        --accent-dark: #be123c;
+        --accent-tint: #ffe4e6;
+    }
+
+    .dashboard-stat-card--orange {
+        --accent: #f59e0b;
+        --accent-dark: #b45309;
+        --accent-tint: #fef3c7;
+    }
+
+    .dashboard-stat-card--teal {
+        --accent: #14b8a6;
+        --accent-dark: #0f766e;
+        --accent-tint: #ccfbf1;
+    }
+
+    .dashboard-stat-card--indigo {
+        --accent: #4f46e5;
+        --accent-dark: #4338ca;
+        --accent-tint: #e0e7ff;
+    }
+
+    .dashboard-stat-card__title {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        color: var(--accent-dark);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .dashboard-stat-card__value {
+        color: var(--accent);
+    }
+
+    .dashboard-stat-card__icon {
+        background-color: var(--accent-tint) !important;
+        color: var(--accent) !important;
+    }
+
+    .dashboard-stat-card--muted {
+        --accent: #94a3b8;
+        --accent-dark: #64748b;
+        --accent-tint: #f1f5f9;
+    }
+
+    .dashboard-stat-card--link {
+        display: block;
+        text-decoration: none;
+    }
+
+    .dashboard-stat-card--link:hover {
+        transform: translateY(-2px);
+    }
+
+    .dashboard-stat-card--link:focus-visible {
+        outline: 3px solid var(--accent-tint);
+        outline-offset: 2px;
+    }
+
     .maint-table-card {
         background: #ffffff;
         border: 1px solid #000000;
@@ -239,20 +323,6 @@
             <span class="text-slate-100">{{ now()->format('l, F j, Y') }}</span>
         </div>
 
-        <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2">
-            <select name="month" class="text-xs font-bold rounded-lg border border-slate-300 text-slate-900 bg-white shadow-sm hover:bg-slate-50 focus:ring-2 focus:ring-sky-400 px-3 py-2 cursor-pointer transition-all" style="color: #0f172a !important; background-color: #ffffff !important;" onchange="this.form.submit()">
-                @for($m = 1; $m <= 12; $m++)
-                    <option value="{{ $m }}" style="color: #0f172a !important; background-color: #ffffff !important;" {{ ($currentMonth ?? now()->month) == $m ? 'selected' : '' }}>
-                        {{ date('F', mktime(0, 0, 0, $m, 1)) }}
-                    </option>
-                @endfor
-            </select>
-            <select name="year" class="text-xs font-bold rounded-lg border border-slate-300 text-slate-900 bg-white shadow-sm hover:bg-slate-50 focus:ring-2 focus:ring-sky-400 px-3 py-2 cursor-pointer transition-all" style="color: #0f172a !important; background-color: #ffffff !important;" onchange="this.form.submit()">
-                @for($y = date('Y'); $y >= 2020; $y--)
-                    <option value="{{ $y }}" style="color: #0f172a !important; background-color: #ffffff !important;" {{ ($currentYear ?? now()->year) == $y ? 'selected' : '' }}>{{ $y }}</option>
-                @endfor
-            </select>
-        </form>
     </div>
 </div>
 
@@ -265,14 +335,11 @@
     <div class="mb-8">
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {{-- Total Fleet Card (Blue border & Car icon) --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-blue-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Fleet</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 rounded">Active</span>
-                </div>
+            <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Total Fleet">Total Fleet</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $totalVehicles }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #dbeafe !important; color: #2563eb !important;">
+                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $totalVehicles }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
                             <circle cx="7" cy="17" r="2"/>
@@ -284,14 +351,11 @@
             </div>
 
             {{-- Serviceable Card (Green border & CircleCheck icon) --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-emerald-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Serviceable</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">Ready</span>
-                </div>
+            <div class="dashboard-stat-card dashboard-stat-card--green bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Serviceable">Serviceable</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $serviceableVehicles }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #d1fae5 !important; color: #059669 !important;">
+                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $serviceableVehicles }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"/>
                             <path d="m9 12 2 2 4-4"/>
@@ -301,14 +365,11 @@
             </div>
 
             {{-- Under Repair Card (Rose/Red border & TriangleAlert icon) --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-rose-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Under Repair</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded">Attention</span>
-                </div>
+            <div class="dashboard-stat-card dashboard-stat-card--red bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Unserviceable">Unserviceable</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="text-2xl font-bold text-rose-600 tracking-tight">{{ $unserviceableVehicles }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #ffe4e6 !important; color: #e11d48 !important;">
+                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $unserviceableVehicles }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
                             <line x1="12" y1="9" x2="12" y2="13"/>
@@ -319,14 +380,11 @@
             </div>
 
             {{-- Pending Maint Card (Orange/Amber border & Wrench icon) --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Maint.</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 rounded">{{ $pendingMaintenances->count() }} Due</span>
-                </div>
+            <div class="dashboard-stat-card dashboard-stat-card--orange bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Pending Maint.">Pending Maint.</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="text-2xl font-bold text-amber-600 tracking-tight">{{ $pendingMaintenances->count() }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #fef3c7 !important; color: #d97706 !important;">
+                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $pendingMaintenances->count() }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
                         </svg>
@@ -335,14 +393,11 @@
             </div>
 
             {{-- Fuel Cost Card (Teal border & Fuel pump icon) --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-teal-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Fuel Cost</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-teal-50 text-teal-700 rounded">Fuel Log</span>
-                </div>
+            <div class="dashboard-stat-card dashboard-stat-card--teal bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Fuel Cost">Fuel Cost</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="text-xl font-bold text-slate-900 tracking-tight">&#8369;{{ number_format($totalFuelExpenses, 2) }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #ccfbf1 !important; color: #0d9488 !important;">
+                    <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">&#8369;{{ number_format($totalFuelExpenses, 2) }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="3" y1="22" x2="15" y2="22"/>
                             <path d="M4 9h8"/>
@@ -354,14 +409,11 @@
             </div>
 
             {{-- Total Expense Card (Indigo border & Wallet icon) --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-indigo-600 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Expense</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-indigo-50 text-indigo-700 rounded">Operating</span>
-                </div>
+            <div class="dashboard-stat-card dashboard-stat-card--indigo bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Total Expense">Total Expense</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="text-xl font-bold text-slate-900 tracking-tight">&#8369;{{ number_format($totalExpenses, 2) }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #e0e7ff !important; color: #4f46e5 !important;">
+                    <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">&#8369;{{ number_format($totalExpenses, 2) }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v4a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V7"/>
                             <path d="M16 14h.01"/>
@@ -961,83 +1013,76 @@
      ========================================================= --}}
 @elseif(auth()->user()->hasRole('staff1'))
 
-    {{-- Key Metrics: Restructured Layout --}}
-    {{-- LEFT: 2 headline stat cards | MIDDLE: 2 mini expiring cards | RIGHT: Registry Cost donut --}}
-    <div class="mb-8 grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-
-        {{-- LEFT COLUMN: Total Fleet + Serviceable stacked --}}
-        <div class="flex flex-col gap-4 h-full">
-            {{-- Total Fleet --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-blue-500 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all flex-1">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Fleet</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 rounded">Active</span>
-                </div>
+    {{-- Key Metrics: fleet condition, document deadlines, and registry costs --}}
+    <div class="mb-8 grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch">
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-4 xl:col-span-2">
+            {{-- Fleet condition row --}}
+            <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all md:col-span-2">
+                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Total Fleet">Total Fleet</span>
                 <div class="mt-2 flex items-center justify-between">
-                    <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $totalVehicles }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #dbeafe !important; color: #2563eb !important;">
+                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $totalVehicles }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
-                            <circle cx="7" cy="17" r="2"/>
-                            <path d="M9 17h6"/>
-                            <circle cx="17" cy="17" r="2"/>
+                            <circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>
                         </svg>
                     </span>
                 </div>
+                <p class="text-[10px] text-slate-400 mt-1">All registered vehicles</p>
             </div>
-            {{-- Serviceable --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-emerald-500 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all flex-1">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Serviceable</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">Ready</span>
-                </div>
+
+            <div class="dashboard-stat-card dashboard-stat-card--green bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all md:col-span-2">
+                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Serviceable">Serviceable</span>
                 <div class="mt-2 flex items-center justify-between">
-                    <span class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $serviceableVehicles }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #d1fae5 !important; color: #059669 !important;">
+                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $serviceableVehicles }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
                         </svg>
                     </span>
                 </div>
+                <p class="text-[10px] text-slate-400 mt-1">Ready for use</p>
             </div>
-        </div>
 
-        {{-- MIDDLE COLUMN: Expiring Registration + Expiring Insurance stacked (secondary/supporting) --}}
-        <div class="flex flex-col gap-4 h-full">
-            {{-- Expiring Registration (mini) --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-rose-500 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all flex-1">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Expiring Registration</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold {{ $expiringRegistrations->count() > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700' }} rounded">{{ $expiringRegistrations->count() > 0 ? 'Urgent' : 'Clear' }}</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-xl font-bold {{ $expiringRegistrations->count() > 0 ? 'text-rose-600' : 'text-slate-900' }} tracking-tight">{{ $expiringRegistrations->count() }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #ffe4e6 !important; color: #e11d48 !important;">
+            <a href="{{ route('vehicles.archived') }}"
+               class="dashboard-stat-card dashboard-stat-card--red dashboard-stat-card--link {{ $unserviceableVehicles === 0 ? 'dashboard-stat-card--muted' : '' }} bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow-md transition-all md:col-span-2"
+               aria-label="View unserviceable vehicles">
+                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Unserviceable">Unserviceable</span>
+                <div class="mt-2 flex items-center justify-between">
+                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $unserviceableVehicles }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" fill="#fee2e2" stroke="currentColor"/>
-                            <rect x="3" y="4" width="18" height="7" rx="2" fill="#f43f5e" stroke="none"/>
-                            <line x1="16" y1="2" x2="16" y2="6" stroke="#f43f5e" stroke-width="2.5"/>
-                            <line x1="8" y1="2" x2="8" y2="6" stroke="#f43f5e" stroke-width="2.5"/>
-                            <line x1="10" y1="14" x2="14" y2="18" stroke="#e11d48" stroke-width="2.5"/>
-                            <line x1="14" y1="14" x2="10" y2="18" stroke="#e11d48" stroke-width="2.5"/>
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                    </span>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-1">{{ $unserviceableVehicles === 0 ? 'All vehicles operational' : 'Out of service' }}</p>
+            </a>
+
+            {{-- Document deadline row --}}
+            <div class="dashboard-stat-card dashboard-stat-card--rose bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all md:col-span-3">
+                <span class="dashboard-stat-card__title text-[10px] font-bold uppercase tracking-wider" title="Expiring Registration">Expiring Registration</span>
+                <div class="mt-2 flex items-center justify-between">
+                    <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">{{ $expiringRegistrations->count() }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="10" y1="14" x2="14" y2="18"/><line x1="14" y1="14" x2="10" y2="18"/>
                         </svg>
                     </span>
                 </div>
                 <p class="text-[10px] text-slate-400 mt-1">Within next 30 days</p>
             </div>
-            {{-- Expiring Insurance (mini) --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all flex-1">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Expiring Insurance</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold {{ $expiringInsurances->count() > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700' }} rounded">{{ $expiringInsurances->count() > 0 ? 'Urgent' : 'Clear' }}</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-xl font-bold {{ $expiringInsurances->count() > 0 ? 'text-rose-600' : 'text-slate-900' }} tracking-tight">{{ $expiringInsurances->count() }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #fef3c7 !important; color: #d97706 !important;">
-                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="#fbbf24" stroke="#d97706"/>
-                            <line x1="12" y1="8" x2="12" y2="13" stroke="#7c2d12" stroke-width="2"/>
-                            <circle cx="12" cy="16.5" r="1" fill="#7c2d12" stroke="none"/>
+
+            <div class="dashboard-stat-card dashboard-stat-card--orange bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all md:col-span-3">
+                <span class="dashboard-stat-card__title text-[10px] font-bold uppercase tracking-wider" title="Expiring Insurance">Expiring Insurance</span>
+                <div class="mt-2 flex items-center justify-between">
+                    <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">{{ $expiringInsurances->count() }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
                         </svg>
                     </span>
                 </div>

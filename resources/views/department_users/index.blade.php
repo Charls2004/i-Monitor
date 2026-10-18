@@ -62,7 +62,7 @@
                 @csrf
                 <div class="maint-field">
                     <label class="maint-field__label">Full Name</label>
-                    <div class="maint-field__box"><input type="text" name="name" value="{{ old('name') }}" required></div>
+                    <div class="maint-field__box"><input type="text" name="name" value="{{ old('name') }}" data-uppercase-name required></div>
                 </div>
                 <div class="maint-field">
                     <label class="maint-field__label">Email Address</label>
@@ -157,7 +157,7 @@
                                         @if(auth()->id() !== $u->user_id)
                                             <form method="POST" action="{{ route('department-users.toggle-active', $u) }}" class="inline">
                                                 @csrf @method('PATCH')
-                                                <button type="submit" class="maint-icon-btn" title="{{ $u->is_active ? 'Deactivate' : 'Activate' }} user" aria-label="{{ $u->is_active ? 'Deactivate' : 'Activate' }} {{ $u->name }}">
+                                                <button type="submit" class="maint-icon-btn {{ $u->is_active ? 'maint-icon-btn--deactivate' : 'maint-icon-btn--restore' }}" title="{{ $u->is_active ? 'Deactivate' : 'Activate' }} user" aria-label="{{ $u->is_active ? 'Deactivate' : 'Activate' }} {{ $u->name }}">
                                                     @if($u->is_active)
                                                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
                                                     @else
@@ -252,7 +252,7 @@
                                                                 <td class="px-4 py-3 whitespace-nowrap text-right">
                                                                     <form method="POST" action="{{ route('department-users.remove-vehicle', $v->vehicle_id) }}" class="inline confirm-action" data-title="Remove Vehicle" data-message="Are you sure you want to remove {{ $v->display_identifier }} from {{ $u->department }} department?" data-confirm-text="Remove">
                                                                         @csrf @method('DELETE')
-                                                                        <button type="submit" class="px-3 py-1 rounded text-xs font-semibold text-slate-500 hover:text-red-600 hover:bg-red-50 border border-slate-200 hover:border-red-200 transition-colors">
+                                                                        <button type="submit" class="maint-icon-btn maint-icon-btn--delete maint-icon-btn--labeled" title="Remove vehicle" aria-label="Remove {{ $v->display_identifier }} from department">
                                                                             Remove
                                                                         </button>
                                                                     </form>

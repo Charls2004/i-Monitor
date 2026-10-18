@@ -132,61 +132,17 @@
     padding: 0.2rem 0.65rem;
 }
 
-/* Action buttons */
-.ws-action-btn {
+.ws-archived-badge {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    padding: 0.4rem 0.85rem;
+    padding: 0.4rem 0.65rem;
     border-radius: 0.5rem;
     font-size: 0.78rem;
     font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-    text-decoration: none;
-    border: none;
-    white-space: nowrap;
-}
-.ws-action-btn--primary {
-    background: linear-gradient(135deg, #059669, #047857);
-    color: #fff;
-    box-shadow: 0 1px 4px rgba(5,150,105,0.3);
-}
-.ws-action-btn--primary:hover {
-    background: linear-gradient(135deg, #047857, #065f46);
-    transform: translateY(-1px);
-    box-shadow: 0 3px 8px rgba(5,150,105,0.4);
-}
-.ws-action-btn--print {
-    background: #1e3a5f;
-    color: #fff;
-    border: 1px solid #1e3a5f;
-    box-shadow: 0 1px 4px rgba(15,23,42,0.18);
-}
-.ws-action-btn--print:hover {
-    background: #1e3a8a;
-    border-color: #1e3a8a;
-}
-.ws-action-btn--used {
     background: #fee2e2;
     color: #991b1b;
     border: 1px solid #fecaca;
-    cursor: not-allowed;
-    box-shadow: none;
-    pointer-events: none;
-}
-.ws-action-btn--danger {
-    background: #fff;
-    color: #dc2626;
-    border: 1.5px solid #fca5a5;
-    box-shadow: 0 1px 3px rgba(220,38,38,0.1);
-}
-.ws-action-btn--danger:hover {
-    background: #dc2626;
-    color: #fff;
-    border-color: #dc2626;
-    transform: translateY(-1px);
-    box-shadow: 0 3px 8px rgba(220,38,38,0.35);
 }
 .ws-slip-row--used {
     background: #fef2f2;
@@ -710,7 +666,7 @@
                     <th>Unit</th>
                     <th>Particulars</th>
                     <th>Status</th>
-                    <th style="text-align:center;">Actions</th>
+                    <th style="text-align:right;">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -735,16 +691,16 @@
                             <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#dcfce7;color:#166534;font-size:0.75rem;font-weight:600;border-radius:999px;">Approved</span>
                         @endif
                     </td>
-                    <td style="text-align:center; white-space:nowrap;">
-                        <div style="display:flex;gap:0.4rem;justify-content:center;align-items:center;">
-                            <span class="ws-action-btn ws-action-btn--used" title="Archived">
+                    <td style="text-align:right; white-space:nowrap;">
+                        <div class="maint-row-actions">
+                            <span class="ws-archived-badge" title="Archived">
                                 <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
                                 Archived
                             </span>
                             {{-- Print slip --}}
                             <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
-                               class="ws-action-btn ws-action-btn--print"
-                               title="Print this slip"
+                               class="maint-icon-btn maint-icon-btn--print maint-icon-btn--labeled"
+                               title="Print this slip" aria-label="Print this slip"
                                target="_blank">
                                 <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                                 Print

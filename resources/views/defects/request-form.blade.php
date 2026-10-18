@@ -126,6 +126,13 @@
             flex-shrink:0; font-size:11pt; line-height:1;
         }
 
+        /* Items Table */
+        .mrf-table { width:100%; border-collapse:collapse; margin-top:6px; font-size:10.5pt; }
+        .mrf-table th, .mrf-table td { border:1.5px solid #374151; padding:6px 8px; text-align:left; }
+        .mrf-table th { background:#f3f4f6; font-weight:800; text-transform:uppercase; font-size:8.5pt; color:#1e3a5f; }
+        .mrf-table td.text-center, .mrf-table th.text-center { text-align:center; }
+        .mrf-table td.text-right, .mrf-table th.text-right { text-align:right; }
+
         /* Signature block */
         .mrf-sig-row { display:flex; gap:20px; margin-top:20px; }
         .mrf-sig-box {
@@ -242,9 +249,23 @@
             <div class="mrf-field">
                 <span class="mrf-label">Severity Level</span>
                 <div class="mrf-severity-row" style="margin-top:5px;">
-                    @foreach(['minor' => 'Minor', 'moderate' => 'Moderate', 'critical' => 'Critical'] as $val => $label)
+                    @php
+                        $sevOptions = [
+                            'low'      => 'Low',
+                            'medium'   => 'Medium',
+                            'high'     => 'High',
+                            'critical' => 'Critical',
+                        ];
+                        // Normalize legacy severities
+                        $currSev = match($report->severity) {
+                            'minor' => 'low',
+                            'moderate' => 'medium',
+                            default => $report->severity,
+                        };
+                    @endphp
+                    @foreach($sevOptions as $val => $label)
                     <div class="mrf-severity-option">
-                        <div class="mrf-checkbox">{{ $report->severity === $val ? '✓' : '' }}</div>
+                        <div class="mrf-checkbox">{{ $currSev === $val ? '✓' : '' }}</div>
                         {{ $label }}
                     </div>
                     @endforeach
@@ -259,6 +280,42 @@
                 <span class="mrf-value">{{ isset($report->reporter->name) ? strtoupper($report->reporter->name) : '—' }}</span>
             </div>
         </div>
+
+        @if($report->items && $report->items->count())
+        {{-- Section 2.5: Items Needed / Materials Requested --}}
+        <div class="mrf-section-title">Materials / Items Needed to Fix Defect</div>
+        <table class="mrf-table">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width:35px;">#</th>
+                    <th class="text-center" style="width:50px;">Qty</th>
+                    <th class="text-center" style="width:65px;">Unit</th>
+                    <th>Particulars / Description</th>
+                    <th class="text-right" style="width:105px;">Est. Cost</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($report->items as $idx => $item)
+                <tr>
+                    <td class="text-center" style="font-weight:700;">{{ $idx + 1 }}</td>
+                    <td class="text-center" style="font-weight:700;">{{ $item->quantity }}</td>
+                    <td class="text-center">{{ $item->unit }}</td>
+                    <td style="font-weight:600;">{{ $item->particulars }}</td>
+                    <td class="text-right">{{ $item->estimated_cost ? ('₱' . number_format($item->estimated_cost, 2)) : '—' }}</td>
+                    <td>{{ $item->remarks }}</td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+        @endif
+
+        @if($report->additional_notes)
+        <div class="mrf-field mrf-field--full" style="margin-top:10px;">
+            <span class="mrf-label">Additional Notes / Instructions</span>
+            <div class="mrf-desc-box" style="min-height:36px; font-size:11pt;">{{ $report->additional_notes }}</div>
+        </div>
+        @endif
 
         {{-- Section 3: Signature Block --}}
         <div class="mrf-section-title">Signatures</div>

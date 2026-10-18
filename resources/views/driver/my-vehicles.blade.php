@@ -74,7 +74,7 @@
                                   data-type="danger">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="maint-icon-btn maint-icon-btn--unserviceable" title="Remove from my assets">
+                                <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Remove from my assets" aria-label="Remove from my assets">
                                     @include('partials.action-icons', ['name' => 'delete'])
                                 </button>
                             </form>
@@ -310,4 +310,3 @@ function syncAddBtn() {
 </script>
 
 @endsection
-

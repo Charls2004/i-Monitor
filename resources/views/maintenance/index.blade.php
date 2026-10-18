@@ -201,13 +201,13 @@
                                         </button>
                                     @unless($row->is_paid)
                                         <button type="button"
-                                                class="maint-icon-btn maint-icon-btn--pay"
+                                                class="maint-icon-btn maint-icon-btn--confirm"
                                                 title="Mark as paid"
                                                 aria-label="Mark paid — {{ $row->vehicle->plate_number ?? 'Unknown' }}"
                                                 onclick="openPaidModal({{ $row->maintenance_id }}, @js($row->vehicle->plate_number ?? 'Unknown'))">
                                             @include('partials.action-icons', ['name' => 'pay'])
                                         </button>
-                                        <button type="button" class="maint-icon-btn" style="opacity: 0.4; cursor: not-allowed;" title="Only paid records can be archived" disabled>
+                                        <button type="button" class="maint-icon-btn maint-icon-btn--archive" title="Only paid records can be archived" aria-label="Archive unavailable until paid" disabled>
                                             @include('partials.action-icons', ['name' => 'archive'])
                                         </button>
                                     @else
@@ -215,7 +215,7 @@
                                         <form method="POST" action="{{ route('maintenance.archiveRecord', $row) }}" class="confirm-action inline" data-title="Archive Maintenance Record" data-message="Are you sure you want to archive this paid maintenance record?" data-confirm-text="Archive" data-record="{{ $row->vehicle->plate_number ?? 'Record' }}">
                                             @csrf
                                             @method('PATCH')
-                                            <button type="submit" class="maint-icon-btn maint-icon-btn--unserviceable" title="Archive record">
+                                            <button type="submit" class="maint-icon-btn maint-icon-btn--archive" title="Archive record" aria-label="Archive record">
                                                 @include('partials.action-icons', ['name' => 'archive'])
                                             </button>
                                         </form>

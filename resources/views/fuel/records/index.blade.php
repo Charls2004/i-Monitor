@@ -196,7 +196,7 @@
                                     $canEdit = auth()->user()->hasRole('fuel_staff') || $record->isDeclined();
                                 @endphp
                                 @if($canEdit)
-                                <a href="{{ route('fuel.records.edit', $record) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit and Upload">
+                                <a href="{{ route('fuel.records.edit', $record) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit and Upload" aria-label="Edit and upload">
                                     @include('partials.action-icons', ['name' => 'edit'])
                                 </a>
                                 @endif
@@ -207,7 +207,7 @@
                                       data-message="Archive this record? It will be moved to the archive."
                                       data-confirm-text="Archive">
                                     @csrf @method('PATCH')
-                                    <button type="submit" class="maint-icon-btn maint-icon-btn--delete text-red-600 hover:bg-red-50" title="Archive">
+                                    <button type="submit" class="maint-icon-btn maint-icon-btn--archive" title="Archive" aria-label="Archive record">
                                         <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
                                     </button>
                                 </form>

@@ -470,44 +470,302 @@ if (!function_exists('numberToWords')) {
             background: #f3f4f6;
         }
 
-        /* ===============================================
-           PRINT MEDIA QUERY
-        =============================================== */
+        /*
+         * Paper alternatives:
+         * Short bond quarter: 4.25in x 5.5in
+         * Long bond quarter:  4.25in x 6.5in
+         * A4 quarter:          105mm x 148.5mm
+         * Current compact slip: 4in x 5.18in
+         */
+        :root {
+            --print-sheet-width: 8.5in;
+            --print-sheet-height: 11in;
+            --slip-width: 4in;
+            --slip-height: 5.18in;
+            --slip-padding: 0.15in;
+        }
+
+        @page {
+            size: var(--print-sheet-width) var(--print-sheet-height);
+            margin: 0;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+        }
+
+        body {
+            min-width: calc(var(--slip-width) + 0.5in);
+            padding: 0.25in;
+        }
+
+        .slip-page {
+            display: flex;
+            flex-direction: column;
+            width: var(--slip-width);
+            max-width: none;
+            height: var(--slip-height);
+            padding: var(--slip-padding);
+            overflow: hidden;
+            border: 1pt solid #1e3a5f;
+            border-radius: 0;
+            page-break-after: avoid;
+            page-break-inside: avoid;
+            break-after: avoid-page;
+            break-inside: avoid-page;
+        }
+
+        /* 0.98in is about 19% of the compact slip height. */
+        .slip-header {
+            flex: 0 0 0.98in;
+            height: 0.98in;
+            min-height: 0;
+            max-height: none;
+            padding: 0 0.1in;
+        }
+
+        .slip-logo {
+            flex: 0 0 0.72in;
+            width: 0.72in;
+            min-width: 0;
+            height: 0.72in;
+            margin-right: 0.08in;
+        }
+
+        .slip-header-content {
+            min-width: 0;
+            padding: 0 0.03in 0 0;
+            line-height: 1.08;
+        }
+
+        .republic-line {
+            font-size: 6.5pt;
+            letter-spacing: 0.02em;
+        }
+
+        .dash-line {
+            margin: 0.01in 0;
+            font-size: 6.5pt;
+            letter-spacing: 0.12em;
+        }
+
+        .office-line {
+            margin-top: 0.01in;
+            font-size: 11pt;
+            letter-spacing: 0.06em;
+            white-space: nowrap;
+        }
+
+        .slip-title-area {
+            flex: 0 0 auto;
+            padding: 0.07in 0 0.055in;
+        }
+
+        .slip-title {
+            margin-bottom: 0.035in;
+            font-size: 11.5pt;
+            letter-spacing: 0.045em;
+        }
+
+        .slip-meta {
+            gap: 0.015in;
+        }
+
+        .slip-meta-row {
+            font-size: 7pt;
+            line-height: 1.05;
+        }
+
+        .slip-meta-row .label {
+            width: 0.38in;
+            margin-right: 0.04in;
+            padding-bottom: 0.01in;
+        }
+
+        .slip-meta-row span {
+            min-width: 1.35in;
+            min-height: 0.14in;
+            padding: 0 0.03in 0.01in;
+            border-bottom-width: 0.75pt;
+        }
+
+        .slip-body {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            min-height: 0;
+            padding: 0.045in 0 0;
+        }
+
+        .slip-field-row {
+            flex: 0 0 auto;
+            gap: 0.045in;
+            min-height: 0.19in;
+            margin-bottom: 0.035in;
+        }
+
+        .slip-field-label {
+            padding-bottom: 0.015in;
+            font-size: 7pt;
+            line-height: 1.05;
+        }
+
+        .slip-field-value,
+        .slip-field-value.is-large {
+            min-width: 0;
+            min-height: 0.16in;
+            padding: 0 0.035in 0.015in;
+            overflow-wrap: anywhere;
+            border-bottom-width: 0.75pt;
+            font-size: 7pt;
+            line-height: 1.05;
+        }
+
+        .slip-field-value.is-large {
+            font-size: 7.5pt;
+            letter-spacing: 0.025em;
+        }
+
+        .slip-table-wrap {
+            flex: 0 0 auto;
+            margin: 0.045in 0 0.055in;
+        }
+
+        .slip-table {
+            table-layout: fixed;
+            border-width: 1pt;
+        }
+
+        .slip-table th,
+        .slip-table td {
+            padding: 0.025in 0.035in;
+            overflow-wrap: anywhere;
+            border-width: 0.75pt;
+            font-size: 7pt;
+            line-height: 1.05;
+            vertical-align: middle;
+        }
+
+        .slip-table th {
+            height: 0.26in;
+            font-size: 7pt;
+            letter-spacing: 0.035em;
+        }
+
+        .slip-table .row-number td {
+            height: 0.3in;
+            padding: 0.025in 0.035in;
+            font-size: 7.5pt;
+        }
+
+        .slip-table .row-words td {
+            height: 0.33in;
+            padding: 0.025in 0.035in;
+            font-size: 6.5pt;
+            letter-spacing: 0.015em;
+        }
+
+        .slip-table .row-empty td {
+            height: 0.28in;
+            padding: 0;
+            font-size: 6.5pt;
+        }
+
+        .slip-approved {
+            flex: 0 0 auto;
+            margin-top: 0.02in;
+        }
+
+        .slip-approved-label {
+            margin-bottom: 0;
+            font-size: 7pt;
+            line-height: 1;
+        }
+
+        .slip-approved-underarea {
+            min-height: 0.38in;
+            margin-top: 0.02in;
+        }
+
+        .slip-approved-line {
+            min-width: 2.05in;
+            min-height: 0.13in;
+            margin-left: 0.22in;
+            padding: 0 0.035in 0.01in;
+            overflow-wrap: anywhere;
+            border-bottom-width: 0.75pt;
+            font-size: 7pt;
+            line-height: 1.05;
+        }
+
+        .slip-note {
+            flex: 0 0 auto;
+            margin-top: auto;
+            padding: 0.04in 0.06in;
+            border-width: 0.75pt;
+            border-radius: 2px;
+            font-size: 6.5pt;
+            line-height: 1.1;
+        }
+
+        .print-actions {
+            margin-top: 18px;
+        }
+
+        .print-btn {
+            padding: 10px 24px;
+            text-decoration: none;
+        }
+
         @media print {
+            html,
             body {
+                width: var(--print-sheet-width);
+                height: var(--print-sheet-height);
+                min-width: 0;
+                min-height: 0;
+                overflow: hidden;
                 background: #fff;
-                padding: 0;
+            }
+
+            body {
                 display: block;
+                padding: 0;
+                margin: 0;
             }
+
             .slip-page {
+                width: var(--slip-width);
+                height: var(--slip-height);
+                padding: var(--slip-padding);
+                margin: 0;
+                border-width: 1pt;
                 box-shadow: none;
-                border: 2px solid #111827;
-                width: 100%;
-                max-width: none;
             }
-            .print-actions { display: none; }
 
             .slip-header {
-                height: 168px;
-                padding: 0 24px;
+                height: 0.98in;
+                padding: 0 0.1in;
             }
 
             .slip-logo {
-                width: 110px;
-                height: 110px;
-                min-width: 110px;
+                width: 0.72in;
+                min-width: 0;
+                height: 0.72in;
             }
 
-            .republic-line { font-size: 9.5pt; }
-            .dash-line      { font-size: 8pt; }
-            .office-line    { font-size: 19pt; }
-
-            @page {
-                size: A4 portrait;
-                margin: 0;
+            .republic-line,
+            .dash-line {
+                font-size: 6.5pt;
             }
-            body {
-                padding: 20mm 15mm;
+
+            .office-line {
+                font-size: 11pt;
+            }
+
+            .print-actions {
+                display: none !important;
             }
         }
     </style>

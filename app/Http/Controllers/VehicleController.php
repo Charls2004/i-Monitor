@@ -26,7 +26,8 @@ class VehicleController extends Controller
         
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
-                $q->where('plate_number', 'like', "%{$search}%")
+                $q->where('file_no', 'like', "%{$search}%")
+                  ->orWhere('plate_number', 'like', "%{$search}%")
                   ->orWhere('vehicle_type', 'like', "%{$search}%")
                   ->orWhere('specific_vehicle_type', 'like', "%{$search}%")
                   ->orWhere('classification_model', 'like', "%{$search}%")
@@ -52,6 +53,7 @@ class VehicleController extends Controller
         }
 
         $vehicles = match($sort) {
+            'file_no' => $this->sortVehiclesByFileNumber($query->get()),
             'plate_number' => $query->orderBy('plate_number')->get(),
             'vehicle_type' => $query->orderBy('vehicle_type')->get(),
             'classification_model' => $query->orderBy('classification_model')->get(),
@@ -88,7 +90,8 @@ class VehicleController extends Controller
         
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
-                $q->where('plate_number', 'like', "%{$search}%")
+                $q->where('file_no', 'like', "%{$search}%")
+                  ->orWhere('plate_number', 'like', "%{$search}%")
                   ->orWhere('vehicle_type', 'like', "%{$search}%")
                   ->orWhere('specific_vehicle_type', 'like', "%{$search}%")
                   ->orWhere('classification_model', 'like', "%{$search}%")
@@ -114,6 +117,7 @@ class VehicleController extends Controller
         }
 
         $vehicles = match($sort) {
+            'file_no' => $this->sortVehiclesByFileNumber($query->get()),
             'plate_number' => $query->orderBy('plate_number')->get(),
             'vehicle_type' => $query->orderBy('vehicle_type')->get(),
             'classification_model' => $query->orderBy('classification_model')->get(),
@@ -146,6 +150,17 @@ class VehicleController extends Controller
             'vehicle' => $vehicle,
             'vehicleFormOptions' => $this->getVehicleFormOptions(),
         ]);
+    }
+
+    private function sortVehiclesByFileNumber(\Illuminate\Support\Collection $vehicles): \Illuminate\Support\Collection
+    {
+        return $vehicles->sort(function (Vehicle $left, Vehicle $right): int {
+            $comparison = strnatcasecmp((string) $left->file_no, (string) $right->file_no);
+
+            return $comparison !== 0
+                ? $comparison
+                : $left->vehicle_id <=> $right->vehicle_id;
+        })->values();
     }
 
     public function scanner()

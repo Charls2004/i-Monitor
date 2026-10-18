@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -62,6 +63,17 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'temporary_password_expires_at' => 'datetime',
         ];
+    }
+
+    protected function name(): Attribute
+    {
+        return Attribute::make(
+            set: function (string $value): string {
+                $normalizedName = preg_replace('/\s+/u', ' ', trim($value)) ?? trim($value);
+
+                return mb_strtoupper($normalizedName, 'UTF-8');
+            },
+        );
     }
 
     public function managedFuelAssets(): BelongsToMany

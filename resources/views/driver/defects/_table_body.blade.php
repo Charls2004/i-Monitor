@@ -1,0 +1,178 @@
+@forelse($myReports as $report)
+<tr class="hover:bg-gray-50/80 transition-colors cursor-pointer"
+    onclick="if(!event.target.closest('button, a, input, form, select, textarea')) { openPreviewDefectModal({{ $report->defect_report_id }}); }">
+    <td class="px-4 py-4 whitespace-nowrap text-sm font-bold text-gray-900">{{ $report->ref_number }}</td>
+
+    @if(!empty($isDepartmentHead))
+    <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">
+        <div class="font-medium text-gray-900">{{ $report->reporter->name ?? '—' }}</div>
+        @if($report->is_on_behalf)
+            <div class="text-[11px] text-gray-400">Filed on behalf</div>
+        @endif
+    </td>
+    @endif
+
+    <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">
+        <div class="font-medium text-gray-900">{{ $report->vehicle->display_identifier ?? '—' }}</div>
+        @if($report->items && $report->items->count())
+            <div class="text-xs text-gray-500 mt-0.5">
+                <span class="inline-flex items-center gap-1 font-medium text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded text-[11px]">
+                    <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                    {{ $report->items->count() }} item{{ $report->items->count() > 1 ? 's' : '' }}
+                </span>
+                <span class="text-gray-400 text-[11px] ml-1 truncate max-w-[200px] inline-block align-bottom" title="{{ $report->items->pluck('particulars')->join(', ') }}">
+                    {{ $report->items->pluck('particulars')->take(2)->join(', ') }}{{ $report->items->count() > 2 ? '...' : '' }}
+                </span>
+            </div>
+        @endif
+    </td>
+
+    <td class="px-4 py-4 whitespace-nowrap">
+        @php
+            $rawSev = strtolower($report->severity ?? 'low');
+        @endphp
+        @if($rawSev === 'critical')
+            <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">🔴 Critical</span>
+        @elseif($rawSev === 'high' || $rawSev === 'major')
+            <span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5;">🟠 High</span>
+        @elseif(in_array($rawSev, ['moderate', 'medium']))
+            <span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a;">🟡 Medium</span>
+        @else
+            <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">🟢 Low</span>
+        @endif
+    </td>
+
+    <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">{{ $report->defect_date->format('M d, Y') }}</td>
+
+    <td class="px-4 py-4 whitespace-nowrap text-center">
+        @if($report->status === 'pending_approval')
+            <span class="maint-badge" style="background:#f5f3ff; color:#5b21b6; border:1px solid #ddd6fe;">⏳ Pending Approval</span>
+        @elseif($report->status === 'rejected')
+            <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">✕ Rejected</span>
+        @elseif($report->status === 'awaiting_signature')
+            <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a;">🖊 Awaiting Signature</span>
+        @elseif($report->status === 'signature_received')
+            <span class="maint-badge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">🔵 Signature Received</span>
+        @else
+            <span class="maint-badge maint-badge--paid">✅ Maintenance Created</span>
+        @endif
+    </td>
+
+    <td class="px-4 py-4 whitespace-nowrap text-right">
+        <div class="maint-row-actions">
+            @if(!empty($isDepartmentHead))
+                {{-- DEPARTMENT HEAD ACTIONS --}}
+                @if($report->isPendingApproval())
+                    {{-- Approve (green check) --}}
+                    <form method="POST" action="{{ route('department-head.defects.approve', $report) }}"
+                          class="confirm-action inline"
+                          data-title="Approve Report"
+                          data-message="Approve report {{ $report->ref_number }} for {{ $report->reporter->name ?? 'this driver' }}? It will be forwarded to maintenance staff."
+                          data-confirm-text="Approve"
+                          data-record="{{ $report->ref_number }}">
+                        @csrf @method('PATCH')
+                        <button type="submit" class="maint-icon-btn maint-icon-btn--approve" aria-label="Approve" title="Approve">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </button>
+                    </form>
+
+                    {{-- View (eye) --}}
+                    <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
+                            onclick="openPreviewDefectModal({{ $report->defect_report_id }})">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    </button>
+
+                    {{-- Edit (pencil) --}}
+                    <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit" title="Edit"
+                            onclick="openEditDefectModal({{ $report->defect_report_id }})">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                    </button>
+
+                    {{-- Print --}}
+                    <a href="{{ route('driver.defects.print-form', $report) }}" target="_blank"
+                       class="maint-icon-btn maint-icon-btn--print" aria-label="Printable Form" title="Printable form">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    </a>
+
+                    {{-- Delete (trash) --}}
+                    <button type="button" class="maint-icon-btn maint-icon-btn--delete"
+                            onclick="openFeedbackReasonModal({
+                                actionType: 'delete',
+                                actionUrl: '{{ route('department-head.defects.decline', $report) }}',
+                                refNumber: '{{ $report->ref_number }}',
+                                vehiclePlate: '{{ $report->vehicle->display_identifier ?? '—' }}'
+                            })"
+                            aria-label="Delete Request" title="Delete request">
+                        @include('partials.action-icons', ['name' => 'delete'])
+                    </button>
+                @else
+                    {{-- Finished records: View (eye) & Print --}}
+                    <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
+                            onclick="openPreviewDefectModal({{ $report->defect_report_id }})">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    </button>
+
+                    @if($report->status !== 'rejected')
+                        <a href="{{ route('driver.defects.print-form', $report) }}" target="_blank"
+                           class="maint-icon-btn maint-icon-btn--print" title="Print Form" aria-label="Print form">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        </a>
+                    @endif
+                @endif
+            @else
+                {{-- DRIVER / STAFF ACTIONS --}}
+                <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
+                        onclick="openPreviewDefectModal({{ $report->defect_report_id }})">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                </button>
+
+                @if($report->isMaintenanceCreated())
+                    <a href="{{ route('driver.defects.print-form', $report) }}" target="_blank"
+                       class="maint-icon-btn maint-icon-btn--download" title="Download Defect Form" aria-label="Download defect form">
+                        @include('partials.action-icons', ['name' => 'download'])
+                    </a>
+                @endif
+
+                @if($report->isPendingApproval())
+                    {{-- Edit (only while pending dept head approval) --}}
+                    <button type="button" class="maint-icon-btn maint-icon-btn--edit" title="Edit report" aria-label="Edit report"
+                            onclick="openEditDefectModal({{ $report->defect_report_id }})">
+                        @include('partials.action-icons', ['name' => 'edit'])
+                    </button>
+
+                    {{-- Retract / Delete (delete while pending) --}}
+                    <button type="button"
+                            class="maint-icon-btn maint-icon-btn--delete"
+                            title="Retract & remove report"
+                            aria-label="Retract and remove report"
+                            onclick="openFeedbackReasonModal({
+                                actionType: 'delete',
+                                actionUrl: '{{ route('driver.defects.reject', $report) }}',
+                                refNumber: '{{ $report->ref_number }}',
+                                vehiclePlate: '{{ $report->vehicle->display_identifier ?? '—' }}'
+                            })">
+                        @include('partials.action-icons', ['name' => 'delete'])
+                    </button>
+                @endif
+
+                @if($report->isMaintenanceCreated() && !$report->is_archived)
+                    {{-- Archive --}}
+                    <form method="POST" action="{{ route('driver.defects.archive', $report) }}" class="inline">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="maint-icon-btn maint-icon-btn--archive" title="Archive report" aria-label="Archive report">
+                            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                        </button>
+                    </form>
+                @endif
+            @endif
+        </div>
+    </td>
+</tr>
+@empty
+<tr>
+    <td colspan="{{ !empty($isDepartmentHead) ? 7 : 6 }}" class="px-6 py-10 text-center text-sm text-gray-500">
+        No defect reports submitted yet.
+    </td>
+</tr>
+@endforelse

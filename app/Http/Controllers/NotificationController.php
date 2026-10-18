@@ -119,11 +119,23 @@ class NotificationController extends Controller
         $notification->is_read = true;
         $notification->save();
 
-        if (auth()->user()->hasRole('driver')) {
+        if (auth()->user()->hasRole('driver', 'department_head')) {
             if ($notification->expiry_type === 'withdrawal_slip_created') {
                 return redirect()->route('fuel.withdrawal-slip.index');
             }
-            if ($notification->expiry_type === 'defect_request_created') {
+
+            // Check if this is a defect report notification
+            if (in_array($notification->expiry_type, ['defect_request_created', 'defect_report_created']) ||
+                str_contains($notification->title, 'Defect') ||
+                str_contains($notification->message, 'MRF-')) {
+
+                if (preg_match('/MRF-?(\d+)/i', $notification->message . ' ' . $notification->title, $matches)) {
+                    $mrfNum = (int) $matches[1];
+                    $defect = \App\Models\DefectReport::where('defect_report_id', $mrfNum)->first();
+                    if ($defect) {
+                        return redirect()->route('driver.defects.index', ['view' => $defect->defect_report_id]);
+                    }
+                }
                 return redirect()->route('driver.defects.index');
             }
         }

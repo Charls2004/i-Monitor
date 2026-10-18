@@ -51,7 +51,7 @@
                 @csrf
                 <div class="maint-field">
                     <label class="maint-field__label">Full Name</label>
-                    <div class="maint-field__box"><input type="text" name="name" required></div>
+                    <div class="maint-field__box"><input type="text" name="name" data-uppercase-name required></div>
                 </div>
                 <div class="maint-field">
                     <label class="maint-field__label">Email Address</label>
@@ -127,7 +127,7 @@
                                         @if(auth()->id() !== $u->user_id)
                                             <form method="POST" action="{{ route('users.toggle-active', $u) }}" class="inline">
                                                 @csrf @method('PATCH')
-                                                <button type="submit" class="maint-icon-btn" title="{{ $u->is_active ? 'Deactivate' : 'Activate' }} user" aria-label="{{ $u->is_active ? 'Deactivate' : 'Activate' }} {{ $u->name }}">
+                                                <button type="submit" class="maint-icon-btn {{ $u->is_active ? 'maint-icon-btn--deactivate' : 'maint-icon-btn--restore' }}" title="{{ $u->is_active ? 'Deactivate' : 'Activate' }} user" aria-label="{{ $u->is_active ? 'Deactivate' : 'Activate' }} {{ $u->name }}">
                                                     @if($u->is_active)
                                                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
                                                     @else

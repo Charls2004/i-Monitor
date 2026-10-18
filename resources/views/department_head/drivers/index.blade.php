@@ -56,7 +56,7 @@
                 @csrf
                 <div class="maint-field">
                     <label class="maint-field__label">Full Name</label>
-                    <div class="maint-field__box"><input type="text" name="name" value="{{ old('name') }}" required></div>
+                    <div class="maint-field__box"><input type="text" name="name" value="{{ old('name') }}" data-uppercase-name required></div>
                 </div>
                 <div class="maint-field">
                     <label class="maint-field__label">Email Address</label>
@@ -107,7 +107,7 @@
                                         <a href="{{ route('department-head.drivers.edit', $driver) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit driver" aria-label="Edit {{ $driver->name }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                         <form method="POST" action="{{ route('department-head.drivers.toggle-active', $driver) }}" class="inline">
                                             @csrf @method('PATCH')
-                                            <button type="submit" class="maint-icon-btn" title="{{ $driver->is_active ? 'Deactivate' : 'Activate' }} driver" aria-label="{{ $driver->is_active ? 'Deactivate' : 'Activate' }} {{ $driver->name }}">
+                                            <button type="submit" class="maint-icon-btn {{ $driver->is_active ? 'maint-icon-btn--deactivate' : 'maint-icon-btn--restore' }}" title="{{ $driver->is_active ? 'Deactivate' : 'Activate' }} driver" aria-label="{{ $driver->is_active ? 'Deactivate' : 'Activate' }} {{ $driver->name }}">
                                                 @if($driver->is_active)
                                                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
                                                 @else

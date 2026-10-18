@@ -116,7 +116,7 @@
                                 <form method="POST" action="{{ route('maintenance.restore', $row) }}" class="confirm-action inline" data-title="Restore Maintenance Record" data-message="Are you sure you want to restore this maintenance record to the active list?" data-confirm-text="Restore" data-record="{{ $row->vehicle->maintenance_identifier ?? 'Record' }}">
                                     @csrf
                                     @method('PATCH')
-                                    <button type="submit" class="maint-icon-btn maint-icon-btn--serviceable" title="Restore record">
+                                    <button type="submit" class="maint-icon-btn maint-icon-btn--restore" title="Restore record" aria-label="Restore record">
                                         @include('partials.action-icons', ['name' => 'serviceable'])
                                     </button>
                                 </form>

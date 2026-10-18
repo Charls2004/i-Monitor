@@ -54,7 +54,7 @@
                     <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:110px;">Date</th>
                     <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Description</th>
                     <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:150px;">Status</th>
-                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:190px;">Actions</th>
+                    <th class="px-3 py-3 text-right text-xs font-medium uppercase tracking-wider" style="width:190px;">Actions</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
@@ -66,21 +66,28 @@
                     <td class="px-3 py-4 whitespace-nowrap">
                         @if($req->severity === 'critical')
                             <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Critical</span>
-                        @elseif($req->severity === 'moderate')
-                            <span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a;">Moderate</span>
+                        @elseif($req->severity === 'high')
+                            <span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5;">High</span>
+                        @elseif(in_array($req->severity, ['moderate', 'medium']))
+                            <span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a;">Medium</span>
                         @else
-                            <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Minor</span>
+                            <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Low</span>
                         @endif
                     </td>
                     <td class="px-3 py-4 text-sm text-gray-600 whitespace-nowrap">{{ $req->defect_date->format('M d, Y') }}</td>
                     <td class="px-3 py-4 text-sm text-gray-700 overflow-hidden">
-                        <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;" title="{{ $req->description }}">{{ $req->description }}</div>
+                        <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;" title="{{ $req->description }}">{{ $req->description ?: '—' }}</div>
+                        @if($req->items && $req->items->count())
+                            <span class="inline-flex items-center text-[11px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 mt-1">
+                                {{ $req->items->count() }} item{{ $req->items->count() > 1 ? 's' : '' }} requested
+                            </span>
+                        @endif
                     </td>
                     <td class="px-3 py-4 whitespace-nowrap">
                         <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">Awaiting Signature</span>
                     </td>
-                    <td class="px-3 py-4 whitespace-nowrap text-left">
-                        <div class="maint-row-actions" style="display:flex; gap:6px; flex-wrap:nowrap; align-items:center; justify-content:flex-start;">
+                    <td class="px-3 py-4 whitespace-nowrap text-right">
+                        <div class="maint-row-actions">
 
                             {{-- 1. Confirm Signature --}}
                             <form method="POST" action="{{ route('defects.confirm-signed', $req) }}"
@@ -90,15 +97,13 @@
                                   data-confirm-text="Yes, I Have the Signed Copy"
                                   style="margin:0;">
                                 @csrf @method('PATCH')
-                                <button type="submit" class="maint-icon-btn" aria-label="Confirm Signature"
-                                        style="width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;border-radius:0.5rem;flex-shrink:0;">
+                                <button type="submit" class="maint-icon-btn maint-icon-btn--confirm" aria-label="Confirm Signature" title="Confirm signature">
                                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 </button>
                             </form>
 
                             {{-- 2. View --}}
-                            <button type="button" class="maint-icon-btn" aria-label="View"
-                                    style="width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#f3f4f6;color:#374151;border:1px solid #d1d5db;border-radius:0.5rem;flex-shrink:0;"
+                            <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
                                     data-id="{{ $req->defect_report_id }}"
                                     data-ref_number="{{ $req->ref_number }}"
                                     data-driver_name="{{ $req->reporter->name ?? '' }}"
@@ -108,13 +113,14 @@
                                     data-date="{{ $req->defect_date ? $req->defect_date->format('Y-m-d') : '' }}"
                                     data-date_display="{{ $req->defect_date ? $req->defect_date->format('M d, Y') : '' }}"
                                     data-description="{{ $req->description }}"
+                                    data-additional_notes="{{ $req->additional_notes ?? '' }}"
+                                    data-items="{{ json_encode($req->items ?? []) }}"
                                     onclick="openPreviewAdminDefectModal(this.dataset)">
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                             </button>
 
                             {{-- 3. Edit --}}
-                            <button type="button" class="maint-icon-btn" aria-label="Edit"
-                                    style="width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:0.5rem;flex-shrink:0;"
+                            <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit" title="Edit"
                                     data-id="{{ $req->defect_report_id }}"
                                     data-ref_number="{{ $req->ref_number }}"
                                     data-driver_name="{{ $req->reporter->name ?? '' }}"
@@ -130,15 +136,13 @@
 
                             {{-- 4. Print --}}
                             <a href="{{ route('defects.print-form', $req) }}" target="_blank"
-                               class="maint-icon-btn" aria-label="Print"
-                               style="width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:0.5rem;flex-shrink:0;">
+                               class="maint-icon-btn maint-icon-btn--print" aria-label="Print" title="Print">
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                             </a>
 
                             {{-- 5. Delete (Decline) --}}
-                            <button type="button" class="maint-icon-btn maint-icon-btn--delete" aria-label="Delete"
-                                    onclick="openAdminDeclineDefectModal({{ $req->defect_report_id }})"
-                                    style="width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:0.5rem;flex-shrink:0;">
+                            <button type="button" class="maint-icon-btn maint-icon-btn--delete" aria-label="Decline" title="Decline request"
+                                    onclick="openAdminDeclineDefectModal({{ $req->defect_report_id }}, '{{ $req->ref_number }}', '{{ $req->vehicle->display_identifier ?? '—' }}')">
                                 @include('partials.action-icons', ['name' => 'delete'])
                             </button>
                         </div>
@@ -164,7 +168,7 @@
 #adminPreviewDefectModalBackdrop.is-open { display:flex !important; }
 #adminPreviewDefectModalContainer {
     background:#fff; border-radius:1rem; width:95%;
-    max-width:540px; max-height:90vh;
+    max-width:660px; max-height:90vh;
     box-shadow:0 20px 60px rgba(15,23,42,0.3);
     overflow:hidden; display:flex; flex-direction:column;
     animation:adModalIn 0.22s ease; margin:auto;
@@ -186,6 +190,20 @@
 .ad-field-value { font-weight:600; color:#111827; }
 .ad-box-label { display:block; font-size:0.7rem; font-weight:600; color:#6b7280; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:0.25rem; }
 .ad-box-content { background:#f3f4f6; padding:0.5rem 0.75rem; border-radius:0.5rem; border:1px solid #e5e7eb; white-space:pre-wrap; min-height:3rem; color:#111827; }
+
+/* Items Needed Section */
+.ad-section-header { display:flex; align-items:center; gap:0.5rem; margin-bottom:0.35rem; }
+.ad-items-count-badge { display:inline-flex; align-items:center; padding:0.15rem 0.5rem; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:9999px; font-size:0.7rem; font-weight:600; }
+.ad-items-table-wrap { background:#ffffff; border:1px solid #e5e7eb; border-radius:0.5rem; overflow-x:auto; max-height:240px; overflow-y:auto; }
+.ad-items-table { width:100%; border-collapse:collapse; font-size:0.8125rem; text-align:left; }
+.ad-items-table thead { background:#f9fafb; position:sticky; top:0; z-index:2; }
+.ad-items-table th { padding:0.55rem 0.75rem; font-size:0.6875rem; font-weight:600; color:#4b5563; text-transform:uppercase; letter-spacing:0.04em; border-bottom:1px solid #e5e7eb; white-space:nowrap; }
+.ad-items-table td { padding:0.55rem 0.75rem; border-bottom:1px solid #f3f4f6; color:#1f2937; vertical-align:middle; }
+.ad-items-table tbody tr:last-child td { border-bottom:none; }
+.ad-items-table tfoot { background:#f8fafc; border-top:1.5px solid #e2e8f0; font-weight:600; }
+.ad-items-table tfoot td { padding:0.6rem 0.75rem; color:#0f172a; }
+.ad-no-items { padding:1.25rem; text-align:center; color:#6b7280; font-size:0.8125rem; background:#f9fafb; border:1px dashed #d1d5db; border-radius:0.5rem; }
+
 .ad-modal-footer { background:#f9fafb; padding:1rem 1.5rem; border-top:1px solid #e5e7eb; display:flex; justify-content:space-between; align-items:center; gap:0.5rem; }
 .ad-btn-edit { display:inline-flex; align-items:center; gap:0.45rem; padding:0.575rem 1.1rem; background:#2563eb; color:#fff; border:none; border-radius:0.65rem; font-size:0.875rem; font-weight:600; cursor:pointer; box-shadow:0 2px 6px rgba(37,99,235,0.2); transition:background 0.15s; }
 .ad-btn-edit:hover { background:#1d4ed8; }
@@ -193,6 +211,44 @@
 .ad-btn-close:hover { background:#f9fafb; border-color:#9ca3af; }
 .ad-btn-confirm { display:inline-flex; align-items:center; gap:0.4rem; padding:0.575rem 1.1rem; background:#16a34a; color:#fff; border:none; border-radius:0.65rem; font-size:0.875rem; font-weight:600; cursor:pointer; transition:background 0.15s; }
 .ad-btn-confirm:hover { background:#15803d; }
+
+/* Responsive Mobile Cards */
+@media (max-width: 640px) {
+    #adminPreviewDefectModalContainer {
+        width: 100%; max-width: 100%; height: 100%; max-height: 100%; border-radius: 0;
+    }
+    .ad-info-card { grid-template-columns: 1fr; }
+    .ad-items-table thead { display: none; }
+    .ad-items-table, .ad-items-table tbody, .ad-items-table tr, .ad-items-table td {
+        display: block; width: 100%;
+    }
+    .ad-items-table tbody tr {
+        background: #ffffff; border: 1px solid #e5e7eb; border-radius: 0.5rem;
+        margin-bottom: 0.625rem; padding: 0.625rem 0.75rem;
+    }
+    .ad-items-table td {
+        display: flex; justify-content: space-between; align-items: baseline;
+        padding: 0.3rem 0; border-bottom: 1px dashed #f3f4f6;
+    }
+    .ad-items-table td:last-child { border-bottom: none; }
+    .ad-items-table td::before {
+        content: attr(data-label); font-size: 0.6875rem; font-weight: 600;
+        color: #6b7280; text-transform: uppercase; margin-right: 0.5rem; flex-shrink: 0;
+    }
+    .ad-items-table tfoot { display: block; border-top: none; background: transparent; }
+    .ad-items-table tfoot tr {
+        display: block; background: #f0fdf4; border: 1px solid #bbf7d0;
+        border-radius: 0.5rem; padding: 0.625rem 0.75rem; margin-top: 0.5rem;
+    }
+    .ad-items-table tfoot td {
+        display: flex; justify-content: space-between; padding: 0;
+        color: #166534; font-weight: 700;
+    }
+    .ad-items-table tfoot td::before {
+        content: attr(data-label); font-size: 0.75rem; font-weight: 700;
+        color: #166534; text-transform: uppercase;
+    }
+}
 </style>
 
 <!-- Preview / Edit Modal -->
@@ -231,6 +287,23 @@
                 <div style="margin-bottom:1rem;">
                     <span class="ad-box-label">Description</span>
                     <div class="ad-box-content" id="adminPreviewDefectDescription">&mdash;</div>
+                </div>
+
+                {{-- NEW: ITEMS NEEDED SECTION --}}
+                <div style="margin-bottom:1rem;">
+                    <div class="ad-section-header">
+                        <span class="ad-box-label" style="margin-bottom:0;">Items Needed</span>
+                        <span class="ad-items-count-badge" id="adminPreviewDefectItemsCountBadge">0 items</span>
+                    </div>
+                    <div id="adminPreviewDefectItemsWrapper">
+                        <div class="ad-no-items">No items listed</div>
+                    </div>
+                </div>
+
+                {{-- NEW: ADDITIONAL NOTES (Shown only if request has notes) --}}
+                <div id="adminPreviewDefectNotesSection" style="margin-bottom:1rem; display:none;">
+                    <span class="ad-box-label">Additional Notes</span>
+                    <div class="ad-box-content" id="adminPreviewDefectNotes"></div>
                 </div>
             </div>
             <div class="ad-modal-footer">
@@ -299,50 +372,167 @@
     </div>
 </div>
 
-<!-- Decline Modal -->
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 hidden" id="adminDeclineDefectModalBackdrop">
-    <div class="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
-        <div class="bg-red-700 px-6 py-4 flex items-center justify-between text-white">
-            <h3 class="font-bold text-lg">Decline Defect Request</h3>
-            <button type="button" onclick="closeAdminDeclineDefectModal()" class="text-white hover:text-gray-200 text-xl font-bold">&#10005;</button>
-        </div>
-        <form method="POST" id="adminDeclineDefectForm" action="">
-            @csrf @method('PATCH')
-            <div class="p-6 space-y-4">
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">
-                        Feedback / Reason for Decline <span class="text-red-500">*</span>
-                    </label>
-                    <textarea name="feedback" required rows="4" class="w-full rounded-md border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:ring-red-500" placeholder="Please provide a reason for declining this request..."></textarea>
-                </div>
-            </div>
-            <div class="bg-gray-50 px-6 py-3 border-t flex justify-end gap-2">
-                <button type="button" onclick="closeAdminDeclineDefectModal()" class="px-4 py-2 bg-gray-500 text-white rounded-md text-sm font-medium hover:bg-gray-600">Cancel</button>
-                <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-md text-sm font-medium hover:bg-red-700">Confirm Decline</button>
-            </div>
-        </form>
-    </div>
-</div>
+{{-- Shared Feedback / Reason Modal (Decline & Delete for All Roles) --}}
+@include('partials._feedback_modal')
 
 @push('scripts')
 <script>
 var currentAdminDefectDataset = null;
 
+function renderAdminDefectSeverityPill(severity) {
+    var s = (severity || 'minor').toLowerCase();
+    if (s === 'critical') {
+        return '<span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🔴 Critical</span>';
+    } else if (s === 'high') {
+        return '<span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🟠 High</span>';
+    } else if (s === 'moderate' || s === 'medium') {
+        return '<span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🟡 Medium</span>';
+    } else {
+        return '<span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🟢 Low</span>';
+    }
+}
+
+function escapeAdminDefectHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function renderAdminDefectItemsTable(items, wrapperId, badgeId) {
+    var wrapper = document.getElementById(wrapperId);
+    var badge = document.getElementById(badgeId);
+    if (!wrapper) return;
+
+    var itemsList = items;
+    if (typeof itemsList === 'string') {
+        try {
+            itemsList = JSON.parse(itemsList);
+        } catch (e) {
+            itemsList = [];
+        }
+    }
+    if (!Array.isArray(itemsList)) itemsList = [];
+
+    var count = itemsList.length;
+    if (badge) {
+        badge.textContent = count === 1 ? '1 item' : (count + ' items');
+    }
+
+    if (count === 0) {
+        wrapper.innerHTML = '<div class="ad-no-items">No items listed</div>';
+        return;
+    }
+
+    var hasAnyCost = false;
+    var totalCost = 0;
+
+    var rowsHtml = '';
+    itemsList.forEach(function(item) {
+        var qty = (item.quantity !== undefined && item.quantity !== null && item.quantity !== '') ? item.quantity : '\u2014';
+        var unit = (item.unit && String(item.unit).trim()) ? item.unit : '\u2014';
+        var particulars = (item.particulars && String(item.particulars).trim()) ? item.particulars : '\u2014';
+        var remarks = (item.remarks && String(item.remarks).trim()) ? item.remarks : '\u2014';
+
+        var costDisplay = '\u2014';
+        if (item.estimated_cost !== null && item.estimated_cost !== undefined && item.estimated_cost !== '' && !isNaN(item.estimated_cost)) {
+            var numCost = parseFloat(item.estimated_cost);
+            if (numCost > 0) {
+                hasAnyCost = true;
+                totalCost += numCost;
+                costDisplay = '\u20B1' + numCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+        }
+
+        rowsHtml += '<tr>' +
+            '<td data-label="QTY" style="font-weight:600; width:65px;">' + escapeAdminDefectHtml(qty) + '</td>' +
+            '<td data-label="UNIT" style="color:#4b5563; width:75px;">' + escapeAdminDefectHtml(unit) + '</td>' +
+            '<td data-label="PARTICULARS" style="font-weight:500;">' + escapeAdminDefectHtml(particulars) + '</td>' +
+            '<td data-label="EST. COST" style="white-space:nowrap; width:115px;">' + costDisplay + '</td>' +
+            '<td data-label="REMARKS" style="color:#6b7280;">' + escapeAdminDefectHtml(remarks) + '</td>' +
+        '</tr>';
+    });
+
+    var footHtml = '';
+    if (hasAnyCost) {
+        var formattedTotal = '\u20B1' + totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        footHtml = '<tfoot><tr>' +
+            '<td colspan="3" data-label="Total" style="text-align:right; font-weight:700;">Total estimated cost:</td>' +
+            '<td colspan="2" data-label="Total Est. Cost" style="font-weight:700; color:#166534; white-space:nowrap;">' + formattedTotal + '</td>' +
+        '</tr></tfoot>';
+    }
+
+    wrapper.innerHTML = '<div class="ad-items-table-wrap">' +
+        '<table class="ad-items-table">' +
+            '<thead><tr>' +
+                '<th style="width:65px;">QTY</th>' +
+                '<th style="width:75px;">UNIT</th>' +
+                '<th>PARTICULARS</th>' +
+                '<th style="width:115px;">EST. COST</th>' +
+                '<th>REMARKS</th>' +
+            '</tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+            footHtml +
+        '</table>' +
+    '</div>';
+}
+
 function openPreviewAdminDefectModal(data) {
     currentAdminDefectDataset = data;
     switchToAdminViewDefectMode();
-    var refNo       = data.ref_number   || data.refNumber   || '';
+    var rawRef      = data.ref_number   || data.refNumber   || '';
+    var refNo       = String(rawRef).replace(/^#/, '');
     var driver      = data.driver_name  || data.driverName  || '';
     var vehicle     = data.vehicle      || '';
     var severity    = data.severity     || 'minor';
     var dateDisp    = data.date_display || data.dateDisplay || data.date || '';
     var description = data.description  || '';
+    var notes       = data.additional_notes || data.additionalNotes || '';
+
     document.getElementById('adminPreviewDefectRef').textContent         = 'Defect Request Details \u2014 #' + refNo;
     document.getElementById('adminPreviewDefectDriver').textContent      = driver || '\u2014';
     document.getElementById('adminPreviewDefectVehicle').textContent     = vehicle || '\u2014';
-    document.getElementById('adminPreviewDefectSeverity').textContent    = severity ? (severity.charAt(0).toUpperCase() + severity.slice(1)) : '\u2014';
+    document.getElementById('adminPreviewDefectSeverity').innerHTML       = renderAdminDefectSeverityPill(severity);
     document.getElementById('adminPreviewDefectDate').textContent        = dateDisp || '\u2014';
     document.getElementById('adminPreviewDefectDescription').textContent = description || 'None';
+
+    // Render Items Needed
+    renderAdminDefectItemsTable(data.items, 'adminPreviewDefectItemsWrapper', 'adminPreviewDefectItemsCountBadge');
+
+    // Render Additional Notes
+    var notesSec = document.getElementById('adminPreviewDefectNotesSection');
+    var notesEl  = document.getElementById('adminPreviewDefectNotes');
+    if (notesSec && notesEl) {
+        if (notes && String(notes).trim()) {
+            notesEl.textContent = String(notes).trim();
+            notesSec.style.display = 'block';
+        } else {
+            notesEl.textContent = '';
+            notesSec.style.display = 'none';
+        }
+    }
+
+    // Fallback fetch if items not present in dataset
+    if ((!data.items || (Array.isArray(data.items) && data.items.length === 0)) && data.id) {
+        fetch('/maintenance/defect-requests/' + data.id + '/show')
+            .then(function(res) { return res.ok ? res.json() : null; })
+            .then(function(defect) {
+                if (defect && defect.items && defect.items.length) {
+                    renderAdminDefectItemsTable(defect.items, 'adminPreviewDefectItemsWrapper', 'adminPreviewDefectItemsCountBadge');
+                }
+                if (defect && defect.additional_notes && defect.additional_notes.trim()) {
+                    if (notesSec && notesEl) {
+                        notesEl.textContent = defect.additional_notes.trim();
+                        notesSec.style.display = 'block';
+                    }
+                }
+            })
+            .catch(function() {});
+    }
+
     document.getElementById('adminPreviewConfirmForm').action = '/maintenance/defect-requests/' + data.id + '/confirm-signed';
     var backdrop = document.getElementById('adminPreviewDefectModalBackdrop');
     backdrop.classList.remove('hidden');
@@ -391,13 +581,6 @@ function closeAdminPreviewDefectModal() {
     document.body.style.overflow = '';
 }
 
-function openAdminDeclineDefectModal(defectId) {
-    document.getElementById('adminDeclineDefectForm').action = '/maintenance/defect-requests/' + defectId + '/decline';
-    document.getElementById('adminDeclineDefectModalBackdrop').classList.remove('hidden');
-}
-function closeAdminDeclineDefectModal() {
-    document.getElementById('adminDeclineDefectModalBackdrop').classList.add('hidden');
-}
 
 document.addEventListener('DOMContentLoaded', function() {
     var backdrop = document.getElementById('adminPreviewDefectModalBackdrop');

@@ -9,15 +9,15 @@ class ReportConfig
         if ($type === 'vehicle') {
             if ($category === 'motorcycle' || $category === 'four_wheels') {
                 return [
-                    'headings' => ['#', 'Description / Model', 'Type of Motorcycle / Type of Vehicle', 'Plate Number', 'Registration Issue Date', 'Registration Due Date', 'Office Detailed / Assigned Personnel', 'Insurance Due Date', 'Remarks'],
-                    'columns' => ['index', 'classification_model', 'specific_vehicle_type', 'plate_number', 'reg_issue_date', 'reg_expiry_date', 'assigned_to', 'ins_expiry_date', 'remarks'],
+                    'headings' => ['FILE NO.', 'Description / Model', 'Type of Motorcycle / Type of Vehicle', 'Plate Number', 'Registration Issue Date', 'Registration Due Date', 'Office Detailed / Assigned Personnel', 'Insurance Due Date', 'Remarks'],
+                    'columns' => ['file_no', 'classification_model', 'specific_vehicle_type', 'plate_number', 'reg_issue_date', 'reg_expiry_date', 'assigned_to', 'ins_expiry_date', 'remarks'],
                     'type' => 'vehicle',
                     'category' => $category,
                 ];
             } elseif ($category === 'floater') {
                 return [
-                    'headings' => ['No.', 'Type of Heavy Equipment', 'Model', 'Serial Number / Engine Number', 'Insurance Due Date'],
-                    'columns' => ['index', 'specific_vehicle_type', 'classification_model', 'serial_engine', 'ins_expiry_date'],
+                    'headings' => ['FILE NO.', 'Type of Heavy Equipment', 'Model', 'Serial Number / Engine Number', 'Insurance Due Date'],
+                    'columns' => ['file_no', 'specific_vehicle_type', 'classification_model', 'serial_engine', 'ins_expiry_date'],
                     'type' => 'vehicle',
                     'category' => $category,
                 ];
@@ -29,20 +29,20 @@ class ReportConfig
                         'motorcycle' => [
                             'title' => 'Motorcycle Vehicles',
                             'type' => 'vehicle',
-                            'headings' => ['#', 'Description / Model', 'Type of Motorcycle', 'Plate Number', 'Registration Issue Date', 'Registration Due Date', 'Office Detailed / Assigned Personnel', 'Insurance Due Date', 'Remarks'],
-                            'columns' => ['index', 'classification_model', 'specific_vehicle_type', 'plate_number', 'reg_issue_date', 'reg_expiry_date', 'assigned_to', 'ins_expiry_date', 'remarks'],
+                            'headings' => ['FILE NO.', 'Description / Model', 'Type of Motorcycle', 'Plate Number', 'Registration Issue Date', 'Registration Due Date', 'Office Detailed / Assigned Personnel', 'Insurance Due Date', 'Remarks'],
+                            'columns' => ['file_no', 'classification_model', 'specific_vehicle_type', 'plate_number', 'reg_issue_date', 'reg_expiry_date', 'assigned_to', 'ins_expiry_date', 'remarks'],
                         ],
                         'four_wheels' => [
                             'title' => 'Four-Wheel Vehicles',
                             'type' => 'vehicle',
-                            'headings' => ['#', 'Description / Model', 'Type of Four-Wheel Vehicle', 'Plate Number', 'Registration Issue Date', 'Registration Due Date', 'Office Detailed / Assigned Personnel', 'Insurance Due Date', 'Remarks'],
-                            'columns' => ['index', 'classification_model', 'specific_vehicle_type', 'plate_number', 'reg_issue_date', 'reg_expiry_date', 'assigned_to', 'ins_expiry_date', 'remarks'],
+                            'headings' => ['FILE NO.', 'Description / Model', 'Type of Four-Wheel Vehicle', 'Plate Number', 'Registration Issue Date', 'Registration Due Date', 'Office Detailed / Assigned Personnel', 'Insurance Due Date', 'Remarks'],
+                            'columns' => ['file_no', 'classification_model', 'specific_vehicle_type', 'plate_number', 'reg_issue_date', 'reg_expiry_date', 'assigned_to', 'ins_expiry_date', 'remarks'],
                         ],
                         'heavy' => [
                             'title' => 'Heavy Equipment / Floaters',
                             'type' => 'vehicle',
-                            'headings' => ['No.', 'Type of Heavy Equipment', 'Model', 'Serial Number / Engine Number', 'Insurance Due Date'],
-                            'columns' => ['index', 'specific_vehicle_type', 'classification_model', 'serial_engine', 'ins_expiry_date'],
+                            'headings' => ['FILE NO.', 'Type of Heavy Equipment', 'Model', 'Serial Number / Engine Number', 'Insurance Due Date'],
+                            'columns' => ['file_no', 'specific_vehicle_type', 'classification_model', 'serial_engine', 'ins_expiry_date'],
                         ],
                     ],
                 ];

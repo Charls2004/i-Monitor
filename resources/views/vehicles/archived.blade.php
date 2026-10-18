@@ -7,20 +7,18 @@
         vertical-align: middle;
     }
 
-    .vehicle-actions {
-        display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 0.5rem;
+    .vehicle-directory-table th,
+    .vehicle-directory-table td {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
     }
 
-    .vehicle-actions form {
-        display: inline-flex;
-        margin: 0;
-        align-items: center;
+    .vehicle-file-no-cell {
+        width: 5.625rem;
+        min-width: 5.625rem;
+        white-space: nowrap;
     }
+
 </style>
 @endsection
 
@@ -57,6 +55,7 @@
             ])
                 <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="im-filter-select">
                     <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
+                    <option value="file_no" {{ ($sort ?? '') == 'file_no' ? 'selected' : '' }}>Sort by File No.</option>
                     <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
                     <option value="vehicle_type" {{ ($sort ?? '') == 'vehicle_type' ? 'selected' : '' }}>Sort by Type</option>
                     <option value="classification_model" {{ ($sort ?? '') == 'classification_model' ? 'selected' : '' }}>Sort by Model</option>
@@ -89,9 +88,10 @@
         <span class="maint-badge maint-badge--danger">{{ $archivedVehicles->count() }} archived</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
-        <table class="min-w-full divide-y divide-gray-200">
+        <table class="vehicle-directory-table min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
+                    <th scope="col" class="vehicle-file-no-cell px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">File No.</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plate No.</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Model</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type of Vehicle</th>
@@ -112,6 +112,13 @@
                         $latestIns = $vehicle->latestInsurance;
                     @endphp
                     <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="vehicle-file-no-cell px-4 py-3 text-sm font-medium text-gray-500">
+                            @if(filled($vehicle->file_no))
+                                {{ $vehicle->file_no }}
+                            @else
+                                <span class="text-gray-400">-</span>
+                            @endif
+                        </td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <div class="flex items-center gap-2">
                                 @if($vehicle->image_url)
@@ -167,9 +174,9 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
-                            <div class="vehicle-actions maint-row-actions">
+                            <div class="maint-row-actions">
                                 <button type="button"
-                                    class="maint-icon-btn maint-icon-btn--serviceable"
+                                    class="maint-icon-btn maint-icon-btn--restore"
                                     title="Restore (Mark serviceable)"
                                     aria-label="Mark {{ $vehicle->plate_number }} serviceable"
                                     onclick="openStatusModal(
@@ -187,7 +194,7 @@
                 @endforeach
                 @if($archivedVehicles->isEmpty())
                     <tr>
-                        <td colspan="10" class="px-6 py-8 text-center text-gray-400 text-sm">
+                        <td colspan="11" class="px-6 py-8 text-center text-gray-400 text-sm">
                             No archived vehicles found.
                         </td>
                     </tr>

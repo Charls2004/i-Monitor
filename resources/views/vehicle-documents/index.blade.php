@@ -288,11 +288,11 @@
                                 <td class="px-4 py-3 whitespace-nowrap text-right">
                                     <div class="maint-row-actions justify-end">
                                         @if($doc->doc_type === 'Registration')
-                                            <a href="{{ route('vehicle-documents.registration.edit', $doc->registration_id) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit Registration">
+                                            <a href="{{ route('vehicle-documents.registration.edit', $doc->registration_id) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit Registration" aria-label="Edit registration">
                                                 @include('partials.action-icons', ['name' => 'edit'])
                                             </a>
                                         @else
-                                            <a href="{{ route('vehicle-documents.insurance.edit', $doc->insurance_id) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit Insurance">
+                                            <a href="{{ route('vehicle-documents.insurance.edit', $doc->insurance_id) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit Insurance" aria-label="Edit insurance">
                                                 @include('partials.action-icons', ['name' => 'edit'])
                                             </a>
                                         @endif

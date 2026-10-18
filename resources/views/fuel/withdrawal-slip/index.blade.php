@@ -132,72 +132,6 @@
     padding: 0.2rem 0.65rem;
 }
 
-/* Action buttons */
-.ws-action-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0.85rem;
-    border-radius: 0.5rem;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-    text-decoration: none;
-    border: none;
-    white-space: nowrap;
-}
-.ws-action-btn--primary {
-    background: linear-gradient(135deg, #059669, #047857);
-    color: #fff;
-    box-shadow: 0 1px 4px rgba(5,150,105,0.3);
-}
-.ws-action-btn--primary:hover {
-    background: linear-gradient(135deg, #047857, #065f46);
-    transform: translateY(-1px);
-    box-shadow: 0 3px 8px rgba(5,150,105,0.4);
-}
-.ws-action-btn--print {
-    background: #1e3a5f;
-    color: #fff;
-    border: 1px solid #1e3a5f;
-    box-shadow: 0 1px 4px rgba(15,23,42,0.18);
-}
-.ws-action-btn--print:hover {
-    background: #1e3a8a;
-    border-color: #1e3a8a;
-}
-.ws-action-btn--archive {
-    background: #475569;
-    color: #fff;
-    border: 1px solid #334155;
-    box-shadow: 0 1px 4px rgba(15,23,42,0.18);
-}
-.ws-action-btn--archive:hover {
-    background: #334155;
-    border-color: #1e293b;
-}
-.ws-action-btn--used {
-    background: #fee2e2;
-    color: #991b1b;
-    border: 1px solid #fecaca;
-    cursor: not-allowed;
-    box-shadow: none;
-    pointer-events: none;
-}
-.ws-action-btn--danger {
-    background: #fff;
-    color: #dc2626;
-    border: 1.5px solid #fca5a5;
-    box-shadow: 0 1px 3px rgba(220,38,38,0.1);
-}
-.ws-action-btn--danger:hover {
-    background: #dc2626;
-    color: #fff;
-    border-color: #dc2626;
-    transform: translateY(-1px);
-    box-shadow: 0 3px 8px rgba(220,38,38,0.35);
-}
 .ws-slip-row--used {
     background: #fef2f2;
 }
@@ -724,7 +658,7 @@
                     <th>Unit</th>
                     <th>Particulars</th>
                     <th>Status</th>
-                    <th style="text-align:center;"></th>
+                    <th style="text-align:right;"></th>
                 </tr>
             </thead>
             <tbody>
@@ -768,19 +702,19 @@
                             <div class="text-xs text-red-600 mt-1 font-medium">Feedback: {{ $slip->feedback }}</div>
                         @endif
                     </td>
-                    <td style="text-align:center; white-space:nowrap;">
-                        <div style="display:flex;gap:0.4rem;justify-content:center;align-items:center;">
+                    <td style="text-align:right; white-space:nowrap;">
+                        <div class="maint-row-actions">
                             @if(auth()->user()->hasRole('driver'))
                                 @if($slip->isApproved())
                                     <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
-                                       class="ws-action-btn ws-action-btn--print"
-                                       title="Print this slip" target="_blank">
+                                       class="maint-icon-btn maint-icon-btn--print maint-icon-btn--labeled"
+                                       title="Print this slip" aria-label="Print this slip" target="_blank">
                                         <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                                         Print
                                     </a>
                                     <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
-                                       class="ws-action-btn ws-action-btn--download"
-                                       title="Download this slip" target="_blank" style="background:#0ea5e9;color:#fff;border-color:#0284c7;">
+                                       class="maint-icon-btn maint-icon-btn--download maint-icon-btn--labeled"
+                                       title="Download this slip" aria-label="Download this slip" target="_blank">
                                         <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                                         Download
                                     </a>
@@ -790,7 +724,7 @@
                                           data-message="Are you sure you want to archive slip #{{ $slip->slip_number ?? $slip->fuel_withdrawal_slip_id }}?"
                                           data-confirm-text="Archive" data-type="warning">
                                         @csrf @method('PATCH')
-                                        <button type="submit" class="ws-action-btn ws-action-btn--archive" title="Archive this slip">
+                                        <button type="submit" class="maint-icon-btn maint-icon-btn--archive maint-icon-btn--labeled" title="Archive this slip" aria-label="Archive this slip">
                                             <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
                                             Archive
                                         </button>
@@ -800,7 +734,7 @@
                                 {{-- Non-Driver Roles: Department Head, Admin, Fuel Staff --}}
                                 @if(!$slip->isApproved())
                                     {{-- 1. View / Preview Button (Icon-only) --}}
-                                    <button type="button" class="ws-action-btn" aria-label="View" style="width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#4b5563;color:#fff;border-color:#374151;border-radius:0.5rem;flex-shrink:0;"
+                                    <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View"
                                             data-id="{{ $slip->fuel_withdrawal_slip_id }}"
                                             data-slip_number="{{ $slip->slip_number }}"
                                             data-date="{{ $slip->date ? $slip->date->format('Y-m-d') : '' }}"
@@ -823,7 +757,7 @@
                                     </button>
 
                                     {{-- 2. Edit Button (Icon-only) --}}
-                                    <button type="button" class="ws-action-btn" aria-label="Edit" style="width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#2563eb;color:#fff;border-color:#1d4ed8;border-radius:0.5rem;flex-shrink:0;"
+                                    <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit" title="Edit"
                                             data-id="{{ $slip->fuel_withdrawal_slip_id }}"
                                             data-slip_number="{{ $slip->slip_number }}"
                                             data-date="{{ $slip->date ? $slip->date->format('Y-m-d') : '' }}"
@@ -844,27 +778,27 @@
                                     @if(auth()->user()->hasRole('department_head') && $slip->isPendingDeptHead())
                                         <form method="POST" action="{{ route('fuel.withdrawal-slip.dept-head-approve', $slip) }}" class="inline">
                                             @csrf @method('PATCH')
-                                            <button type="submit" class="ws-action-btn ws-action-btn--primary" style="background:#16a34a;" title="Approve this slip">
+                                            <button type="submit" class="maint-icon-btn maint-icon-btn--approve maint-icon-btn--labeled" title="Approve this slip" aria-label="Approve this slip">
                                                 Approve
                                             </button>
                                         </form>
-                                        <button type="button" class="ws-action-btn" style="background:#dc2626;color:#fff;" onclick="openDeclineWsModal({{ $slip->fuel_withdrawal_slip_id }})" title="Decline this slip">
+                                        <button type="button" class="maint-icon-btn maint-icon-btn--cancel maint-icon-btn--labeled" onclick="openDeclineWsModal({{ $slip->fuel_withdrawal_slip_id }})" title="Decline this slip" aria-label="Decline this slip">
                                             Decline
                                         </button>
                                     @elseif((auth()->user()->hasRole('fuel_staff') || auth()->user()->hasRole('admin')) && $slip->isPendingStaff())
                                         <form method="POST" action="{{ route('fuel.withdrawal-slip.approve', $slip) }}" class="inline">
                                             @csrf @method('PATCH')
-                                            <button type="submit" class="ws-action-btn ws-action-btn--primary" style="background:#16a34a;" title="Approve this slip">
+                                            <button type="submit" class="maint-icon-btn maint-icon-btn--approve maint-icon-btn--labeled" title="Approve this slip" aria-label="Approve this slip">
                                                 Approve
                                             </button>
                                         </form>
-                                        <button type="button" class="ws-action-btn" style="background:#dc2626;color:#fff;" onclick="openDeclineWsModal({{ $slip->fuel_withdrawal_slip_id }})" title="Decline this slip">
+                                        <button type="button" class="maint-icon-btn maint-icon-btn--cancel maint-icon-btn--labeled" onclick="openDeclineWsModal({{ $slip->fuel_withdrawal_slip_id }})" title="Decline this slip" aria-label="Decline this slip">
                                             Decline
                                         </button>
                                     @endif
                                 @else
                                     {{-- Approved Slips Actions (Print & Download only, plus Use in Record if applicable) --}}
-                                    @if(!$slip->isUsedInRecord())
+                                    @if(!$slip->isUsedInRecord() && !auth()->user()->hasRole('department_head'))
                                         <a href="{{ route('fuel.records.create', [
                                                 'ws_id'           => $slip->fuel_withdrawal_slip_id,
                                                 'ws_slip_number'  => $slip->slip_number,
@@ -877,20 +811,20 @@
                                                 'ws_particulars'  => $slip->particulars,
                                                 'ws_approved_by'  => $slip->approved_by,
                                             ]) }}"
-                                           class="ws-action-btn ws-action-btn--primary" title="Use this slip to create a Fuel Record">
+                                           class="maint-icon-btn maint-icon-btn--neutral maint-icon-btn--labeled" title="Use this slip to create a Fuel Record" aria-label="Use this slip in a fuel record">
                                             <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
                                             Use in Record
                                         </a>
                                     @endif
 
                                     <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
-                                       class="ws-action-btn ws-action-btn--print" title="Print this slip" target="_blank">
+                                       class="maint-icon-btn maint-icon-btn--print maint-icon-btn--labeled" title="Print this slip" aria-label="Print this slip" target="_blank">
                                         <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                                         Print
                                     </a>
 
                                     <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
-                                       class="ws-action-btn ws-action-btn--download" title="Download this slip" target="_blank" style="background:#0ea5e9;color:#fff;border-color:#0284c7;">
+                                       class="maint-icon-btn maint-icon-btn--download maint-icon-btn--labeled" title="Download this slip" aria-label="Download this slip" target="_blank">
                                         <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                                         Download
                                     </a>

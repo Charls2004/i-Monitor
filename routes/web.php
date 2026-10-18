@@ -107,6 +107,7 @@ Route::middleware('auth')->group(function (): void {
         Route::patch('/maintenance/defect-requests/{defect}/decline', [DefectReportController::class, 'staffDecline'])->name('defects.staff-decline');
         Route::patch('/maintenance/defect-requests/{defect}/confirm-signed', [DefectReportController::class, 'confirmSigned'])->name('defects.confirm-signed');
         Route::get('/defects/{defect}/print-form', [DefectReportController::class, 'printForm'])->name('defects.print-form');
+        Route::get('/maintenance/defect-requests/{defect}/show', [DefectReportController::class, 'show'])->name('defects.staff-show');
         Route::post('/maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');
         Route::patch('/maintenance/{maintenance}/archive', [MaintenanceController::class, 'archiveRecord'])->name('maintenance.archiveRecord');
         Route::patch('/maintenance/{maintenance}/restore', [MaintenanceController::class, 'restore'])->name('maintenance.restore');
@@ -193,9 +194,11 @@ Route::middleware('auth')->group(function (): void {
 
         // Defect reports
         Route::get('/defects', [DefectReportController::class, 'index'])->name('defects.index');
+        Route::get('/defects/driver-vehicles/{driver}', [DefectReportController::class, 'driverVehicles'])->name('defects.driver-vehicles');
         Route::get('/defects/archived', [DefectReportController::class, 'archivedList'])->name('defects.archived');
         Route::patch('/defects/{defect}/archive', [DefectReportController::class, 'archive'])->name('defects.archive');
         Route::post('/defects', [DefectReportController::class, 'store'])->name('defects.store');
+        Route::get('/defects/{defect}', [DefectReportController::class, 'show'])->name('defects.show');
         Route::get('/defects/{defect}/edit', [DefectReportController::class, 'edit'])->name('defects.edit');
         Route::put('/defects/{defect}', [DefectReportController::class, 'update'])->name('defects.update');
         Route::delete('/defects/{defect}/reject', [DefectReportController::class, 'reject'])->name('defects.reject');
@@ -205,13 +208,11 @@ Route::middleware('auth')->group(function (): void {
     // ── Department Head portal ─────────────────────────────────────────────
     Route::middleware('role:department_head')->prefix('department-head')->name('department-head.')->group(function (): void {
         Route::get('/defects', [DepartmentHeadDefectController::class, 'index'])->name('defects.index');
-        Route::post('/defects', [DepartmentHeadDefectController::class, 'store'])->name('defects.store');
-        Route::get('/defects/{defect}/edit', [DepartmentHeadDefectController::class, 'edit'])->name('defects.edit');
-        Route::put('/defects/{defect}', [DepartmentHeadDefectController::class, 'update'])->name('defects.update');
         Route::patch('/defects/{defect}/approve', [DepartmentHeadDefectController::class, 'approve'])->name('defects.approve');
         Route::delete('/defects/{defect}/decline', [DepartmentHeadDefectController::class, 'decline'])->name('defects.decline');
         Route::delete('/defects/{defect}/reject', [DepartmentHeadDefectController::class, 'reject'])->name('defects.reject');
         Route::get('/defects/{defect}/print-form', [DefectReportController::class, 'printForm'])->name('defects.print-form');
+        Route::get('/defects/{defect}', [DefectReportController::class, 'show'])->name('defects.show');
 
         // Department Head manages their own department's drivers
         Route::get('/drivers', [DepartmentHeadDriverController::class, 'index'])->name('drivers.index');
