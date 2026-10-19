@@ -720,9 +720,10 @@
                                     </a>
                                     <form method="POST" action="{{ route('fuel.withdrawal-slip.archive', $slip->fuel_withdrawal_slip_id) }}"
                                           class="confirm-action inline"
-                                          data-title="Archive Withdrawal Slip"
-                                          data-message="Are you sure you want to archive slip #{{ $slip->slip_number ?? $slip->fuel_withdrawal_slip_id }}?"
-                                          data-confirm-text="Archive" data-type="warning">
+                                          data-confirm-title="Archive this report?"
+                                          data-confirm-message="You can find it later under Archived."
+                                          data-confirm-text="Archive" data-cancel-text="Cancel" data-confirm-variant="warning"
+                                          data-record="#{{ $slip->slip_number ?? $slip->fuel_withdrawal_slip_id }}">
                                         @csrf @method('PATCH')
                                         <button type="submit" class="maint-icon-btn maint-icon-btn--archive maint-icon-btn--labeled" title="Archive this slip" aria-label="Archive this slip">
                                             <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
@@ -880,6 +881,19 @@
                 {{-- ===== CHARGED TO & DRIVER ===== --}}
                 <div class="ws-section-title">Vehicle & Personnel</div>
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
+                    @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff']))
+                    <div class="ws-field">
+                        <label for="department_head_select_field">Department Head</label>
+                        <select id="department_head_select_field" name="department_head_id" class="ws-input" required>
+                            <option value="" disabled selected>Select Department Head...</option>
+                            @foreach($selectableDepartmentHeads as $head)
+                                <option value="{{ $head->user_id }}" @selected(old('department_head_id') == $head->user_id)>
+                                    {{ $head->name }}{{ $head->department ? ' - '.$head->department : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @endif
                     <div class="ws-field">
                         <label>Charged To</label>
                         <input type="text" name="charged_to" id="charged_to_val" value="{{ old('charged_to', 'M.O') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
@@ -902,8 +916,8 @@
                                    style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;"
                                    required>
                         @else
-                            <select id="driver_select_field" class="ws-input" style="width:100%;height:38px;border-radius:0.5rem;border:1px solid #d1d5db;padding:0 0.75rem;font-size:0.875rem;" onchange="onDriverSelectChange(this)" required>
-                                <option value="" disabled selected>Select Driver...</option>
+                            <select id="driver_select_field" name="driver_id" data-old-driver-id="{{ old('driver_id') }}" class="ws-input" style="width:100%;height:38px;border-radius:0.5rem;border:1px solid #d1d5db;padding:0 0.75rem;font-size:0.875rem;" onchange="onDriverSelectChange(this)" {{ auth()->user()->hasAnyRole(['admin', 'fuel_staff']) ? 'disabled' : '' }} required>
+                                <option value="" disabled selected>{{ auth()->user()->hasAnyRole(['admin', 'fuel_staff']) ? 'Select Department Head first...' : 'Select Driver...' }}</option>
                                 @foreach($selectableDrivers as $d)
                                     <option value="{{ $d->user_id }}" data-name="{{ $d->name }}">{{ $d->name }}</option>
                                 @endforeach
@@ -1082,6 +1096,29 @@ function updateQtyWords(val) {
 function updatePreviewUnit(val)        { document.getElementById('prev_unit').textContent = val || '—'; }
 function updatePreviewParticulars(val) { document.getElementById('prev_particulars').textContent = val || '—'; }
 
+const fuelDepartmentDrivers = @json($departmentDriverMap ?? []);
+
+function loadFuelDepartmentDrivers() {
+    const headSelect = document.getElementById('department_head_select_field');
+    const driverSelect = document.getElementById('driver_select_field');
+    if (!headSelect || !driverSelect) return;
+
+    const drivers = fuelDepartmentDrivers[headSelect.value] || [];
+    const oldDriverId = driverSelect.dataset.oldDriverId || '';
+    driverSelect.innerHTML = '<option value="" disabled selected>Select Driver...</option>';
+    drivers.forEach(driver => {
+        const option = document.createElement('option');
+        option.value = driver.user_id;
+        option.dataset.name = driver.name;
+        option.textContent = driver.name;
+        option.selected = String(driver.user_id) === String(oldDriverId);
+        driverSelect.appendChild(option);
+    });
+    driverSelect.disabled = drivers.length === 0;
+    driverSelect.dataset.oldDriverId = '';
+    if (driverSelect.value) onDriverSelectChange(driverSelect);
+}
+
 (function() {
     const qty = document.getElementById('ws_quantity').value;
     if (qty) updateQtyWords(qty);
@@ -1107,6 +1144,11 @@ function resetModalToCreate() {
     if (driverSelect) {
         driverSelect.selectedIndex = 0;
         document.getElementById('driver_name_val').value = '';
+    }
+    const headSelect = document.getElementById('department_head_select_field');
+    if (headSelect) {
+        headSelect.selectedIndex = 0;
+        loadFuelDepartmentDrivers();
     }
 }
 
@@ -1232,6 +1274,12 @@ function openEditWsModal(slip) {
     }
 
     openModal();
+}
+
+const fuelHeadSelect = document.getElementById('department_head_select_field');
+if (fuelHeadSelect) {
+    fuelHeadSelect.addEventListener('change', loadFuelDepartmentDrivers);
+    if (fuelHeadSelect.value) loadFuelDepartmentDrivers();
 }
 
 // ===================== MODAL =====================

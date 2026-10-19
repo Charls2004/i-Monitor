@@ -188,9 +188,9 @@
                                     @if($isOwnMachinery)
                                         {{-- Archive button for fuel-staff-created machinery --}}
                                         <form method="POST" action="{{ route('fuel.assets.archive', $asset) }}" class="confirm-action inline"
-                                            data-title="Archive Asset"
-                                            data-message="Archive this machinery? It will be moved to the archived list and won't appear in your active assets."
-                                            data-confirm-text="Archive">
+                                            data-confirm-title="Archive this report?"
+                                            data-confirm-message="You can find it later under Archived."
+                                            data-confirm-text="Archive" data-cancel-text="Cancel" data-confirm-variant="warning">
                                             @csrf @method('PATCH')
                                             <button type="submit" class="maint-icon-btn maint-icon-btn--archive" title="Archive this machinery" aria-label="Archive this machinery">
                                                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -201,9 +201,9 @@
                                     @else
                                         {{-- Remove from managed list for admin/staff-assigned vehicles --}}
                                         <form method="POST" action="{{ route('fuel.assets.unassign', $asset) }}" class="confirm-action inline"
-                                            data-title="Remove from Managed List"
-                                            data-message="Remove this asset from your managed list? Fuel history will be preserved."
-                                            data-confirm-text="Remove">
+                                            data-confirm-title="Remove this asset?"
+                                            data-confirm-message="It will leave your managed list, but its fuel history will be preserved."
+                                            data-confirm-text="Remove" data-cancel-text="Cancel" data-confirm-variant="danger">
                                             @csrf @method('DELETE')
                                             <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Remove from list" aria-label="Remove from list">@include('partials.action-icons', ['name' => 'delete'])</button>
                                         </form>

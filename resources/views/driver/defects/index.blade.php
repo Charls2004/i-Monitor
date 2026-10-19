@@ -103,9 +103,6 @@
 {{-- Shared Feedback / Reason Modal (Decline & Delete for All Roles) --}}
 @include('partials._feedback_modal')
 
-{{-- Dynamic Toast Container (Upper Right) --}}
-<div id="dynamicToastContainer" class="im-toast-container" style="position: fixed; top: 1.25rem; right: 1.25rem; z-index: 999999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none;"></div>
-
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -179,9 +176,21 @@ document.addEventListener('DOMContentLoaded', function () {
         isDirty = true;
     }
 
-    function checkDiscard() {
+    async function checkDiscard() {
         if (!isDirty) return true;
-        return confirm("Discard changes?");
+        return AppDialog.confirm(isEditMode ? {
+            title: 'Discard changes?',
+            message: "Your edits to this report won't be saved.",
+            confirmText: 'Discard',
+            cancelText: 'Cancel',
+            variant: 'danger'
+        } : {
+            title: 'Discard this report?',
+            message: 'Everything you entered will be lost.',
+            confirmText: 'Discard',
+            cancelText: 'Cancel',
+            variant: 'danger'
+        });
     }
 
     // ── MODAL OPEN / CLOSE ──
@@ -203,8 +212,8 @@ document.addEventListener('DOMContentLoaded', function () {
         validateStep1();
     };
 
-    window.closeReportDefectModal = function () {
-        if (!checkDiscard()) return;
+    window.closeReportDefectModal = async function () {
+        if (!await checkDiscard()) return;
         modal.classList.add('hidden');
         document.body.classList.remove('overflow-hidden');
         resetForm();
@@ -807,7 +816,7 @@ document.addEventListener('DOMContentLoaded', function () {
             populateEditForm(defect);
         })
         .catch(function(err) {
-            alert('Error loading defect: ' + err.message);
+            showToast('Error loading defect: ' + err.message, 'error');
             closeReportDefectModal();
         });
     };
@@ -946,7 +955,13 @@ document.addEventListener('DOMContentLoaded', function () {
         .then(async response => {
             const data = await response.json();
             if (response.status === 409 && data.concurrency_conflict) {
-                if (confirm(data.message)) {
+                if (await AppDialog.confirm({
+                    title: 'Overwrite newer changes?',
+                    message: data.message,
+                    confirmText: 'Overwrite',
+                    cancelText: 'Cancel',
+                    variant: 'warning'
+                })) {
                     document.getElementById('defectConfirmOverwrite').value = '1';
                     form.dispatchEvent(new Event('submit'));
                 }
@@ -977,7 +992,7 @@ document.addEventListener('DOMContentLoaded', function () {
         })
         .catch(err => {
             if (err.message !== 'concurrency_aborted') {
-                alert('Error: ' + err.message);
+                showToast('Error: ' + err.message, 'error');
             }
         })
         .finally(() => {
@@ -1194,7 +1209,7 @@ document.addEventListener('DOMContentLoaded', function () {
             document.body.classList.add('overflow-hidden');
         })
         .catch(err => {
-            alert('Error loading defect: ' + err.message);
+            showToast('Error loading defect: ' + err.message, 'error');
         });
     };
 
@@ -1219,29 +1234,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ── TOAST HELPER ──
-    function showToast(message, type = 'success') {
-        const container = document.getElementById('dynamicToastContainer');
-        if (!container) return;
-
-        const toast = document.createElement('div');
-        toast.className = `im-toast ${type === 'success' ? 'im-toast--success' : 'im-toast--error'} pointer-events-auto`;
-        toast.innerHTML = `
-            <svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                ${type === 'success'
-                    ? '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>'
-                    : '<path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>'
-                }
-            </svg>
-            <span>${message}</span>
-        `;
-        container.appendChild(toast);
-
-        setTimeout(() => {
-            toast.classList.add('im-toast--hide');
-            setTimeout(() => toast.remove(), 300);
-        }, 3500);
-    }
-    window.showToast = showToast;
 });
 </script>
 @endpush

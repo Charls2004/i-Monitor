@@ -102,6 +102,10 @@ class LoginController extends Controller
             return redirect()->route('dashboard');
         }
 
+        if ($user->hasRole('staff2')) {
+            return redirect()->route('dashboard');
+        }
+
         // Check for unread notifications
         $hasUnreadNotifications = \App\Models\Notification::where('user_id', $user->user_id)
             ->where('is_read', false)

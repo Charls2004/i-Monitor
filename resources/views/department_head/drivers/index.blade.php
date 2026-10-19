@@ -119,9 +119,11 @@
                                             method="POST"
                                             action="{{ route('department-head.drivers.destroy', $driver) }}"
                                             class="confirm-action inline"
-                                            data-title="Confirm Delete"
-                                            data-message="Are you sure you want to delete {{ $driver->name }}? This action cannot be undone."
+                                            data-confirm-title="Delete this item?"
+                                            data-confirm-message="This action cannot be undone."
                                             data-confirm-text="Delete"
+                                            data-cancel-text="Cancel"
+                                            data-confirm-variant="danger"
                                             data-record="{{ $driver->name }}"
                                         >
                                             @csrf @method('DELETE')

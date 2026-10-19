@@ -203,9 +203,9 @@
                                 
                                 @if(auth()->user()->hasRole('fuel_staff') || (auth()->user()->hasRole('driver') && !$record->isApproved() && !$record->isPending()))
                                 <form method="POST" action="{{ route('fuel.records.archive', $record) }}" class="inline-block confirm-action"
-                                      data-title="Archive Fuel Record"
-                                      data-message="Archive this record? It will be moved to the archive."
-                                      data-confirm-text="Archive">
+                                      data-confirm-title="Archive this report?"
+                                      data-confirm-message="You can find it later under Archived."
+                                      data-confirm-text="Archive" data-cancel-text="Cancel" data-confirm-variant="warning">
                                     @csrf @method('PATCH')
                                     <button type="submit" class="maint-icon-btn maint-icon-btn--archive" title="Archive" aria-label="Archive record">
                                         <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>

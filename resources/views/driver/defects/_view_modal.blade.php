@@ -361,7 +361,12 @@
                     <button type="button" onclick="closePreviewDefectModal()" class="df-btn-close">Close</button>
                     @if(auth()->user()->role === 'department_head')
                         <button type="button" id="previewDeclineBtn" class="df-btn-decline hidden">Decline</button>
-                        <form method="POST" id="previewApproveForm" action="" class="hidden" style="display:inline;margin:0;">
+                        <form method="POST" id="previewApproveForm" action="" class="confirm-action hidden" style="display:inline;margin:0;"
+                              data-confirm-title="Approve this request?"
+                              data-confirm-message="It will be sent to staff for maintenance."
+                              data-confirm-text="Approve"
+                              data-cancel-text="Cancel"
+                              data-confirm-variant="success">
                             @csrf @method('PATCH')
                             <button type="submit" class="df-btn-approve">Approve</button>
                         </form>

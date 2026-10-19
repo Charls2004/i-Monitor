@@ -92,9 +92,12 @@
                             {{-- 1. Confirm Signature --}}
                             <form method="POST" action="{{ route('defects.confirm-signed', $req) }}"
                                   class="confirm-action inline"
-                                  data-title="Confirm: Signed Copy Received"
-                                  data-message="You are confirming that you have physically received the signed Maintenance Request Form for:&#10;Vehicle: {{ $req->vehicle->display_identifier ?? '&mdash;' }}&#10;Driver: {{ $req->reporter->name ?? '&mdash;' }}&#10;Report: {{ $req->ref_number }}&#10;&#10;This action cannot be undone."
+                                  data-confirm-title="Confirm signed copy received?"
+                                  data-confirm-message="The maintenance record will be created from this approved request."
                                   data-confirm-text="Yes, I Have the Signed Copy"
+                                  data-cancel-text="Cancel"
+                                  data-confirm-variant="success"
+                                  data-record="{{ $req->ref_number }}"
                                   style="margin:0;">
                                 @csrf @method('PATCH')
                                 <button type="submit" class="maint-icon-btn maint-icon-btn--confirm" aria-label="Confirm Signature" title="Confirm signature">
@@ -134,9 +137,9 @@
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
                             </button>
 
-                            {{-- 4. Print --}}
-                            <a href="{{ route('defects.print-form', $req) }}" target="_blank"
-                               class="maint-icon-btn maint-icon-btn--print" aria-label="Print" title="Print">
+                            {{-- 4. Download Job Order Request --}}
+                            <a href="{{ route('defects.print-form', $req) }}"
+                               class="maint-icon-btn maint-icon-btn--print" aria-label="Download Job Order Request (Excel)" title="Download Job Order Request (Excel)">
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                             </a>
 

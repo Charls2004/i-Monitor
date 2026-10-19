@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\JobOrderRequestExport;
 use App\Models\DefectReport;
 use App\Models\DriverVehicleAssignment;
 use App\Models\Maintenance;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 class DefectReportController extends Controller
 {
@@ -592,13 +594,23 @@ class DefectReportController extends Controller
     }
 
     /* ══════════════════════════════════════════════════════
-     *  PRINTABLE FORM — driver + staff2 + admin
+     *  JOB ORDER REQUEST DOWNLOAD
      * ══════════════════════════════════════════════════════ */
 
     public function printForm(DefectReport $defect)
     {
-        $defect->load('vehicle', 'reporter', 'approvedBy', 'items');
-        return view('defects.request-form', ['report' => $defect]);
+        $this->authorizeJobOrderDownload($defect);
+
+        $defect->load([
+            'vehicle',
+            'reporter',
+            'items' => fn ($query) => $query->orderBy('defect_item_id'),
+        ]);
+
+        return Excel::download(
+            new JobOrderRequestExport($defect),
+            "{$defect->ref_number}_Job-Order-Request.xlsx"
+        );
     }
 
     public function show(DefectReport $defect)
@@ -649,40 +661,95 @@ class DefectReportController extends Controller
      */
     public function adminStore(Request $request)
     {
-        abort(403, 'Filing defect reports from the maintenance page is not permitted.');
-
-        $allVehicleIds = Vehicle::pluck('vehicle_id')->toArray();
-
         $validated = $request->validate([
-            'driver_id'   => ['required', 'integer', 'exists:users,user_id'],
-            'vehicle_id'  => ['required', 'integer', 'in:' . implode(',', $allVehicleIds ?: [0])],
-            'defect_date' => ['required', 'date', 'before_or_equal:today'],
-            'severity'    => ['required', 'in:minor,moderate,critical'],
-            'description' => ['required', 'string', 'max:2000'],
+            'department_head_id'      => ['required', 'integer', 'exists:users,user_id'],
+            'driver_id'               => ['required', 'integer', 'exists:users,user_id'],
+            'vehicle_id'              => ['required', 'integer', 'exists:vehicles,vehicle_id'],
+            'defect_date'             => ['required', 'date', 'before_or_equal:today'],
+            'severity'                => ['required', 'in:low,medium,high,critical,minor,moderate'],
+            'description'             => ['nullable', 'string', 'max:2000'],
+            'additional_notes'        => ['nullable', 'string', 'max:2000'],
+            'items'                   => ['required', 'array', 'min:1'],
+            'items.*.quantity'        => ['required', 'integer', 'min:1'],
+            'items.*.unit'            => ['required', 'string', 'max:50'],
+            'items.*.particulars'     => ['required', 'string', 'max:1000'],
+            'items.*.estimated_cost'  => ['nullable', 'numeric', 'min:0'],
+            'items.*.remarks'         => ['required', 'string', 'max:1000'],
         ]);
 
-        $admin  = $request->user();
-        $driver = User::findOrFail($validated['driver_id']);
+        $staff = $request->user();
+        $head = User::where('user_id', $validated['department_head_id'])
+            ->where('role', 'department_head')->where('is_active', true)->first();
+        $driver = User::where('user_id', $validated['driver_id'])
+            ->where('role', 'driver')->where('is_active', true)->first();
 
-        $report = DefectReport::create([
-            'vehicle_id'            => $validated['vehicle_id'],
-            'reported_by'           => $driver->user_id,
-            'defect_date'           => $validated['defect_date'],
-            'severity'              => $validated['severity'],
-            'description'           => $validated['description'],
-            'status'                => 'awaiting_signature',
-            'approved_by'           => $admin->user_id,
-            'dept_head_approved_at' => now(),
-        ]);
+        if (! $head || ! $driver || $head->department !== $driver->department) {
+            return back()->withInput()->withErrors([
+                'driver_id' => 'Select a driver who belongs to the selected department head.',
+            ]);
+        }
 
-        $this->notifyStaff(
-            "New defect report ({$report->ref_number}) filed by Admin {$admin->name} for driver {$driver->name}, vehicle " .
-            ($report->vehicle->display_identifier ?? '—') . ".",
-            $report->vehicle_id
-        );
+        if (! DriverVehicleAssignment::where('user_id', $driver->user_id)
+            ->where('vehicle_id', $validated['vehicle_id'])->exists()) {
+            return back()->withInput()->withErrors([
+                'vehicle_id' => 'Select a vehicle assigned to the selected driver.',
+            ]);
+        }
 
-        return redirect()->route('maintenance.defect-requests')
-            ->with('success', "Report {$report->ref_number} submitted and auto-approved.");
+        $report = DB::transaction(function () use ($validated, $staff, $head, $driver) {
+            $report = DefectReport::create([
+                'vehicle_id'            => $validated['vehicle_id'],
+                'reported_by'           => $driver->user_id,
+                'created_by'            => $staff->user_id,
+                'created_by_role'       => $staff->role,
+                'is_on_behalf'          => true,
+                'department'            => $driver->department,
+                'defect_date'           => $validated['defect_date'],
+                'severity'              => $validated['severity'],
+                'description'           => $validated['description'] ?? null,
+                'additional_notes'      => $validated['additional_notes'] ?? null,
+                'status'                => 'awaiting_signature',
+                'approved_by'           => $head->user_id,
+                'dept_head_approved_at' => now(),
+                'department_head_name'  => $head->name,
+            ]);
+
+            foreach ($validated['items'] as $item) {
+                $report->items()->create([
+                    'quantity'       => $item['quantity'],
+                    'unit'           => trim($item['unit']),
+                    'particulars'    => trim($item['particulars']),
+                    'estimated_cost' => filled($item['estimated_cost'] ?? null) ? $item['estimated_cost'] : null,
+                    'remarks'        => trim($item['remarks']),
+                ]);
+            }
+
+            $vehicle = $report->vehicle->display_identifier ?? $report->vehicle->plate_number ?? 'vehicle';
+            Notification::create([
+                'user_id'     => $head->user_id,
+                'vehicle_id'  => $report->vehicle_id,
+                'title'       => 'Defect Request Created on Your Behalf',
+                'message'     => "Maintenance Staff {$staff->name} created defect request {$report->ref_number} for Driver {$driver->name} and {$vehicle} on your behalf. Driver and department-head approval were recorded automatically; it is awaiting maintenance processing.",
+                'expiry_type' => 'defect_request_created',
+                'is_read'     => false,
+                'sent_at'     => now(),
+            ]);
+
+            Notification::create([
+                'user_id'     => $driver->user_id,
+                'vehicle_id'  => $report->vehicle_id,
+                'title'       => 'Defect Request Created on Your Behalf',
+                'message'     => "Maintenance Staff {$staff->name} created defect request {$report->ref_number} for {$vehicle} under your name. Driver and Department Head {$head->name}'s approval were recorded automatically; it is awaiting maintenance processing.",
+                'expiry_type' => 'defect_request_created',
+                'is_read'     => false,
+                'sent_at'     => now(),
+            ]);
+
+            return $report;
+        });
+
+        return redirect()->route('maintenance.index')
+            ->with('success', "Report {$report->ref_number} created with driver and department-head approval. It is awaiting maintenance processing.");
     }
 
     /**
@@ -730,23 +797,37 @@ class DefectReportController extends Controller
             return back()->with('error', 'This report has already been confirmed.');
         }
 
-        // Automatically create the maintenance record
-        $maintenance = \App\Models\Maintenance::create([
-            'vehicle_id'       => $defect->vehicle_id,
-            'requested_by'     => $defect->reported_by,
-            'description'      => $defect->description,
-            'maintenance_date' => now(),
-            'is_done'          => false,
-            'is_paid'          => false,
-        ]);
+        DB::transaction(function () use ($defect) {
+            $description = trim((string) $defect->description);
 
-        // Update the defect report status to maintenance_created
-        $defect->update([
-            'status'               => 'maintenance_created',
-            'signed_confirmed_by'  => auth()->id(),
-            'signed_confirmed_at'  => now(),
-            'maintenance_id'       => $maintenance->maintenance_id,
-        ]);
+            if ($description === '') {
+                $description = $defect->items()
+                    ->pluck('particulars')
+                    ->map(fn ($particular) => trim((string) $particular))
+                    ->filter()
+                    ->implode(', ');
+            }
+
+            if ($description === '') {
+                $description = "Maintenance request {$defect->ref_number}";
+            }
+
+            $maintenance = Maintenance::create([
+                'vehicle_id'       => $defect->vehicle_id,
+                'requested_by'     => $defect->reported_by,
+                'description'      => $description,
+                'maintenance_date' => now(),
+                'is_done'          => false,
+                'is_paid'          => false,
+            ]);
+
+            $defect->update([
+                'status'              => 'maintenance_created',
+                'signed_confirmed_by' => auth()->id(),
+                'signed_confirmed_at' => now(),
+                'maintenance_id'      => $maintenance->maintenance_id,
+            ]);
+        });
 
         // Notify the driver
         Notification::create([
@@ -830,6 +911,43 @@ class DefectReportController extends Controller
     /* ══════════════════════════════════════════════════════
      *  PRIVATE HELPERS
      * ══════════════════════════════════════════════════════ */
+
+    private function authorizeJobOrderDownload(DefectReport $defect): void
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            abort(401, 'Unauthenticated.');
+        }
+
+        if ($user->role === 'driver') {
+            abort_unless($defect->reported_by === $user->user_id, 403, 'Unauthorized action.');
+
+            return;
+        }
+
+        if ($user->role === 'department_head') {
+            $ownsRequest = $defect->reported_by === $user->user_id;
+            $sameDepartment = $defect->department === $user->department
+                || $defect->reporter?->department === $user->department;
+
+            abort_unless($ownsRequest || $sameDepartment, 403, 'Unauthorized action.');
+
+            return;
+        }
+
+        if (in_array($user->role, ['staff2', 'admin'], true)) {
+            abort_unless(
+                in_array($defect->status, ['awaiting_signature', 'signature_received', 'maintenance_created'], true),
+                403,
+                'Only approved defect requests can be downloaded.'
+            );
+
+            return;
+        }
+
+        abort(403, 'Unauthorized action.');
+    }
 
     private function notifyStaff(string $message, ?int $vehicleId): void
     {

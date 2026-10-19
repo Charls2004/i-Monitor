@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\DefectReport;
+use App\Models\DriverVehicleAssignment;
 use App\Models\Document;
 use App\Models\Expense;
 use App\Models\Maintenance;
 use App\Models\MaintenancePart;
 use App\Models\Notification;
+use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use App\Exports\MaintenanceInspectionSheetExport;
@@ -23,6 +25,7 @@ class MaintenanceController extends Controller
         $query = Maintenance::with([
             'vehicle',
             'parts',
+            'defectReport.items',
             'documents' => function ($q) {
                 $q->where('document_type', 'approved_receipt');
             },
@@ -70,13 +73,46 @@ class MaintenanceController extends Controller
         }
 
 
-        $vehicles = Vehicle::where('vehicle_type', '!=', 'machinery')->orderBy('vehicle_id')->get();
+        $departmentHeads = User::query()
+            ->where('role', 'department_head')
+            ->where('is_active', true)
+            ->orderBy('department')
+            ->orderBy('name')
+            ->get(['user_id', 'name', 'department']);
+
+        $drivers = User::query()
+            ->where('role', 'driver')
+            ->where('is_active', true)
+            ->with(['driverVehicleAssignments.vehicle'])
+            ->orderBy('name')
+            ->get();
+
+        $departmentDriverMap = $departmentHeads->mapWithKeys(function (User $head) use ($drivers) {
+            return [$head->user_id => $drivers
+                ->where('department', $head->department)
+                ->map(fn (User $driver) => [
+                    'user_id' => $driver->user_id,
+                    'name' => $driver->name,
+                ])->values()->all()];
+        });
+
+        $driverVehicleMap = $drivers->mapWithKeys(function (User $driver) {
+            return [$driver->user_id => $driver->driverVehicleAssignments
+                ->map(fn (DriverVehicleAssignment $assignment) => $assignment->vehicle)
+                ->filter()
+                ->map(fn (Vehicle $vehicle) => [
+                    'vehicle_id' => $vehicle->vehicle_id,
+                    'display' => $vehicle->display_identifier ?? $vehicle->plate_number,
+                ])->values()->all()];
+        });
 
         return view('maintenance.index', [
             'maintenances' => $query->get(),
-            'vehicles' => $vehicles,
             'search' => $search ?? '',
             'sort' => $sort,
+            'departmentHeads' => $departmentHeads,
+            'departmentDriverMap' => $departmentDriverMap,
+            'driverVehicleMap' => $driverVehicleMap,
         ]);
 
     }

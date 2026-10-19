@@ -97,9 +97,9 @@
                                     @if($isOwnMachinery)
                                         {{-- Restore button for own machinery --}}
                                         <form method="POST" action="{{ route('fuel.assets.restore', $asset) }}" class="confirm-action inline"
-                                            data-title="Restore Asset"
-                                            data-message="Restore this machinery to your active managed list?"
-                                            data-confirm-text="Restore">
+                                            data-confirm-title="Restore this asset?"
+                                            data-confirm-message="It will return to your active managed list."
+                                            data-confirm-text="Restore" data-cancel-text="Cancel" data-confirm-variant="success">
                                             @csrf @method('PATCH')
                                             <button type="submit" class="maint-icon-btn maint-icon-btn--restore" title="Restore to active list" aria-label="Restore to active list">
                                                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

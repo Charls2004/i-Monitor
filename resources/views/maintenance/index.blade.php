@@ -2,6 +2,9 @@
 @section('title', 'Maintenance')
 
 @section('content')
+@if(session('success'))
+    <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>
+@endif
 @if(session('error'))
     <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div>
 @endif
@@ -34,26 +37,16 @@
             <option value="unpaid" {{ ($sort ?? '') == 'unpaid' ? 'selected' : '' }}>Unpaid</option>
 
         </select>
-    @php
-        $pendingDefectsCount = \App\Models\DefectReport::whereIn('status', ['awaiting_signature', 'signature_received'])
-            ->where('is_archived', false)
-            ->count();
-            
-        $badgeHtml = $pendingDefectsCount > 0 
-            ? '<span style="position: absolute; top: -8px; right: -8px; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; background-color: #facc15; color: #000; border: 2px solid #fff; border-radius: 50%; font-weight: bold; font-size: 12px; z-index: 10; box-shadow: 0 1px 3px rgba(0,0,0,0.2);">' . $pendingDefectsCount . '</span>'
-            : '';
-    @endphp
     @include('partials.list-filter-close', [
         'action' => route('maintenance.index'),
         'search' => $search ?? '',
         'clearUrl' => route('maintenance.index'),
         'showArchiveButton' => false,
         'extraButtons' => '
-            <a href="'.route('maintenance.defect-requests').'" class="im-filter-btn relative inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 gap-1.5 flex-shrink-0 whitespace-nowrap">
-                <svg class="h-4 w-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                <span>View All Requests</span>
-                ' . $badgeHtml . '
-            </a>
+            <button type="button" id="openStaffDefectModalBtn" class="maint-btn-confirm-data flex-shrink-0 whitespace-nowrap">
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>+ Report Defect</span>
+            </button>
             <a href="'.route('maintenance.archive').'" class="im-filter-btn inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 gap-1.5 flex-shrink-0 whitespace-nowrap">
                 <svg class="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8"/></svg>
                 <span>Archive</span>
@@ -62,99 +55,7 @@
     ])
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-1">
-        <div class="maint-form-card">
-            <div class="maint-form-card__header">
-                <div class="maint-form-card__icon" aria-hidden="true">
-                    <i class="fa-solid fa-screwdriver-wrench"></i>
-                </div>
-                <div>
-                    <h3>Record Maintenance</h3>
-                    <p>Submit a new maintenance or repair request for a vehicle.</p>
-                </div>
-            </div>
-            <form method="POST" action="{{ route('maintenance.store') }}" enctype="multipart/form-data" class="maint-record-form">
-                @csrf
-
-                <div class="maint-field">
-                    <label class="maint-field__label">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 11h14l-1.5-5H6.5L5 11z"/></svg>
-                        Vehicle
-                    </label>
-                    <div class="maint-field__box maint-field__box--vehicle">
-                        <input type="text" id="vehicleSearch" onkeyup="filterVehicles()" placeholder="Search plate number…">
-                        <select name="vehicle_id" id="vehicleSelect" required size="5">
-                            @foreach($vehicles as $vehicle)
-                                <option value="{{ $vehicle->vehicle_id }}">{{ $vehicle->plate_number }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <p class="maint-field__hint">Type above to filter the list.</p>
-                </div>
-
-                <div class="maint-field">
-                    <label class="maint-field__label">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                        Service Date
-                    </label>
-                    <div class="maint-field__box">
-                        <input type="date" name="maintenance_date" value="{{ old('maintenance_date', now()->toDateString()) }}" required>
-                    </div>
-                </div>
-
-                <div class="maint-field">
-                    <label class="maint-field__label">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        Description
-                    </label>
-                    <div class="maint-field__box">
-                        <textarea name="description" rows="3" required placeholder="Describe the repair or service needed…">{{ old('description') }}</textarea>
-                    </div>
-                </div>
-
-                <div class="maint-field">
-                    <label class="maint-field__label">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
-                        Request Form
-                    </label>
-                    <div class="im-camera-upload">
-                        <input type="file" id="requestFormDoc" name="document" accept=".jpg,.jpeg,.png,.pdf" class="im-camera-upload__input">
-                        <div class="im-camera-upload__buttons">
-                            <button type="button" class="im-camera-upload__camera" onclick="openCamera('requestFormDoc','requestFormDocPreview')">
-                                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                Take Photo
-                            </button>
-                            <button type="button" class="im-camera-upload__choose" onclick="document.getElementById('requestFormDoc').click()">
-                                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                                Upload File
-                            </button>
-                        </div>
-                        <div id="requestFormDocPreview" class="im-camera-upload__preview hidden">
-                            <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                            <span class="im-camera-upload__filename"></span>
-                        </div>
-                    </div>
-                </div>
-
-                @if(request()->has('from_defect'))
-                    <input type="hidden" name="from_defect_id" value="{{ request('from_defect') }}">
-                    <div class="mb-4 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 font-medium">
-                        This maintenance record will be linked to defect report MRF-{{ str_pad(request('from_defect'), 4, '0', STR_PAD_LEFT) }}.
-                    </div>
-                @endif
-
-
-                <button type="submit" class="maint-btn-submit">
-                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-                    Submit Maintenance Request
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <div class="lg:col-span-2">
-        <div class="maint-table-card">
+<div class="maint-table-card">
             <div class="maint-table-card__scroll overflow-x-auto w-full">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead>
@@ -212,7 +113,7 @@
                                         </button>
                                     @else
                                         <a href="{{ route('maintenance.export', $row) }}" class="maint-icon-btn maint-icon-btn--download" title="Download all 4 reports (Excel)" aria-label="Download all reports">@include('partials.action-icons', ['name' => 'download'])</a>
-                                        <form method="POST" action="{{ route('maintenance.archiveRecord', $row) }}" class="confirm-action inline" data-title="Archive Maintenance Record" data-message="Are you sure you want to archive this paid maintenance record?" data-confirm-text="Archive" data-record="{{ $row->vehicle->plate_number ?? 'Record' }}">
+                                        <form method="POST" action="{{ route('maintenance.archiveRecord', $row) }}" class="confirm-action inline" data-confirm-title="Archive this report?" data-confirm-message="You can find it later under Archived." data-confirm-text="Archive" data-cancel-text="Cancel" data-confirm-variant="warning" data-record="{{ $row->vehicle->plate_number ?? 'Record' }}">
                                             @csrf
                                             @method('PATCH')
                                             <button type="submit" class="maint-icon-btn maint-icon-btn--archive" title="Archive record" aria-label="Archive record">
@@ -235,9 +136,9 @@
                     </tbody>
                 </table>
             </div>
-        </div>
-    </div>
 </div>
+
+@include('maintenance._report-defect-modal')
 
 <div id="paidModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="paidModalTitle">
     <div class="maint-modal__backdrop" onclick="closePaidModal()"></div>
@@ -354,13 +255,6 @@
                     </div>
                 </div>
 
-                <div id="paidReviewSection" class="maint-modal__section maint-modal__review hidden" aria-live="polite">
-                    <h4 class="maint-modal__section-title">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        Data confirmed
-                    </h4>
-                    <dl class="maint-modal__review-dl" id="paidReviewContent"></dl>
-                </div>
             </div>
 
             <div class="maint-modal__footer">
@@ -369,12 +263,41 @@
                     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     Confirm data is correct
                 </button>
-                <button type="submit" id="paidFormSubmit" class="maint-btn-confirm" disabled>
-                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    Confirm payment &amp; download Excel
-                </button>
             </div>
         </form>
+    </div>
+</div>
+
+<div id="paidReviewModal" class="maint-modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="paidReviewModalTitle">
+    <div class="maint-modal__backdrop" onclick="editPaidData()"></div>
+    <div class="maint-modal__panel">
+        <div class="maint-modal__header">
+            <div class="maint-modal__header-top">
+                <div>
+                    <h3 id="paidReviewModalTitle" class="maint-modal__title">Confirm Payment Details</h3>
+                    <p class="maint-modal__subtitle">Review the information before recording the payment.</p>
+                </div>
+                <button type="button" class="maint-modal__close" onclick="editPaidData()" aria-label="Close confirmation">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="maint-modal__body">
+            <div class="maint-modal__section maint-modal__review" aria-live="polite">
+                <h4 class="maint-modal__section-title">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Data confirmed
+                </h4>
+                <dl class="maint-modal__review-dl" id="paidReviewContent"></dl>
+            </div>
+        </div>
+        <div class="maint-modal__footer">
+            <button type="button" onclick="editPaidData()" class="maint-btn-cancel">Edit data</button>
+            <button type="submit" form="paidForm" id="paidFormSubmit" class="maint-btn-confirm" disabled>
+                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Confirm payment &amp; download Excel
+            </button>
+        </div>
     </div>
 </div>
 
@@ -495,6 +418,18 @@
                         'cost'     => (float) ($p->cost ?? 0),
                     ];
                 })->values(),
+                'requestedParts' => $m->defectReport?->items->map(function ($item) {
+                    $quantity = max(1, (int) ($item->quantity ?? 1));
+                    $estimatedCost = $item->estimated_cost;
+
+                    return [
+                        'partName' => $item->particulars,
+                        'quantity' => $quantity,
+                        'unitPrice' => $estimatedCost !== null
+                            ? round((float) $estimatedCost / $quantity, 2)
+                            : 0,
+                    ];
+                })->values() ?? [],
                 'receiptUrl' => $receiptDoc?->file_url,
             ],
         ];
@@ -577,18 +512,6 @@
         document.body.classList.remove('overflow-hidden');
     }
 
-    function filterVehicles() {
-        const input = document.getElementById('vehicleSearch');
-        const filter = input.value.toUpperCase();
-        const select = document.getElementById('vehicleSelect');
-        const options = select.getElementsByTagName('option');
-
-        for (let i = 0; i < options.length; i++) {
-            const txtValue = options[i].textContent || options[i].innerText;
-            options[i].style.display = txtValue.toUpperCase().indexOf(filter) > -1 ? '' : 'none';
-        }
-    }
-
     function partRowHtml(index) {
         return `
             <div class="maint-part-row" data-index="${index}">
@@ -647,11 +570,16 @@
         });
     }
 
-    function addPartRow() {
+    function addPartRow(part = null) {
         document.getElementById('partsList').insertAdjacentHTML('beforeend', partRowHtml(partIndex));
         const row = document.querySelector(`#partsList .maint-part-row[data-index="${partIndex}"]`);
         partIndex++;
         if (row) {
+            if (part) {
+                row.querySelector('input[name*="[part_name]"]').value = part.partName || '';
+                row.querySelector('.part-qty').value = Math.max(1, parseInt(part.quantity, 10) || 1);
+                row.querySelector('.part-price').value = Math.max(0, Number(part.unitPrice) || 0).toFixed(2);
+            }
             bindPartRowInputs(row);
         }
         bindRemovePartButtons();
@@ -671,15 +599,20 @@
         });
     }
 
-    function resetPartsList() {
+    function resetPartsList(parts = []) {
         partIndex = 0;
         document.getElementById('partsList').innerHTML = '';
-        addPartRow();
+
+        if (Array.isArray(parts) && parts.length > 0) {
+            parts.forEach((part) => addPartRow(part));
+        } else {
+            addPartRow();
+        }
     }
 
     function resetPaidConfirmation() {
         paidDataConfirmed = false;
-        document.getElementById('paidReviewSection').classList.add('hidden');
+        document.getElementById('paidReviewModal').classList.add('hidden');
         document.getElementById('paidReviewContent').innerHTML = '';
         document.getElementById('paidFormSubmit').disabled = true;
         document.getElementById('confirmDataBtn').innerHTML = `
@@ -692,7 +625,7 @@
         // Validate service provider manually (hidden inputs are excluded from reportValidity)
         const spValue = (document.querySelector('#paidForm input[name="service_provider"]')?.value || '').trim();
         if (!spValue) {
-            alert('Please select or add a service provider.');
+            showToast('Please select or add a service provider.', 'error');
             // Open the service provider dropdown for visibility
             const spManager = document.querySelector('#paidForm .vehicle-option-manager');
             if (spManager) {
@@ -706,7 +639,7 @@
         }
         const partRows = document.querySelectorAll('#partsList .maint-part-row');
         if (partRows.length < 1) {
-            alert('Add at least one part replaced.');
+            showToast('Add at least one part replaced.', 'error');
             return false;
         }
         let partsValid = true;
@@ -717,7 +650,7 @@
             }
         });
         if (!partsValid) {
-            alert('Enter a name for each part.');
+            showToast('Enter a name for each part.', 'error');
             return false;
         }
         return true;
@@ -752,12 +685,8 @@
         }
         paidDataConfirmed = true;
         buildPaidReview();
-        document.getElementById('paidReviewSection').classList.remove('hidden');
+        document.getElementById('paidReviewModal').classList.remove('hidden');
         document.getElementById('paidFormSubmit').disabled = false;
-        document.getElementById('confirmDataBtn').innerHTML = `
-            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-            Edit data`;
-        document.getElementById('paidReviewSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function editPaidData() {
@@ -784,7 +713,8 @@
         }
         // Reset file previews
         document.getElementById('paidReceiptPreview').classList.add('hidden');
-        resetPartsList();
+        const requestedParts = maintenanceDetailsData?.[id]?.requestedParts || [];
+        resetPartsList(requestedParts);
         resetPaidConfirmation();
         document.getElementById('paidModal').classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
@@ -798,13 +728,7 @@
 
     document.addEventListener('DOMContentLoaded', function() {
 
-    document.getElementById('confirmDataBtn').addEventListener('click', function () {
-        if (paidDataConfirmed) {
-            editPaidData();
-        } else {
-            confirmPaidData();
-        }
-    });
+    document.getElementById('confirmDataBtn').addEventListener('click', confirmPaidData);
 
     document.getElementById('paidForm').addEventListener('input', function () {
         if (paidDataConfirmed) {
@@ -825,7 +749,18 @@
         }
     });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { closePaidModal(); closeCamera(); }
+        if (e.key !== 'Escape') return;
+
+        const cameraModal = document.getElementById('imCameraModal');
+        const reviewModal = document.getElementById('paidReviewModal');
+
+        if (!cameraModal.classList.contains('hidden')) {
+            closeCamera();
+        } else if (!reviewModal.classList.contains('hidden')) {
+            editPaidData();
+        } else {
+            closePaidModal();
+        }
     });
 
     // File preview on change (Choose File)
@@ -839,16 +774,6 @@
 
     document.getElementById('paidReceipt').addEventListener('change', function () {
         const preview = document.getElementById('paidReceiptPreview');
-        if (this.files.length) {
-            preview.classList.remove('hidden');
-            preview.querySelector('.im-camera-upload__filename').textContent = this.files[0].name;
-        } else {
-            preview.classList.add('hidden');
-        }
-    });
-
-    document.getElementById('requestFormDoc').addEventListener('change', function () {
-        const preview = document.getElementById('requestFormDocPreview');
         if (this.files.length) {
             preview.classList.remove('hidden');
             preview.querySelector('.im-camera-upload__filename').textContent = this.files[0].name;
@@ -888,7 +813,7 @@
                 video.srcObject = stream;
             })
             .catch(err => {
-                alert('Could not access camera. Please allow camera permission or use "Choose File" instead.\n\n' + err.message);
+                showToast('Could not access camera. Please allow camera permission or use "Choose File" instead. ' + err.message, 'error');
                 closeCamera();
             });
     }
@@ -961,21 +886,6 @@
         window.setTimeout(function () {
             window.location.href = @json(route('maintenance.export', session('reports_ready')));
         }, 800);
-    });
-    @endif
-
-
-
-    // Auto-clear the new maintenance form after a successful save
-    @if(session('success'))
-    document.addEventListener('DOMContentLoaded', function () {
-        const form = document.querySelector('.maint-record-form');
-        if (form) {
-            form.reset();
-            // Reset date to today
-            const dateInput = form.querySelector('input[name="maintenance_date"]');
-            if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
-        }
     });
     @endif
 </script>
@@ -1271,34 +1181,5 @@
 </style>
 
 @include('vehicles._managed_option_script')
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('from_defect')) {
-        // Pre-fill vehicle
-        if (params.has('vehicle_id')) {
-            const vehicleSelect = document.getElementById('vehicleSelect');
-            if (vehicleSelect) {
-                vehicleSelect.value = params.get('vehicle_id');
-            }
-        }
-        // Pre-fill description
-        if (params.has('description')) {
-            const descArea = document.querySelector('textarea[name="description"]');
-            if (descArea) {
-                descArea.value = params.get('description');
-            }
-        }
-        // Scroll to form
-        const formCard = document.querySelector('.maint-form-card');
-        if (formCard) {
-            formCard.scrollIntoView({ behavior: 'smooth' });
-            formCard.style.boxShadow = '0 0 0 4px rgba(59, 130, 246, 0.3)';
-            setTimeout(() => { formCard.style.boxShadow = ''; }, 2000);
-        }
-    }
-});
-</script>
 
 @endsection

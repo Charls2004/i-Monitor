@@ -439,95 +439,226 @@ document.addEventListener('keydown', function(e) {
 </script>
 
 <script>
+(function () {
+    const variants = ['danger', 'warning', 'success', 'info'];
+    const icons = {
+        danger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>',
+        trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18m-2 0-.87 13.14A2 2 0 0 1 16.14 21H7.86a2 2 0 0 1-1.99-1.86L5 6m5 5v6m4-6v6m1-11V4a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v2"/></svg>',
+        warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 1 0 0-4h14a2 2 0 1 0 0 4M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8m-9 4h4"/></svg>',
+        success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>',
+        info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 11v5m0-8h.01"/></svg>'
+    };
+    let activeDialog = null;
 
-    // Global reference to form awaiting confirmation
-    let pendingForm = null;
-
-    function openConfirmModal(form) {
-        if (!form) return;
-        pendingForm = form;
-
-        const title = form.dataset.title || 'Confirm Action';
-        const subtitle = form.dataset.subtitle || 'Please confirm this action.';
-        const message = form.dataset.message || 'Are you sure you want to proceed?';
-        const confirmText = form.dataset.confirmText || 'Confirm';
-        const recordName = form.dataset.record || form.dataset.badge || '';
-
-        document.getElementById('confirmModalTitle').textContent = title;
-        document.getElementById('confirmModalSubtitle').textContent = subtitle;
-        document.getElementById('confirmModalMessage').textContent = message;
-        document.getElementById('confirmModalBtnText').textContent = confirmText;
-
-        // Badge / Record name handling
-        const badgeContainer = document.getElementById('confirmModalBadgeContainer');
-        const badgeText = document.getElementById('confirmModalBadgeText');
-        if (recordName) {
-            badgeText.textContent = recordName;
-            badgeContainer.classList.remove('hidden');
-        } else {
-            badgeContainer.classList.add('hidden');
-        }
-
-        // Determine if action is dangerous/destructive
-        const confirmBtn = document.getElementById('confirmModalConfirmBtn');
-        const isDelete = (form.querySelector('input[name="_method"][value="DELETE"]') !== null);
-        const isDanger = (form.dataset.type === 'danger') || isDelete ||
-                         (confirmText.toLowerCase().includes('delete') || confirmText.toLowerCase().includes('archive') || confirmText.toLowerCase().includes('logout'));
-
-        const btnIconContainer = document.getElementById('confirmModalBtnIcon');
-        if (isDanger) {
-            confirmBtn.classList.add('maint-btn-confirm--danger');
-            if (confirmText.toLowerCase().includes('logout')) {
-                // Logout icon
-                btnIconContainer.innerHTML = '<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>';
-            } else {
-                // Trash icon for danger/delete
-                btnIconContainer.innerHTML = '<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>';
-            }
-        } else {
-            confirmBtn.classList.remove('maint-btn-confirm--danger');
-            // Checkmark icon
-            btnIconContainer.innerHTML = '<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
-        }
-
-        const modal = document.getElementById('confirmModal');
-        modal.classList.remove('hidden');
-        document.body.classList.add('overflow-hidden');
+    function dialogElements() {
+        return {
+            modal: document.getElementById('appDialog'),
+            panel: document.getElementById('appDialogPanel'),
+            icon: document.getElementById('appDialogIcon'),
+            title: document.getElementById('appDialogTitle'),
+            message: document.getElementById('appDialogMessage'),
+            record: document.getElementById('appDialogRecord'),
+            cancel: document.getElementById('appDialogCancel'),
+            confirm: document.getElementById('appDialogConfirm')
+        };
     }
 
-    function closeConfirmModal() {
-        const modal = document.getElementById('confirmModal');
-        if (modal) {
-            modal.classList.add('hidden');
+    function finishDialog(result) {
+        if (!activeDialog) return;
+
+        const elements = dialogElements();
+        const current = activeDialog;
+        activeDialog = null;
+        elements.modal.classList.add('hidden');
+        elements.modal.setAttribute('aria-hidden', 'true');
+
+        if (current.addedBodyLock) {
+            document.body.classList.remove('overflow-hidden');
         }
-        document.body.classList.remove('overflow-hidden');
-        pendingForm = null;
+
+        if (current.previousFocus && current.previousFocus.isConnected) {
+            current.previousFocus.focus({ preventScroll: true });
+        }
+
+        current.resolve(result);
     }
 
-    // Attach listeners after DOM ready
-    document.addEventListener('DOMContentLoaded', function() {
-        // Find all forms that require confirmation
-        const confirmForms = document.querySelectorAll('form.confirm-action');
-        confirmForms.forEach(function(form) {
-            form.addEventListener('submit', function(e) {
-                e.preventDefault();
-                openConfirmModal(form);
-            });
+    function confirmDialog(options = {}) {
+        if (activeDialog) {
+            finishDialog(false);
+        }
+
+        const elements = dialogElements();
+        if (!elements.modal) {
+            return Promise.resolve(false);
+        }
+
+        const variant = variants.includes(options.variant) ? options.variant : 'info';
+        elements.title.textContent = options.title || 'Confirm action?';
+        elements.message.textContent = options.message || 'Are you sure you want to continue?';
+        elements.cancel.textContent = options.cancelText || 'Cancel';
+        elements.confirm.textContent = options.confirmText || 'Confirm';
+        const destructiveText = `${options.title || ''} ${options.confirmText || ''}`.toLowerCase();
+        const iconName = options.icon || (variant === 'danger' && (destructiveText.includes('delete') || destructiveText.includes('remove')) ? 'trash' : variant);
+        elements.icon.innerHTML = icons[iconName] || icons[variant];
+
+        const record = options.record || '';
+        elements.record.textContent = record;
+        elements.record.classList.toggle('hidden', !record);
+
+        variants.forEach((name) => elements.modal.classList.remove(`app-dialog--${name}`));
+        elements.modal.classList.add(`app-dialog--${variant}`);
+        elements.modal.classList.remove('hidden');
+        elements.modal.setAttribute('aria-hidden', 'false');
+
+        return new Promise((resolve) => {
+            activeDialog = {
+                resolve,
+                variant,
+                previousFocus: document.activeElement,
+                addedBodyLock: !document.body.classList.contains('overflow-hidden')
+            };
+
+            document.body.classList.add('overflow-hidden');
+            window.setTimeout(() => {
+                const safestButton = variant === 'danger' || variant === 'warning'
+                    ? elements.cancel
+                    : elements.confirm;
+                safestButton.focus({ preventScroll: true });
+            }, 30);
         });
-        // Confirm button triggers actual submit
-        const confirmBtn = document.getElementById('confirmModalConfirmBtn');
-        if (confirmBtn) {
-            confirmBtn.addEventListener('click', function(e) {
-                if (pendingForm) {
-                    pendingForm.submit();
-                }
-                closeConfirmModal();
-            });
+    }
+
+    function inferVariant(form, confirmText) {
+        const explicit = form.dataset.confirmVariant || form.dataset.type;
+        if (variants.includes(explicit)) return explicit;
+
+        const normalized = String(confirmText || '').toLowerCase();
+        if (normalized.includes('delete') || normalized.includes('remove') || normalized.includes('discard')) return 'danger';
+        if (normalized.includes('archive') || normalized.includes('logout') || normalized.includes('log out')) return 'warning';
+        if (normalized.includes('approve') || normalized.includes('restore') || normalized.includes('received')) return 'success';
+        return 'info';
+    }
+
+    function confirmForm(form) {
+        const confirmText = form.dataset.confirmText || 'Confirm';
+        return confirmDialog({
+            title: form.dataset.confirmTitle || form.dataset.title || 'Confirm action?',
+            message: form.dataset.confirmMessage || form.dataset.message || 'Are you sure you want to continue?',
+            confirmText,
+            cancelText: form.dataset.cancelText || 'Cancel',
+            variant: inferVariant(form, confirmText),
+            icon: form.dataset.confirmIcon || '',
+            record: form.dataset.record || form.dataset.badge || ''
+        });
+    }
+
+    window.AppDialog = Object.freeze({ confirm: confirmDialog });
+
+    window.showToast = function (message, type = 'success') {
+        const container = document.getElementById('appToastContainer');
+        if (!container) return;
+
+        const isError = type === 'error';
+        const toast = document.createElement('div');
+        toast.className = `im-toast ${isError ? 'im-toast--error' : 'im-toast--success'}`;
+        toast.setAttribute('role', isError ? 'alert' : 'status');
+        toast.innerHTML = isError
+            ? '<svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>'
+            : '<svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>';
+
+        const text = document.createElement('span');
+        text.textContent = String(message || (isError ? 'Something went wrong.' : 'Action completed.'));
+        toast.appendChild(text);
+        container.appendChild(toast);
+
+        window.setTimeout(() => {
+            toast.classList.add('im-toast--hide');
+            window.setTimeout(() => toast.remove(), 300);
+        }, 3500);
+    };
+
+    document.addEventListener('submit', function (event) {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.matches('form.confirm-action, form[data-confirm-message]')) return;
+
+        if (form.dataset.appDialogConfirmed === 'true') {
+            delete form.dataset.appDialogConfirmed;
+            return;
         }
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const submitter = event.submitter;
+
+        confirmForm(form).then((confirmed) => {
+            if (!confirmed) return;
+            form.dataset.appDialogConfirmed = 'true';
+            if (submitter && form.requestSubmit) {
+                form.requestSubmit(submitter);
+            } else if (form.requestSubmit) {
+                form.requestSubmit();
+            } else {
+                form.submit();
+            }
+        });
+    }, true);
+
+    document.addEventListener('click', function (event) {
+        if (event.target.closest('[data-app-dialog-cancel]')) finishDialog(false);
+        if (event.target.closest('[data-app-dialog-confirm]')) finishDialog(true);
     });
+
+    document.addEventListener('keydown', function (event) {
+        if (!activeDialog) return;
+
+        const elements = dialogElements();
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            finishDialog(false);
+            return;
+        }
+
+        if (event.key === 'Enter') {
+            if (activeDialog.variant === 'danger') {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+            }
+            if (document.activeElement !== elements.cancel) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                finishDialog(true);
+            }
+            return;
+        }
+
+        if (event.key !== 'Tab') return;
+        const focusable = Array.from(elements.panel.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+        if (focusable.length === 0) {
+            event.preventDefault();
+            elements.panel.focus();
+            return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!elements.panel.contains(document.activeElement)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+        } else if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    }, true);
+})();
 </script>
 
-<form id="logout-form" action="{{ route('logout') }}" method="POST" class="confirm-action hidden" data-title="Confirm Logout" data-message="Are you sure you want to log out of your i-Monitor account?" data-confirm-text="Logout">
+<form id="logout-form" action="{{ route('logout') }}" method="POST" class="confirm-action hidden" data-confirm-title="Log out?" data-confirm-message="You will need to sign in again." data-confirm-text="Log out" data-cancel-text="Cancel" data-confirm-variant="warning">
     @csrf
 </form>
 
@@ -893,6 +1024,8 @@ document.addEventListener('keydown', function(e) {
     </div>
 </div>
 
+<div id="appToastContainer" class="im-toast-container" aria-live="polite" aria-atomic="true"></div>
+
 @if(session('success'))
     <div id="im-toast" class="im-toast im-toast--success" role="status" aria-live="polite">
         <svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -992,23 +1125,11 @@ document.addEventListener('keydown', function(e) {
             });
         }
 
-        // Escape key closes sidebar or confirmation modal, Enter key confirms action
+        // Escape closes the mobile sidebar when no higher-priority dialog handles it.
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
-                const confirmModal = document.getElementById('confirmModal');
-                if (confirmModal && !confirmModal.classList.contains('hidden')) {
-                    closeConfirmModal();
-                } else if (typeof closeSidebar === 'function') {
+                if (typeof closeSidebar === 'function') {
                     closeSidebar();
-                }
-            } else if (e.key === 'Enter') {
-                const confirmModal = document.getElementById('confirmModal');
-                if (confirmModal && !confirmModal.classList.contains('hidden')) {
-                    e.preventDefault();
-                    const confirmBtn = document.getElementById('confirmModalConfirmBtn');
-                    if (confirmBtn) {
-                        confirmBtn.click();
-                    }
                 }
             }
         });
@@ -1021,41 +1142,75 @@ document.addEventListener('keydown', function(e) {
             }
         });
         // Logo loading feedback removed; no JS handler for logo animation
+
+        // Automatically submit list searches after the user pauses typing.
+        // Modal/dropdown searches use different field names and continue to
+        // filter their visible options locally without a page reload.
+        document.querySelectorAll('input[name="search"], input[name="ws_search"]').forEach(function(input) {
+            const form = input.closest('form');
+            if (!form || String(form.method).toLowerCase() !== 'get') return;
+
+            let debounceTimer = null;
+            let isComposing = false;
+            const focusKey = 'im-live-search-focus:' + window.location.pathname + ':' + input.name;
+
+            if (sessionStorage.getItem(focusKey) === '1') {
+                sessionStorage.removeItem(focusKey);
+                window.requestAnimationFrame(function() {
+                    input.focus();
+                    const end = input.value.length;
+                    input.setSelectionRange(end, end);
+                });
+            }
+
+            function submitLiveSearch() {
+                window.clearTimeout(debounceTimer);
+                sessionStorage.setItem(focusKey, '1');
+                if (typeof form.requestSubmit === 'function') {
+                    form.requestSubmit();
+                } else {
+                    form.submit();
+                }
+            }
+
+            input.addEventListener('compositionstart', function() {
+                isComposing = true;
+                window.clearTimeout(debounceTimer);
+            });
+
+            input.addEventListener('compositionend', function() {
+                isComposing = false;
+                debounceTimer = window.setTimeout(submitLiveSearch, 400);
+            });
+
+            input.addEventListener('input', function() {
+                if (isComposing) return;
+                window.clearTimeout(debounceTimer);
+                debounceTimer = window.setTimeout(submitLiveSearch, 400);
+            });
+
+            form.addEventListener('submit', function() {
+                window.clearTimeout(debounceTimer);
+            });
+        });
     });
 </script>
 
 @yield('scripts')
 @stack('scripts')
 
-<div id="confirmModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" style="z-index: 999999;">
-    <div class="maint-modal__backdrop" onclick="closeConfirmModal()"></div>
-    <div id="confirmModalPanel" class="maint-modal__panel" style="max-width: 28rem;">
-        <div class="maint-modal__header">
-            <div class="maint-modal__header-top">
-                <div>
-                    <h3 id="confirmModalTitle" class="maint-modal__title">Confirm Action</h3>
-                    <p id="confirmModalSubtitle" class="maint-modal__subtitle">Please confirm this action.</p>
-                    <span id="confirmModalBadgeContainer" class="maint-modal__plate hidden">
-                        <span id="confirmModalBadgeText"></span>
-                    </span>
-                </div>
-                <button type="button" class="maint-modal__close" onclick="closeConfirmModal()" aria-label="Close">
-                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
+<div id="appDialog" class="app-dialog hidden app-dialog--info" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
+    <div class="app-dialog__backdrop" data-app-dialog-cancel></div>
+    <div id="appDialogPanel" class="app-dialog__panel" tabindex="-1">
+        <div id="appDialogIcon" class="app-dialog__icon" aria-hidden="true"></div>
+        <h2 id="appDialogTitle" class="app-dialog__title">Confirm action?</h2>
+        <p id="appDialogMessage" class="app-dialog__message">Are you sure you want to continue?</p>
+        <div id="appDialogRecord" class="app-dialog__record hidden"></div>
+        <div class="app-dialog__footer">
+            <button type="button" id="appDialogCancel" class="app-dialog__button app-dialog__button--cancel" data-app-dialog-cancel>Cancel</button>
+            <button type="button" id="appDialogConfirm" class="app-dialog__button app-dialog__button--confirm" data-app-dialog-confirm>Confirm</button>
         </div>
-        <div class="maint-modal__body">
-            <p id="confirmModalMessage" class="text-sm text-gray-700"></p>
-        </div>
-        <div class="maint-modal__footer">
-            <button type="button" onclick="closeConfirmModal()" class="maint-btn-cancel">Cancel</button>
-            <button type="button" id="confirmModalConfirmBtn" class="maint-btn-confirm">
-                <span id="confirmModalBtnIcon" class="inline-flex items-center">
-                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                </span>
-                <span id="confirmModalBtnText">Confirm</span>
-            </button>
-        </div>
+        <div class="app-dialog__hint"><kbd>Esc</kbd> to cancel</div>
     </div>
 </div>
 </body>

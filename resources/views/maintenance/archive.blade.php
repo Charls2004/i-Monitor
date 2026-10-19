@@ -113,7 +113,7 @@
                                 @if($row->is_paid)
                                     <a href="{{ route('maintenance.export', $row) }}" class="maint-icon-btn maint-icon-btn--download" title="Download all 4 reports (Excel)" aria-label="Download all reports">@include('partials.action-icons', ['name' => 'download'])</a>
                                 @endif
-                                <form method="POST" action="{{ route('maintenance.restore', $row) }}" class="confirm-action inline" data-title="Restore Maintenance Record" data-message="Are you sure you want to restore this maintenance record to the active list?" data-confirm-text="Restore" data-record="{{ $row->vehicle->maintenance_identifier ?? 'Record' }}">
+                                <form method="POST" action="{{ route('maintenance.restore', $row) }}" class="confirm-action inline" data-confirm-title="Restore this report?" data-confirm-message="It will return to the active maintenance list." data-confirm-text="Restore" data-cancel-text="Cancel" data-confirm-variant="success" data-record="{{ $row->vehicle->maintenance_identifier ?? 'Record' }}">
                                     @csrf
                                     @method('PATCH')
                                     <button type="submit" class="maint-icon-btn maint-icon-btn--restore" title="Restore record" aria-label="Restore record">

@@ -170,9 +170,9 @@
                         <td class="px-3 py-3 text-right">
                             <div class="flex justify-end space-x-2">
                                 <form method="POST" action="{{ route('fuel.records.restore', $record) }}" class="inline-block confirm-action"
-                                      data-title="Restore Fuel Record"
-                                      data-message="Restore this record back to the active list?"
-                                      data-confirm-text="Restore">
+                                      data-confirm-title="Restore this record?"
+                                      data-confirm-message="It will return to the active fuel records list."
+                                      data-confirm-text="Restore" data-cancel-text="Cancel" data-confirm-variant="success">
                                     @csrf @method('PATCH')
                                     <button type="submit" class="maint-icon-btn maint-icon-btn--restore" title="Restore Record" aria-label="Restore record">
                                         <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

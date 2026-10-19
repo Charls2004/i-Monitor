@@ -233,23 +233,19 @@
                     deleteBtn.innerHTML = '<svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>';
                     deleteBtn.title = 'Delete option';
                     
-                    deleteBtn.addEventListener('click', function(e) {
+                    deleteBtn.addEventListener('click', async function(e) {
                         e.stopPropagation();
-                        const dummyForm = document.createElement('form');
-                        dummyForm.dataset.title = 'Delete Option';
-                        dummyForm.dataset.message = `Are you sure you want to remove "${value}" from future choices? This will not affect existing vehicle records.`;
-                        dummyForm.dataset.confirmText = 'Delete';
-                        dummyForm.dataset.type = 'danger';
-                        dummyForm.submit = function() {
+                        const confirmed = await AppDialog.confirm({
+                            title: 'Delete this item?',
+                            message: 'This action cannot be undone.',
+                            confirmText: 'Delete',
+                            cancelText: 'Cancel',
+                            variant: 'danger',
+                            record: value
+                        });
+
+                        if (confirmed) {
                             deleteOptionValue(manager, value);
-                        };
-                        
-                        if (typeof openConfirmModal === 'function') {
-                            openConfirmModal(dummyForm);
-                        } else {
-                            if (confirm(`Are you sure you want to remove "${value}" from future choices?`)) {
-                                deleteOptionValue(manager, value);
-                            }
                         }
                     });
 

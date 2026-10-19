@@ -68,10 +68,12 @@
                         <td class="px-4 py-3 text-right">
                             <form method="POST" action="{{ route('driver.my-vehicles.remove', $v) }}"
                                   class="confirm-action inline"
-                                  data-title="Remove Vehicle"
-                                  data-message="Remove {{ $v->display_identifier }} from your asset list?"
+                                  data-confirm-title="Remove this vehicle?"
+                                  data-confirm-message="It will be removed from your asset list."
                                   data-confirm-text="Remove"
-                                  data-type="danger">
+                                  data-cancel-text="Cancel"
+                                  data-confirm-variant="danger"
+                                  data-record="{{ $v->display_identifier }}">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Remove from my assets" aria-label="Remove from my assets">

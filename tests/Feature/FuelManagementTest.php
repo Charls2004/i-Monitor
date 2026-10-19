@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\FuelRecord;
 use App\Models\FuelStaffAsset;
+use App\Models\FuelWithdrawalSlip;
+use App\Models\DriverVehicleAssignment;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -135,5 +137,55 @@ class FuelManagementTest extends TestCase
         ]);
 
         $this->assertEquals(60.0, $record->price_per_liter);
+    }
+
+    public function test_fuel_staff_creating_on_behalf_notifies_head_and_driver(): void
+    {
+        $fuelStaff = $this->createFuelStaff();
+        $head = User::factory()->create([
+            'role' => 'department_head',
+            'department' => 'Engineering',
+            'is_active' => true,
+        ]);
+        $driver = User::factory()->create([
+            'role' => 'driver',
+            'department' => 'Engineering',
+            'is_active' => true,
+        ]);
+        $vehicle = Vehicle::factory()->create([
+            'department' => 'Engineering',
+            'plate_number' => 'FUEL-100',
+        ]);
+        DriverVehicleAssignment::create([
+            'user_id' => $driver->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+        ]);
+
+        $response = $this->actingAs($fuelStaff)->post(route('fuel.withdrawal-slip.store'), [
+            'slip_number' => '0100',
+            'date' => '2026-10-20',
+            'charged_to' => 'M.O',
+            'department_head_id' => $head->user_id,
+            'driver_id' => $driver->user_id,
+            'driver_name' => $driver->name,
+            'plate_number' => $vehicle->plate_number,
+            'quantity' => 20,
+            'unit' => 'LITERS',
+            'particulars' => 'XCS',
+            'purpose' => 'Official travel',
+        ]);
+
+        $response->assertRedirect(route('fuel.withdrawal-slip.index'))->assertSessionHasNoErrors();
+        $slip = FuelWithdrawalSlip::firstOrFail();
+        $this->assertSame($driver->user_id, $slip->user_id);
+        $this->assertSame($head->user_id, $slip->dept_head_id);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $driver->user_id,
+            'title' => 'Withdrawal Slip Created for You',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $head->user_id,
+            'title' => 'Withdrawal Slip Created on Your Behalf',
+        ]);
     }
 }

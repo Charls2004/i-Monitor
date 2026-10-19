@@ -323,16 +323,22 @@
     const confirmText = document.getElementById('feedbackConfirmText');
     const spinner = document.getElementById('feedbackSpinner');
 
-    function checkDiscard() {
+    async function checkDiscard() {
         if (!textarea) return true;
         if (textarea.value.trim().length > 0) {
-            return confirm("Discard this feedback?");
+            return AppDialog.confirm({
+                title: 'Discard feedback?',
+                message: 'The reason you entered will be lost.',
+                confirmText: 'Discard',
+                cancelText: 'Cancel',
+                variant: 'danger'
+            });
         }
         return true;
     }
 
-    window.closeFeedbackReasonModal = function(force = false) {
-        if (!force && !checkDiscard()) return;
+    window.closeFeedbackReasonModal = async function(force = false) {
+        if (!force && !await checkDiscard()) return;
         if (backdrop) {
             backdrop.classList.remove('is-open');
             backdrop.classList.add('hidden');
@@ -484,13 +490,7 @@
 
                 // Show Toast Notification
                 const msg = data.message || 'Action completed successfully.';
-                if (typeof window.showToast === 'function') {
-                    window.showToast(msg, 'success');
-                } else if (typeof showToast === 'function') {
-                    showToast(msg, 'success');
-                } else {
-                    alert(msg);
-                }
+                window.showToast(msg, 'success');
 
                 // If callback provided, call it
                 if (currentOptions && typeof currentOptions.onSuccess === 'function') {

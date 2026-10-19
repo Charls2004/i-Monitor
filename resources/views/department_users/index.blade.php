@@ -169,9 +169,11 @@
                                                 method="POST"
                                                 action="{{ route('department-users.destroy', $u) }}"
                                                 class="confirm-action inline"
-                                                data-title="Confirm Delete"
-                                                data-message="Are you sure you want to delete {{ $u->name }}? This action cannot be undone."
+                                                data-confirm-title="Delete this item?"
+                                                data-confirm-message="This action cannot be undone."
                                                 data-confirm-text="Delete"
+                                                data-cancel-text="Cancel"
+                                                data-confirm-variant="danger"
                                                 data-record="{{ $u->name }}"
                                             >
                                                 @csrf @method('DELETE')
@@ -250,7 +252,7 @@
                                                                     @endif
                                                                 </td>
                                                                 <td class="px-4 py-3 whitespace-nowrap text-right">
-                                                                    <form method="POST" action="{{ route('department-users.remove-vehicle', $v->vehicle_id) }}" class="inline confirm-action" data-title="Remove Vehicle" data-message="Are you sure you want to remove {{ $v->display_identifier }} from {{ $u->department }} department?" data-confirm-text="Remove">
+                                                                    <form method="POST" action="{{ route('department-users.remove-vehicle', $v->vehicle_id) }}" class="inline confirm-action" data-confirm-title="Remove this vehicle?" data-confirm-message="It will be removed from the department's vehicle list." data-confirm-text="Remove" data-cancel-text="Cancel" data-confirm-variant="danger" data-record="{{ $v->display_identifier }}">
                                                                         @csrf @method('DELETE')
                                                                         <button type="submit" class="maint-icon-btn maint-icon-btn--delete maint-icon-btn--labeled" title="Remove vehicle" aria-label="Remove {{ $v->display_identifier }} from department">
                                                                             Remove

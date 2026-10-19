@@ -612,11 +612,6 @@ select {
         grid-row: 3 !important;
     }
 
-    /* Right Column: Confirmed review section */
-    #paidModal .maint-modal__body > #paidReviewSection {
-        grid-column: 2 !important;
-        grid-row: 4 !important;
-    }
 }
 
 /* Parts rows: tighter padding, fits perfectly without overflow */
