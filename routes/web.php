@@ -170,7 +170,8 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/assets/{vehicle}', [FuelAssetController::class, 'update'])->name('assets.update');
 
         Route::get('/reports', [FuelReportController::class, 'index'])->name('reports.index');
-        Route::get('/reports/export', [FuelReportController::class, 'export'])->name('reports.export');
+        Route::get('/reports/preview', [FuelReportController::class, 'preview'])->name('reports.preview');
+        Route::get('/reports/excel', [FuelReportController::class, 'excel'])->name('reports.excel');
 
         Route::get('/withdrawal-slip/{withdrawalSlip}/review', [WithdrawalSlipController::class, 'review'])->name('withdrawal-slip.review');
         Route::patch('/withdrawal-slip/{withdrawalSlip}/approve', [WithdrawalSlipController::class, 'approve'])->name('withdrawal-slip.approve');

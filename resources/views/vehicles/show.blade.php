@@ -96,15 +96,20 @@
     </div>
 
     <div class="vehicle-profile__grid">
-        <div class="maint-table-card">
+        <div class="maint-table-card vehicle-profile__history-card">
             <div class="maint-table-card__header">
                 <h3>Registration History</h3>
             </div>
-            <div class="maint-table-card__scroll overflow-x-auto w-full">
+            <div class="maint-table-card__scroll vehicle-profile__history-scroll w-full">
                 @if($vehicle->registrations->isEmpty())
                     <p class="vehicle-profile__empty">No registration records yet.</p>
                 @else
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table class="vehicle-profile__history-table divide-y divide-gray-200">
+                        <colgroup>
+                            <col class="vehicle-profile__history-primary">
+                            <col class="vehicle-profile__history-validity">
+                            <col class="vehicle-profile__history-amount">
+                        </colgroup>
                         <thead>
                             <tr>
                                 <th class="px-4 py-2 text-left text-xs font-medium uppercase">OR / CR</th>
@@ -145,15 +150,20 @@
             </div>
         </div>
 
-        <div class="maint-table-card">
+        <div class="maint-table-card vehicle-profile__history-card">
             <div class="maint-table-card__header">
                 <h3>Insurance History</h3>
             </div>
-            <div class="maint-table-card__scroll overflow-x-auto w-full">
+            <div class="maint-table-card__scroll vehicle-profile__history-scroll w-full">
                 @if($vehicle->insurances->isEmpty())
                     <p class="vehicle-profile__empty">No insurance records yet.</p>
                 @else
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table class="vehicle-profile__history-table divide-y divide-gray-200">
+                        <colgroup>
+                            <col class="vehicle-profile__history-primary">
+                            <col class="vehicle-profile__history-validity">
+                            <col class="vehicle-profile__history-amount">
+                        </colgroup>
                         <thead>
                             <tr>
                                 <th class="px-4 py-2 text-left text-xs font-medium uppercase">Policy</th>

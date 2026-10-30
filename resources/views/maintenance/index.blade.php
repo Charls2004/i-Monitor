@@ -102,7 +102,7 @@
                                         </button>
                                     @unless($row->is_paid)
                                         <button type="button"
-                                                class="maint-icon-btn maint-icon-btn--confirm"
+                                                class="maint-icon-btn maint-icon-btn--pay"
                                                 title="Mark as paid"
                                                 aria-label="Mark paid — {{ $row->vehicle->plate_number ?? 'Unknown' }}"
                                                 onclick="openPaidModal({{ $row->maintenance_id }}, @js($row->vehicle->plate_number ?? 'Unknown'))">
