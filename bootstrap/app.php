@@ -1,10 +1,11 @@
 <?php
 
+use App\Http\Middleware\EnsureCurrentAgreement;
+use App\Http\Middleware\EnsurePasswordUpdated;
+use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use App\Http\Middleware\EnsurePasswordUpdated;
-use App\Http\Middleware\RoleMiddleware;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'profile.complete' => EnsurePasswordUpdated::class,
         ]);
         $middleware->appendToGroup('web', EnsurePasswordUpdated::class);
+        $middleware->appendToGroup('web', EnsureCurrentAgreement::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

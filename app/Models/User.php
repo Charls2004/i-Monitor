@@ -125,6 +125,11 @@ class User extends Authenticatable
         return $this->hasMany(ActivityLog::class, 'user_id', 'user_id');
     }
 
+    public function agreements(): HasMany
+    {
+        return $this->hasMany(UserAgreement::class, 'user_id', 'user_id');
+    }
+
     /**
      * Check if the user has one of the given roles.
      *

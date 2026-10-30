@@ -13,7 +13,6 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OcrController;
-use App\Http\Controllers\VehicleDocumentController;
 use App\Http\Controllers\ProfileSettingsController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserManagementController;
@@ -21,8 +20,10 @@ use App\Http\Controllers\DepartmentUserManagementController;
 use App\Http\Controllers\DepartmentHeadDefectController;
 use App\Http\Controllers\DepartmentHeadDriverController;
 use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\VehicleDocumentController;
 use App\Http\Controllers\WithdrawalSlipController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\UserAgreementController;
 
 Route::redirect('/', '/login');
 Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->name('vehicle.profile');
@@ -37,6 +38,10 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/privacy-and-terms', [UserAgreementController::class, 'show'])->name('agreements.show');
+    Route::post('/privacy-and-terms/accept', [UserAgreementController::class, 'store'])->name('agreements.store');
+    Route::post('/privacy-and-terms/decline', [UserAgreementController::class, 'decline'])->name('agreements.decline');
+
     Route::get('/settings', [ProfileSettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [ProfileSettingsController::class, 'update'])->name('settings.update');
 
