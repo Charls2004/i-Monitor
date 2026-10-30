@@ -38,6 +38,9 @@
                 'search' => $search ?? '',
                 'searchPlaceholder' => 'Search plate or ID...',
                 'wide' => true,
+                'liveSearch' => true,
+                'liveSearchResults' => '#maintenanceArchiveLiveResults',
+                'liveSearchDefaults' => ['sort' => 'latest', 'date_from' => '', 'date_to' => '', 'service_provider' => ''],
             ])
                 <select name="sort" onchange="this.form.submit()" class="im-filter-select">
                     <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Date</option>
@@ -48,23 +51,39 @@
                     <option value="paid" {{ ($sort ?? '') == 'paid' ? 'selected' : '' }}>Paid</option>
                     <option value="unpaid" {{ ($sort ?? '') == 'unpaid' ? 'selected' : '' }}>Unpaid</option>
                 </select>
+                <label class="flex flex-col gap-1 text-xs font-semibold text-gray-600">
+                    <span>Date From</span>
+                    <input type="date" name="date_from" value="{{ $dateFrom ?? '' }}" class="im-filter-select" aria-label="Maintenance date from">
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-semibold text-gray-600">
+                    <span>Date To</span>
+                    <input type="date" name="date_to" value="{{ $dateTo ?? '' }}" class="im-filter-select" aria-label="Maintenance date to">
+                </label>
+                <select name="service_provider" class="im-filter-select" aria-label="Service provider">
+                    <option value="">All Service Providers</option>
+                    @foreach($serviceProviders as $provider)
+                        <option value="{{ $provider }}" @selected(($serviceProvider ?? '') === $provider)>{{ $provider }}</option>
+                    @endforeach
+                </select>
             @include('partials.list-filter-close', [
                 'action' => route('maintenance.archive'),
                 'search' => $search ?? '',
                 'clearUrl' => route('maintenance.archive'),
+                'hasActiveFilters' => filled($dateFrom ?? '') || filled($dateTo ?? '') || filled($serviceProvider ?? '') || (($sort ?? 'latest') !== 'latest'),
+                'liveSearch' => true,
             ])
         </div>
     </div>
 </div>
 
 
-<div class="maint-table-card">
+<div id="maintenanceArchiveLiveResults" class="maint-table-card">
     <div class="maint-table-card__header">
         <div>
             <h3>Archived Maintenance Records</h3>
             <p>Restored records can be resumed for active tracking</p>
         </div>
-        <span class="maint-badge maint-badge--info">{{ $maintenances->count() }} archived</span>
+        <span class="maint-badge maint-badge--info">{{ $maintenances->total() }} archived</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
         <table class="min-w-full divide-y divide-gray-200">
@@ -134,6 +153,9 @@
             </tbody>
         </table>
     </div>
+    @if($maintenances->hasPages())
+        <div class="mt-5">{{ $maintenances->links() }}</div>
+    @endif
 </div>
 
 <div id="maintenanceDetailsModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="maintenanceDetailsModalTitle">
@@ -211,8 +233,18 @@
         ];
     })->toArray();
 @endphp
+<script type="application/json" id="maintenanceArchiveDetailsDataSource">{!! json_encode($maintenanceDetailsData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 <script>
-    const maintenanceDetailsData = @json($maintenanceDetailsData);
+    let maintenanceDetailsData = JSON.parse(
+        document.getElementById('maintenanceArchiveDetailsDataSource')?.textContent || '{}'
+    );
+
+    document.addEventListener('live-search:updated', function (event) {
+        const refreshedDataSource = event.detail?.responseDocument?.getElementById('maintenanceArchiveDetailsDataSource');
+        if (!refreshedDataSource) return;
+
+        maintenanceDetailsData = JSON.parse(refreshedDataSource.textContent || '{}');
+    });
 
     function openMaintenanceDetailsModal(maintenanceId) {
         const modal = document.getElementById('maintenanceDetailsModal');

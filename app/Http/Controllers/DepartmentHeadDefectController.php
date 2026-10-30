@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\DefectReport;
 use App\Models\Vehicle;
 use App\Models\Notification;
@@ -50,6 +51,12 @@ class DepartmentHeadDefectController extends Controller
             'sent_at'    => now(),
         ]);
 
+        ActivityLog::create([
+            'user_id' => $head->user_id,
+            'action' => 'defect_report_approved',
+            'description' => "Approved defect request {$defect->ref_number} for vehicle " . ($defect->vehicle->display_identifier ?? 'unknown vehicle') . '.',
+        ]);
+
         return redirect()->route('driver.defects.index')->with('success', "Report {$defect->ref_number} approved successfully. It has been forwarded to maintenance staff.");
     }
 
@@ -79,6 +86,12 @@ class DepartmentHeadDefectController extends Controller
             'title'      => 'Defect Report Declined',
             'message'    => "Your defect report ({$defect->ref_number}) was declined by your department head. Reason: {$feedback}",
             'sent_at'    => now(),
+        ]);
+
+        ActivityLog::create([
+            'user_id' => $head->user_id,
+            'action' => 'defect_report_declined_by_department_head',
+            'description' => "Declined defect request {$defect->ref_number} for vehicle " . ($defect->vehicle->display_identifier ?? 'unknown vehicle') . '.',
         ]);
 
         if ($request->wantsJson() || $request->ajax()) {

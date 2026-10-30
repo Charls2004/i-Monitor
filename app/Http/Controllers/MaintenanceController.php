@@ -11,17 +11,27 @@ use App\Models\MaintenancePart;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use App\Exports\MaintenanceInspectionSheetExport;
 use App\Exports\MaintenancePaidReportsExport;
 use App\Exports\ReportConfig;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Validation\Rule;
 
 class MaintenanceController extends Controller
 {
     public function index(Request $request)
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'sort' => ['nullable', 'in:latest,oldest,plate_number,cost_desc,cost_asc,paid,unpaid'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', Rule::when($request->filled('date_from'), ['after_or_equal:date_from'])],
+            'service_provider' => ['nullable', 'string', 'max:255'],
+        ]);
+
         $query = Maintenance::with([
             'vehicle',
             'parts',
@@ -34,7 +44,7 @@ class MaintenanceController extends Controller
               $q->where('vehicle_type', '!=', 'machinery');
           });
 
-        if ($search = $request->input('search')) {
+        if ($search = ($filters['search'] ?? null)) {
             $query->where(function ($q) use ($search) {
                 $q->whereHas('vehicle', function ($vq) use ($search) {
                     $vq->where('plate_number', 'like', "%{$search}%")
@@ -46,7 +56,21 @@ class MaintenanceController extends Controller
             });
         }
 
-        $sort = $request->input('sort', 'latest');
+        $dateFrom = $filters['date_from'] ?? '';
+        $dateTo = $filters['date_to'] ?? '';
+        $serviceProvider = $filters['service_provider'] ?? '';
+
+        if ($dateFrom !== '') {
+            $query->whereDate('maintenance_date', '>=', $dateFrom);
+        }
+        if ($dateTo !== '') {
+            $query->whereDate('maintenance_date', '<=', $dateTo);
+        }
+        if ($serviceProvider !== '') {
+            $query->where('service_provider', $serviceProvider);
+        }
+
+        $sort = $filters['sort'] ?? 'latest';
 
         // Apply filters based on the sort parameter
         if ($sort === 'paid') {
@@ -106,10 +130,16 @@ class MaintenanceController extends Controller
                 ])->values()->all()];
         });
 
+        $serviceProviders = $this->maintenanceServiceProviders();
+
         return view('maintenance.index', [
-            'maintenances' => $query->get(),
+            'maintenances' => $query->paginate(20)->withQueryString(),
             'search' => $search ?? '',
             'sort' => $sort,
+            'dateFrom' => $dateFrom,
+            'dateTo' => $dateTo,
+            'serviceProvider' => $serviceProvider,
+            'serviceProviders' => $serviceProviders,
             'departmentHeads' => $departmentHeads,
             'departmentDriverMap' => $departmentDriverMap,
             'driverVehicleMap' => $driverVehicleMap,
@@ -119,6 +149,14 @@ class MaintenanceController extends Controller
 
     public function archive(Request $request)
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'sort' => ['nullable', 'in:latest,oldest,plate_number,cost_desc,cost_asc,paid,unpaid'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', Rule::when($request->filled('date_from'), ['after_or_equal:date_from'])],
+            'service_provider' => ['nullable', 'string', 'max:255'],
+        ]);
+
         $query = Maintenance::with([
             'vehicle',
             'parts',
@@ -127,7 +165,7 @@ class MaintenanceController extends Controller
             },
         ])->whereNotNull('archived_at');
 
-        if ($search = $request->input('search')) {
+        if ($search = ($filters['search'] ?? null)) {
             $query->where(function ($q) use ($search) {
                 $q->whereHas('vehicle', function ($vq) use ($search) {
                     $vq->where('plate_number', 'like', "%{$search}%")
@@ -139,7 +177,21 @@ class MaintenanceController extends Controller
             });
         }
 
-        $sort = $request->input('sort', 'latest');
+        $dateFrom = $filters['date_from'] ?? '';
+        $dateTo = $filters['date_to'] ?? '';
+        $serviceProvider = $filters['service_provider'] ?? '';
+
+        if ($dateFrom !== '') {
+            $query->whereDate('maintenance_date', '>=', $dateFrom);
+        }
+        if ($dateTo !== '') {
+            $query->whereDate('maintenance_date', '<=', $dateTo);
+        }
+        if ($serviceProvider !== '') {
+            $query->where('service_provider', $serviceProvider);
+        }
+
+        $sort = $filters['sort'] ?? 'latest';
 
         // Apply filters based on the sort parameter
         if ($sort === 'paid') {
@@ -164,10 +216,14 @@ class MaintenanceController extends Controller
         }
 
         return view('maintenance.archive', [
-            'maintenances' => $query->get(),
+            'maintenances' => $query->paginate(20)->withQueryString(),
             'vehicles' => Vehicle::orderBy('plate_number')->get(),
             'search' => $search ?? '',
             'sort' => $sort,
+            'dateFrom' => $dateFrom,
+            'dateTo' => $dateTo,
+            'serviceProvider' => $serviceProvider,
+            'serviceProviders' => $this->maintenanceServiceProviders(),
         ]);
     }
 
@@ -179,12 +235,24 @@ class MaintenanceController extends Controller
 
         $maintenance->update(['archived_at' => now()]);
 
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'maintenance_archived',
+            'description' => "Archived maintenance #{$maintenance->maintenance_id} for vehicle {$this->maintenanceVehicleIdentifier($maintenance)}.",
+        ]);
+
         return redirect()->route('maintenance.index')->with('success', 'Maintenance record archived successfully.');
     }
 
     public function restore(Maintenance $maintenance)
     {
         $maintenance->update(['archived_at' => null]);
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'maintenance_restored',
+            'description' => "Restored maintenance #{$maintenance->maintenance_id} for vehicle {$this->maintenanceVehicleIdentifier($maintenance)}.",
+        ]);
 
         return redirect()->route('maintenance.archive')->with('success', 'Maintenance record restored successfully.');
     }
@@ -388,6 +456,12 @@ class MaintenanceController extends Controller
             'service_provider' => $validated['service_provider'],
         ]);
 
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'maintenance_marked_paid',
+            'description' => "Marked maintenance #{$maintenance->maintenance_id} for vehicle {$this->maintenanceVehicleIdentifier($maintenance)} as paid.",
+        ]);
+
         // Notify driver if this was linked to a defect report
         $defect = DefectReport::where('maintenance_id', $maintenance->maintenance_id)->first();
         if ($defect) {
@@ -420,5 +494,25 @@ class MaintenanceController extends Controller
     {
         $maintenance->delete();
         return back()->with('success', 'Maintenance deleted.');
+    }
+
+    private function maintenanceServiceProviders(): \Illuminate\Support\Collection
+    {
+        return Maintenance::query()
+            ->whereNotNull('service_provider')
+            ->where('service_provider', '!=', '')
+            ->whereHas('vehicle', fn ($query) => $query->where('vehicle_type', '!=', 'machinery'))
+            ->distinct()
+            ->orderBy('service_provider')
+            ->pluck('service_provider');
+    }
+
+    private function maintenanceVehicleIdentifier(Maintenance $maintenance): string
+    {
+        $maintenance->loadMissing('vehicle');
+
+        return $maintenance->vehicle?->display_identifier
+            ?? $maintenance->vehicle?->plate_number
+            ?? 'unknown vehicle';
     }
 }

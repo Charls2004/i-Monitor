@@ -31,6 +31,9 @@
         'action' => route('department-users.index'),
         'search' => $search ?? '',
         'searchPlaceholder' => 'Search name, email, or dept...',
+        'liveSearch' => true,
+        'liveSearchResults' => '#departmentUsersLiveResults',
+        'liveSearchDefaults' => ['sort' => 'name_asc'],
     ])
         <select name="sort" onchange="this.form.submit()" class="im-filter-select">
             <option value="name_asc" {{ ($sort ?? '') == 'name_asc' ? 'selected' : '' }}>Sort by Name (A-Z)</option>
@@ -43,6 +46,7 @@
         'action' => route('department-users.index'),
         'search' => $search ?? '',
         'clearUrl' => route('department-users.index'),
+        'liveSearch' => true,
     ])
 </div>
 
@@ -89,7 +93,7 @@
         </div>
     </div>
 
-    <div style="flex:1; min-width:0;">
+    <div id="departmentUsersLiveResults" style="flex:1; min-width:0;">
         <div class="maint-table-card">
             <div class="maint-table-card__header">
                 <h3>Department Users</h3>

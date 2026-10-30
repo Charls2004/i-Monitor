@@ -34,13 +34,20 @@
     <div class="mb-4">
         <h3 class="text-sm font-semibold text-gray-800 uppercase tracking-wide">Filter Records</h3>
     </div>
-    <form method="GET" action="{{ route('fuel.records.archived') }}" class="space-y-4">
+    <form
+        method="GET"
+        action="{{ route('fuel.records.archived') }}"
+        class="space-y-4"
+        data-live-search
+        data-live-search-results="#archivedFuelRecordsLiveResults"
+        data-live-search-defaults="{{ json_encode(['sort' => 'newest', 'start_date' => '', 'end_date' => '', 'year' => '', 'month' => '', 'category' => '', 'status' => '']) }}"
+    >
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <!-- Search -->
             <div class="flex flex-col">
                 <label class="text-xs font-medium text-gray-700 mb-1">Search</label>
                 <div class="relative">
-                    <input type="text" name="search" value="{{ $search }}" placeholder="Plate, Engine..." class="w-full rounded-md border border-gray-300 bg-white pl-9 pr-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    <input type="text" name="search" value="{{ $search }}" placeholder="Plate, Engine..." class="w-full rounded-md border border-gray-300 bg-white pl-9 pr-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" data-manual-live-search="true">
                     <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                         <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     </div>
@@ -116,7 +123,7 @@
         </div>
 
         <div class="pt-4 mt-4 border-t border-gray-100 flex flex-col sm:flex-row justify-end gap-3">
-            <a href="{{ route('fuel.records.archived') }}" class="maint-btn-cancel w-full sm:w-auto text-center justify-center flex items-center">
+            <a href="{{ route('fuel.records.archived') }}" class="maint-btn-cancel w-full sm:w-auto text-center justify-center flex items-center" data-live-search-clear>
                 Clear
             </a>
             <button type="submit" class="maint-btn-confirm w-full sm:w-auto text-center justify-center flex items-center">
@@ -126,10 +133,10 @@
     </form>
 </div>
 
-<div class="maint-table-card">
+<div id="archivedFuelRecordsLiveResults" class="maint-table-card">
     <div class="maint-table-card__header">
         <h3>Archived Transaction Records</h3>
-        <span class="maint-badge maint-badge--info">{{ $records->count() }} records</span>
+        <span class="maint-badge maint-badge--info">{{ $records->total() }} records</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
@@ -189,5 +196,8 @@
             </tbody>
         </table>
     </div>
+    @if($records->hasPages())
+        <div class="mt-5">{{ $records->links() }}</div>
+    @endif
 </div>
 @endsection

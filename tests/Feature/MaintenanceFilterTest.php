@@ -1,0 +1,92 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Maintenance;
+use App\Models\User;
+use App\Models\Vehicle;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class MaintenanceFilterTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_active_maintenance_can_be_filtered_by_date_and_service_provider(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff2']);
+        $vehicle = Vehicle::factory()->create();
+
+        Maintenance::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'requested_by' => $staff->user_id,
+            'description' => 'Included active repair',
+            'maintenance_date' => '2026-10-15',
+            'service_provider' => 'Partner Shop A',
+            'total_cost' => 100,
+            'is_done' => true,
+            'is_paid' => true,
+        ]);
+
+        Maintenance::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'requested_by' => $staff->user_id,
+            'description' => 'Excluded active repair',
+            'maintenance_date' => '2026-09-15',
+            'service_provider' => 'Partner Shop B',
+            'total_cost' => 100,
+            'is_done' => true,
+            'is_paid' => true,
+        ]);
+
+        $this->actingAs($staff)
+            ->get(route('maintenance.index', [
+                'date_from' => '2026-10-01',
+                'date_to' => '2026-10-31',
+                'service_provider' => 'Partner Shop A',
+            ]))
+            ->assertOk()
+            ->assertSee('Included active repair')
+            ->assertDontSee('Excluded active repair');
+    }
+
+    public function test_archived_maintenance_can_be_filtered_by_date_and_service_provider(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff2']);
+        $vehicle = Vehicle::factory()->create();
+
+        Maintenance::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'requested_by' => $staff->user_id,
+            'description' => 'Included archived repair',
+            'maintenance_date' => '2026-08-12',
+            'service_provider' => 'Archive Shop',
+            'total_cost' => 200,
+            'is_done' => true,
+            'is_paid' => true,
+            'archived_at' => now(),
+        ]);
+
+        Maintenance::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'requested_by' => $staff->user_id,
+            'description' => 'Excluded archived repair',
+            'maintenance_date' => '2026-07-12',
+            'service_provider' => 'Other Shop',
+            'total_cost' => 200,
+            'is_done' => true,
+            'is_paid' => true,
+            'archived_at' => now(),
+        ]);
+
+        $this->actingAs($staff)
+            ->get(route('maintenance.archive', [
+                'date_from' => '2026-08-01',
+                'date_to' => '2026-08-31',
+                'service_provider' => 'Archive Shop',
+            ]))
+            ->assertOk()
+            ->assertSee('Included archived repair')
+            ->assertDontSee('Excluded archived repair');
+    }
+}

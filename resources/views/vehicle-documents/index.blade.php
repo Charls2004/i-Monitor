@@ -17,6 +17,9 @@
         'action' => route('vehicle-documents.index', ['type' => $type]),
         'search' => $search ?? '',
         'searchPlaceholder' => 'Search plate, OR/CR, provider or policy...',
+        'liveSearch' => true,
+        'liveSearchResults' => '#registryLiveResults',
+        'liveSearchDefaults' => ['type' => $type, 'sort' => 'plate_number'],
     ])
         <input type="hidden" name="type" value="{{ $type }}">
         <select name="sort" onchange="this.form.submit()" class="im-filter-select">
@@ -28,6 +31,7 @@
         'action' => route('vehicle-documents.index'),
         'search' => $search ?? '',
         'clearUrl' => route('vehicle-documents.index', ['type' => $type]),
+        'liveSearch' => true,
     ])
 </div>
 
@@ -208,7 +212,7 @@
     </div>
 
     {{-- Documents Table Panel --}}
-    <div class="lg:col-span-2">
+    <div id="registryLiveResults" class="lg:col-span-2">
         <div class="maint-table-card">
             <div class="maint-table-card__header flex items-center justify-between">
                 <h3>{{ $type === 'registration' ? 'Fleet Registrations' : 'Fleet Insurances' }}</h3>

@@ -120,6 +120,11 @@ class User extends Authenticatable
         return $this->hasMany(DefectReport::class, 'reported_by', 'user_id');
     }
 
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(ActivityLog::class, 'user_id', 'user_id');
+    }
+
     /**
      * Check if the user has one of the given roles.
      *

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\JobOrderRequestExport;
+use App\Models\ActivityLog;
 use App\Models\DefectReport;
 use App\Models\DriverVehicleAssignment;
 use App\Models\Maintenance;
@@ -335,6 +336,20 @@ class DefectReportController extends Controller
                         'sent_at'    => now(),
                     ]);
                 }
+            }
+
+            ActivityLog::create([
+                'user_id' => $user->user_id,
+                'action' => 'defect_report_submitted',
+                'description' => "Submitted defect request {$refNo} for vehicle {$vehicleIdent}.",
+            ]);
+
+            if ($isOnBehalf) {
+                ActivityLog::create([
+                    'user_id' => $user->user_id,
+                    'action' => 'defect_report_approved',
+                    'description' => "Approved defect request {$refNo} for vehicle {$vehicleIdent} when filing on behalf of the driver.",
+                ]);
             }
 
             return $report;
@@ -797,7 +812,7 @@ class DefectReportController extends Controller
             return back()->with('error', 'This report has already been confirmed.');
         }
 
-        DB::transaction(function () use ($defect) {
+        $maintenance = DB::transaction(function () use ($defect) {
             $description = trim((string) $defect->description);
 
             if ($description === '') {
@@ -827,7 +842,23 @@ class DefectReportController extends Controller
                 'signed_confirmed_at' => now(),
                 'maintenance_id'      => $maintenance->maintenance_id,
             ]);
+
+            return $maintenance;
         });
+
+        $vehicleIdentifier = $defect->vehicle->display_identifier ?? 'unknown vehicle';
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'defect_signed_request_confirmed',
+            'description' => "Confirmed receipt of the signed hard-copy request {$defect->ref_number} for vehicle {$vehicleIdentifier}.",
+        ]);
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'maintenance_created_from_defect',
+            'description' => "Created maintenance #{$maintenance->maintenance_id} from defect request {$defect->ref_number} for vehicle {$vehicleIdentifier}.",
+        ]);
 
         // Notify the driver
         Notification::create([
@@ -896,6 +927,12 @@ class DefectReportController extends Controller
             'title'      => 'Defect Report Declined by Maintenance Staff',
             'message'    => "Your defect report ({$defect->ref_number}) was declined by maintenance staff. Feedback: {$feedback}",
             'sent_at'    => now(),
+        ]);
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'defect_report_declined_by_maintenance',
+            'description' => "Declined defect request {$defect->ref_number} for vehicle " . ($defect->vehicle->display_identifier ?? 'unknown vehicle') . '.',
         ]);
 
         if ($request->wantsJson() || $request->ajax()) {

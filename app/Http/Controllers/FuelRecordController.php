@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\FuelRecord;
 use App\Models\FuelDocument;
 use App\Models\FuelWithdrawalSlip;
+use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -75,28 +76,35 @@ class FuelRecordController extends FuelController
             });
         }
 
+        if ($statusFilter === 'complete') {
+            $query->where('liters', '>', 0)->whereNotNull('vehicle_id');
+        } elseif ($statusFilter === 'incomplete') {
+            $query->where(function ($statusQuery) {
+                $statusQuery->where('liters', '<=', 0)->orWhereNull('vehicle_id');
+            });
+        }
+
         switch ($sort) {
             case 'oldest': $query->orderBy('transaction_date', 'asc')->orderBy('created_at', 'asc'); break;
             case 'liters': $query->orderBy('liters', 'desc'); break;
             case 'amount': $query->orderBy('expense_amount', 'desc'); break;
             case 'date': $query->orderBy('transaction_date', 'desc'); break;
+            case 'identifier':
+                $query->orderBy(
+                    Vehicle::selectRaw("COALESCE(NULLIF(plate_number, ''), NULLIF(engine_number, ''), NULLIF(serial_number, ''), NULLIF(body_number, ''), NULLIF(specifications, ''), '')")
+                        ->whereColumn('vehicles.vehicle_id', 'fuel_records.vehicle_id')
+                );
+                break;
+            case 'category':
+                $query->orderBy(
+                    Vehicle::select('fuel_service_category')
+                        ->whereColumn('vehicles.vehicle_id', 'fuel_records.vehicle_id')
+                );
+                break;
             default: $query->orderBy('transaction_date', 'desc')->orderBy('created_at', 'desc'); break;
         }
 
-        $records = $query->get();
-
-        if ($statusFilter) {
-            $records = $records->filter(function($r) use ($statusFilter) {
-                $status = $r->record_status;
-                return $statusFilter === 'complete' ? $status === 'Complete' : $status !== 'Complete';
-            });
-        }
-
-        if ($sort === 'identifier') {
-            $records = $records->sortBy(fn($r) => $r->vehicle?->fuel_identifier)->values();
-        } elseif ($sort === 'category') {
-            $records = $records->sortBy(fn($r) => $r->vehicle?->fuel_service_category)->values();
-        }
+        $records = $query->paginate(20)->withQueryString();
 
         if ($user->hasRole('department_head')) {
             $managedVehicles = \App\Models\Vehicle::where('department', $user->department)

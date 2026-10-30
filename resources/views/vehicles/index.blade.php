@@ -324,6 +324,9 @@
                     'search' => $search ?? '',
                     'searchPlaceholder' => 'Search plate, chassis, type...',
                     'wide' => false,
+                    'liveSearch' => true,
+                    'liveSearchResults' => '#vehiclesLiveResults',
+                    'liveSearchDefaults' => ['sort' => 'latest', 'vehicle_type_filter' => ''],
                 ])
                     <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="im-filter-select">
                         <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
@@ -345,6 +348,7 @@
                     'action' => route('vehicles.index'),
                     'search' => $search ?? '',
                     'clearUrl' => route('vehicles.index'),
+                    'liveSearch' => true,
                     'showArchiveButton' => true,
                     'extraButtons' => '
                         <button type="button" id="openAddVehicleModal" class="maint-btn-inline whitespace-nowrap flex-shrink-0" style="padding: 0.35rem 0.75rem;">
@@ -358,10 +362,10 @@
     </div>
 </div>
 
-<div class="maint-table-card mb-8">
+<div id="vehiclesLiveResults" class="maint-table-card mb-8">
     <div class="maint-table-card__header">
         <h3>Active Fleet Vehicles</h3>
-        <span class="maint-badge maint-badge--success">{{ $activeVehicles->count() }} active</span>
+        <span class="maint-badge maint-badge--success">{{ $activeVehicles->total() }} active</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
         <table class="vehicle-directory-table min-w-full divide-y divide-gray-200">
@@ -496,6 +500,9 @@
             </tbody>
         </table>
     </div>
+    @if($activeVehicles->hasPages())
+        <div class="mt-5">{{ $activeVehicles->links() }}</div>
+    @endif
 </div>
 
 

@@ -612,10 +612,10 @@
 @endif
 
 {{-- ===== SEARCH / SORT BAR ===== --}}
-<form method="GET" action="{{ route('fuel.withdrawal-slip.index') }}" class="ws-filter-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:1rem;">
+<form method="GET" action="{{ route('fuel.withdrawal-slip.index') }}" class="ws-filter-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:1rem;" data-live-search data-live-search-results="#withdrawalSlipsLiveResults" data-live-search-defaults="{{ json_encode(['ws_sort' => 'latest']) }}">
     <div style="position:relative;flex:1;min-width:180px;">
         <svg style="position:absolute;left:0.6rem;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#9ca3af;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-        <input type="text" name="ws_search" value="{{ $wsSearch ?? '' }}" placeholder="Search slip #, driver, plate..."
+        <input type="text" name="ws_search" value="{{ $wsSearch ?? '' }}" placeholder="Search slip #, driver, plate..." data-manual-live-search="true"
                style="width:100%;padding:0.45rem 0.75rem 0.45rem 2rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;outline:none;">
     </div>
     <select name="ws_sort" onchange="this.form.submit()" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;background:#fff;">
@@ -625,18 +625,16 @@
         <option value="driver"      {{ ($wsSort ?? '') === 'driver'            ? 'selected' : '' }}>Driver Name</option>
     </select>
     <button type="submit" style="padding:0.45rem 1rem;background:#2563eb;color:#fff;border:none;border-radius:0.5rem;font-size:0.82rem;font-weight:600;cursor:pointer;">Search</button>
-    @if(filled($wsSearch ?? ''))
-        <a href="{{ route('fuel.withdrawal-slip.index') }}" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;color:#374151;text-decoration:none;background:#fff;">Clear</a>
-    @endif
+    <a href="{{ route('fuel.withdrawal-slip.index') }}" data-live-search-clear class="{{ filled($wsSearch ?? '') || (($wsSort ?? 'latest') !== 'latest') ? '' : 'hidden' }}" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;color:#374151;text-decoration:none;background:#fff;">Clear</a>
 </form>
 
 {{-- ===== SAVED SLIPS LIST ===== --}}
-<div class="ws-list-card">
+<div id="withdrawalSlipsLiveResults" class="ws-list-card">
     <div class="ws-list-card__header">
         <div>
             <h3>Withdrawal Slips</h3>
         </div>
-        <span class="ws-slip-count">{{ $recentSlips->count() }} {{ Str::plural('Slip', $recentSlips->count()) }}</span>
+        <span class="ws-slip-count">{{ $recentSlips->total() }} {{ Str::plural('Slip', $recentSlips->total()) }}</span>
     </div>
 
     <div class="ws-table-wrap">
@@ -839,6 +837,9 @@
         </table>
         @endif
     </div>
+    @if($recentSlips->hasPages())
+        <div class="mt-5">{{ $recentSlips->links() }}</div>
+    @endif
 </div>
 
 {{-- ===== NEW / EDIT WITHDRAWAL SLIP MODAL ===== --}}

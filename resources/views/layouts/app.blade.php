@@ -1146,7 +1146,7 @@ document.addEventListener('keydown', function(e) {
         // Automatically submit list searches after the user pauses typing.
         // Modal/dropdown searches use different field names and continue to
         // filter their visible options locally without a page reload.
-        document.querySelectorAll('input[name="search"], input[name="ws_search"]').forEach(function(input) {
+        document.querySelectorAll('input[name="search"]:not([data-manual-live-search]), input[name="ws_search"]:not([data-manual-live-search])').forEach(function(input) {
             const form = input.closest('form');
             if (!form || String(form.method).toLowerCase() !== 'get') return;
 
@@ -1195,6 +1195,8 @@ document.addEventListener('keydown', function(e) {
         });
     });
 </script>
+
+<script src="{{ asset('js/live-search.js') }}"></script>
 
 @yield('scripts')
 @stack('scripts')

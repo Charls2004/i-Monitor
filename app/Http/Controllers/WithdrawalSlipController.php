@@ -124,7 +124,7 @@ class WithdrawalSlipController extends FuelController
             default       => $query->latest(),
         };
 
-        $recentSlips = $query->limit(100)->get();
+        $recentSlips = $query->paginate(20)->withQueryString();
 
         // Drivers list for the "New Slip" modal (non-driver roles only)
         $selectableDrivers = collect();
@@ -634,7 +634,7 @@ class WithdrawalSlipController extends FuelController
             default       => $query->latest(),
         };
 
-        $archivedSlips = $query->limit(100)->get();
+        $archivedSlips = $query->paginate(20)->withQueryString();
 
         return view('fuel.withdrawal-slip.archived', [
             'archivedSlips' => $archivedSlips,
@@ -673,7 +673,7 @@ class WithdrawalSlipController extends FuelController
             default       => $query->latest(),
         };
 
-        $approvedSlips = $query->limit(100)->get();
+        $approvedSlips = $query->paginate(20)->withQueryString();
 
         return view('fuel.withdrawal-slip.approved', [
             'approvedSlips' => $approvedSlips,

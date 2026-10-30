@@ -52,6 +52,9 @@
                 'search' => $search ?? '',
                 'searchPlaceholder' => 'Search plate, chassis, type...',
                 'wide' => true,
+                'liveSearch' => true,
+                'liveSearchResults' => '#archivedVehiclesLiveResults',
+                'liveSearchDefaults' => ['sort' => 'latest', 'vehicle_type_filter' => ''],
             ])
                 <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="im-filter-select">
                     <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
@@ -73,19 +76,20 @@
                 'action' => route('vehicles.archived'),
                 'search' => $search ?? '',
                 'clearUrl' => route('vehicles.archived'),
+                'liveSearch' => true,
             ])
         </div>
     </div>
 </div>
 
 
-<div class="maint-table-card">
+<div id="archivedVehiclesLiveResults" class="maint-table-card">
     <div class="maint-table-card__header">
         <div>
             <h3>Archived (Unserviceable) Vehicles</h3>
             <p>Vehicles removed from active fleet</p>
         </div>
-        <span class="maint-badge maint-badge--danger">{{ $archivedVehicles->count() }} archived</span>
+        <span class="maint-badge maint-badge--danger">{{ $archivedVehicles->total() }} archived</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
         <table class="vehicle-directory-table min-w-full divide-y divide-gray-200">
@@ -202,6 +206,9 @@
             </tbody>
         </table>
     </div>
+    @if($archivedVehicles->hasPages())
+        <div class="mt-5">{{ $archivedVehicles->links() }}</div>
+    @endif
 </div>
 
 

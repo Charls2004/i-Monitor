@@ -16,16 +16,14 @@
 </div>
 
 {{-- Search bar --}}
-<form method="GET" action="{{ route('fuel.assets.archived') }}" class="flex items-center gap-2 mb-4">
+<form method="GET" action="{{ route('fuel.assets.archived') }}" class="flex items-center gap-2 mb-4" data-live-search data-live-search-results="#archivedFuelAssetsLiveResults" data-live-search-defaults="{}">
     <div style="position:relative; flex:1; min-width:0;">
         <svg style="position:absolute;left:0.6rem;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#9ca3af;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-        <input type="text" name="search" value="{{ $search }}" placeholder="Search plate, engine, serial..."
+        <input type="text" name="search" value="{{ $search }}" placeholder="Search plate, engine, serial..." data-manual-live-search="true"
                style="width:100%;padding:0.45rem 0.75rem 0.45rem 2rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;outline:none;">
     </div>
     <button type="submit" style="padding:0.45rem 1rem;background:#2563eb;color:#fff;border:none;border-radius:0.5rem;font-size:0.82rem;font-weight:600;cursor:pointer;">Search</button>
-    @if(filled($search))
-        <a href="{{ route('fuel.assets.archived') }}" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;color:#374151;text-decoration:none;background:#fff;">Clear</a>
-    @endif
+    <a href="{{ route('fuel.assets.archived') }}" data-live-search-clear class="{{ filled($search) ? '' : 'hidden' }}" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;color:#374151;text-decoration:none;background:#fff;">Clear</a>
 </form>
 
 @if(session('success'))
@@ -41,7 +39,7 @@
 @endif
 
 <div class="w-full">
-    <div class="maint-table-card" style="border: 1px solid #e2e8f0;">
+    <div id="archivedFuelAssetsLiveResults" class="maint-table-card" style="border: 1px solid #e2e8f0;">
         <div class="maint-table-card__header" style="display:flex;align-items:center;gap:8px;background:#475569 !important;color:#fff;border-radius:0.5rem 0.5rem 0 0;">
             <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>

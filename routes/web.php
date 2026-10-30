@@ -22,6 +22,7 @@ use App\Http\Controllers\DepartmentHeadDefectController;
 use App\Http\Controllers\DepartmentHeadDriverController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\WithdrawalSlipController;
+use App\Http\Controllers\ActivityLogController;
 
 Route::redirect('/', '/login');
 Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->name('vehicle.profile');
@@ -43,6 +44,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard/document-updates/{type}/{vehicleId}', [DashboardController::class, 'updateDocument'])->name('dashboard.update-document');
 
     Route::middleware('role:admin')->group(function (): void {
+        Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
         Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
         Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
         Route::get('/users/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');

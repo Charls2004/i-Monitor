@@ -20,6 +20,9 @@
         'action' => route('users.index'),
         'search' => $search ?? '',
         'searchPlaceholder' => 'Search name or email...',
+        'liveSearch' => true,
+        'liveSearchResults' => '#usersLiveResults',
+        'liveSearchDefaults' => ['sort' => 'name_asc'],
     ])
         <select name="sort" onchange="this.form.submit()" class="im-filter-select">
             <option value="name_asc" {{ ($sort ?? '') == 'name_asc' ? 'selected' : '' }}>Sort by Name (A-Z)</option>
@@ -32,6 +35,7 @@
         'action' => route('users.index'),
         'search' => $search ?? '',
         'clearUrl' => route('users.index'),
+        'liveSearch' => true,
     ])
 </div>
 
@@ -74,7 +78,7 @@
         </div>
     </div>
 
-    <div class="flex-1 w-full min-w-0" style="flex: 1 1 0%; min-width: 0;">
+    <div id="usersLiveResults" class="flex-1 w-full min-w-0" style="flex: 1 1 0%; min-width: 0;">
         <div class="maint-table-card">
             <div class="maint-table-card__header">
                 <h3>System Users</h3>

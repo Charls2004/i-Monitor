@@ -26,6 +26,9 @@
         'action' => route('department-head.drivers.index'),
         'search' => $search ?? '',
         'searchPlaceholder' => 'Search name or email...',
+        'liveSearch' => true,
+        'liveSearchResults' => '#departmentDriversLiveResults',
+        'liveSearchDefaults' => ['sort' => 'name_asc'],
     ])
         <select name="sort" onchange="this.form.submit()" class="im-filter-select">
             <option value="name_asc"  {{ ($sort ?? '') == 'name_asc'   ? 'selected' : '' }}>Sort by Name (A-Z)</option>
@@ -37,6 +40,7 @@
         'action' => route('department-head.drivers.index'),
         'search' => $search ?? '',
         'clearUrl' => route('department-head.drivers.index'),
+        'liveSearch' => true,
     ])
 </div>
 
@@ -68,7 +72,7 @@
         </div>
     </div>
 
-    <div class="lg:col-span-2">
+    <div id="departmentDriversLiveResults" class="lg:col-span-2">
         <div class="maint-table-card">
             <div class="maint-table-card__header">
                 <h3>Department Drivers</h3>

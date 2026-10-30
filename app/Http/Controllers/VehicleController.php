@@ -8,6 +8,7 @@ use App\Models\Insurance;
 use App\Models\Registration;
 use App\Models\Vehicle;
 use App\Services\VehicleQrService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -52,20 +53,8 @@ class VehicleController extends Controller
             $query->where('vehicle_type', $vehicleTypeFilter);
         }
 
-        $vehicles = match($sort) {
-            'file_no' => $this->sortVehiclesByFileNumber($query->get()),
-            'plate_number' => $query->orderBy('plate_number')->get(),
-            'vehicle_type' => $query->orderBy('vehicle_type')->get(),
-            'classification_model' => $query->orderBy('classification_model')->get(),
-            'assigned_to' => $query->orderBy('assigned_to')->get(),
-            default => $query->latest()->get()
-        };
-
-        if ($sort === 'registration') {
-            $vehicles = $vehicles->sortByDesc(fn($v) => optional($v->registrations->last())->expiry_date);
-        } elseif ($sort === 'insurance') {
-            $vehicles = $vehicles->sortByDesc(fn($v) => optional($v->insurances->last())->expiry_date);
-        }
+        $this->applyVehicleSort($query, $sort);
+        $vehicles = $query->paginate(20)->withQueryString();
 
         $vehicles->each(fn (Vehicle $vehicle) => $this->vehicleQrService->ensureFor($vehicle));
 
@@ -116,20 +105,8 @@ class VehicleController extends Controller
             $query->where('vehicle_type', $vehicleTypeFilter);
         }
 
-        $vehicles = match($sort) {
-            'file_no' => $this->sortVehiclesByFileNumber($query->get()),
-            'plate_number' => $query->orderBy('plate_number')->get(),
-            'vehicle_type' => $query->orderBy('vehicle_type')->get(),
-            'classification_model' => $query->orderBy('classification_model')->get(),
-            'assigned_to' => $query->orderBy('assigned_to')->get(),
-            default => $query->latest()->get()
-        };
-
-        if ($sort === 'registration') {
-            $vehicles = $vehicles->sortByDesc(fn($v) => optional($v->registrations->last())->expiry_date);
-        } elseif ($sort === 'insurance') {
-            $vehicles = $vehicles->sortByDesc(fn($v) => optional($v->insurances->last())->expiry_date);
-        }
+        $this->applyVehicleSort($query, $sort);
+        $vehicles = $query->paginate(20)->withQueryString();
 
         $vehicles->each(fn (Vehicle $vehicle) => $this->vehicleQrService->ensureFor($vehicle));
 
@@ -152,15 +129,33 @@ class VehicleController extends Controller
         ]);
     }
 
-    private function sortVehiclesByFileNumber(\Illuminate\Support\Collection $vehicles): \Illuminate\Support\Collection
+    private function applyVehicleSort(Builder $query, string $sort): void
     {
-        return $vehicles->sort(function (Vehicle $left, Vehicle $right): int {
-            $comparison = strnatcasecmp((string) $left->file_no, (string) $right->file_no);
+        match ($sort) {
+            'file_no' => $query
+                ->orderByRaw("LOWER(SUBSTR(file_no, 1, INSTR(file_no, '-'))) ASC")
+                ->orderByRaw('LENGTH(file_no) ASC')
+                ->orderByRaw('LOWER(file_no) ASC'),
+            'plate_number' => $query->orderBy('plate_number'),
+            'vehicle_type' => $query->orderBy('vehicle_type'),
+            'classification_model' => $query->orderBy('classification_model'),
+            'assigned_to' => $query->orderBy('assigned_to'),
+            'registration' => $query->orderByDesc(
+                Registration::select('expiry_date')
+                    ->whereColumn('registrations.vehicle_id', 'vehicles.vehicle_id')
+                    ->latest('registration_id')
+                    ->limit(1)
+            ),
+            'insurance' => $query->orderByDesc(
+                Insurance::select('expiry_date')
+                    ->whereColumn('insurances.vehicle_id', 'vehicles.vehicle_id')
+                    ->latest('insurance_id')
+                    ->limit(1)
+            ),
+            default => $query->latest(),
+        };
 
-            return $comparison !== 0
-                ? $comparison
-                : $left->vehicle_id <=> $right->vehicle_id;
-        })->values();
+        $query->orderBy('vehicle_id');
     }
 
     public function scanner()

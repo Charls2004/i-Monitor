@@ -129,6 +129,23 @@
     .navy-card-header h2 {
         color: #ffffff !important;
     }
+    .navy-card-header .dashboard-view-all-btn {
+        margin-left: auto;
+        flex-shrink: 0;
+        padding: 0.25rem 0.625rem;
+        font-size: 11px;
+        font-weight: 600;
+        color: #ffffff !important;
+        white-space: nowrap;
+        border-radius: 9999px;
+        background: rgba(255,255,255,0.12);
+        transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+        transition-duration: 0.15s;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .navy-card-header .dashboard-view-all-btn:hover {
+        color: #ffffff !important;
+    }
     .navy-card-header select,
     .navy-card-header select option {
         color: #0f172a !important;
@@ -473,7 +490,7 @@
                         <h3 class="text-sm font-bold text-white">Urgent Compliance Items</h3>
                         <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-amber-400 text-slate-950 rounded-full">Requires Scanning</span>
                     </div>
-                    <a href="{{ route('vehicle-documents.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Documents &rarr;</a>
+                    <a href="{{ route('vehicle-documents.index') }}" class="dashboard-view-all-btn">View All Documents &rarr;</a>
                 </div>
 
                 <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -551,7 +568,7 @@
             <div class="bg-[#EFF6FF] border border-black rounded-xl shadow-sm overflow-hidden h-full flex flex-col">
                 <div class="px-5 py-4 flex items-center justify-between navy-card-header">
                     <h3 class="text-sm font-bold text-white">Recent Activity Feed</h3>
-                    <span class="px-2.5 py-0.5 text-[11px] font-semibold text-cyan-300 rounded-full" style="background: rgba(255,255,255,0.12);">Real-time</span>
+                    <a href="{{ route('activity-logs.index') }}" class="dashboard-view-all-btn">View All Activity &rarr;</a>
                 </div>
                 <div class="p-4 space-y-3 max-h-[360px] overflow-y-auto flex-1">
                     @forelse($recentActivityFeed as $activity)
@@ -629,7 +646,7 @@
                         <h3 class="text-white font-bold">Pending Fuel Withdrawal Slips</h3>
                         <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #f43f5e !important; color: #ffffff !important;">{{ $pendingFuelSlips->count() }} Pending</span>
                     </div>
-                    <a href="{{ route('fuel.withdrawal-slip.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Slips &rarr;</a>
+                    <a href="{{ route('fuel.withdrawal-slip.index') }}" class="dashboard-view-all-btn">View All Slips &rarr;</a>
                 </div>
                 <div class="overflow-x-auto w-full maint-table-card__scroll">
                     <table class="maint-dashboard-table w-full table-fixed divide-y divide-gray-200">
@@ -701,7 +718,7 @@
                         <h3 class="text-white font-bold">Recent Fuel Records</h3>
                         <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #3b82f6 !important; color: #ffffff !important;">{{ $recentFuelRecords->count() }} Logged</span>
                     </div>
-                    <a href="{{ route('fuel.records.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Fuel Records &rarr;</a>
+                    <a href="{{ route('fuel.records.index') }}" class="dashboard-view-all-btn">View All Fuel Records &rarr;</a>
                 </div>
                 <div class="overflow-x-auto w-full maint-table-card__scroll">
                     <table class="maint-dashboard-table w-full table-fixed divide-y divide-gray-200">
@@ -775,7 +792,7 @@
                         <h3 class="text-white font-bold">Pending Maintenance</h3>
                         <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #f59e0b !important; color: #ffffff !important;">{{ $pendingMaintenances->count() }} For Repair</span>
                     </div>
-                    <a href="{{ route('maintenance.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Maintenance &rarr;</a>
+                    <a href="{{ route('maintenance.index') }}" class="dashboard-view-all-btn">View All Maintenance &rarr;</a>
                 </div>
                 <div class="overflow-x-auto w-full maint-table-card__scroll">
                     <table class="maint-dashboard-table w-full table-fixed divide-y divide-gray-200">
@@ -837,7 +854,7 @@
                         <h3 class="text-white font-bold">Comprehensive Fleet Status</h3>
                         <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #10b981 !important; color: #ffffff !important;">{{ $vehicles->count() }} Active</span>
                     </div>
-                    <a href="{{ route('vehicles.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All Vehicles &rarr;</a>
+                    <a href="{{ route('vehicles.index') }}" class="dashboard-view-all-btn">View All Vehicles &rarr;</a>
                 </div>
                 @include('dashboard._fleet_table', ['vehicles' => $vehicles])
             </div>
@@ -962,7 +979,7 @@
                 <h3 class="text-sm font-bold text-white">Pending Maintenance</h3>
                 <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-amber-400 text-slate-950 rounded-full">{{ $pendingMaintenances->count() }} For Repair</span>
             </div>
-            <a href="{{ route('maintenance.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
+            <a href="{{ route('maintenance.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
@@ -1119,7 +1136,7 @@
                     <h3 class="text-sm font-bold text-white">Expiring Registrations</h3>
                     <span class="px-2.5 py-0.5 text-[11px] font-semibold {{ $expiringRegistrations->count() > 0 ? 'bg-rose-500 text-white' : 'bg-slate-600 text-white' }} rounded-full">{{ $expiringRegistrations->count() }} Expiring</span>
                 </div>
-                <a href="{{ route('vehicle-documents.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
+                <a href="{{ route('vehicle-documents.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
             </div>
             <div class="divide-y divide-amber-100 dash-scroll-panel">
                 @forelse($expiringRegistrations as $reg)
@@ -1156,7 +1173,7 @@
                     <h3 class="text-sm font-bold text-white">Expiring Insurances</h3>
                     <span class="px-2.5 py-0.5 text-[11px] font-semibold {{ $expiringInsurances->count() > 0 ? 'bg-orange-500 text-white' : 'bg-slate-600 text-white' }} rounded-full">{{ $expiringInsurances->count() }} Expiring</span>
                 </div>
-                <a href="{{ route('vehicle-documents.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
+                <a href="{{ route('vehicle-documents.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
             </div>
             <div class="divide-y divide-amber-100 dash-scroll-panel">
                 @forelse($expiringInsurances as $ins)
@@ -1194,7 +1211,7 @@
                 <h3 class="text-sm font-bold text-white">Fleet Registration &amp; Insurance Status</h3>
                 <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-600 text-white rounded-full">All Vehicles</span>
             </div>
-            <a href="{{ route('vehicle-documents.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
+            <a href="{{ route('vehicle-documents.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
         </div>
         @include('dashboard._fleet_table', ['vehicles' => $vehicles])
     </div>
