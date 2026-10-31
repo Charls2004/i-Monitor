@@ -28,11 +28,11 @@ class VehicleDocumentService
             ->first();
 
         if ($existing) {
-            Storage::disk('public')->delete($existing->file_path);
+            Storage::disk('local')->delete($existing->file_path);
             $existing->delete();
         }
 
-        $path = $file->store('documents', 'public');
+        $path = $file->store('documents', 'local');
 
         return Document::create([
             'vehicle_id' => $vehicleId,

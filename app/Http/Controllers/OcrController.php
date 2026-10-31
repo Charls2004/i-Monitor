@@ -14,7 +14,7 @@ class OcrController extends Controller
     {
         $validated = $request->validate([
             'document_type' => ['required', 'in:or_document,cr_document'],
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
 
         try {

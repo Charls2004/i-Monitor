@@ -14,6 +14,7 @@ use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OcrController;
 use App\Http\Controllers\ProfileSettingsController;
+use App\Http\Controllers\PrivateDocumentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\DepartmentUserManagementController;
@@ -24,6 +25,13 @@ use App\Http\Controllers\VehicleDocumentController;
 use App\Http\Controllers\WithdrawalSlipController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\UserAgreementController;
+
+// Sensitive files were historically stored on the public disk. Keep the
+// public storage route for vehicle images and QR codes, but never serve these
+// legacy sensitive prefixes directly.
+Route::get('/storage/{category}/{path}', fn () => abort(404))
+    ->whereIn('category', ['documents', 'fuel-documents', 'fuel_docs', 'maintenance_docs', 'maintenance_reports'])
+    ->where('path', '.*');
 
 Route::redirect('/', '/login');
 Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->name('vehicle.profile');
@@ -38,6 +46,15 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/private-documents/{document}', [PrivateDocumentController::class, 'show'])
+        ->name('private-documents.show');
+    Route::get('/private-documents/{document}/download', [PrivateDocumentController::class, 'download'])
+        ->name('private-documents.download');
+    Route::get('/private-fuel-documents/{fuelDocument}', [PrivateDocumentController::class, 'showFuel'])
+        ->name('private-fuel-documents.show');
+    Route::get('/private-fuel-documents/{fuelDocument}/download', [PrivateDocumentController::class, 'downloadFuel'])
+        ->name('private-fuel-documents.download');
+
     Route::get('/privacy-and-terms', [UserAgreementController::class, 'show'])->name('agreements.show');
     Route::post('/privacy-and-terms/accept', [UserAgreementController::class, 'store'])->name('agreements.store');
     Route::post('/privacy-and-terms/decline', [UserAgreementController::class, 'decline'])->name('agreements.decline');

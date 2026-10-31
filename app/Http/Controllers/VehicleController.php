@@ -203,9 +203,9 @@ class VehicleController extends Controller
             'status' => ['required', 'in:serviceable,unserviceable'],
             'remarks' => ['nullable', 'string', 'max:255'],
             'vehicle_image' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
-            'or_document'   => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
-            'cr_document'   => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
-            'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'or_document'   => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'cr_document'   => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'insurance_provider' => ['nullable', 'string', 'max:255'],
             'insurance_policy_number' => ['nullable', 'string', 'max:255'],
             'or_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
@@ -246,7 +246,7 @@ class VehicleController extends Controller
 
         // Handle combined registration documents (saves as both OR and CR)
         if ($request->hasFile('or_document')) {
-            $orPath = $request->file('or_document')->store('documents', 'public');
+            $orPath = $request->file('or_document')->store('documents', 'local');
             Document::create([
                 'vehicle_id' => $vehicle->vehicle_id,
                 'document_type' => 'or_document',
@@ -254,7 +254,7 @@ class VehicleController extends Controller
             ]);
         }
         if ($request->hasFile('cr_document')) {
-            $crPath = $request->file('cr_document')->store('documents', 'public');
+            $crPath = $request->file('cr_document')->store('documents', 'local');
             Document::create([
                 'vehicle_id' => $vehicle->vehicle_id,
                 'document_type' => 'cr_document',
@@ -262,7 +262,7 @@ class VehicleController extends Controller
             ]);
         }
         if ($request->hasFile('insurance_document')) {
-            $path = $request->file('insurance_document')->store('documents', 'public');
+            $path = $request->file('insurance_document')->store('documents', 'local');
             Document::create([
                 'vehicle_id' => $vehicle->vehicle_id,
                 'document_type' => 'insurance_document',
@@ -388,9 +388,9 @@ class VehicleController extends Controller
             'status' => ['required', 'in:serviceable,unserviceable'],
             'remarks' => ['nullable', 'string', 'max:255'],
             'vehicle_image' => ['nullable', 'image', 'max:2048'],
-            'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:2048'],
-            'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:2048'],
-            'insurance_document' => ['nullable', 'file', 'max:2048'],
+            'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
             'or_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
             'cr_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
             'registration_issue_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date'],
@@ -455,7 +455,7 @@ class VehicleController extends Controller
         
         // Handle combined registration documents (saves as both OR and CR)
         if ($request->hasFile('or_document')) {
-            $orPath = $request->file('or_document')->store('documents', 'public');
+            $orPath = $request->file('or_document')->store('documents', 'local');
             Document::create([
                 'vehicle_id' => $vehicle->vehicle_id,
                 'document_type' => 'or_document',
@@ -463,7 +463,7 @@ class VehicleController extends Controller
             ]);
         }
         if ($request->hasFile('cr_document')) {
-            $crPath = $request->file('cr_document')->store('documents', 'public');
+            $crPath = $request->file('cr_document')->store('documents', 'local');
             Document::create([
                 'vehicle_id' => $vehicle->vehicle_id,
                 'document_type' => 'cr_document',
@@ -474,7 +474,7 @@ class VehicleController extends Controller
         $otherDocTypes = ['lto_document', 'insurance_document'];
         foreach ($otherDocTypes as $docType) {
             if ($request->hasFile($docType)) {
-                $path = $request->file($docType)->store('documents', 'public');
+                $path = $request->file($docType)->store('documents', 'local');
                 Document::create([
                     'vehicle_id' => $vehicle->vehicle_id,
                     'document_type' => $docType,

@@ -49,7 +49,7 @@ class FuelDocumentController extends FuelController
             'vehicle_id' => ['required', 'integer', 'exists:vehicles,vehicle_id'],
             'fuel_record_id' => ['nullable', 'integer', 'exists:fuel_records,fuel_record_id'],
             'document_type' => ['required', 'in:receipt,withdrawal_slip,trip_ticket,other'],
-            'document' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf', 'max:5120'],
+            'document' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
 
         $this->ensureManagesVehicle($request, (int) $validated['vehicle_id']);
@@ -104,10 +104,6 @@ class FuelDocumentController extends FuelController
         $this->ensureManagesVehicle($request, $fuelDocument->vehicle_id);
 
         if (!Storage::disk('local')->exists($fuelDocument->file_path)) {
-            // fallback to public disk in case it was stored there previously
-            if (Storage::disk('public')->exists($fuelDocument->file_path)) {
-                return Storage::disk('public')->download($fuelDocument->file_path, $fuelDocument->original_filename);
-            }
             abort(404, 'File not found on server.');
         }
 

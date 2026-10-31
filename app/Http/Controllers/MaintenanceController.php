@@ -299,7 +299,7 @@ class MaintenanceController extends Controller
         }
 
         if ($request->hasFile('document')) {
-            $path = $request->file('document')->store('maintenance_docs', 'public');
+            $path = $request->file('document')->store('maintenance-documents', 'local');
             Document::create([
                 'maintenance_id' => $maintenance->maintenance_id,
                 'vehicle_id' => $maintenance->vehicle_id,
@@ -338,7 +338,7 @@ class MaintenanceController extends Controller
         ]);
 
         if ($request->hasFile('receipt')) {
-            $path = $request->file('receipt')->store('maintenance_docs', 'public');
+            $path = $request->file('receipt')->store('maintenance-documents', 'local');
             Document::create([
                 'maintenance_id' => $maintenance->maintenance_id,
                 'vehicle_id' => $maintenance->vehicle_id,
@@ -396,12 +396,12 @@ class MaintenanceController extends Controller
     {
         $maintenance->load(['vehicle', 'parts']);
         $plate = Str::slug($maintenance->vehicle->maintenance_identifier, '_');
-        $path = "maintenance_reports/maintenance_{$maintenance->maintenance_id}_{$plate}_all_reports.xlsx";
+        $path = "maintenance-reports/maintenance_{$maintenance->maintenance_id}_{$plate}_all_reports.xlsx";
 
         Excel::store(
             new MaintenancePaidReportsExport($maintenance),
             $path,
-            'public'
+            'local'
         );
 
     }
@@ -441,7 +441,7 @@ class MaintenanceController extends Controller
             $totalCost += $lineCost;
         }
 
-        $path = $request->file('receipt')->store('maintenance_docs', 'public');
+        $path = $request->file('receipt')->store('maintenance-documents', 'local');
         Document::create([
             'maintenance_id' => $maintenance->maintenance_id,
             'vehicle_id' => $maintenance->vehicle_id,

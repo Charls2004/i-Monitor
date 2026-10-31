@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('check:expirations')->daily();
+Schedule::command('ocr:cleanup')->dailyAt('02:30');

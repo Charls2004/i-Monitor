@@ -422,7 +422,7 @@ class FuelRecordController extends FuelController
         foreach ($files as $type => $inputName) {
             if ($request->hasFile($inputName)) {
                 $file = $request->file($inputName);
-                $path = $file->store('fuel-documents', 'public');
+                $path = $file->store('fuel-documents', 'local');
 
                 FuelDocument::updateOrCreate(
                     [

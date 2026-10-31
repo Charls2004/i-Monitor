@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Document extends Model
 {
@@ -20,9 +21,21 @@ class Document extends Model
         'file_path',
     ];
 
+    public function vehicle(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class, 'vehicle_id', 'vehicle_id');
+    }
+
+    public function maintenance(): BelongsTo
+    {
+        return $this->belongsTo(Maintenance::class, 'maintenance_id', 'maintenance_id');
+    }
+
     public function getFileUrlAttribute(): ?string
     {
-        return storage_public_url($this->file_path);
+        return $this->file_path
+            ? route('private-documents.show', $this)
+            : null;
     }
 
     public function getLabelAttribute(): string
