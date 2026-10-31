@@ -34,27 +34,27 @@
         <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a;">{{ $activeRequests->count() }} ACTIVE</span>
     </div>
     <div class="maint-table-card__scroll w-full" style="overflow-x:auto;">
-        <table style="width:100%; border-collapse:collapse; table-layout:fixed;" class="divide-y divide-gray-200">
+        <table style="width:100%; min-width:1040px; border-collapse:collapse; table-layout:fixed;" class="divide-y divide-gray-200">
             <colgroup>
                 <col style="width:90px;">   {{-- Ref No. --}}
-                <col style="width:150px;">  {{-- Driver --}}
-                <col style="width:170px;">  {{-- Vehicle --}}
-                <col style="width:110px;">  {{-- Severity --}}
+                <col style="width:140px;">  {{-- Driver --}}
+                <col style="width:140px;">  {{-- Vehicle --}}
+                <col style="width:100px;">  {{-- Severity --}}
                 <col style="width:110px;">  {{-- Date --}}
-                <col style="width:auto;">   {{-- Description --}}
+                <col style="width:130px;">  {{-- Description --}}
                 <col style="width:150px;">  {{-- Status --}}
-                <col style="width:190px;">  {{-- Actions --}}
+                <col style="width:180px;">  {{-- Actions --}}
             </colgroup>
             <thead>
                 <tr>
                     <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:90px;">Ref No.</th>
-                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:150px;">Driver</th>
-                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:170px;">Vehicle</th>
-                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:110px;">Severity</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:140px;">Driver</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:140px;">Vehicle</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:100px;">Severity</th>
                     <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:110px;">Date</th>
-                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Description</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:130px;">Description</th>
                     <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:150px;">Status</th>
-                    <th class="px-3 py-3 text-right text-xs font-medium uppercase tracking-wider" style="width:190px;">Actions</th>
+                    <th class="px-3 py-3 text-right text-xs font-medium uppercase tracking-wider" style="width:180px;">Actions</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
@@ -76,7 +76,9 @@
                     </td>
                     <td class="px-3 py-4 text-sm text-gray-600 whitespace-nowrap">{{ $req->defect_date->format('M d, Y') }}</td>
                     <td class="px-3 py-4 text-sm text-gray-700 overflow-hidden">
-                        <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;" title="{{ $req->description }}">{{ $req->description ?: '—' }}</div>
+                        @if(filled($req->description))
+                            <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;" title="{{ $req->description }}">{{ $req->description }}</div>
+                        @endif
                         @if($req->items && $req->items->count())
                             <span class="inline-flex items-center text-[11px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 mt-1">
                                 {{ $req->items->count() }} item{{ $req->items->count() > 1 ? 's' : '' }} requested

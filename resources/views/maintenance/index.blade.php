@@ -28,7 +28,7 @@
         'searchPlaceholder' => 'Search plate or ID...',
         'liveSearch' => true,
         'liveSearchResults' => '#maintenanceLiveResults',
-        'liveSearchDefaults' => ['sort' => 'latest', 'date_from' => '', 'date_to' => '', 'service_provider' => ''],
+        'liveSearchDefaults' => ['sort' => 'latest', 'service_provider' => ''],
     ])
         <select name="sort" onchange="this.form.submit()" class="im-filter-select">
             <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Date</option>
@@ -40,14 +40,6 @@
             <option value="unpaid" {{ ($sort ?? '') == 'unpaid' ? 'selected' : '' }}>Unpaid</option>
 
         </select>
-        <label class="flex flex-col gap-1 text-xs font-semibold text-gray-600">
-            <span>Date From</span>
-            <input type="date" name="date_from" value="{{ $dateFrom ?? '' }}" class="im-filter-select" aria-label="Maintenance date from">
-        </label>
-        <label class="flex flex-col gap-1 text-xs font-semibold text-gray-600">
-            <span>Date To</span>
-            <input type="date" name="date_to" value="{{ $dateTo ?? '' }}" class="im-filter-select" aria-label="Maintenance date to">
-        </label>
         <select name="service_provider" class="im-filter-select" aria-label="Service provider">
             <option value="">All Service Providers</option>
             @foreach($serviceProviders as $provider)
@@ -59,7 +51,7 @@
         'search' => $search ?? '',
         'clearUrl' => route('maintenance.index'),
         'liveSearch' => true,
-        'hasActiveFilters' => filled($dateFrom ?? '') || filled($dateTo ?? '') || filled($serviceProvider ?? '') || (($sort ?? 'latest') !== 'latest'),
+        'hasActiveFilters' => filled($serviceProvider ?? '') || (($sort ?? 'latest') !== 'latest'),
         'showArchiveButton' => false,
         'extraButtons' => '
             <button type="button" id="openStaffDefectModalBtn" class="maint-btn-confirm-data flex-shrink-0 whitespace-nowrap">

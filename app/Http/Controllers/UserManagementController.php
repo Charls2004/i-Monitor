@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\VehicleAssignmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -11,9 +12,16 @@ class UserManagementController extends Controller
 {
     private const ROLES = 'admin,staff1,staff2,fuel_staff';
 
+    private function ensureAdminMayManage(User $user): void
+    {
+        if ($user->role === 'driver') {
+            abort(403, 'Driver accounts can only be managed by their assigned department head.');
+        }
+    }
+
     public function index(Request $request)
     {
-        $query = User::where('role', '!=', 'department_head');
+        $query = User::whereNotIn('role', ['department_head', 'driver']);
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -44,7 +52,7 @@ class UserManagementController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', 'in:' . self::ROLES],
+            'role' => ['required', 'in:'.self::ROLES],
         ]);
 
         $temporaryPassword = temporary_password();
@@ -58,7 +66,7 @@ class UserManagementController extends Controller
             'is_active' => true,
         ]);
 
-        \App\Services\VehicleAssignmentService::syncAssignmentsForUser($user);
+        VehicleAssignmentService::syncAssignmentsForUser($user);
 
         if (! send_temporary_password_mail($user->email, $temporaryPassword, 'new_account')) {
             return back()->with(
@@ -72,6 +80,8 @@ class UserManagementController extends Controller
 
     public function edit(User $user)
     {
+        $this->ensureAdminMayManage($user);
+
         if ($user->role === 'department_head') {
             return redirect()->route('department-users.edit', $user);
         }
@@ -81,6 +91,8 @@ class UserManagementController extends Controller
 
     public function update(Request $request, User $user)
     {
+        $this->ensureAdminMayManage($user);
+
         if ($user->role === 'department_head') {
             return redirect()->route('department-users.edit', $user);
         }
@@ -88,7 +100,7 @@ class UserManagementController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->user_id, 'user_id')],
-            'role' => ['required', 'in:' . self::ROLES],
+            'role' => ['required', 'in:'.self::ROLES],
             'password' => ['nullable', 'string', 'min:8'],
             'is_active' => ['sometimes', 'in:0,1'],
         ]);
@@ -110,13 +122,15 @@ class UserManagementController extends Controller
 
         $user->save();
 
-        \App\Services\VehicleAssignmentService::syncAssignmentsForUser($user);
+        VehicleAssignmentService::syncAssignmentsForUser($user);
 
         return redirect()->route('users.index')->with('success', 'User updated successfully.');
     }
 
     public function toggleActive(User $user)
     {
+        $this->ensureAdminMayManage($user);
+
         if (auth()->id() === $user->user_id) {
             return back()->withErrors(['You cannot deactivate your own account.']);
         }
@@ -131,6 +145,8 @@ class UserManagementController extends Controller
 
     public function destroy(User $user)
     {
+        $this->ensureAdminMayManage($user);
+
         if (auth()->id() === $user->user_id) {
             return back()->withErrors(['You cannot delete your own account.']);
         }

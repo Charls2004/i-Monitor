@@ -351,7 +351,7 @@ class VehicleController extends Controller
             abort(404);
         }
 
-        $filename = preg_replace('/[^A-Za-z0-9_-]+/', '-', $vehicle->plate_number).'-qr.png';
+        $filename = preg_replace('/[^A-Za-z0-9_-]+/', '-', $vehicle->plate_number).'-qr.svg';
 
         return Storage::disk('public')->download($vehicle->qr_code_path, $filename);
     }

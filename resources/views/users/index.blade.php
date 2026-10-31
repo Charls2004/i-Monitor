@@ -114,8 +114,6 @@
                                         <span class="maint-badge maint-badge--success">Staff 2</span>
                                     @elseif($u->role === 'fuel_staff')
                                         <span class="maint-badge maint-badge--repair">Fuel Staff</span>
-                                    @elseif($u->role === 'driver')
-                                        <span class="maint-badge maint-badge--info">Driver</span>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
