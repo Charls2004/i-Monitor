@@ -87,13 +87,57 @@ class FuelManagementTest extends TestCase
         $response = $this->post(route('fuel.records.store'), $this->fuelRecordPayload($assignedVehicle));
 
         $response->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('fuel_records', ['vehicle_id' => $assignedVehicle->vehicle_id]);
+        $this->assertDatabaseHas('fuel_records', [
+            'vehicle_id' => $assignedVehicle->vehicle_id,
+            'approval_status' => 'approved',
+            'approved_by' => $fuelStaff->user_id,
+        ]);
 
         $response = $this->post(route('fuel.records.store'), $this->fuelRecordPayload($unassignedVehicle, [
             'transaction_date' => '2026-06-16',
         ]));
 
         $response->assertForbidden();
+    }
+
+    public function test_fuel_staff_updating_a_record_is_recorded_as_approver(): void
+    {
+        $fuelStaff = $this->createFuelStaff();
+        $admin = $this->createAdmin();
+        $vehicle = Vehicle::factory()->create();
+
+        FuelStaffAsset::create([
+            'user_id' => $fuelStaff->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'assigned_by_user_id' => $admin->user_id,
+        ]);
+
+        $record = FuelRecord::create([
+            'user_id' => $admin->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'record_year' => 2026,
+            'record_month' => 6,
+            'transaction_date' => '2026-06-15',
+            'liters' => 50,
+            'expense_amount' => 3000,
+            'approval_status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($fuelStaff)->put(
+            route('fuel.records.update', $record),
+            $this->fuelRecordPayload($vehicle, [
+                'liters' => 55,
+                'expense_amount' => 3300,
+            ])
+        );
+
+        $response->assertRedirect(route('fuel.records.index'));
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('fuel_records', [
+            'fuel_record_id' => $record->fuel_record_id,
+            'approval_status' => 'approved',
+            'approved_by' => $fuelStaff->user_id,
+        ]);
     }
 
     public function test_structured_forms_save_correctly(): void

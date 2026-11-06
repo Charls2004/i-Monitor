@@ -478,16 +478,18 @@ if (!function_exists('numberToWords')) {
          * Current compact slip: 4in x 5.18in
          */
         :root {
-            --print-sheet-width: 8.5in;
-            --print-sheet-height: 11in;
+            --print-sheet-width: 8in;
+            --print-sheet-height: 10.5in;
             --slip-width: 4in;
             --slip-height: 5.18in;
             --slip-padding: 0.15in;
+            --slip-scale: 0.84;
+            --panel-gap: 0.12in;
         }
 
         @page {
-            size: var(--print-sheet-width) var(--print-sheet-height);
-            margin: 0;
+            size: Letter portrait;
+            margin: 0.25in;
         }
 
         html,
@@ -496,8 +498,40 @@ if (!function_exists('numberToWords')) {
         }
 
         body {
-            min-width: calc(var(--slip-width) + 0.5in);
+            min-width: calc(var(--print-sheet-width) + 0.5in);
             padding: 0.25in;
+        }
+
+        .print-preview {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .print-sheet {
+            display: grid;
+            grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+            column-gap: var(--panel-gap);
+            width: var(--print-sheet-width);
+            height: var(--print-sheet-height);
+            padding: 0;
+            overflow: hidden;
+            background: #fff;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+            page-break-inside: avoid;
+            break-inside: avoid-page;
+        }
+
+        .slip-panel {
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .slip-scale {
+            width: var(--slip-width);
+            height: 4.3512in;
+            transform: scale(var(--slip-scale));
+            transform-origin: top left;
         }
 
         .slip-page {
@@ -718,6 +752,212 @@ if (!function_exists('numberToWords')) {
             text-decoration: none;
         }
 
+        /* ===============================================
+           DRIVER'S TRIP TICKET
+        =============================================== */
+        .trip-ticket {
+            width: 100%;
+            height: 100%;
+            padding: 0.28in 0.08in 0.12in 0.16in;
+            overflow: hidden;
+            border-left: 0.75pt solid #9ca3af;
+            color: #000;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 8pt;
+            line-height: 1.14;
+            page-break-inside: avoid;
+            break-inside: avoid-page;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .trip-ticket__header {
+            display: grid;
+            grid-template-columns: 0.9in minmax(0, 1fr);
+            align-items: center;
+            gap: 0.14in;
+            min-height: 0.95in;
+            margin-bottom: 0.02in;
+        }
+
+        .trip-ticket__logo {
+            display: block;
+            width: 0.88in;
+            height: 0.88in;
+            object-fit: contain;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .trip-ticket__heading {
+            text-align: center;
+            font-size: 8.4pt;
+            line-height: 1.25;
+        }
+
+        .trip-ticket__heading h2 {
+            margin: 0.16in 0 0;
+            color: #000;
+            font-size: 9.2pt;
+            font-weight: 800;
+            text-decoration: underline;
+        }
+
+        .trip-ticket__date {
+            display: flex;
+            width: 1.65in;
+            margin: 0.01in 0 0.22in auto;
+            flex-direction: column;
+            align-items: center;
+            font-size: 7.4pt;
+        }
+
+        .trip-ticket__write-line {
+            width: 100%;
+            min-height: 0.18in;
+            padding: 0 0.03in 0.01in;
+            border-bottom: 0.75pt solid #000;
+            text-align: center;
+            font-size: 8pt;
+        }
+
+        .trip-ticket__section + .trip-ticket__section {
+            margin-top: 0.04in;
+        }
+
+        .trip-ticket__section-title {
+            margin: 0 0 0.04in;
+            font-size: 7.8pt;
+        }
+
+        .trip-ticket__row {
+            display: flex;
+            min-width: 0;
+            min-height: 0.18in;
+            align-items: flex-end;
+            gap: 0.035in;
+            margin-left: 0.28in;
+            font-size: 7.7pt;
+            white-space: nowrap;
+        }
+
+        .trip-ticket__number {
+            width: 0.17in;
+            flex: 0 0 0.17in;
+            text-align: right;
+        }
+
+        .trip-ticket__line {
+            min-width: 0.18in;
+            flex: 1 1 auto;
+            min-height: 0.13in;
+            padding: 0 0.025in 0.005in;
+            overflow: hidden;
+            border-bottom: 0.6pt solid #777;
+            text-align: center;
+            text-overflow: ellipsis;
+        }
+
+        .trip-ticket__line--value {
+            font-weight: 700;
+        }
+
+        .trip-ticket__unit {
+            min-width: 0.47in;
+            flex: 0 0 auto;
+        }
+
+        .trip-ticket__row--label {
+            align-items: center;
+        }
+
+        .trip-ticket__row--sub {
+            margin-left: 0.72in;
+        }
+
+        .trip-ticket__row--sub > :first-child {
+            width: 0.14in;
+            flex: 0 0 0.14in;
+            text-align: right;
+        }
+
+        .trip-ticket__row--total > :nth-child(2) {
+            flex: 1 1 auto;
+            text-align: center;
+        }
+
+        .trip-ticket__row--reading {
+            margin-left: 0.73in;
+        }
+
+        .trip-ticket__certification {
+            margin: 0.08in 0.1in 0;
+            text-align: center;
+            font-size: 7.5pt;
+        }
+
+        .trip-ticket__signature {
+            display: flex;
+            width: 1.75in;
+            margin: 0.28in 0.22in 0 auto;
+            flex-direction: column;
+            align-items: center;
+            font-size: 7.4pt;
+        }
+
+        .trip-ticket__signature-line {
+            display: inline-block;
+            width: 100%;
+            min-height: 0.15in;
+            border-bottom: 0.75pt solid #000;
+        }
+
+        .trip-ticket__certification--vehicle {
+            margin-top: 0.22in;
+        }
+
+        .trip-ticket__noted {
+            display: grid;
+            grid-template-columns: auto 1.8in;
+            justify-content: end;
+            align-items: end;
+            column-gap: 0.05in;
+            margin: 0.22in 0.18in 0 0;
+            font-size: 7.5pt;
+        }
+
+        .trip-ticket__noted-title {
+            grid-column: 2;
+            text-align: center;
+        }
+
+        .trip-ticket__approval {
+            margin: 0.27in 0 0 0.28in;
+            font-size: 7.7pt;
+        }
+
+        .trip-ticket__mayor {
+            display: flex;
+            width: 1.75in;
+            margin-top: 0.3in;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .trip-ticket__mayor strong {
+            width: 100%;
+            padding-bottom: 0.015in;
+            border-bottom: 0.75pt solid #000;
+            font-size: 7.8pt;
+        }
+
+        .trip-ticket__mayor span {
+            margin-top: 0.015in;
+            font-size: 7.5pt;
+            font-weight: 700;
+        }
+
         @media print {
             html,
             body {
@@ -733,6 +973,21 @@ if (!function_exists('numberToWords')) {
                 display: block;
                 padding: 0;
                 margin: 0;
+            }
+
+            .print-preview {
+                display: block;
+            }
+
+            .print-sheet {
+                width: var(--print-sheet-width);
+                height: var(--print-sheet-height);
+                margin: 0;
+                box-shadow: none;
+                page-break-after: avoid;
+                page-break-inside: avoid;
+                break-after: avoid-page;
+                break-inside: avoid-page;
             }
 
             .slip-page {
@@ -772,9 +1027,12 @@ if (!function_exists('numberToWords')) {
 </head>
 <body>
 
-{{-- ==================== SLIP CARD ==================== --}}
-<div>
-    <div class="slip-page">
+<div class="print-preview">
+    <main class="print-sheet">
+        <section class="slip-panel" aria-label="Withdrawal Slip">
+            <div class="slip-scale">
+                {{-- ==================== SLIP CARD ==================== --}}
+                <div class="slip-page">
 
         {{-- HEADER – Municipality of Carmen official banner --}}
         <div class="slip-header">
@@ -881,7 +1139,12 @@ if (!function_exists('numberToWords')) {
             </div>
 
         </div>{{-- end slip-body --}}
-    </div>{{-- end slip-page --}}
+                </div>{{-- end slip-page --}}
+            </div>{{-- end slip-scale --}}
+        </section>
+
+        @include('fuel.withdrawal-slip.partials.trip-ticket')
+    </main>
 
     {{-- SCREEN-ONLY ACTIONS --}}
     <div class="print-actions">
@@ -898,7 +1161,7 @@ if (!function_exists('numberToWords')) {
             New Slip
         </a>
     </div>
-</div>
+</div>{{-- end print-preview --}}
 
 <script>
     // Auto-open print dialog when arriving from the form

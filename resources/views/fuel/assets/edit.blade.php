@@ -3,7 +3,6 @@
 
 @section('content')
 @php
-    $isAdmin = auth()->user()->hasRole('admin');
     $plateIsRequired = ! $vehicle->isMachinery();
     $assetIdentifier = $vehicle->fuel_identifier ?: ($vehicle->plate_number ?: 'Asset #' . $vehicle->vehicle_id);
 @endphp
@@ -43,7 +42,12 @@
     .fuel-edit-control input:focus, .fuel-edit-control select:focus, .fuel-edit-control textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
     .fuel-edit-control select { appearance: none; padding-right: 2.4rem; cursor: pointer; }
     .fuel-edit-control__arrow { position: absolute; top: 50%; right: .8rem; width: .95rem; height: .95rem; transform: translateY(-50%); color: #64748b; pointer-events: none; }
-    .fuel-edit-control--readonly input { border-color: #e2e8f0; background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+    .fuel-edit-control--readonly input,
+    .fuel-edit-control--readonly select,
+    .fuel-edit-control input[readonly],
+    .fuel-edit-control select:disabled {
+        border-color: #e2e8f0; background: #f1f5f9; color: #64748b; cursor: not-allowed;
+    }
     .fuel-edit-help { margin: .35rem 0 0; color: #718096; font-size: .7rem; line-height: 1.4; }
     .fuel-edit-error { margin: .35rem 0 0; color: #c81e1e; font-size: .72rem; font-weight: 600; }
     .fuel-edit-field.is-invalid .fuel-edit-control input, .fuel-edit-field.is-invalid .fuel-edit-control select, .fuel-edit-field.is-invalid .fuel-edit-control textarea,
@@ -120,22 +124,26 @@
                         </div>
                         <div class="fuel-edit-grid">
                             <div class="fuel-edit-field fuel-edit-field--wide {{ $errors->has('fuel_service_category') ? 'is-invalid' : '' }}">
-                                @include('vehicles._managed_option_field', [
-                                    'name' => 'fuel_service_category', 'id' => 'fuelCategoryEdit', 'label' => 'Fuel Service Category',
-                                    'required' => true, 'category' => 'fuel_service_category', 'options' => collect($categories),
-                                    'value' => old('fuel_service_category', $vehicle->fuel_service_category), 'placeholder' => 'Select category',
-                                    'inputPlaceholder' => 'Add a new category'
-                                ])
+                                <label for="fuelCategoryEdit">Fuel Service Category <span class="fuel-edit-required">*</span></label>
+                                <div class="fuel-edit-control">
+                                    <select id="fuelCategoryEdit" name="fuel_service_category" required>
+                                        <option value="" disabled {{ old('fuel_service_category', $vehicle->fuel_service_category) ? '' : 'selected' }}>Select fuel service category</option>
+                                        @foreach($categories as $category)
+                                            <option value="{{ $category }}" {{ old('fuel_service_category', $vehicle->fuel_service_category) === $category ? 'selected' : '' }}>{{ $category }}</option>
+                                        @endforeach
+                                    </select>
+                                    <svg class="fuel-edit-control__arrow" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.03l3.71-3.8a.75.75 0 1 1 1.08 1.04l-4.24 4.34a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                                </div>
                                 @error('fuel_service_category')<p class="fuel-edit-error">{{ $message }}</p>@enderror
                             </div>
                             <div class="fuel-edit-field {{ $errors->has('specific_vehicle_type') ? 'is-invalid' : '' }}">
                                 <label for="specific_vehicle_type">Specific Vehicle Type</label>
-                                <div class="fuel-edit-control"><input id="specific_vehicle_type" type="text" name="specific_vehicle_type" value="{{ old('specific_vehicle_type', $vehicle->specific_vehicle_type) }}" placeholder="e.g. SUV, mini-bus"></div>
+                                <div class="fuel-edit-control {{ $canEditAll ? '' : 'fuel-edit-control--readonly' }}"><input id="specific_vehicle_type" type="text" name="specific_vehicle_type" value="{{ $canEditAll ? old('specific_vehicle_type', $vehicle->specific_vehicle_type) : $vehicle->specific_vehicle_type }}" placeholder="e.g. SUV, mini-bus" @readonly(! $canEditAll)></div>
                                 @error('specific_vehicle_type')<p class="fuel-edit-error">{{ $message }}</p>@enderror
                             </div>
                             <div class="fuel-edit-field {{ $errors->has('classification_model') ? 'is-invalid' : '' }}">
                                 <label for="classification_model">Classification / Model <span class="fuel-edit-required">*</span></label>
-                                <div class="fuel-edit-control"><input id="classification_model" type="text" name="classification_model" value="{{ old('classification_model', $vehicle->classification_model) }}" required></div>
+                                <div class="fuel-edit-control {{ $canEditAll ? '' : 'fuel-edit-control--readonly' }}"><input id="classification_model" type="text" name="classification_model" value="{{ $canEditAll ? old('classification_model', $vehicle->classification_model) : $vehicle->classification_model }}" @if($canEditAll) required @endif @readonly(! $canEditAll)></div>
                                 @error('classification_model')<p class="fuel-edit-error">{{ $message }}</p>@enderror
                             </div>
                         </div>
@@ -149,23 +157,23 @@
                         <div class="fuel-edit-grid fuel-edit-grid--three">
                             <div class="fuel-edit-field {{ $errors->has('plate_number') ? 'is-invalid' : '' }}">
                                 <label for="plate_number">Plate Number <span id="plateRequiredMark" class="fuel-edit-required {{ $plateIsRequired ? '' : 'hidden' }}">*</span></label>
-                                <div class="fuel-edit-control"><input id="plate_number" type="text" name="plate_number" value="{{ old('plate_number', $vehicle->plate_number) }}" {{ $plateIsRequired ? 'required' : '' }}></div>
+                                <div class="fuel-edit-control {{ $canEditAll ? '' : 'fuel-edit-control--readonly' }}"><input id="plate_number" type="text" name="plate_number" value="{{ $canEditAll ? old('plate_number', $vehicle->plate_number) : $vehicle->plate_number }}" @if($canEditAll && $plateIsRequired) required @endif @readonly(! $canEditAll)></div>
                                 <p id="plateMachineryHint" class="fuel-edit-help {{ $plateIsRequired ? 'hidden' : '' }}">Optional for machinery.</p>
                                 @error('plate_number')<p class="fuel-edit-error">{{ $message }}</p>@enderror
                             </div>
                             <div class="fuel-edit-field {{ $errors->has('engine_number') ? 'is-invalid' : '' }}">
                                 <label for="engine_number">Engine Number</label>
-                                <div class="fuel-edit-control"><input id="engine_number" type="text" name="engine_number" value="{{ old('engine_number', $vehicle->engine_number) }}"></div>
+                                <div class="fuel-edit-control {{ $canEditAll ? '' : 'fuel-edit-control--readonly' }}"><input id="engine_number" type="text" name="engine_number" value="{{ $canEditAll ? old('engine_number', $vehicle->engine_number) : $vehicle->engine_number }}" @readonly(! $canEditAll)></div>
                                 @error('engine_number')<p class="fuel-edit-error">{{ $message }}</p>@enderror
                             </div>
                             <div class="fuel-edit-field {{ $errors->has('serial_number') ? 'is-invalid' : '' }}">
                                 <label for="serial_number">Serial Number</label>
-                                <div class="fuel-edit-control"><input id="serial_number" type="text" name="serial_number" value="{{ old('serial_number', $vehicle->serial_number) }}"></div>
+                                <div class="fuel-edit-control {{ $canEditAll ? '' : 'fuel-edit-control--readonly' }}"><input id="serial_number" type="text" name="serial_number" value="{{ $canEditAll ? old('serial_number', $vehicle->serial_number) : $vehicle->serial_number }}" @readonly(! $canEditAll)></div>
                                 @error('serial_number')<p class="fuel-edit-error">{{ $message }}</p>@enderror
                             </div>
                             <div class="fuel-edit-field {{ $errors->has('body_number') ? 'is-invalid' : '' }}">
                                 <label for="body_number">Body Number</label>
-                                <div class="fuel-edit-control"><input id="body_number" type="text" name="body_number" value="{{ old('body_number', $vehicle->body_number) }}"></div>
+                                <div class="fuel-edit-control {{ $canEditAll ? '' : 'fuel-edit-control--readonly' }}"><input id="body_number" type="text" name="body_number" value="{{ $canEditAll ? old('body_number', $vehicle->body_number) : $vehicle->body_number }}" @readonly(! $canEditAll)></div>
                                 @error('body_number')<p class="fuel-edit-error">{{ $message }}</p>@enderror
                             </div>
                         </div>
@@ -179,10 +187,9 @@
                         <div class="fuel-edit-grid">
                             <div class="fuel-edit-field {{ $errors->has('assigned_to') ? 'is-invalid' : '' }}">
                                 <label for="assigned_to_display">Assigned Office / Department <span class="fuel-edit-required">*</span></label>
-                                @if($isAdmin)
+                                @if($canEditAll)
                                     <div class="fuel-edit-control"><input id="assigned_to_display" type="text" name="assigned_to" value="{{ old('assigned_to', $vehicle->assigned_to) }}" required></div>
                                 @else
-                                    <input type="hidden" name="assigned_to" value="{{ $vehicle->assigned_to }}">
                                     <div class="fuel-edit-control fuel-edit-control--readonly"><input id="assigned_to_display" type="text" value="{{ $vehicle->assigned_to }}" readonly></div>
                                     <p class="fuel-edit-help">Only Administrators can change vehicle department assignments.</p>
                                 @endif
@@ -190,10 +197,10 @@
                             </div>
                             <div class="fuel-edit-field {{ $errors->has('status') ? 'is-invalid' : '' }}">
                                 <label for="status">Status <span class="fuel-edit-required">*</span></label>
-                                <div class="fuel-edit-control">
-                                    <select id="status" name="status" required>
-                                        <option value="serviceable" {{ old('status', $vehicle->status) === 'serviceable' ? 'selected' : '' }}>Serviceable</option>
-                                        <option value="unserviceable" {{ old('status', $vehicle->status) === 'unserviceable' ? 'selected' : '' }}>Unserviceable</option>
+                                <div class="fuel-edit-control {{ $canEditAll ? '' : 'fuel-edit-control--readonly' }}">
+                                    <select id="status" name="status" @if($canEditAll) required @endif @disabled(! $canEditAll)>
+                                        <option value="serviceable" {{ ($canEditAll ? old('status', $vehicle->status) : $vehicle->status) === 'serviceable' ? 'selected' : '' }}>Serviceable</option>
+                                        <option value="unserviceable" {{ ($canEditAll ? old('status', $vehicle->status) : $vehicle->status) === 'unserviceable' ? 'selected' : '' }}>Unserviceable</option>
                                     </select>
                                     <svg class="fuel-edit-control__arrow" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.03l3.71-3.8a.75.75 0 1 1 1.08 1.04l-4.24 4.34a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
                                 </div>
@@ -202,30 +209,12 @@
                         </div>
                     </section>
 
-                    <section class="fuel-edit-section" aria-labelledby="notesHeading">
-                        <div class="fuel-edit-section__heading">
-                            <span class="fuel-edit-section__icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 3h9l3 3v15H6V3Zm8 0v4h4M9 11h6M9 15h6"/></svg></span>
-                            <div><h2 id="notesHeading">Notes</h2><p>Additional specifications and operational notes.</p></div>
-                        </div>
-                        <div class="fuel-edit-grid">
-                            <div class="fuel-edit-field {{ $errors->has('specifications') ? 'is-invalid' : '' }}">
-                                <label for="specifications">Specifications</label>
-                                <div class="fuel-edit-control"><textarea id="specifications" name="specifications" placeholder="Vehicle specifications">{{ old('specifications', $vehicle->specifications) }}</textarea></div>
-                                @error('specifications')<p class="fuel-edit-error">{{ $message }}</p>@enderror
-                            </div>
-                            <div class="fuel-edit-field {{ $errors->has('remarks') ? 'is-invalid' : '' }}">
-                                <label for="remarks">Remarks</label>
-                                <div class="fuel-edit-control"><textarea id="remarks" name="remarks" placeholder="Add relevant remarks">{{ old('remarks', $vehicle->remarks) }}</textarea></div>
-                                @error('remarks')<p class="fuel-edit-error">{{ $message }}</p>@enderror
-                            </div>
-                        </div>
-                    </section>
                 </div>
 
                 <aside class="fuel-edit-photo" aria-label="Vehicle photo">
                     <div class="fuel-edit-photo__sticky">
                         <h2 class="fuel-edit-photo__title">Vehicle Photo</h2>
-                        <p class="fuel-edit-photo__subtitle">Current image and replacement upload.</p>
+                        <p class="fuel-edit-photo__subtitle">{{ $canEditAll ? 'Current image and replacement upload.' : 'Current vehicle image.' }}</p>
                         <div class="fuel-edit-photo__current">
                             @if($vehicle->image_url)
                                 <img src="{{ $vehicle->image_url }}" alt="Current photo of {{ $assetIdentifier }}">
@@ -236,13 +225,15 @@
                                 </div>
                             @endif
                         </div>
-                        @include('vehicles._document_upload_field', [
-                            'name' => 'image', 'id' => 'fuelAssetImage',
-                            'label' => $vehicle->image_url ? 'Upload New Image' : 'Vehicle Image',
-                            'allowPdf' => false,
-                        ])
-                        <p class="fuel-edit-help">JPG, PNG, GIF, or WebP. Maximum 5 MB.</p>
-                        @error('image')<p class="fuel-edit-error">{{ $message }}</p>@enderror
+                        @if($canEditAll)
+                            @include('vehicles._document_upload_field', [
+                                'name' => 'image', 'id' => 'fuelAssetImage',
+                                'label' => $vehicle->image_url ? 'Upload New Image' : 'Vehicle Image',
+                                'allowPdf' => false,
+                            ])
+                            <p class="fuel-edit-help">JPG, PNG, GIF, or WebP. Maximum 5 MB.</p>
+                            @error('image')<p class="fuel-edit-error">{{ $message }}</p>@enderror
+                        @endif
                     </div>
                 </aside>
             </div>
@@ -258,19 +249,21 @@
     </div>
 </div>
 
-@include('vehicles._document_upload_style')
-@include('vehicles._managed_option_script')
+@if($canEditAll)
+    @include('vehicles._document_upload_style')
+@endif
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('fuelAssetEditForm');
     const saveButton = document.getElementById('fuelAssetSaveButton');
-    const categoryInput = form?.querySelector('input[name="fuel_service_category"]');
+    const categoryInput = form?.querySelector('[name="fuel_service_category"]');
     const plateInput = document.getElementById('plate_number');
     const plateRequiredMark = document.getElementById('plateRequiredMark');
     const plateMachineryHint = document.getElementById('plateMachineryHint');
     const indexUrl = @json(route('fuel.assets.index'));
     const originalWasMachinery = @json($vehicle->isMachinery());
+    const canEditAll = @json($canEditAll);
     let initialState = '';
     let submitting = false;
 
@@ -294,7 +287,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function updatePlateRequirement() {
-        if (!plateInput || !categoryInput) return;
+        if (!canEditAll || !plateInput || !categoryInput) return;
         const isMachinery = String(categoryInput.value).trim().toLowerCase() === 'machinery';
         const required = !originalWasMachinery && !isMachinery;
         plateInput.required = required;

@@ -241,6 +241,9 @@ class FuelRecordController extends FuelController
                 'notes' => $validated['notes'] ?? null,
                 'user_id' => $request->user()->user_id,
                 'approval_status' => $request->user()->hasRole('fuel_staff') ? 'approved' : 'pending',
+                'approved_by' => $request->user()->hasRole('fuel_staff')
+                    ? $request->user()->user_id
+                    : null,
             ]);
 
             $this->saveStructuredData($record, $request);
@@ -317,6 +320,9 @@ class FuelRecordController extends FuelController
             'expense_amount' => $validated['expense_amount'],
             'notes' => $validated['notes'] ?? null,
             'approval_status' => $request->user()->hasRole('fuel_staff') ? 'approved' : 'pending',
+            'approved_by' => $request->user()->hasRole('fuel_staff')
+                ? $request->user()->user_id
+                : null,
             'approval_feedback' => null, // reset feedback on resubmit
         ]);
         $this->saveStructuredData($fuelRecord, $request);

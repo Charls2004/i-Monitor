@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\FuelStaffAsset;
 use App\Models\Vehicle;
+use App\Services\VehicleAssignmentService;
 use App\Support\FuelServiceCategories;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -102,7 +103,7 @@ class FuelAssetController extends FuelController
             ->values();
 
         $dbCategories = Vehicle::query()->whereNotNull('fuel_service_category')->pluck('fuel_service_category')->toArray();
-        $allCategories = array_unique(array_merge(\App\Support\FuelServiceCategories::all(), $dbCategories));
+        $allCategories = array_unique(array_merge(FuelServiceCategories::all(), $dbCategories));
         sort($allCategories);
 
         return view('fuel.assets.index', [
@@ -180,11 +181,11 @@ class FuelAssetController extends FuelController
     public function bulkCategorize(Request $request)
     {
         $validated = $request->validate([
-            'categorizations'           => ['nullable', 'array'],
+            'categorizations' => ['nullable', 'array'],
             'categorizations.*.vehicle_id' => ['required_with:categorizations', 'integer', 'exists:vehicles,vehicle_id'],
-            'categorizations.*.category'   => ['required_with:categorizations', 'string', 'max:255'],
-            'remove_ids'                => ['nullable', 'array'],
-            'remove_ids.*'              => ['integer', 'exists:vehicles,vehicle_id'],
+            'categorizations.*.category' => ['required_with:categorizations', 'string', 'max:255'],
+            'remove_ids' => ['nullable', 'array'],
+            'remove_ids.*' => ['integer', 'exists:vehicles,vehicle_id'],
         ]);
 
         $user = $request->user();
@@ -211,9 +212,13 @@ class FuelAssetController extends FuelController
         }
 
         $parts = [];
-        if ($updated) $parts[] = "{$updated} vehicle(s) categorized";
-        if ($removed) $parts[] = "{$removed} vehicle(s) removed";
-        $message = $parts ? implode(', ', $parts) . '.' : 'No changes made.';
+        if ($updated) {
+            $parts[] = "{$updated} vehicle(s) categorized";
+        }
+        if ($removed) {
+            $parts[] = "{$removed} vehicle(s) removed";
+        }
+        $message = $parts ? implode(', ', $parts).'.' : 'No changes made.';
 
         return back()->with('success', $message);
     }
@@ -282,7 +287,7 @@ class FuelAssetController extends FuelController
             'assigned_by_user_id' => $user->user_id,
         ]);
 
-        \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle);
+        VehicleAssignmentService::syncAssignmentsForVehicle($vehicle);
 
         $this->logFuelActivity(
             'fuel_asset_create',
@@ -298,19 +303,53 @@ class FuelAssetController extends FuelController
     {
         $this->ensureManagesVehicle($request, $vehicle->vehicle_id);
 
-        $dbCategories = Vehicle::query()->whereNotNull('fuel_service_category')->pluck('fuel_service_category')->toArray();
-        $allCategories = array_unique(array_merge(\App\Support\FuelServiceCategories::all(), $dbCategories));
-        sort($allCategories);
+        $canEditAll = $request->user()->hasRole('admin');
+        $allCategories = FuelServiceCategories::all();
+
+        if ($canEditAll) {
+            $dbCategories = Vehicle::query()->whereNotNull('fuel_service_category')->pluck('fuel_service_category')->toArray();
+            $allCategories = array_unique(array_merge($allCategories, $dbCategories));
+            sort($allCategories);
+        }
 
         return view('fuel.assets.edit', [
             'vehicle' => $vehicle,
             'categories' => $allCategories,
+            'canEditAll' => $canEditAll,
         ]);
     }
 
     public function update(Request $request, Vehicle $vehicle)
     {
         $this->ensureManagesVehicle($request, $vehicle->vehicle_id);
+
+        if (! $request->user()->hasRole('admin')) {
+            $validated = validator(
+                $request->only(['fuel_service_category']),
+                [
+                    'fuel_service_category' => [
+                        'required',
+                        'string',
+                        Rule::in(FuelServiceCategories::all()),
+                    ],
+                ]
+            )->validate();
+
+            $originalCategory = $vehicle->fuel_service_category;
+            $vehicle->update($validated);
+
+            if ($originalCategory !== $vehicle->fuel_service_category) {
+                $this->logFuelActivity(
+                    'fuel_asset_update',
+                    "Updated fuel asset #{$vehicle->vehicle_id} (fuel_service_category: "
+                        .($originalCategory ?? 'null')." → {$vehicle->fuel_service_category})"
+                );
+            }
+
+            return redirect()
+                ->route('fuel.assets.index')
+                ->with('success', 'Fuel service category updated successfully.');
+        }
 
         $isMachinery = $request->input('fuel_service_category') === FuelServiceCategories::MACHINERY
             || $vehicle->isMachinery();
@@ -348,29 +387,30 @@ class FuelAssetController extends FuelController
         // Only Admin can assign/change vehicle department
         if (! $request->user()->hasRole('admin')) {
             $validated['assigned_to'] = $vehicle->assigned_to;
-            $validated['department']  = $vehicle->department;
+            $validated['department'] = $vehicle->department;
         }
 
         $oldAssignedTo = $vehicle->assigned_to;
         $original = $vehicle->only(array_keys($validated));
         $vehicle->update($validated);
 
-        \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle, $oldAssignedTo);
+        VehicleAssignmentService::syncAssignmentsForVehicle($vehicle, $oldAssignedTo);
 
         $changes = collect($validated)
             ->filter(fn ($val, $key) => ($original[$key] ?? null) != $val)
-            ->map(fn ($val, $key) => "{$key}: " . ($original[$key] ?? 'null') . " → {$val}")
+            ->map(fn ($val, $key) => "{$key}: ".($original[$key] ?? 'null')." → {$val}")
             ->implode('; ');
 
         $this->logFuelActivity(
             'fuel_asset_update',
-            "Updated fuel asset #{$vehicle->vehicle_id}" . ($changes ? " ({$changes})" : '')
+            "Updated fuel asset #{$vehicle->vehicle_id}".($changes ? " ({$changes})" : '')
         );
 
         return redirect()
             ->route('fuel.assets.index')
             ->with('success', 'Asset updated successfully.');
     }
+
     /**
      * Show archived (unserviceable) managed assets.
      */

@@ -7,5 +7,6 @@ return [
     ],
     'approved_by' => [
         'name' => env('FUEL_REPORT_APPROVED_BY_NAME', 'LEONIDAS R. BAHAGUE'),
+        'title' => env('FUEL_REPORT_APPROVED_BY_TITLE', 'Municipal Mayor'),
     ],
 ];
