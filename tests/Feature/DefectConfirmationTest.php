@@ -103,7 +103,7 @@ class DefectConfirmationTest extends TestCase
 
         $page = $this->actingAs($staff)->get(route('maintenance.index'));
         $page->assertOk()
-            ->assertSee('+ Report Defect')
+            ->assertSee('Report Defect')
             ->assertSee('Department Head')
             ->assertSee($head->name);
 

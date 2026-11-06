@@ -30,7 +30,7 @@
                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
                 </svg>
-                + Report Defect
+                Report Defect
             </button>
         @endif
         <a href="{{ route('driver.defects.archived') }}" class="maint-btn-action" style="background: #f3f4f6; color: #374151; border: 1px solid #d1d5db;">

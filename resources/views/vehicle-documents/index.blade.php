@@ -72,31 +72,42 @@
                         Vehicle (Registration)
                     </label>
                     <div class="maint-field__box maint-field__box--vehicle">
-                        <input type="text" id="vehicleSearchReg" onkeyup="filterVehiclesReg()" placeholder="Search plate...">
-                        <select name="vehicle_id" id="vehicleSelectReg" required size="5" onchange="updateCRNumber()">
+                        <input type="text" id="vehicleSearchReg" onkeyup="filterVehiclesReg()" placeholder="Search plate or category...">
+                        <select name="vehicle_id" id="vehicleSelectReg" required size="5" onchange="updateRegVehicleFields()">
                             @foreach($vehicles as $vehicle)
-                                @if($vehicle->vehicle_type !== 'floater')
-                                    <option value="{{ $vehicle->vehicle_id }}" data-cr="{{ $vehicle->latestRegistration->cr_number ?? '' }}" {{ (string)($selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $vehicle->plate_number }}</option>
+                                @if(!in_array($vehicle->vehicle_type, ['floater', 'machinery'], true))
+                                    @php
+                                        $label = $vehicle->plate_number . ' (' . str_replace('_', ' ', $vehicle->vehicle_type) . ')';
+                                    @endphp
+                                    <option value="{{ $vehicle->vehicle_id }}" data-or="{{ $vehicle->latestRegistration->or_number ?? '' }}" data-cr="{{ $vehicle->latestRegistration->cr_number ?? '' }}" {{ (string)($selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $label }}</option>
                                 @endif
                             @endforeach
                         </select>
                     </div>
-                    <p class="maint-field__hint">Floaters are excluded. Type to filter.</p>
+                    @error('vehicle_id')
+                        <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                    @enderror
+                    <p class="maint-field__hint">Floater and heavy equipment vehicles are excluded. Type to filter.</p>
                 </div>
-
 
                 <div class="maint-field-row-2">
                     <div class="maint-field">
                         <label class="maint-field__label">Official Receipt Number (OR)</label>
                         <div class="maint-field__box">
-                            <input type="text" name="or_number" placeholder="OR Number" required>
+                            <input type="text" name="or_number" value="{{ old('or_number') }}" placeholder="OR Number" required>
                         </div>
+                        @error('or_number')
+                            <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div class="maint-field">
                         <label class="maint-field__label">Certificate of Registration Number (CR)</label>
                         <div class="maint-field__box">
-                            <input type="text" name="cr_number" placeholder="CR Number" required>
+                            <input type="text" name="cr_number" value="{{ old('cr_number') }}" placeholder="CR Number" required>
                         </div>
+                        @error('cr_number')
+                            <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
 
@@ -104,14 +115,20 @@
                     <div class="maint-field">
                         <label class="maint-field__label">Issue Date</label>
                         <div class="maint-field__box">
-                            <input type="date" name="issue_date" required>
+                            <input type="date" name="issue_date" value="{{ old('issue_date') }}" required>
                         </div>
+                        @error('issue_date')
+                            <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div class="maint-field">
                         <label class="maint-field__label">Expiry Date</label>
                         <div class="maint-field__box">
-                            <input type="date" name="expiry_date" required>
+                            <input type="date" name="expiry_date" value="{{ old('expiry_date') }}" required>
                         </div>
+                        @error('expiry_date')
+                            <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
 
@@ -121,7 +138,41 @@
                         Amount (PHP)
                     </label>
                     <div class="maint-field__box">
-                        <input type="number" step="0.01" name="amount" placeholder="0.00" required>
+                        <input type="number" step="0.01" name="amount" value="{{ old('amount') }}" placeholder="0.00" required>
+                    </div>
+                    @error('amount')
+                        <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="maint-form-section">
+                    <p class="maint-form-section__title">Registration Documents</p>
+                    <p class="maint-form-section__hint">Upload images only (JPG, JPEG, PNG, max 5MB). OR is required; CR is optional.</p>
+                    <div class="grid grid-cols-1 gap-3">
+                        <div>
+                            @include('vehicles._document_upload_field', [
+                                'name' => 'or_document',
+                                'label' => 'OR (Official Receipt) Image',
+                                'required' => true,
+                                'accept' => 'image/jpeg,image/png',
+                                'uploadBtnLabel' => 'Upload File',
+                            ])
+                            @error('or_document')
+                                <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            @include('vehicles._document_upload_field', [
+                                'name' => 'cr_document',
+                                'label' => 'CR (Certificate of Registration) Image',
+                                'required' => false,
+                                'accept' => 'image/jpeg,image/png',
+                                'uploadBtnLabel' => 'Upload File',
+                            ])
+                            @error('cr_document')
+                                <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
                 </div>
 
@@ -139,8 +190,8 @@
                         Vehicle (Insurance)
                     </label>
                     <div class="maint-field__box maint-field__box--vehicle">
-                        <input type="text" id="vehicleSearchIns" onkeyup="filterVehiclesIns()" placeholder="Search plate...">
-                        <select name="vehicle_id" id="vehicleSelectIns" required size="5">
+                        <input type="text" id="vehicleSearchIns" onkeyup="filterVehiclesIns()" placeholder="Search plate or category...">
+                        <select name="vehicle_id" id="vehicleSelectIns" required size="5" onchange="updateInsVehicleFields()">
                             @foreach($vehicles as $vehicle)
                                 @php
                                     $label = $vehicle->display_identifier;
@@ -150,58 +201,82 @@
                                         $label .= ' (' . str_replace('_', ' ', $vehicle->vehicle_type) . ')';
                                     }
                                 @endphp
-                                <option value="{{ $vehicle->vehicle_id }}" {{ (string)($selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $label }}</option>
+                                <option value="{{ $vehicle->vehicle_id }}" data-provider="{{ $vehicle->latestInsurance->provider ?? '' }}" data-policy="{{ $vehicle->latestInsurance->policy_number ?? '' }}" {{ (string)($selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
+                    @error('vehicle_id')
+                        <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                    @enderror
                     <p class="maint-field__hint">All vehicles are included. Type to filter.</p>
                 </div>
 
                 <div class="maint-field">
                     <label class="maint-field__label">Provider</label>
                     <div class="maint-field__box">
-                        <input type="text" name="provider" placeholder="Insurance Company" required>
+                        <input type="text" name="provider" value="{{ old('provider') }}" placeholder="Insurance Company" required>
                     </div>
+                    @error('provider')
+                        <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="maint-field">
                     <label class="maint-field__label">Policy Number</label>
                     <div class="maint-field__box">
-                        <input type="text" name="policy_number" placeholder="Policy No. (e.g. 123-456)" required>
+                        <input type="text" name="policy_number" value="{{ old('policy_number') }}" placeholder="Policy No. (e.g. 123-456)" required>
                     </div>
+                    @error('policy_number')
+                        <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="maint-field-row-2">
                     <div class="maint-field">
                         <label class="maint-field__label">Issue Date</label>
                         <div class="maint-field__box">
-                            <input type="date" name="issue_date" required>
+                            <input type="date" name="issue_date" value="{{ old('issue_date') }}" required>
                         </div>
+                        @error('issue_date')
+                            <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div class="maint-field">
                         <label class="maint-field__label">Expiry Date</label>
                         <div class="maint-field__box">
-                            <input type="date" name="expiry_date" required>
+                            <input type="date" name="expiry_date" value="{{ old('expiry_date') }}" required>
                         </div>
+                        @error('expiry_date')
+                            <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
 
                 <div class="maint-field">
                     <label class="maint-field__label">Amount (PHP)</label>
                     <div class="maint-field__box">
-                        <input type="number" step="0.01" name="amount" placeholder="0.00" required>
+                        <input type="number" step="0.01" name="amount" value="{{ old('amount') }}" placeholder="0.00" required>
                     </div>
+                    @error('amount')
+                        <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="maint-form-section">
                     <p class="maint-form-section__title">Upload Insurance Document</p>
-                    <p class="maint-form-section__hint">Optional. Max 5MB. Replaces previous policy file.</p>
+                    <p class="maint-form-section__hint">Required. Max 5MB. Images only (JPG, JPEG, PNG). Replaces previous policy file.</p>
                     <div class="grid grid-cols-1">
                         @include('vehicles._document_upload_field', [
                             'name' => 'insurance_document',
                             'label' => 'Insurance Document',
-                            'allowPdf' => true,
+                            'required' => true,
+                            'accept' => 'image/jpeg,image/png',
+                            'uploadBtnLabel' => 'Upload File',
+                            'allowPdf' => false,
                         ])
+                        @error('insurance_document')
+                            <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
 
@@ -552,19 +627,33 @@
         }
     }
 
-    function updateCRNumber() {
+    function updateRegVehicleFields() {
         const select = document.getElementById('vehicleSelectReg');
-        const crInput = document.querySelector('input[name="cr_number"]');
-        if (select && crInput) {
-            const selectedOption = select.options[select.selectedIndex];
-            if (selectedOption) {
-                const crNumber = selectedOption.getAttribute('data-cr');
-                if (crNumber) {
-                    crInput.value = crNumber;
-                } else {
-                    crInput.value = '';
-                }
-            }
+        const orInput = document.querySelector('#formRegistration input[name="or_number"]');
+        const crInput = document.querySelector('#formRegistration input[name="cr_number"]');
+        if (!select) return;
+        const selectedOption = select.options[select.selectedIndex];
+        if (selectedOption && select.value) {
+            if (orInput) orInput.value = selectedOption.getAttribute('data-or') || '';
+            if (crInput) crInput.value = selectedOption.getAttribute('data-cr') || '';
+        } else {
+            if (orInput) orInput.value = '';
+            if (crInput) crInput.value = '';
+        }
+    }
+
+    function updateInsVehicleFields() {
+        const select = document.getElementById('vehicleSelectIns');
+        const providerInput = document.querySelector('#formInsurance input[name="provider"]');
+        const policyInput = document.querySelector('#formInsurance input[name="policy_number"]');
+        if (!select) return;
+        const selectedOption = select.options[select.selectedIndex];
+        if (selectedOption && select.value) {
+            if (providerInput) providerInput.value = selectedOption.getAttribute('data-provider') || '';
+            if (policyInput) policyInput.value = selectedOption.getAttribute('data-policy') || '';
+        } else {
+            if (providerInput) providerInput.value = '';
+            if (policyInput) policyInput.value = '';
         }
     }
 
@@ -581,6 +670,11 @@
         const select = document.getElementById(formId);
         if (select) {
             select.value = String(vehicleId);
+            if (docType.toLowerCase() === 'registration') {
+                updateRegVehicleFields();
+            } else {
+                updateInsVehicleFields();
+            }
         }
         document.getElementById('record-document-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         select?.focus();
@@ -590,28 +684,36 @@
     document.addEventListener('DOMContentLoaded', function () {
         const urlParams = new URLSearchParams(window.location.search);
         const vehicleId = urlParams.get('vehicle_id');
-        if (vehicleId) {
-            const docType = '{{ $type }}';
-            const formId = docType === 'registration' ? 'vehicleSelectReg' : 'vehicleSelectIns';
-            const select = document.getElementById(formId);
-            const selectedRow = document.querySelector(`[data-vehicle-row="${String(vehicleId)}"]`);
-            if (select) {
-                select.value = String(vehicleId);
-                const selectedOption = select.querySelector(`option[value="${String(vehicleId)}"]`);
-                if (selectedOption) {
-                    selectedOption.scrollIntoView({ block: 'nearest' });
-                }
-                document.getElementById('record-document-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                select.focus();
-                
-                if (docType === 'registration') {
-                    updateCRNumber();
-                }
+        const docType = '{{ $type }}';
+        const formId = docType === 'registration' ? 'vehicleSelectReg' : 'vehicleSelectIns';
+        const select = document.getElementById(formId);
+
+        if (vehicleId && select) {
+            select.value = String(vehicleId);
+            const selectedOption = select.querySelector(`option[value="${String(vehicleId)}"]`);
+            if (selectedOption) {
+                selectedOption.scrollIntoView({ block: 'nearest' });
             }
+            const selectedRow = document.querySelector(`[data-vehicle-row="${String(vehicleId)}"]`);
             if (selectedRow) {
                 selectedRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
+            document.getElementById('record-document-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            select.focus();
         }
+
+        // Autofill on load if vehicle is selected and not restoring old() values
+        @if(!old('or_number') && !old('cr_number'))
+        if (docType === 'registration' && select && select.value) {
+            updateRegVehicleFields();
+        }
+        @endif
+
+        @if(!old('provider') && !old('policy_number'))
+        if (docType === 'insurance' && select && select.value) {
+            updateInsVehicleFields();
+        }
+        @endif
     });
 
     // Auto-clear forms after successful save
@@ -734,7 +836,7 @@
         const input = getFileInput(name);
         if (!input) return;
         input.setAttribute('capture', 'environment');
-        input.accept = 'image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp';
+        input.accept = 'image/jpeg,image/png';
         input.click();
     }
 

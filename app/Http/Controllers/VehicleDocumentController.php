@@ -10,6 +10,7 @@ use App\Models\Vehicle;
 use App\Models\Document;
 use App\Services\VehicleDocumentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class VehicleDocumentController extends Controller
@@ -38,7 +39,7 @@ class VehicleDocumentController extends Controller
         }
 
         // Get vehicles for dropdown select lists (exclude machinery — managed by Fuel Staff only)
-        $vehicles = Vehicle::with('latestRegistration')
+        $vehicles = Vehicle::with(['latestRegistration', 'latestInsurance'])
             ->where('vehicle_type', '!=', 'machinery')
             ->orderBy('plate_number')
             ->get();
@@ -46,15 +47,18 @@ class VehicleDocumentController extends Controller
         $merged = collect();
 
         if ($type === 'registration') {
-            // Get latest registration record per vehicle
+            // Get latest registration record per vehicle (excluding floaters and machinery)
             $latestRegistrationIds = Registration::selectRaw('MAX(registration_id) as registration_id')
+                ->whereHas('vehicle', function ($q) {
+                    $q->whereNotIn('vehicle_type', ['floater', 'machinery']);
+                })
                 ->groupBy('vehicle_id')
                 ->pluck('registration_id');
 
             $registrationsQuery = Registration::with(['vehicle.documents'])
                 ->whereIn('registration_id', $latestRegistrationIds)
                 ->whereHas('vehicle', function ($q) {
-                    $q->where('vehicle_type', '!=', 'machinery');
+                    $q->whereNotIn('vehicle_type', ['floater', 'machinery']);
                 });
 
             if ($search) {
@@ -144,45 +148,56 @@ class VehicleDocumentController extends Controller
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'amount' => ['required', 'numeric', 'min:0'],
-            'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
-            'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'or_document' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ], [
+            'or_document.required' => 'The OR (Official Receipt) image is required.',
+            'or_document.mimes' => 'The OR image must be a valid image file (JPG, JPEG, or PNG). PDFs are not allowed.',
+            'or_document.max' => 'The OR image may not be greater than 5MB.',
+            'cr_document.mimes' => 'The CR image must be a valid image file (JPG, JPEG, or PNG). PDFs are not allowed.',
+            'cr_document.max' => 'The CR image may not be greater than 5MB.',
+            'expiry_date.after' => 'The expiry date must be a date after the issue date.',
         ]);
 
         $vehicle = Vehicle::findOrFail($validated['vehicle_id']);
-        if ($vehicle->vehicle_type === 'floater') {
-            return back()->withErrors(['Floaters do not require registration.']);
+        if ($vehicle->vehicle_type === 'floater' || $vehicle->vehicle_type === 'machinery') {
+            return back()->withErrors(['vehicle_id' => 'Floater / heavy equipment vehicles do not require registration and cannot be registered.'])->withInput();
         }
 
-        $registration = Registration::create([
-            'vehicle_id' => $validated['vehicle_id'],
-            'or_number' => $validated['or_number'],
-            'cr_number' => $validated['cr_number'],
-            'issue_date' => $validated['issue_date'],
-            'expiry_date' => $validated['expiry_date'],
-            'amount' => $validated['amount'],
-        ]);
+        DB::transaction(function () use ($validated, $vehicle, $request) {
+            $registration = Registration::create([
+                'vehicle_id' => $validated['vehicle_id'],
+                'or_number' => $validated['or_number'],
+                'cr_number' => $validated['cr_number'],
+                'issue_date' => $validated['issue_date'],
+                'expiry_date' => $validated['expiry_date'],
+                'amount' => $validated['amount'],
+            ]);
 
-        if ($request->hasFile('or_document')) {
-            $this->vehicleDocuments->upload($vehicle->vehicle_id, 'or_document', $request->file('or_document'));
-        }
+            $vehicle->touch();
 
-        if ($request->hasFile('cr_document')) {
-            $this->vehicleDocuments->upload($vehicle->vehicle_id, 'cr_document', $request->file('cr_document'));
-        }
+            if ($request->hasFile('or_document')) {
+                $this->vehicleDocuments->upload($vehicle->vehicle_id, 'or_document', $request->file('or_document'));
+            }
 
-        Expense::create([
-            'vehicle_id' => $registration->vehicle_id,
-            'category' => 'registration',
-            'amount' => $registration->amount,
-            'expense_date' => $registration->issue_date,
-            'remarks' => 'Registration expense',
-        ]);
+            if ($request->hasFile('cr_document')) {
+                $this->vehicleDocuments->upload($vehicle->vehicle_id, 'cr_document', $request->file('cr_document'));
+            }
 
-        ActivityLog::create([
-            'user_id' => auth()->id(),
-            'action' => 'registration_create',
-            'description' => "Registration saved for {$vehicle->plate_number}.",
-        ]);
+            Expense::create([
+                'vehicle_id' => $registration->vehicle_id,
+                'category' => 'registration',
+                'amount' => $registration->amount,
+                'expense_date' => $registration->issue_date,
+                'remarks' => 'Registration expense',
+            ]);
+
+            ActivityLog::create([
+                'user_id' => auth()->id(),
+                'action' => 'registration_create',
+                'description' => "Registration saved for {$vehicle->plate_number}.",
+            ]);
+        });
 
         \Illuminate\Support\Facades\Artisan::call('check:expirations');
 
@@ -243,28 +258,46 @@ class VehicleDocumentController extends Controller
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'amount' => ['required', 'numeric', 'min:0'],
-            'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'insurance_document' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ], [
+            'insurance_document.required' => 'The insurance policy document image is required.',
+            'insurance_document.mimes' => 'The insurance document must be a valid image file (JPG, JPEG, or PNG). PDFs are not allowed.',
+            'insurance_document.max' => 'The insurance document must not exceed 5MB.',
+            'expiry_date.after' => 'The expiry date must be a date after the issue date.',
         ]);
 
-        $insurance = Insurance::create(collect($validated)->only([
-            'vehicle_id', 'provider', 'policy_number', 'issue_date', 'expiry_date', 'amount',
-        ])->all());
+        $vehicle = Vehicle::findOrFail($validated['vehicle_id']);
 
-        $this->vehicleDocuments->uploadFromRequest($request, $insurance->vehicle_id, self::INSURANCE_DOCUMENTS);
+        DB::transaction(function () use ($validated, $vehicle, $request) {
+            $insurance = Insurance::create([
+                'vehicle_id' => $validated['vehicle_id'],
+                'provider' => $validated['provider'],
+                'policy_number' => $validated['policy_number'],
+                'issue_date' => $validated['issue_date'],
+                'expiry_date' => $validated['expiry_date'],
+                'amount' => $validated['amount'],
+            ]);
 
-        Expense::create([
-            'vehicle_id' => $insurance->vehicle_id,
-            'category' => 'insurance',
-            'amount' => $insurance->amount,
-            'expense_date' => $insurance->issue_date,
-            'remarks' => 'Insurance expense',
-        ]);
+            $vehicle->touch();
 
-        ActivityLog::create([
-            'user_id' => auth()->id(),
-            'action' => 'insurance_create',
-            'description' => "Insurance record #{$insurance->insurance_id} created.",
-        ]);
+            if ($request->hasFile('insurance_document')) {
+                $this->vehicleDocuments->upload($vehicle->vehicle_id, 'insurance_document', $request->file('insurance_document'));
+            }
+
+            Expense::create([
+                'vehicle_id' => $insurance->vehicle_id,
+                'category' => 'insurance',
+                'amount' => $insurance->amount,
+                'expense_date' => $insurance->issue_date,
+                'remarks' => 'Insurance expense',
+            ]);
+
+            ActivityLog::create([
+                'user_id' => auth()->id(),
+                'action' => 'insurance_create',
+                'description' => "Insurance saved for {$vehicle->plate_number} (Policy: {$insurance->policy_number}).",
+            ]);
+        });
 
         \Illuminate\Support\Facades\Artisan::call('check:expirations');
 
