@@ -130,7 +130,10 @@
                                     </div>
                                 </td>
                                 <td class="px-3 py-3 whitespace-nowrap">
-                                    @if($u->role === 'department_head')
+                                    @if($u->canSwitchRole())
+                                        <span class="maint-badge maint-badge--paid">DEPT HEAD</span>
+                                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold bg-blue-100 text-blue-800 border border-blue-300 ml-1">DUAL ROLE</span>
+                                    @elseif($u->role === 'department_head')
                                         <span class="maint-badge maint-badge--paid">DEPT HEAD</span>
                                     @elseif($u->role === 'driver')
                                         <span class="maint-badge maint-badge--info">Driver</span>

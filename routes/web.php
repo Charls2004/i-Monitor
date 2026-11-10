@@ -61,6 +61,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/settings', [ProfileSettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [ProfileSettingsController::class, 'update'])->name('settings.update');
+    Route::post('/switch-role', [ProfileSettingsController::class, 'switchRole'])->name('switch-role');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/document-updates/{type}/{vehicleId}', [DashboardController::class, 'updateDocument'])->name('dashboard.update-document');

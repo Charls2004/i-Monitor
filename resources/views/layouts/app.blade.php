@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -681,7 +681,7 @@ document.addEventListener('keydown', function(e) {
         <!-- NAVIGATION -->
         <nav class="sidebar-nav px-3 py-4 space-y-0.5">
     @php
-        $role = auth()->user()->role;
+        $role = auth()->user()->currentRole();
         $navLink = fn (bool $active) => 'flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ' . ($active ? 'bg-slate-800 text-blue-400' : 'text-slate-300 hover:bg-slate-800 hover:text-white');
         $navIcon = 'h-5 w-5 flex-shrink-0';
     @endphp
@@ -961,26 +961,59 @@ document.addEventListener('keydown', function(e) {
 
         <!-- USER PROFILE (pinned bottom) -->
         <div class="sidebar-footer space-y-3">
-            <a href="{{ route('settings.index') }}" class="flex items-center gap-3 min-w-0 rounded-lg bg-slate-800/60 px-2 py-2 hover:bg-slate-700/80 transition-colors group" title="Account settings">
-                <div class="w-9 h-9 flex-shrink-0 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white text-sm font-bold shadow-md ring-2 ring-blue-400/30 group-hover:ring-blue-300/50">
-                    {{ substr(auth()->user()->name, 0, 1) }}
-                </div>
-                <div class="min-w-0 flex-1">
-                    <p class="text-sm font-medium text-white truncate group-hover:text-blue-100">{{ auth()->user()->name }}</p>
-                    <p class="text-xs text-slate-400 truncate group-hover:text-slate-300">
-                        @if(auth()->user()->role === 'admin') Administrator
-                        @elseif(auth()->user()->role === 'staff1') Staff · Registration
-                        @elseif(auth()->user()->role === 'staff2') Staff · Maintenance
-                        @elseif(auth()->user()->role === 'fuel_staff') Fuel Staff
-                        @elseif(auth()->user()->role === 'driver') Driver
-                        @elseif(auth()->user()->role === 'department_head') Department Head
+            @php $__au = auth()->user(); $__ar = $__au->currentRole(); @endphp
+
+            <div class="relative" id="sidebarUserCardWrap">
+                <button type="button" id="sidebarUserCardBtn" class="w-full flex items-center gap-3 min-w-0 rounded-lg bg-slate-800/60 px-2 py-2 hover:bg-slate-700/80 transition-colors group" title="Account menu">
+                    <div class="w-9 h-9 flex-shrink-0 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white text-sm font-bold shadow-md ring-2 ring-blue-400/30 group-hover:ring-blue-300/50">
+                        {{ substr($__au->name, 0, 1) }}
+                    </div>
+                    <div class="min-w-0 flex-1 text-left">
+                        <p class="text-sm font-medium text-white truncate group-hover:text-blue-100">{{ $__au->name }}</p>
+                        <p class="text-xs text-slate-400 truncate group-hover:text-slate-300">
+                            @if($__ar === "admin") Administrator
+                            @elseif($__ar === "staff1") Staff &middot; Registration
+                            @elseif($__ar === "staff2") Staff &middot; Maintenance
+                            @elseif($__ar === "fuel_staff") Fuel Staff
+                            @elseif($__ar === "driver") Driver
+                            @elseif($__ar === "department_head") Department Head
+                            @endif
+                            @if($__au->canSwitchRole())
+                            <span class="ml-1 inline-flex items-center rounded px-1 py-0.5 text-[10px] font-semibold bg-blue-900/60 text-blue-300 ring-1 ring-blue-700/50">DUAL</span>
+                            @endif
+                        </p>
+                    </div>
+                    <svg id="sidebarChevron" class="h-4 w-4 flex-shrink-0 text-slate-500 group-hover:text-slate-300 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+
+                <div id="sidebarUserDropdown" class="hidden absolute left-0 right-0 rounded-lg bg-slate-800 border border-slate-700 shadow-2xl overflow-hidden" style="bottom: calc(100% + 8px); left: 0; right: 0; z-index: 50;">
+                    @if($__au->canSwitchRole())
+                    <div class="px-4 pt-2.5 pb-1">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Switch Role</p>
+                    </div>
+                    @foreach($__au->availableRoles() as $__sr)
+                        @if($__sr !== $__ar)
+                        <form method="POST" action="{{ route('switch-role') }}">
+                            @csrf
+                            <input type="hidden" name="role" value="{{ $__sr }}">
+                            <button type="submit" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-blue-300 hover:bg-blue-600/20 hover:text-white transition-colors cursor-pointer text-left">
+                                <svg class="h-4 w-4 text-blue-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                                <span>Switch to {{ $__sr === "admin" ? "Administrator" : "Department Head" }}</span>
+                            </button>
+                        </form>
                         @endif
-                    </p>
+                    @endforeach
+                    <div class="border-t border-slate-700/80 my-1"></div>
+                    @endif
+
+                    <a href="{{ route('settings.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-700 hover:text-white transition-colors">
+                        <svg class="h-4 w-4 text-slate-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <span>Account Settings</span>
+                    </a>
                 </div>
-                <svg class="h-4 w-4 flex-shrink-0 text-slate-500 group-hover:text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-            </a>
+            </div>
 
             <button type="button" id="logoutSidebarBtn" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 border border-slate-600 rounded-lg text-sm font-semibold text-slate-200 bg-slate-800 hover:bg-red-950/40 hover:text-red-300 hover:border-red-500/40 transition-all duration-200 group cursor-pointer">
                 <svg class="h-5 w-5 flex-shrink-0 text-slate-400 group-hover:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -1199,6 +1232,25 @@ document.addEventListener('keydown', function(e) {
 <script src="{{ asset('js/live-search.js') }}"></script>
 
 @yield('scripts')
+<script>
+(function () {
+    var btn = document.getElementById('sidebarUserCardBtn');
+    var dropdown = document.getElementById('sidebarUserDropdown');
+    var chevron = document.getElementById('sidebarChevron');
+    if (!btn || !dropdown) return;
+    btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var hidden = dropdown.classList.contains('hidden');
+        dropdown.classList.toggle('hidden', !hidden);
+        if (chevron) chevron.style.transform = hidden ? 'rotate(180deg)' : '';
+    });
+    document.addEventListener('click', function () {
+        dropdown.classList.add('hidden');
+        if (chevron) chevron.style.transform = '';
+    });
+    dropdown.addEventListener('click', function (e) { e.stopPropagation(); });
+})();
+</script>
 @stack('scripts')
 
 <div id="appDialog" class="app-dialog hidden app-dialog--info" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">

@@ -92,6 +92,11 @@ class LoginController extends Controller
 
         $user = $request->user();
 
+        // Seed the active role in the session so that all role checks go
+        // through currentRole() from this point on. Dual-role accounts
+        // always default to their primary stored role (admin) on fresh login.
+        $request->session()->put('active_role', $user->role);
+
         if ($user->must_change_password) {
             return redirect()
                 ->route('settings.index')

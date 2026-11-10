@@ -108,6 +108,9 @@
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     @if($u->role === 'admin')
                                         <span class="maint-badge maint-badge--info">Admin</span>
+                                        @if($u->canSwitchRole())
+                                            <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold bg-blue-100 text-blue-800 border border-blue-300 ml-1">DUAL ROLE</span>
+                                        @endif
                                     @elseif($u->role === 'staff1')
                                         <span class="maint-badge maint-badge--paid">Staff 1</span>
                                     @elseif($u->role === 'staff2')

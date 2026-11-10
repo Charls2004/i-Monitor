@@ -362,7 +362,7 @@ class WithdrawalSlipController extends FuelController
     {
         $user = $request->user();
 
-        if (! in_array($user->role, ['department_head', 'admin'], true)) {
+        if (! $user->hasAnyRole(['department_head', 'admin'])) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -373,6 +373,12 @@ class WithdrawalSlipController extends FuelController
                 422,
                 'This withdrawal slip is not awaiting department head approval.'
             );
+
+            // Phase 4: Self-approval prevention. A dual-role user acting as
+            // Department Head must not approve a slip they filed themselves.
+            if ((int) $withdrawalSlip->user_id === (int) $user->user_id) {
+                abort(403, 'You cannot approve a withdrawal slip that you created yourself.');
+            }
         }
 
         $withdrawalSlip->update([
@@ -415,7 +421,7 @@ class WithdrawalSlipController extends FuelController
     {
         $user = $request->user();
 
-        if (! in_array($user->role, ['fuel_staff', 'admin'], true)) {
+        if (! $user->hasAnyRole(['fuel_staff', 'admin'])) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -453,7 +459,7 @@ class WithdrawalSlipController extends FuelController
     {
         $user = $request->user();
 
-        if (! in_array($user->role, ['department_head', 'fuel_staff', 'admin'], true)) {
+        if (! $user->hasAnyRole(['department_head', 'fuel_staff', 'admin'])) {
             abort(403, 'Unauthorized action.');
         }
 

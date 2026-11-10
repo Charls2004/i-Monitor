@@ -28,11 +28,11 @@ class DefectReportController extends Controller
         $user = auth()->user();
 
         // Enforce Driver or Department Head authorization
-        if (!in_array($user->role, ['driver', 'department_head'])) {
+        if (!$user->hasAnyRole(['driver', 'department_head'])) {
             abort(403, 'Unauthorized action.');
         }
 
-        $isDepartmentHead = ($user->role === 'department_head');
+        $isDepartmentHead = ($user->hasRole('department_head'));
         $departmentDrivers = collect();
         $driverVehicleMap = [];
 
@@ -204,14 +204,14 @@ class DefectReportController extends Controller
         $user = $request->user();
 
         // Enforce Driver or Department Head authorization
-        if (!in_array($user->role, ['driver', 'department_head'])) {
+        if (!$user->hasAnyRole(['driver', 'department_head'])) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => 'Unauthorized action.'], 403);
             }
             abort(403, 'Unauthorized action.');
         }
 
-        if ($user->role === 'department_head') {
+        if ($user->hasRole('department_head')) {
             $driverId = $request->input('driver_id');
             if (!$driverId) {
                 return response()->json(['success' => false, 'message' => 'Please select a driver.'], 422);
@@ -264,7 +264,7 @@ class DefectReportController extends Controller
         ]);
 
         $report = DB::transaction(function () use ($user, $driver, $validated) {
-            $isOnBehalf = ($user->role === 'department_head');
+            $isOnBehalf = ($user->hasRole('department_head'));
             $status = $isOnBehalf ? 'awaiting_signature' : 'pending_approval';
 
             $report = DefectReport::create([
@@ -357,7 +357,7 @@ class DefectReportController extends Controller
 
         // AJAX response
         if ($request->expectsJson() || $request->ajax()) {
-            $isDepartmentHead = ($user->role === 'department_head');
+            $isDepartmentHead = ($user->hasRole('department_head'));
             if ($isDepartmentHead) {
                 $driverUserIds = User::where('department', $user->department)
                     ->where('role', 'driver')
@@ -456,7 +456,7 @@ class DefectReportController extends Controller
 
         // Allowed vehicles: include current defect vehicle, driver assigned vehicles, and dept vehicles
         $allowedVehicleIds = [$defect->vehicle_id];
-        if ($user->role === 'department_head') {
+        if ($user->hasRole('department_head')) {
             $deptVehicles = Vehicle::where('department', $user->department)->pluck('vehicle_id')->toArray();
             $driverAssigned = DriverVehicleAssignment::where('user_id', $defect->reported_by)->pluck('vehicle_id')->toArray();
             $allowedVehicleIds = array_values(array_unique(array_merge($allowedVehicleIds, $deptVehicles, $driverAssigned)));
@@ -503,7 +503,7 @@ class DefectReportController extends Controller
         $defect->load(['vehicle', 'reporter', 'items']);
 
         if ($request->wantsJson() || $request->ajax()) {
-            $isDepartmentHead = ($user->role === 'department_head');
+            $isDepartmentHead = ($user->hasRole('department_head'));
             if ($isDepartmentHead) {
                 $driverUserIds = User::where('department', $user->department)
                     ->where('role', 'driver')
@@ -571,7 +571,7 @@ class DefectReportController extends Controller
         $defect->delete();
 
         if ($request->wantsJson() || $request->ajax()) {
-            $isDepartmentHead = ($user->role === 'department_head');
+            $isDepartmentHead = ($user->hasRole('department_head'));
             if ($isDepartmentHead) {
                 $driverUserIds = User::where('department', $user->department)
                     ->where('role', 'driver')
@@ -631,7 +631,7 @@ class DefectReportController extends Controller
     public function show(DefectReport $defect)
     {
         $user = auth()->user();
-        if ($user->role === 'driver' && $defect->reported_by !== $user->user_id) {
+        if ($user->hasRole('driver') && $defect->reported_by !== $user->user_id) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -957,13 +957,13 @@ class DefectReportController extends Controller
             abort(401, 'Unauthenticated.');
         }
 
-        if ($user->role === 'driver') {
+        if ($user->hasRole('driver')) {
             abort_unless($defect->reported_by === $user->user_id, 403, 'Unauthorized action.');
 
             return;
         }
 
-        if ($user->role === 'department_head') {
+        if ($user->hasRole('department_head')) {
             $ownsRequest = $defect->reported_by === $user->user_id;
             $sameDepartment = $defect->department === $user->department
                 || $defect->reporter?->department === $user->department;
