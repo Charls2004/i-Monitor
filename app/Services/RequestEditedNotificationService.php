@@ -31,6 +31,7 @@ class RequestEditedNotificationService
         'unit' => 'Unit',
         'particulars' => 'Particulars',
         'purpose' => 'Purpose',
+        'dept_head_id' => 'Department head',
     ];
 
     /**
@@ -82,7 +83,7 @@ class RequestEditedNotificationService
     /** @param array<string, mixed> $original */
     public function notifyFuel(FuelWithdrawalSlip $slip, User $editor, array $original): void
     {
-        $changes = $this->changesFor($original, $slip->getAttributes(), self::FUEL_FIELDS, ['date'], [], ['quantity']);
+        $changes = $this->changesFor($original, $slip->getAttributes(), self::FUEL_FIELDS, ['date'], [], ['quantity'], ['dept_head_id']);
 
         if ($changes === []) {
             return;
@@ -112,6 +113,7 @@ class RequestEditedNotificationService
      * @param array<int, string> $dateFields
      * @param array<int, string> $vehicleFields
      * @param array<int, string> $decimalFields
+     * @param array<int, string> $userFields
      * @return array<int, array{label: string, old: string, new: string}>
      */
     private function changesFor(
@@ -121,6 +123,7 @@ class RequestEditedNotificationService
         array $dateFields = [],
         array $vehicleFields = [],
         array $decimalFields = [],
+        array $userFields = [],
     ): array {
         $changes = [];
 
@@ -134,8 +137,8 @@ class RequestEditedNotificationService
 
             $changes[] = [
                 'label' => $label,
-                'old' => $this->formatValue($old, in_array($field, $dateFields, true), in_array($field, $vehicleFields, true), in_array($field, $decimalFields, true)),
-                'new' => $this->formatValue($new, in_array($field, $dateFields, true), in_array($field, $vehicleFields, true), in_array($field, $decimalFields, true)),
+                'old' => $this->formatValue($old, in_array($field, $dateFields, true), in_array($field, $vehicleFields, true), in_array($field, $decimalFields, true), in_array($field, $userFields, true)),
+                'new' => $this->formatValue($new, in_array($field, $dateFields, true), in_array($field, $vehicleFields, true), in_array($field, $decimalFields, true), in_array($field, $userFields, true)),
             ];
         }
 
@@ -210,7 +213,7 @@ class RequestEditedNotificationService
         return trim((string) $value);
     }
 
-    private function formatValue(mixed $value, bool $isDate = false, bool $isVehicle = false, bool $isDecimal = false): string
+    private function formatValue(mixed $value, bool $isDate = false, bool $isVehicle = false, bool $isDecimal = false, bool $isUser = false): string
     {
         if ($value === null || $value === '') {
             return 'None';
@@ -228,6 +231,10 @@ class RequestEditedNotificationService
 
         if ($isDecimal) {
             return number_format((float) $value, 2, '.', '');
+        }
+
+        if ($isUser) {
+            return User::find($value)?->name ?? "User #{$value}";
         }
 
         return Str::limit(preg_replace('/\s+/u', ' ', trim((string) $value)) ?: 'None', 160);

@@ -10,6 +10,7 @@ use App\Models\Vehicle;
 use App\Services\RequestEditedNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class WithdrawalSlipController extends FuelController
 {
@@ -102,7 +103,7 @@ class WithdrawalSlipController extends FuelController
         $search = $request->input('ws_search', '');
         $sort   = $request->input('ws_sort', 'latest');
 
-        $query = FuelWithdrawalSlip::query()->standalone()->active()->with(['fuelRecord', 'creator', 'departmentHead']);
+        $query = FuelWithdrawalSlip::query()->standalone()->active()->with(['fuelRecord', 'creator', 'departmentHead', 'createdBy']);
 
         if ($user->hasRole('driver')) {
             $query->where('user_id', $user->user_id);
@@ -131,27 +132,40 @@ class WithdrawalSlipController extends FuelController
         // Drivers list for the "New Slip" modal (non-driver roles only)
         $selectableDrivers = collect();
         $selectableDepartmentHeads = collect();
-        $departmentDriverMap = collect();
         if ($user->hasRole('department_head')) {
             $selectableDrivers = User::where('role', 'driver')
                 ->where('department', $user->department)
+                ->where('is_active', true)
                 ->orderBy('name')
-                ->get(['user_id', 'name']);
+                ->get(['user_id', 'name', 'department']);
         } elseif ($user->hasAnyRole(['admin', 'fuel_staff'])) {
             $selectableDrivers = User::where('role', 'driver')
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['user_id', 'name', 'department']);
-            $selectableDepartmentHeads = User::where('role', 'department_head')
-                ->where('is_active', true)
-                ->orderBy('department')->orderBy('name')
-                ->get(['user_id', 'name', 'department']);
-            $departmentDriverMap = $selectableDepartmentHeads->mapWithKeys(fn (User $head) => [
-                $head->user_id => $selectableDrivers->where('department', $head->department)
-                    ->map(fn (User $driver) => ['user_id' => $driver->user_id, 'name' => $driver->name])
-                    ->values()->all(),
-            ]);
         }
+
+        $selectableDepartmentHeads = User::query()
+            ->where('is_active', true)
+            ->where(function ($query): void {
+                $query->where('role', 'department_head')
+                    ->orWhere('secondary_role', 'department_head');
+            })
+            ->when(
+                $user->hasAnyRole(['driver', 'department_head']),
+                fn ($query) => $query->where('department', $user->department),
+            )
+            ->orderBy('department')->orderBy('name')
+            ->get(['user_id', 'name', 'department']);
+
+        $departmentHeadMap = $selectableDepartmentHeads
+            ->groupBy('department')
+            ->map(fn ($heads) => $heads->map(fn (User $head) => [
+                'user_id' => $head->user_id,
+                'name' => $head->name,
+                'department' => $head->department,
+            ])->values()->all());
+        $driverDepartmentMap = $selectableDrivers->pluck('department', 'user_id');
 
         return view('fuel.withdrawal-slip.index', [
             'managedAssets'       => $managedAssets,
@@ -167,7 +181,8 @@ class WithdrawalSlipController extends FuelController
             'wsSort'              => $sort,
             'selectableDrivers'   => $selectableDrivers,
             'selectableDepartmentHeads' => $selectableDepartmentHeads,
-            'departmentDriverMap' => $departmentDriverMap,
+            'departmentHeadMap'   => $departmentHeadMap,
+            'driverDepartmentMap' => $driverDepartmentMap,
         ]);
     }
 
@@ -192,8 +207,7 @@ class WithdrawalSlipController extends FuelController
         ]);
 
         $user = $request->user();
-        $targetDriver = null;
-        $selectedHead = null;
+        $targetDriver = $user->hasRole('driver') ? $user : null;
 
         if (! $user->hasRole('driver')) {
             $targetDriver = User::where('user_id', $validated['driver_id'] ?? null)
@@ -203,19 +217,24 @@ class WithdrawalSlipController extends FuelController
                 return back()->withInput()->withErrors(['driver_id' => 'Please select an active driver.']);
             }
 
-            $validated['driver_name'] = $targetDriver->name;
-        }
-
-        if ($user->hasAnyRole(['admin', 'fuel_staff'])) {
-            $selectedHead = User::where('user_id', $validated['department_head_id'] ?? null)
-                ->where('role', 'department_head')->where('is_active', true)->first();
-
-            if (! $selectedHead || $selectedHead->department !== $targetDriver->department) {
-                return back()->withInput()->withErrors([
-                    'department_head_id' => 'Select the department head assigned to the selected driver.',
+            if ($user->hasRole('department_head') && $targetDriver->department !== $user->department) {
+                throw ValidationException::withMessages([
+                    'driver_id' => 'Select a driver from your own department.',
                 ]);
             }
+        }
 
+        $validated['driver_name'] = $targetDriver->name;
+        $creatorRole = $user->currentRole();
+        $headIsLocked = in_array($creatorRole, ['driver', 'department_head'], true);
+        $selectedHead = $this->resolveDepartmentHead(
+            $targetDriver->department,
+            null,
+            $validated['department_head_id'] ?? null,
+            ! $headIsLocked && $user->hasAnyRole(['admin', 'fuel_staff']),
+        );
+
+        if ($user->hasAnyRole(['admin', 'fuel_staff'])) {
             $assignedVehicleIds = DriverVehicleAssignment::where('user_id', $targetDriver->user_id)
                 ->pluck('vehicle_id');
             $plateIsAssigned = Vehicle::whereIn('vehicle_id', $assignedVehicleIds)
@@ -239,6 +258,8 @@ class WithdrawalSlipController extends FuelController
             'issued_by' => $user->name,
             'user_id'   => $targetDriver?->user_id ?? $user->user_id,
             'dept_head_id' => $selectedHead?->user_id,
+            'created_by' => $user->user_id,
+            'created_by_role' => $creatorRole,
             'status'    => $status,
         ]);
 
@@ -387,6 +408,7 @@ class WithdrawalSlipController extends FuelController
             'status'                => 'pending_staff',
             'dept_head_id'          => $user->user_id,
             'dept_head_approved_at' => now(),
+            'resubmitted_at'        => null,
         ]);
 
         // Notify Fuel Staff
@@ -436,6 +458,7 @@ class WithdrawalSlipController extends FuelController
         $withdrawalSlip->update([
             'status'      => 'approved',
             'approved_by' => $user->name,
+            'resubmitted_at' => null,
         ]);
 
         if ($withdrawalSlip->user_id) {
@@ -465,29 +488,42 @@ class WithdrawalSlipController extends FuelController
             abort(403, 'Unauthorized action.');
         }
 
-        if ($user->hasRole('department_head')) {
-            $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
-            abort_unless(
-                $withdrawalSlip->isPendingDeptHead(),
-                422,
-                'This withdrawal slip cannot be declined at this stage.'
-            );
-        } elseif ($user->hasRole('fuel_staff')) {
-            abort_unless(
-                $withdrawalSlip->isPendingStaff(),
-                422,
-                'This withdrawal slip cannot be declined at this stage.'
-            );
-        }
-
         $validated = $request->validate([
             'feedback' => ['required', 'string', 'max:1000'],
         ]);
 
-        $withdrawalSlip->update([
-            'status'   => 'declined',
-            'feedback' => $validated['feedback'],
-        ]);
+        DB::transaction(function () use ($request, $user, $validated, $withdrawalSlip): void {
+            $lockedSlip = FuelWithdrawalSlip::query()
+                ->whereKey($withdrawalSlip->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($user->hasRole('department_head')) {
+                $this->ensureCanAccessWithdrawalSlip($request, $lockedSlip);
+                abort_unless(
+                    $lockedSlip->isPendingDeptHead(),
+                    422,
+                    'This withdrawal slip cannot be declined at this stage.'
+                );
+            } else {
+                abort_unless(
+                    $lockedSlip->isPendingStaff(),
+                    422,
+                    'This withdrawal slip cannot be declined at this stage.'
+                );
+            }
+
+            $lockedSlip->update([
+                'status' => 'declined',
+                'feedback' => $validated['feedback'],
+                'declined_by' => $user->user_id,
+                'declined_by_role' => $user->currentRole(),
+                'declined_at' => now(),
+                'resubmitted_at' => null,
+            ]);
+        });
+
+        $withdrawalSlip->refresh();
 
         if ($withdrawalSlip->user_id) {
             Notification::create([
@@ -517,6 +553,10 @@ class WithdrawalSlipController extends FuelController
             abort(403, 'Approved withdrawal slips cannot be edited.');
         }
 
+        if ($withdrawalSlip->isDeclined()) {
+            $this->ensureCanResubmitDeclinedSlip($request, $withdrawalSlip);
+        }
+
         return view('fuel.withdrawal-slip.edit', [
             'slip' => $withdrawalSlip,
         ]);
@@ -536,6 +576,10 @@ class WithdrawalSlipController extends FuelController
             abort(403, 'Approved withdrawal slips cannot be edited.');
         }
 
+        if ($withdrawalSlip->isDeclined()) {
+            $this->ensureCanResubmitDeclinedSlip($request, $withdrawalSlip);
+        }
+
         $validated = $request->validate([
             'slip_number' => ['nullable', 'string', 'max:50'],
             'date'        => ['required', 'date'],
@@ -547,9 +591,14 @@ class WithdrawalSlipController extends FuelController
             'unit'        => ['required', 'string', 'max:100'],
             'particulars' => ['required', 'string', 'max:255'],
             'purpose'     => ['nullable', 'string', 'max:1000'],
+            'driver_id'   => ['nullable', 'integer', 'exists:users,user_id'],
+            'department_head_id' => ['nullable', 'integer', 'exists:users,user_id'],
+            'resubmit_declined' => ['sometimes', 'boolean'],
         ]);
 
-        DB::transaction(function () use ($withdrawalSlip, $validated, $request): void {
+        $requestedDeclinedResubmission = $request->boolean('resubmit_declined');
+
+        DB::transaction(function () use ($withdrawalSlip, $validated, $request, $requestedDeclinedResubmission): void {
             $lockedSlip = FuelWithdrawalSlip::query()
                 ->whereKey($withdrawalSlip->getKey())
                 ->lockForUpdate()
@@ -559,8 +608,77 @@ class WithdrawalSlipController extends FuelController
                 abort(403, 'Approved withdrawal slips cannot be edited.');
             }
 
+            $user = $request->user();
+            $isDeclinedResubmission = $lockedSlip->isDeclined();
+
+            if (($requestedDeclinedResubmission || $withdrawalSlip->isDeclined()) && ! $isDeclinedResubmission) {
+                throw ValidationException::withMessages([
+                    'status' => 'This declined withdrawal slip has already been resubmitted.',
+                ]);
+            }
+
+            if ($isDeclinedResubmission) {
+                $this->ensureCanResubmitDeclinedSlip($request, $lockedSlip);
+            }
+
+            $targetDriver = $lockedSlip->creator;
+
+            if ($isDeclinedResubmission || $user->hasRole('driver')) {
+                $targetDriver = $lockedSlip->creator;
+            } elseif ($validated['driver_id'] ?? null) {
+                $targetDriver = User::query()
+                    ->whereKey($validated['driver_id'])
+                    ->where('role', 'driver')
+                    ->where('is_active', true)
+                    ->first();
+
+                if (! $targetDriver) {
+                    throw ValidationException::withMessages(['driver_id' => 'Select an active driver.']);
+                }
+
+                if ($user->hasRole('department_head') && $targetDriver->department !== $user->department) {
+                    throw ValidationException::withMessages(['driver_id' => 'Select a driver from your own department.']);
+                }
+            }
+
+            if (! $targetDriver) {
+                throw ValidationException::withMessages(['driver_id' => 'The request owner could not be determined.']);
+            }
+
+            $viewerMayChooseHead = ! $lockedSlip->isDepartmentHeadLocked()
+                && $user->hasAnyRole(['admin', 'fuel_staff']);
+            $selectedHead = $this->resolveDepartmentHead(
+                $targetDriver->department,
+                $lockedSlip->dept_head_id,
+                $validated['department_head_id'] ?? null,
+                $viewerMayChooseHead,
+            );
+
             $original = $lockedSlip->getOriginal();
-            $lockedSlip->update($validated);
+            $updateData = collect($validated)->except(['driver_id', 'department_head_id', 'resubmit_declined'])->all();
+            $updateData['user_id'] = $targetDriver->user_id;
+            $updateData['driver_name'] = $targetDriver->name;
+            $updateData['dept_head_id'] = $selectedHead->user_id;
+
+            if ($isDeclinedResubmission) {
+                $updateData['slip_number'] = $lockedSlip->slip_number;
+                $updateData['status'] = $user->hasRole('department_head')
+                    ? 'pending_staff'
+                    : 'pending_dept_head';
+                $updateData['resubmitted_at'] = now();
+                $updateData['revision_count'] = $lockedSlip->revision_count + 1;
+                $updateData['approved_by'] = null;
+
+                if ($user->hasRole('department_head')) {
+                    $updateData['dept_head_id'] = $user->user_id;
+                    $updateData['dept_head_approved_at'] = now();
+                } else {
+                    $updateData['dept_head_approved_at'] = null;
+                }
+            }
+
+            $lockedSlip->update($updateData);
+            $lockedSlip->unsetRelation('creator');
             app(RequestEditedNotificationService::class)->notifyFuel($lockedSlip, $request->user(), $original);
         });
 
@@ -578,6 +696,72 @@ class WithdrawalSlipController extends FuelController
         }
 
         return redirect()->route('fuel.withdrawal-slip.index')->with('success', "Withdrawal slip #{$slipNumber} updated.");
+    }
+
+    private function ensureCanResubmitDeclinedSlip(Request $request, FuelWithdrawalSlip $slip): void
+    {
+        $user = $request->user();
+
+        if (! $user->hasAnyRole(['driver', 'department_head'])) {
+            abort(403, 'Only the owning driver or their department head may edit a declined withdrawal slip.');
+        }
+
+        $this->ensureCanAccessWithdrawalSlip($request, $slip);
+    }
+
+    private function resolveDepartmentHead(
+        ?string $department,
+        ?int $savedHeadId,
+        ?int $submittedHeadId,
+        bool $mayChoose,
+    ): User {
+        if (! $department) {
+            throw ValidationException::withMessages([
+                'department_head_id' => 'The selected driver does not have a department.',
+            ]);
+        }
+
+        $headQuery = User::query()
+            ->where('department', $department)
+            ->where(function ($query): void {
+                $query->where('role', 'department_head')
+                    ->orWhere('secondary_role', 'department_head');
+            });
+
+        if ($mayChoose && $submittedHeadId) {
+            $submitted = (clone $headQuery)
+                ->where('is_active', true)
+                ->whereKey($submittedHeadId)
+                ->first();
+
+            if (! $submitted) {
+                throw ValidationException::withMessages([
+                    'department_head_id' => 'The selected department head does not belong to the request department.',
+                ]);
+            }
+
+            return $submitted;
+        }
+
+        if ($savedHeadId) {
+            $saved = (clone $headQuery)->whereKey($savedHeadId)->first();
+            if ($saved) {
+                return $saved;
+            }
+        }
+
+        $firstActive = (clone $headQuery)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->first();
+
+        if (! $firstActive) {
+            throw ValidationException::withMessages([
+                'department_head_id' => "No department head is assigned to {$department}.",
+            ]);
+        }
+
+        return $firstActive;
     }
 
     public function review(Request $request, FuelWithdrawalSlip $withdrawalSlip)

@@ -24,9 +24,16 @@ class FuelWithdrawalSlip extends Model
         'is_archived',
         'status',
         'feedback',
+        'declined_by',
+        'declined_by_role',
+        'declined_at',
+        'resubmitted_at',
+        'revision_count',
         'dept_head_approved_at',
         'dept_head_id',
         'user_id',
+        'created_by',
+        'created_by_role',
     ];
 
     protected function casts(): array
@@ -36,6 +43,9 @@ class FuelWithdrawalSlip extends Model
             'quantity' => 'decimal:2',
             'is_archived' => 'boolean',
             'dept_head_approved_at' => 'datetime',
+            'declined_at' => 'datetime',
+            'resubmitted_at' => 'datetime',
+            'revision_count' => 'integer',
         ];
     }
 
@@ -47,6 +57,22 @@ class FuelWithdrawalSlip extends Model
     public function departmentHead(): BelongsTo
     {
         return $this->belongsTo(User::class, 'dept_head_id', 'user_id');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by', 'user_id');
+    }
+
+    public function declinedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'declined_by', 'user_id');
+    }
+
+    public function isDepartmentHeadLocked(): bool
+    {
+        return $this->created_by_role === null
+            || in_array($this->created_by_role, ['driver', 'department_head'], true);
     }
 
     public function fuelRecord(): BelongsTo
@@ -82,6 +108,11 @@ class FuelWithdrawalSlip extends Model
     public function isDeclined(): bool
     {
         return in_array($this->status, ['declined', 'rejected'], true);
+    }
+
+    public function isRevised(): bool
+    {
+        return $this->resubmitted_at !== null;
     }
 
     public function scopeStandalone($query)

@@ -118,6 +118,41 @@
     background: #f8fafc;
 }
 
+.ws-slip-row--declined td,
+.ws-slip-row--declined:hover td {
+    background: #fff5f5;
+}
+.ws-slip-row--revised td,
+.ws-slip-row--revised:hover td {
+    background: #fff8e1;
+}
+.ws-slip-row--revised td:first-child {
+    border-left: 4px solid #f59e0b;
+}
+.ws-revised-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.5rem;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+.ws-revised-date {
+    margin-top: 0.25rem;
+    color: #92400e;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+.ws-previous-feedback {
+    margin-top: 0.2rem;
+    color: #78350f;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
 /* Slip number badge */
 .ws-slip-badge {
     display: inline-flex;
@@ -661,7 +696,18 @@
             </thead>
             <tbody>
                 @foreach($recentSlips as $slip)
-                <tr class="{{ $slip->isUsedInRecord() ? 'ws-slip-row--used' : '' }}">
+                @php
+                    $canEditDeclined = $slip->isDeclined() && (
+                        (auth()->user()->hasRole('driver') && (int) $slip->user_id === (int) auth()->id())
+                        || (auth()->user()->hasRole('department_head') && $slip->creator?->department === auth()->user()->department)
+                    );
+                    $rowClasses = collect([
+                        $slip->isUsedInRecord() ? 'ws-slip-row--used' : null,
+                        $slip->isDeclined() ? 'ws-slip-row--declined' : null,
+                        $slip->isRevised() ? 'ws-slip-row--revised' : null,
+                    ])->filter()->implode(' ');
+                @endphp
+                <tr class="{{ $rowClasses }}">
                     <td>
                         <span class="ws-slip-badge">
                             <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
@@ -675,7 +721,10 @@
                     <td>{{ $slip->unit ?? '—' }}</td>
                     <td>{{ $slip->particulars ?? '—' }}</td>
                     <td>
-                        @if($slip->status === 'pending_dept_head' || ($slip->status === 'pending' && $slip->creator?->role === 'driver'))
+                        @if($slip->isRevised())
+                            <span class="ws-revised-badge">Revised</span>
+                            <div class="ws-revised-date">Resubmitted {{ $slip->resubmitted_at->format('M d, Y g:i A') }}</div>
+                        @elseif($slip->status === 'pending_dept_head' || ($slip->status === 'pending' && $slip->creator?->role === 'driver'))
                             <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#fef3c7;color:#92400e;font-size:0.75rem;font-weight:600;border-radius:999px;">
                                 Pending Dept Head
                             </span>
@@ -698,12 +747,62 @@
                         @endif
                         @if($slip->isDeclined() && $slip->feedback)
                             <div class="text-xs text-red-600 mt-1 font-medium">Feedback: {{ $slip->feedback }}</div>
+                        @elseif($slip->isRevised() && $slip->feedback)
+                            <div class="ws-previous-feedback">Previous feedback: {{ $slip->feedback }}</div>
                         @endif
                     </td>
                     <td style="text-align:right; white-space:nowrap;">
                         <div class="maint-row-actions">
                             @if(auth()->user()->hasRole('driver'))
-                                @if($slip->isApproved())
+                                @if($canEditDeclined)
+                                    <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View"
+                                            data-id="{{ $slip->fuel_withdrawal_slip_id }}"
+                                            data-slip_number="{{ $slip->slip_number }}"
+                                            data-date="{{ $slip->date ? $slip->date->format('Y-m-d') : '' }}"
+                                            data-date_display="{{ $slip->date ? $slip->date->format('M d, Y') : '—' }}"
+                                            data-charged_to="{{ $slip->charged_to }}"
+                                            data-driver_name="{{ $slip->driver_name }}"
+                                            data-user_id="{{ $slip->user_id }}"
+                                            data-plate_number="{{ $slip->plate_number }}"
+                                            data-quantity="{{ $slip->quantity }}"
+                                            data-unit="{{ $slip->unit }}"
+                                            data-particulars="{{ $slip->particulars }}"
+                                            data-purpose="{{ $slip->purpose }}"
+                                            data-status="{{ $slip->status }}"
+                                            data-issued_by="{{ $slip->issued_by ?? $slip->creator?->name ?? '—' }}"
+                                            data-dept_head_id="{{ $slip->dept_head_id }}"
+                                            data-dept_head_name="{{ $slip->departmentHead?->name }}"
+                                            data-dept_head_department="{{ $slip->departmentHead?->department }}"
+                                            data-owner_department="{{ $slip->creator?->department }}"
+                                            data-created_by_role="{{ $slip->created_by_role }}"
+                                            data-can_edit="1"
+                                            data-can_approve="0"
+                                            onclick="openPreviewWsModal(this.dataset)">
+                                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    </button>
+                                    <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit" title="Edit and resubmit"
+                                            data-id="{{ $slip->fuel_withdrawal_slip_id }}"
+                                            data-status="{{ $slip->status }}"
+                                            data-slip_number="{{ $slip->slip_number }}"
+                                            data-date="{{ $slip->date ? $slip->date->format('Y-m-d') : '' }}"
+                                            data-charged_to="{{ $slip->charged_to }}"
+                                            data-driver_name="{{ $slip->driver_name }}"
+                                            data-user_id="{{ $slip->user_id }}"
+                                            data-plate_number="{{ $slip->plate_number }}"
+                                            data-quantity="{{ $slip->quantity }}"
+                                            data-unit="{{ $slip->unit }}"
+                                            data-particulars="{{ $slip->particulars }}"
+                                            data-purpose="{{ $slip->purpose }}"
+                                            data-approved_by="{{ $slip->approved_by }}"
+                                            data-dept_head_id="{{ $slip->dept_head_id }}"
+                                            data-dept_head_name="{{ $slip->departmentHead?->name }}"
+                                            data-dept_head_department="{{ $slip->departmentHead?->department }}"
+                                            data-owner_department="{{ $slip->creator?->department }}"
+                                            data-created_by_role="{{ $slip->created_by_role }}"
+                                            onclick="handleEditWsBtn(this.dataset)">
+                                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                    </button>
+                                @elseif($slip->isApproved())
                                     <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
                                        class="maint-icon-btn maint-icon-btn--print maint-icon-btn--labeled"
                                        title="Print this slip" aria-label="Print this slip" target="_blank">
@@ -749,15 +848,18 @@
                                             data-status="{{ $slip->status }}"
                                             data-issued_by="{{ $slip->issued_by ?? $slip->creator?->name ?? '—' }}"
                                             data-is_approved="{{ $slip->isApproved() ? '1' : '0' }}"
+                                            data-can_edit="{{ (!$slip->isDeclined() || $canEditDeclined) ? '1' : '0' }}"
                                             data-can_approve="{{ (auth()->user()->hasRole('department_head') && $slip->isPendingDeptHead()) || ((auth()->user()->hasRole('fuel_staff') || auth()->user()->hasRole('admin')) && $slip->isPendingStaff()) ? '1' : '0' }}"
                                             data-approve_url="{{ auth()->user()->hasRole('department_head') ? route('fuel.withdrawal-slip.dept-head-approve', $slip) : route('fuel.withdrawal-slip.approve', $slip) }}"
                                             onclick="openPreviewWsModal(this.dataset)">
                                         <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                     </button>
 
+                                    @if(!$slip->isDeclined() || $canEditDeclined)
                                     {{-- 2. Edit Button (Icon-only) --}}
                                     <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit" title="Edit"
                                             data-id="{{ $slip->fuel_withdrawal_slip_id }}"
+                                            data-status="{{ $slip->status }}"
                                             data-slip_number="{{ $slip->slip_number }}"
                                             data-date="{{ $slip->date ? $slip->date->format('Y-m-d') : '' }}"
                                             data-charged_to="{{ $slip->charged_to }}"
@@ -769,10 +871,16 @@
                                             data-particulars="{{ $slip->particulars }}"
                                             data-purpose="{{ $slip->purpose }}"
                                             data-approved_by="{{ $slip->approved_by }}"
+                                             data-dept_head_id="{{ $slip->dept_head_id }}"
+                                             data-dept_head_name="{{ $slip->departmentHead?->name }}"
+                                             data-dept_head_department="{{ $slip->departmentHead?->department }}"
+                                             data-owner_department="{{ $slip->creator?->department }}"
+                                             data-created_by_role="{{ $slip->created_by_role }}"
                                             data-is_approved="{{ $slip->isApproved() ? '1' : '0' }}"
                                             onclick="handleEditWsBtn(this.dataset)">
                                         <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
                                     </button>
+                                    @endif
 
                                     @if(auth()->user()->hasRole('department_head') && $slip->isPendingDeptHead())
                                         <form method="POST" action="{{ route('fuel.withdrawal-slip.dept-head-approve', $slip) }}" class="inline">
@@ -862,6 +970,7 @@
         <form method="POST" action="{{ route('fuel.withdrawal-slip.store') }}" id="withdrawalSlipForm">
             @csrf
             <input type="hidden" name="_method" id="wsFormMethod" value="POST">
+            <input type="hidden" name="resubmit_declined" id="resubmit_declined" value="0">
             <div class="ws-card__body">
                 {{-- ===== SLIP META ===== --}}
                 <div class="ws-section-title">Slip Details</div>
@@ -882,19 +991,14 @@
                 {{-- ===== CHARGED TO & DRIVER ===== --}}
                 <div class="ws-section-title">Vehicle & Personnel</div>
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
-                    @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff']))
                     <div class="ws-field">
                         <label for="department_head_select_field">Department Head</label>
-                        <select id="department_head_select_field" name="department_head_id" class="ws-input" required>
-                            <option value="" disabled selected>Select Department Head...</option>
-                            @foreach($selectableDepartmentHeads as $head)
-                                <option value="{{ $head->user_id }}" @selected(old('department_head_id') == $head->user_id)>
-                                    {{ $head->name }}{{ $head->department ? ' - '.$head->department : '' }}
-                                </option>
-                            @endforeach
+                        <select id="department_head_select_field" class="ws-input" aria-describedby="department_head_help">
+                            <option value="">Select Driver first...</option>
                         </select>
+                        <input type="hidden" id="department_head_id" name="department_head_id" value="{{ old('department_head_id') }}">
+                        <div id="department_head_help" class="text-xs mt-1 text-gray-500"></div>
                     </div>
-                    @endif
                     <div class="ws-field">
                         <label>Charged To</label>
                         <input type="text" name="charged_to" id="charged_to_val" value="{{ old('charged_to', 'M.O') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
@@ -917,10 +1021,10 @@
                                    style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;"
                                    required>
                         @else
-                            <select id="driver_select_field" name="driver_id" data-old-driver-id="{{ old('driver_id') }}" class="ws-input" style="width:100%;height:38px;border-radius:0.5rem;border:1px solid #d1d5db;padding:0 0.75rem;font-size:0.875rem;" onchange="onDriverSelectChange(this)" {{ auth()->user()->hasAnyRole(['admin', 'fuel_staff']) ? 'disabled' : '' }} required>
-                                <option value="" disabled selected>{{ auth()->user()->hasAnyRole(['admin', 'fuel_staff']) ? 'Select Department Head first...' : 'Select Driver...' }}</option>
+                            <select id="driver_select_field" name="driver_id" data-old-driver-id="{{ old('driver_id') }}" class="ws-input" style="width:100%;height:38px;border-radius:0.5rem;border:1px solid #d1d5db;padding:0 0.75rem;font-size:0.875rem;" onchange="onDriverSelectChange(this)" required>
+                                <option value="" disabled selected>Select Driver...</option>
                                 @foreach($selectableDrivers as $d)
-                                    <option value="{{ $d->user_id }}" data-name="{{ $d->name }}">{{ $d->name }}</option>
+                                    <option value="{{ $d->user_id }}" data-name="{{ $d->name }}" data-department="{{ $d->department }}" @selected(old('driver_id') == $d->user_id)>{{ $d->name }}</option>
                                 @endforeach
                             </select>
                             <input type="hidden" name="driver_name" id="driver_name_val" value="{{ old('driver_name', '') }}" required>
@@ -1035,7 +1139,7 @@
 
             <div class="ws-modal-actions">
                 <button type="button" class="ws-btn-cancel" id="closeWsModalBtn2">Cancel</button>
-                <button type="submit" class="ws-btn-save">
+                <button type="submit" class="ws-btn-save" id="wsSaveButton">
                     <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                     Save Slip
                 </button>
@@ -1097,27 +1201,57 @@ function updateQtyWords(val) {
 function updatePreviewUnit(val)        { document.getElementById('prev_unit').textContent = val || '—'; }
 function updatePreviewParticulars(val) { document.getElementById('prev_particulars').textContent = val || '—'; }
 
-const fuelDepartmentDrivers = @json($departmentDriverMap ?? []);
+const fuelDepartmentHeads = @json($departmentHeadMap ?? []);
+const fuelDriverDepartments = @json($driverDepartmentMap ?? []);
+const fuelCurrentUserDepartment = @json(auth()->user()->department);
+const fuelCurrentUserRole = @json(auth()->user()->currentRole());
+const fuelViewerMayEditHead = ['admin', 'fuel_staff'].includes(fuelCurrentUserRole);
+let fuelHeadLockedForRequest = true;
 
-function loadFuelDepartmentDrivers() {
+function configureFuelDepartmentHead(department, savedHead = null, locked = true) {
     const headSelect = document.getElementById('department_head_select_field');
-    const driverSelect = document.getElementById('driver_select_field');
-    if (!headSelect || !driverSelect) return;
+    const headHidden = document.getElementById('department_head_id');
+    const help = document.getElementById('department_head_help');
+    const saveButton = document.getElementById('wsSaveButton');
+    if (!headSelect || !headHidden) return;
 
-    const drivers = fuelDepartmentDrivers[headSelect.value] || [];
-    const oldDriverId = driverSelect.dataset.oldDriverId || '';
-    driverSelect.innerHTML = '<option value="" disabled selected>Select Driver...</option>';
-    drivers.forEach(driver => {
+    const heads = [...(fuelDepartmentHeads[department] || [])];
+    if (savedHead?.id && savedHead.department === department && !heads.some(head => String(head.user_id) === String(savedHead.id))) {
+        heads.unshift({ user_id: savedHead.id, name: savedHead.name || 'Saved Department Head', department });
+    }
+
+    headSelect.innerHTML = '';
+    if (!department) {
+        headSelect.innerHTML = '<option value="">Select Driver first...</option>';
+    } else if (heads.length === 0) {
+        headSelect.innerHTML = '<option value="">No department head assigned</option>';
+    }
+
+    heads.forEach(head => {
         const option = document.createElement('option');
-        option.value = driver.user_id;
-        option.dataset.name = driver.name;
-        option.textContent = driver.name;
-        option.selected = String(driver.user_id) === String(oldDriverId);
-        driverSelect.appendChild(option);
+        option.value = head.user_id;
+        option.textContent = `${head.name} - ${head.department}`;
+        headSelect.appendChild(option);
     });
-    driverSelect.disabled = drivers.length === 0;
-    driverSelect.dataset.oldDriverId = '';
-    if (driverSelect.value) onDriverSelectChange(driverSelect);
+
+    const preferredId = savedHead?.id && heads.some(head => String(head.user_id) === String(savedHead.id))
+        ? String(savedHead.id)
+        : (heads[0] ? String(heads[0].user_id) : '');
+    headSelect.value = preferredId;
+    headHidden.value = preferredId;
+    headSelect.disabled = locked || heads.length === 0;
+    headSelect.style.background = headSelect.disabled ? '#f3f4f6' : '#fff';
+    headSelect.style.cursor = headSelect.disabled ? 'not-allowed' : 'pointer';
+
+    if (help) {
+        help.textContent = !department
+            ? 'Select a driver to determine the department head.'
+            : (heads.length === 0
+                ? `No department head assigned to ${department}. Saving is blocked.`
+                : (locked ? 'Locked to the request department.' : `Showing department heads for ${department} only.`));
+        help.className = `text-xs mt-1 ${heads.length === 0 && department ? 'text-red-600 font-semibold' : 'text-gray-500'}`;
+    }
+    if (saveButton) saveButton.disabled = Boolean(department) && heads.length === 0;
 }
 
 (function() {
@@ -1133,6 +1267,7 @@ function resetModalToCreate() {
     const form = document.getElementById('withdrawalSlipForm');
     form.action = "{{ route('fuel.withdrawal-slip.store') }}";
     document.getElementById('wsFormMethod').value = 'POST';
+    document.getElementById('resubmit_declined').value = '0';
     document.getElementById('wsModalHeaderTitle').textContent = 'OFFICE OF THE MAYOR – New Withdrawal Slip';
 
     document.getElementById('slip_number').value = "{{ $nextSlipNumber }}";
@@ -1147,10 +1282,9 @@ function resetModalToCreate() {
         document.getElementById('driver_name_val').value = '';
     }
     const headSelect = document.getElementById('department_head_select_field');
-    if (headSelect) {
-        headSelect.selectedIndex = 0;
-        loadFuelDepartmentDrivers();
-    }
+    fuelHeadLockedForRequest = ['driver', 'department_head'].includes(fuelCurrentUserRole) || !fuelViewerMayEditHead;
+    const initialDepartment = ['driver', 'department_head'].includes(fuelCurrentUserRole) ? fuelCurrentUserDepartment : '';
+    configureFuelDepartmentHead(initialDepartment, null, fuelHeadLockedForRequest);
 }
 
 function onDriverSelectChange(selectEl) {
@@ -1159,6 +1293,8 @@ function onDriverSelectChange(selectEl) {
         document.getElementById('driver_name_val').value = opt.dataset.name;
     }
     const driverId = selectEl.value;
+    const department = opt?.dataset.department || fuelDriverDepartments[driverId] || '';
+    configureFuelDepartmentHead(department, null, fuelHeadLockedForRequest);
     if (driverId) {
         fetchDriverVehicles(driverId);
     }
@@ -1228,10 +1364,17 @@ function openEditWsModal(slip) {
     const driverName = slip.driverName || slip.driver_name || '';
     const userId = slip.userId || slip.user_id || '';
     const plateNumber = slip.plateNumber || slip.plate_number || '';
+    const department = slip.ownerDepartment || slip.owner_department || '';
+    const savedHeadId = slip.deptHeadId || slip.dept_head_id || '';
+    const savedHeadName = slip.deptHeadName || slip.dept_head_name || '';
+    const savedHeadDepartment = slip.deptHeadDepartment || slip.dept_head_department || department;
+    const creatorRole = slip.createdByRole || slip.created_by_role || '';
+    const isDeclined = ['declined', 'rejected'].includes(slip.status || '');
 
     const form = document.getElementById('withdrawalSlipForm');
     form.action = '/fuel/withdrawal-slip/' + slipId;
     document.getElementById('wsFormMethod').value = 'PUT';
+    document.getElementById('resubmit_declined').value = isDeclined ? '1' : '0';
     document.getElementById('wsModalHeaderTitle').textContent = 'OFFICE OF THE MAYOR – Edit Withdrawal Slip #' + (slipNumber || slipId);
 
     document.getElementById('slip_number').value = slipNumber;
@@ -1274,13 +1417,35 @@ function openEditWsModal(slip) {
         if (plateWrap) setDropdownVal(plateWrap, plateNumber);
     }
 
+    const creatorLocksHead = !creatorRole || ['driver', 'department_head'].includes(creatorRole);
+    fuelHeadLockedForRequest = creatorLocksHead || !fuelViewerMayEditHead;
+    configureFuelDepartmentHead(department, {
+        id: savedHeadId,
+        name: savedHeadName,
+        department: savedHeadDepartment,
+    }, fuelHeadLockedForRequest);
+
     openModal();
 }
 
 const fuelHeadSelect = document.getElementById('department_head_select_field');
 if (fuelHeadSelect) {
-    fuelHeadSelect.addEventListener('change', loadFuelDepartmentDrivers);
-    if (fuelHeadSelect.value) loadFuelDepartmentDrivers();
+    fuelHeadSelect.addEventListener('change', () => {
+        document.getElementById('department_head_id').value = fuelHeadSelect.value;
+    });
+
+    const initialDriver = document.getElementById('driver_select_field');
+    if (initialDriver?.value) {
+        fuelHeadLockedForRequest = ['driver', 'department_head'].includes(fuelCurrentUserRole) || !fuelViewerMayEditHead;
+        configureFuelDepartmentHead(
+            initialDriver.options[initialDriver.selectedIndex]?.dataset.department || fuelDriverDepartments[initialDriver.value] || '',
+            { id: @json(old('department_head_id')), name: '', department: initialDriver.options[initialDriver.selectedIndex]?.dataset.department || '' },
+            fuelHeadLockedForRequest,
+        );
+    } else if (fuelCurrentUserRole === 'driver') {
+        fuelHeadLockedForRequest = true;
+        configureFuelDepartmentHead(fuelCurrentUserDepartment, { id: @json(old('department_head_id')), name: '', department: fuelCurrentUserDepartment }, true);
+    }
 }
 
 // ===================== MODAL =====================
@@ -1547,6 +1712,7 @@ function openPreviewWsModal(data) {
     document.getElementById('pvWsPurpose').textContent = data.purpose || 'None';
 
     const editBtn = document.getElementById('pvWsEditBtn');
+    editBtn.style.display = data.can_edit === '1' ? 'inline-flex' : 'none';
     editBtn.onclick = function() {
         closePreviewWsModal();
         handleEditWsBtn(data);
