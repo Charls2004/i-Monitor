@@ -16,8 +16,11 @@ class VehicleExpiryNotificationTest extends TestCase
     use RefreshDatabase;
 
     private User $adminUser;
+
     private User $staff1User;
+
     private User $staff2User;
+
     private Vehicle $vehicle;
 
     protected function setUp(): void
@@ -71,8 +74,7 @@ class VehicleExpiryNotificationTest extends TestCase
             'user_id' => $this->adminUser->user_id,
             'vehicle_id' => $this->vehicle->vehicle_id,
             'expiry_type' => 'registration',
-            'due_date' => $expiryDate,
-        ])->first();
+        ])->whereDate('due_date', $expiryDate->toDateString())->first();
 
         $this->assertNotNull($adminNotification);
         $this->assertEquals('Registration Expiring Soon', $adminNotification->title);
@@ -98,8 +100,7 @@ class VehicleExpiryNotificationTest extends TestCase
             'user_id' => $this->staff1User->user_id,
             'vehicle_id' => $this->vehicle->vehicle_id,
             'expiry_type' => 'insurance',
-            'due_date' => $expiryDate,
-        ])->first();
+        ])->whereDate('due_date', $expiryDate->toDateString())->first();
 
         $this->assertNotNull($staff1Notification);
         $this->assertEquals('Insurance Expiring Soon', $staff1Notification->title);
@@ -122,8 +123,7 @@ class VehicleExpiryNotificationTest extends TestCase
         $notification = Notification::where([
             'vehicle_id' => $this->vehicle->vehicle_id,
             'expiry_type' => 'registration',
-            'due_date' => $expiryDate,
-        ])->exists();
+        ])->whereDate('due_date', $expiryDate->toDateString())->exists();
 
         $this->assertFalse($notification);
     }
@@ -147,8 +147,7 @@ class VehicleExpiryNotificationTest extends TestCase
             'user_id' => $this->adminUser->user_id,
             'vehicle_id' => $this->vehicle->vehicle_id,
             'expiry_type' => 'registration',
-            'due_date' => $expiryDate,
-        ])->count();
+        ])->whereDate('due_date', $expiryDate->toDateString())->count();
 
         $this->assertEquals(1, $notificationCount);
     }

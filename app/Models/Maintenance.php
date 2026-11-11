@@ -17,6 +17,7 @@ class Maintenance extends Model
 
     protected $fillable = [
         'vehicle_id',
+        'defect_report_id',
         'requested_by',
         'description',
         'service_provider',
@@ -50,9 +51,9 @@ class Maintenance extends Model
     }
 
     /** The defect report that originated this maintenance record (if any) */
-    public function defectReport(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function defectReport(): BelongsTo
     {
-        return $this->hasOne(DefectReport::class, 'maintenance_id', 'maintenance_id');
+        return $this->belongsTo(DefectReport::class, 'defect_report_id', 'defect_report_id');
     }
 }
 

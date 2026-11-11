@@ -2,19 +2,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\NotificationController;
 use App\Models\Expense;
-use App\Models\Notification;
-use App\Models\Vehicle;
-use App\Models\Insurance;
-use Illuminate\Http\Request;
-
 use App\Models\FuelRecord;
 use App\Models\FuelWithdrawalSlip;
+use App\Models\Insurance;
+use App\Models\Maintenance;
+use App\Models\Notification;
+use App\Models\Registration;
+use App\Models\User;
+use App\Models\Vehicle;
+use App\Services\ExpiryReminderService;
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): \Illuminate\View\View|\Illuminate\Http\RedirectResponse
+    public function __construct(private readonly ExpiryReminderService $expiryReminders) {}
+
+    public function index(Request $request): View|RedirectResponse
     {
         $user = $request->user();
 
@@ -25,7 +33,7 @@ class DashboardController extends Controller
         $currentYear = (int) $request->input('year', now()->format('Y'));
         $currentMonth = (int) $request->input('month', now()->format('n'));
 
-        (new NotificationController())->generateDueNotifications();
+        $this->expiryReminders->syncForUsers(User::whereIn('role', ['admin', 'staff1'])->get());
 
         $vehicles = Vehicle::with(['registrations', 'insurances'])
             ->where('status', 'serviceable')
@@ -35,15 +43,15 @@ class DashboardController extends Controller
 
         // Maintenance staff (staff2) + admin
         $pendingMaintenances = $user->hasAnyRole(['admin', 'staff2'])
-            ? \App\Models\Maintenance::with('vehicle')->where('is_paid', false)->whereNull('archived_at')->latest()->get()
+            ? Maintenance::with('vehicle')->where('is_paid', false)->whereNull('archived_at')->latest()->get()
             : collect();
 
-        $today = \Carbon\Carbon::today();
-        $thirtyDaysLater = \Carbon\Carbon::today()->addDays(30);
+        $today = Carbon::today();
+        $thirtyDaysLater = Carbon::today()->addDays(30);
 
         // Registration staff (staff1) + admin: expiring registrations within 30 days
         $expiringRegistrations = $user->hasAnyRole(['admin', 'staff1'])
-            ? \App\Models\Registration::with('vehicle')
+            ? Registration::with('vehicle')
                 ->whereHas('vehicle', function ($query) {
                     $query->where('vehicle_type', '!=', 'floater');
                 })
@@ -58,7 +66,7 @@ class DashboardController extends Controller
 
         // Registration staff (staff1) + admin: expiring insurances within 30 days
         $expiringInsurances = $user->hasAnyRole(['admin', 'staff1'])
-            ? \App\Models\Insurance::with('vehicle')
+            ? Insurance::with('vehicle')
                 ->whereIn('insurance_id', function ($query) {
                     $query->selectRaw('MAX(insurance_id)')->from('insurances')->groupBy('vehicle_id');
                 })
@@ -70,8 +78,8 @@ class DashboardController extends Controller
 
         // Fuel stats for Admin
         $totalFuelExpenses = FuelRecord::where('is_archived', false)->sum('expense_amount');
-        $totalFuelLiters   = FuelRecord::where('is_archived', false)->sum('liters');
-        $pendingFuelSlips  = $user->hasRole('admin')
+        $totalFuelLiters = FuelRecord::where('is_archived', false)->sum('liters');
+        $pendingFuelSlips = $user->hasRole('admin')
             ? FuelWithdrawalSlip::with('creator')->where('is_archived', false)->where('status', 'pending')->latest('created_at')->get()
             : collect();
 
@@ -87,14 +95,14 @@ class DashboardController extends Controller
                 SUM(CASE WHEN category IN ("registration", "insurance") THEN amount ELSE 0 END) as staff1,
                 SUM(CASE WHEN category = "maintenance" THEN amount ELSE 0 END) as staff2
             ')
-            ->groupBy('month')
-            ->orderBy('month', 'asc')
-            ->limit(12)
-            ->get();
-            
+                ->groupBy('month')
+                ->orderBy('month', 'asc')
+                ->limit(12)
+                ->get();
+
             $monthlyExpenses = $expenses->map(function ($e) {
                 return [
-                    'month' => date('M Y', strtotime($e->month . '-01')),
+                    'month' => date('M Y', strtotime($e->month.'-01')),
                     'staff1' => (float) $e->staff1,
                     'staff2' => (float) $e->staff2,
                 ];
@@ -111,8 +119,8 @@ class DashboardController extends Controller
         ];
 
         // Registry cost breakdown for staff1 donut chart
-        $regFees      = Expense::where('category', 'registration')->sum('amount');
-        $insPremiums  = Expense::where('category', 'insurance')->sum('amount');
+        $regFees = Expense::where('category', 'registration')->sum('amount');
+        $insPremiums = Expense::where('category', 'insurance')->sum('amount');
         $registryCostBreakdown = [
             ['label' => 'Registration Fees',   'amount' => (float) $regFees],
             ['label' => 'Insurance Premiums',  'amount' => (float) $insPremiums],
@@ -120,38 +128,38 @@ class DashboardController extends Controller
 
         // Monthly vehicle & fuel activity summary for current year
         $currentYear = now()->year;
-        $months = collect(range(1,12))->mapWithKeys(function($m) use ($currentYear){
-            return [sprintf('%02d', $m) => ['month' => date('M Y', mktime(0,0,0,$m,1,$currentYear)), 'registration' => 0, 'insurance' => 0, 'maintenance' => 0, 'fuel' => 0]];
+        $months = collect(range(1, 12))->mapWithKeys(function ($m) use ($currentYear) {
+            return [sprintf('%02d', $m) => ['month' => date('M Y', mktime(0, 0, 0, $m, 1, $currentYear)), 'registration' => 0, 'insurance' => 0, 'maintenance' => 0, 'fuel' => 0]];
         });
         // Registrations completed per month
-        \App\Models\Registration::selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
+        Registration::selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
             ->whereYear('created_at', $currentYear)
             ->groupBy('m')
             ->get()
-            ->each(function($r) use (&$months){
+            ->each(function ($r) use (&$months) {
                 $key = sprintf('%02d', $r->m);
                 if ($months->has($key)) {
                     $months->put($key, array_merge($months->get($key), ['registration' => $r->cnt]));
                 }
             });
         // Insurances completed per month
-        \App\Models\Insurance::selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
+        Insurance::selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
             ->whereYear('created_at', $currentYear)
             ->groupBy('m')
             ->get()
-            ->each(function($i) use (&$months){
+            ->each(function ($i) use (&$months) {
                 $key = sprintf('%02d', $i->m);
                 if ($months->has($key)) {
                     $months->put($key, array_merge($months->get($key), ['insurance' => $i->cnt]));
                 }
             });
         // Maintenance completed per month (is_paid true)
-        \App\Models\Maintenance::where('is_paid', true)
+        Maintenance::where('is_paid', true)
             ->selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
             ->whereYear('created_at', $currentYear)
             ->groupBy('m')
             ->get()
-            ->each(function($m) use (&$months){
+            ->each(function ($m) use (&$months) {
                 $key = sprintf('%02d', $m->m);
                 if ($months->has($key)) {
                     $months->put($key, array_merge($months->get($key), ['maintenance' => $m->cnt]));
@@ -164,14 +172,14 @@ class DashboardController extends Controller
             ->whereYear('transaction_date', $currentYear)
             ->groupBy('m')
             ->get()
-            ->each(function($f) use (&$months){
+            ->each(function ($f) use (&$months) {
                 $key = sprintf('%02d', $f->m);
                 if ($months->has($key)) {
                     $months->put($key, array_merge($months->get($key), ['fuel' => $f->cnt]));
                 }
             });
 
-        $monthlyActivity = $months->values()->map(function($item){
+        $monthlyActivity = $months->values()->map(function ($item) {
             return [
                 'month' => $item['month'],
                 'registration' => $item['registration'],
@@ -189,9 +197,9 @@ class DashboardController extends Controller
         foreach ($recentFuelRecords as $fuel) {
             $recentActivityFeed->push([
                 'type' => 'fuel',
-                'title' => 'Fuel Issued: ' . ($fuel->vehicle->display_identifier ?? 'Asset'),
-                'subtitle' => number_format($fuel->liters, 1) . 'L • ₱' . number_format($fuel->expense_amount, 2) . ' by ' . ($fuel->user->name ?? 'Staff'),
-                'timestamp' => $fuel->transaction_date ? \Carbon\Carbon::parse($fuel->transaction_date) : $fuel->created_at,
+                'title' => 'Fuel Issued: '.($fuel->vehicle->display_identifier ?? 'Asset'),
+                'subtitle' => number_format($fuel->liters, 1).'L • ₱'.number_format($fuel->expense_amount, 2).' by '.($fuel->user->name ?? 'Staff'),
+                'timestamp' => $fuel->transaction_date ? Carbon::parse($fuel->transaction_date) : $fuel->created_at,
                 'badge' => ucfirst($fuel->approval_status ?? 'Approved'),
                 'badge_color' => ($fuel->approval_status === 'approved' ? 'emerald' : 'amber'),
             ]);
@@ -199,8 +207,8 @@ class DashboardController extends Controller
         foreach ($pendingMaintenances as $maint) {
             $recentActivityFeed->push([
                 'type' => 'maintenance',
-                'title' => 'Maintenance Request: ' . ($maint->vehicle->display_identifier ?? 'Vehicle'),
-                'subtitle' => \Illuminate\Support\Str::limit($maint->description ?? 'For Repair', 45),
+                'title' => 'Maintenance Request: '.($maint->vehicle->display_identifier ?? 'Vehicle'),
+                'subtitle' => Str::limit($maint->description ?? 'For Repair', 45),
                 'timestamp' => $maint->created_at,
                 'badge' => 'For Repair',
                 'badge_color' => 'amber',
@@ -209,27 +217,27 @@ class DashboardController extends Controller
         $recentActivityFeed = $recentActivityFeed->sortByDesc('timestamp')->take(6)->values();
 
         return view('dashboard.index', [
-            'user'                  => $user,
-            'lastUpdated'           => $lastUpdated,
-            'totalVehicles'         => Vehicle::where('vehicle_type', '!=', 'machinery')->count(),
-            'serviceableVehicles'   => Vehicle::where('vehicle_type', '!=', 'machinery')->where('status', 'serviceable')->count(),
+            'user' => $user,
+            'lastUpdated' => $lastUpdated,
+            'totalVehicles' => Vehicle::where('vehicle_type', '!=', 'machinery')->count(),
+            'serviceableVehicles' => Vehicle::where('vehicle_type', '!=', 'machinery')->where('status', 'serviceable')->count(),
             'unserviceableVehicles' => Vehicle::where('vehicle_type', '!=', 'machinery')->where('status', 'unserviceable')->count(),
-            'totalExpenses'         => $combinedTotalExpenses,
-            'totalFuelExpenses'     => $totalFuelExpenses,
-            'totalFuelLiters'       => $totalFuelLiters,
-            'pendingFuelSlips'      => $pendingFuelSlips,
-            'recentFuelRecords'     => $recentFuelRecords,
-            'recentActivityFeed'    => $recentActivityFeed,
-            'unreadNotifications'   => Notification::where('is_read', false)->count(),
-            'vehicles'              => $vehicles,
-            'pendingMaintenances'   => $pendingMaintenances,
+            'totalExpenses' => $combinedTotalExpenses,
+            'totalFuelExpenses' => $totalFuelExpenses,
+            'totalFuelLiters' => $totalFuelLiters,
+            'pendingFuelSlips' => $pendingFuelSlips,
+            'recentFuelRecords' => $recentFuelRecords,
+            'recentActivityFeed' => $recentActivityFeed,
+            'unreadNotifications' => Notification::where('is_read', false)->count(),
+            'vehicles' => $vehicles,
+            'pendingMaintenances' => $pendingMaintenances,
             'expiringRegistrations' => $expiringRegistrations,
-            'expiringInsurances'    => $expiringInsurances,
+            'expiringInsurances' => $expiringInsurances,
             'staffExpenseComparison' => $staffExpenseComparison,
-            'monthlyActivity'       => $monthlyActivity,
-            'monthlyExpenses'       => $monthlyExpenses,
-            'currentMonth'          => $currentMonth,
-            'currentYear'           => $currentYear,
+            'monthlyActivity' => $monthlyActivity,
+            'monthlyExpenses' => $monthlyExpenses,
+            'currentMonth' => $currentMonth,
+            'currentYear' => $currentYear,
             'registryCostBreakdown' => $registryCostBreakdown,
         ]);
     }

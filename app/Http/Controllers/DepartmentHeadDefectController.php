@@ -9,6 +9,7 @@ use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class DepartmentHeadDefectController extends Controller
 {
@@ -71,25 +72,42 @@ class DepartmentHeadDefectController extends Controller
     {
         $head = auth()->user();
 
-        $driver = $defect->reporter;
-        if (!$driver || $driver->department !== $head->department) {
-            abort(403, 'Unauthorized action.');
-        }
-
         $validated = $request->validate([
             'feedback' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 
         $feedback = trim($validated['feedback']);
 
-        $defect->update([
-            'status'   => 'rejected',
-            'feedback' => $feedback,
-        ]);
+        $defect = DB::transaction(function () use ($defect, $feedback, $head) {
+            $lockedDefect = DefectReport::query()
+                ->whereKey($defect->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $driver = $lockedDefect->reporter;
+            if (! $driver || $driver->department !== $head->department) {
+                abort(403, 'Unauthorized action.');
+            }
+
+            if (! $lockedDefect->isPendingApproval()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Department heads may decline only requests pending their approval.',
+                ]);
+            }
+
+            $lockedDefect->update([
+                'status' => 'rejected',
+                'feedback' => $feedback,
+            ]);
+
+            return $lockedDefect;
+        });
 
         Notification::create([
             'user_id'    => $defect->reported_by,
             'vehicle_id' => $defect->vehicle_id,
+            'defect_report_id' => $defect->defect_report_id,
+            'expiry_type' => 'defect_declined',
             'title'      => 'Defect Report Declined',
             'message'    => "Your defect report ({$defect->ref_number}) was declined by your department head. Reason: {$feedback}",
             'sent_at'    => now(),
@@ -135,7 +153,7 @@ class DepartmentHeadDefectController extends Controller
         $head = auth()->user();
 
         $driver = $defect->reporter;
-        if ($defect->reported_by !== $head->user_id && (!$driver || $driver->department !== $head->department)) {
+        if (! $driver || $driver->department !== $head->department) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -151,7 +169,7 @@ class DepartmentHeadDefectController extends Controller
         $head = auth()->user();
 
         $driver = $defect->reporter;
-        if ($defect->reported_by !== $head->user_id && (!$driver || $driver->department !== $head->department)) {
+        if (! $driver || $driver->department !== $head->department) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -239,7 +257,7 @@ class DepartmentHeadDefectController extends Controller
     {
         $head = auth()->user();
         $driver = $defect->reporter;
-        if ($defect->reported_by !== $head->user_id && (!$driver || $driver->department !== $head->department)) {
+        if (! $driver || $driver->department !== $head->department) {
             abort(403, 'Unauthorized action.');
         }
 

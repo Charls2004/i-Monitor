@@ -141,4 +141,71 @@ class DefectConfirmationTest extends TestCase
         $this->assertSame(1, Notification::whereIn('user_id', [$head->user_id])->where('title', 'Defect Request Created on Your Behalf')->count());
         $this->assertSame(1, Notification::whereIn('user_id', [$driver->user_id])->where('title', 'Defect Request Created on Your Behalf')->count());
     }
+
+    public function test_driver_can_live_search_and_filter_defect_records(): void
+    {
+        $driver = User::factory()->create([
+            'role' => 'driver',
+            'department' => 'Engineering',
+            'is_active' => true,
+        ]);
+        $criticalVehicle = Vehicle::factory()->create(['plate_number' => 'TARGET-123']);
+        $progressVehicle = Vehicle::factory()->create(['plate_number' => 'PROGRESS-456']);
+        $completedVehicle = Vehicle::factory()->create(['plate_number' => 'DONE-789']);
+
+        $critical = DefectReport::create([
+            'vehicle_id' => $criticalVehicle->vehicle_id,
+            'reported_by' => $driver->user_id,
+            'department' => 'Engineering',
+            'description' => 'Critical defect',
+            'severity' => 'critical',
+            'defect_date' => '2026-11-10',
+            'status' => 'pending_approval',
+        ]);
+        DefectReport::create([
+            'vehicle_id' => $progressVehicle->vehicle_id,
+            'reported_by' => $driver->user_id,
+            'department' => 'Engineering',
+            'description' => 'Repair in progress',
+            'severity' => 'moderate',
+            'defect_date' => '2026-11-09',
+            'status' => 'awaiting_signature',
+        ]);
+        DefectReport::create([
+            'vehicle_id' => $completedVehicle->vehicle_id,
+            'reported_by' => $driver->user_id,
+            'department' => 'Engineering',
+            'description' => 'Completed repair',
+            'severity' => 'low',
+            'defect_date' => '2026-11-08',
+            'status' => 'maintenance_created',
+        ]);
+
+        $page = $this->actingAs($driver)->get(route('driver.defects.index'));
+        $page->assertOk()
+            ->assertSee('data-live-search', false)
+            ->assertSee('data-live-search-results="#defectsLiveResults"', false)
+            ->assertSee('Search ref no. or plate no...')
+            ->assertSee('background: #2563EB !important;', false);
+
+        $this->get(route('driver.defects.index', ['search' => 'TARGET-123']))
+            ->assertSee('TARGET-123')
+            ->assertDontSee('PROGRESS-456');
+
+        $this->get(route('driver.defects.index', ['search' => $critical->ref_number]))
+            ->assertSee('TARGET-123')
+            ->assertDontSee('PROGRESS-456');
+
+        $this->get(route('driver.defects.index', ['filter' => 'in_progress']))
+            ->assertSee('PROGRESS-456')
+            ->assertDontSee('TARGET-123');
+
+        $this->get(route('driver.defects.index', ['filter' => 'completed']))
+            ->assertSee('DONE-789')
+            ->assertDontSee('PROGRESS-456');
+
+        $this->get(route('driver.defects.index', ['severity' => 'critical']))
+            ->assertSee('TARGET-123')
+            ->assertDontSee('PROGRESS-456');
+    }
 }

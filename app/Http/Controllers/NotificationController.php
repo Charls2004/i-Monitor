@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Insurance;
+use App\Models\DefectReport;
+use App\Models\FuelWithdrawalSlip;
 use App\Models\Notification;
-use App\Models\Registration;
+use App\Models\User;
 use App\Models\Vehicle;
-use Carbon\Carbon;
+use App\Services\ExpiryReminderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class NotificationController extends Controller
 {
+    public function __construct(private readonly ExpiryReminderService $expiryReminders) {}
+
     public function index()
     {
         // Auto-dismiss notifications whose vehicle has been deleted
@@ -23,11 +26,8 @@ class NotificationController extends Controller
 
         if (Auth::user()->hasRole('driver')) {
             $driverNotifications = Notification::where('user_id', Auth::id())
-                ->where(function ($query) {
-                    $query->where('is_read', false)
-                          ->orWhere('updated_at', '>=', now()->subDay());
-                })
-                ->with('vehicle')
+                ->where('is_read', false)
+                ->with(['vehicle', 'defectReport', 'withdrawalSlip'])
                 ->orderBy('created_at', 'desc')
                 ->get();
 
@@ -37,7 +37,7 @@ class NotificationController extends Controller
 
             return view('notifications.index', [
                 'driverNotifications' => $driverNotifications,
-                'unreadCount'         => $unreadCount,
+                'unreadCount' => $unreadCount,
             ]);
         }
 
@@ -54,13 +54,34 @@ class NotificationController extends Controller
 
             return view('notifications.index', [
                 'notifications' => $notifications,
-                'unreadCount'   => $unreadCount,
+                'unreadCount' => $unreadCount,
             ]);
         }
 
+        if (Auth::user()->hasAnyRole(['staff2', 'admin'])) {
+            $notifications = Notification::where('user_id', Auth::id())
+                ->where('is_read', false)
+                ->with('vehicle')
+                ->orderByDesc('created_at')
+                ->get();
+
+            return view('notifications.index', [
+                'driverNotifications' => $notifications,
+                'unreadCount' => $notifications->count(),
+            ]);
+        }
+
+        if (Auth::user()->hasRole('staff1')) {
+            $this->expiryReminders->syncForUser(Auth::user());
+        }
+
         $baseQuery = Notification::where('user_id', Auth::id())
-            ->where('is_read', false)
+            ->whereIn('expiry_type', ExpiryReminderService::TYPES)
             ->orderBy('due_date', 'asc');
+
+        if (! Auth::user()->hasRole('staff1')) {
+            $baseQuery->where('is_read', false);
+        }
 
         $registrationNotifications = (clone $baseQuery)
             ->where('expiry_type', 'registration')
@@ -72,7 +93,8 @@ class NotificationController extends Controller
             ->with('vehicle')
             ->get();
 
-        // For fuel_staff and other types, keep a flat list (only unserviceable alerts for fuel staff)
+        // Non-expiry alerts remain available to the roles that use them, but are
+        // deliberately excluded from the Staff 1 reminder tables and counts.
         $notifications = Notification::where('user_id', Auth::id())
             ->where('is_read', false)
             ->where('expiry_type', 'unserviceable')
@@ -80,62 +102,100 @@ class NotificationController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $unreadCount = Notification::where('user_id', Auth::id())
-            ->where('is_read', false)
-            ->count();
+        if (Auth::user()->hasRole('staff1')) {
+            $notifications = collect();
+        }
+
+        $unreadCount = Auth::user()->hasRole('staff1')
+            ? $this->activeReminderQuery()->count()
+            : Notification::where('user_id', Auth::id())->where('is_read', false)->count();
 
         return view('notifications.index', [
             'registrationNotifications' => $registrationNotifications,
-            'insuranceNotifications'    => $insuranceNotifications,
-            'notifications'             => $notifications,
-            'unreadCount'               => $unreadCount,
+            'insuranceNotifications' => $insuranceNotifications,
+            'notifications' => $notifications,
+            'unreadCount' => $unreadCount,
         ]);
     }
 
     public function unreadCount()
     {
-        $count = Notification::where('user_id', Auth::id())
-            ->where('is_read', false)
-            ->count();
+        if (Auth::user()->hasRole('staff1')) {
+            $this->expiryReminders->syncForUser(Auth::user());
+        }
+
+        $count = Auth::user()->hasRole('staff1')
+            ? $this->activeReminderQuery()->count()
+            : $this->unreadQuery()->count();
 
         return response()->json(['count' => $count]);
     }
 
-    public function markAllRead()
+    public function markAllRead(Request $request)
     {
-        Notification::where('user_id', Auth::id())
-            ->where('is_read', false)
-            ->update(['is_read' => true]);
+        if (Auth::user()->hasRole('staff1')) {
+            $this->expiryReminders->syncForUser(Auth::user());
+
+            return back();
+        }
+
+        $this->unreadQuery()->update(['is_read' => true]);
+
+        if ($request->expectsJson()) {
+            return response()->json(['count' => 0]);
+        }
 
         return back()->with('success', 'All notifications have been marked as read.');
     }
 
-    public function markRead(Notification $notification)
+    public function markRead(Request $request, Notification $notification)
     {
         if ((int) $notification->user_id !== (int) auth()->user()->user_id) {
             abort(403, 'Unauthorized');
         }
 
+        $redirectUrl = $request->boolean('follow')
+            ? $this->driverFeedbackUrl($notification)
+            : null;
+
         $notification->is_read = true;
         $notification->save();
 
-        if (auth()->user()->hasRole('driver', 'department_head')) {
+        if ($request->expectsJson()) {
+            return response()->json([
+                'count' => $this->unreadQuery()->count(),
+                'redirect_url' => $redirectUrl,
+            ]);
+        }
+
+        if ($redirectUrl) {
+            return redirect()->to($redirectUrl);
+        }
+
+        if (auth()->user()->hasAnyRole(['driver', 'department_head'])) {
             if ($notification->expiry_type === 'withdrawal_slip_created') {
                 return redirect()->route('fuel.withdrawal-slip.index');
             }
+        }
 
-            // Check if this is a defect report notification
-            if (in_array($notification->expiry_type, ['defect_request_created', 'defect_report_created']) ||
-                str_contains($notification->title, 'Defect') ||
-                str_contains($notification->message, 'MRF-')) {
+        // Defect notifications link to a page permitted for the recipient's role.
+        if (in_array($notification->expiry_type, ['defect_request_created', 'defect_report_created']) ||
+            str_contains($notification->title, 'Defect') ||
+            str_contains($notification->message, 'MRF-')) {
 
-                if (preg_match('/MRF-?(\d+)/i', $notification->message . ' ' . $notification->title, $matches)) {
-                    $mrfNum = (int) $matches[1];
-                    $defect = \App\Models\DefectReport::where('defect_report_id', $mrfNum)->first();
-                    if ($defect) {
-                        return redirect()->route('driver.defects.index', ['view' => $defect->defect_report_id]);
-                    }
+            if (preg_match('/MRF-?(\d+)/i', $notification->message.' '.$notification->title, $matches)) {
+                $mrfNum = (int) $matches[1];
+                $defect = DefectReport::where('defect_report_id', $mrfNum)->first();
+                if ($defect && auth()->user()->hasAnyRole(['driver', 'department_head'])) {
+                    return redirect()->route('driver.defects.index', ['view' => $defect->defect_report_id]);
                 }
+            }
+
+            if (auth()->user()->hasAnyRole(['staff2', 'admin'])) {
+                return redirect()->route('maintenance.defect-requests');
+            }
+
+            if (auth()->user()->hasAnyRole(['driver', 'department_head'])) {
                 return redirect()->route('driver.defects.index');
             }
         }
@@ -153,7 +213,7 @@ class NotificationController extends Controller
             abort(403, 'Unauthorized');
         }
 
-        if (!in_array($notification->expiry_type, ['registration', 'insurance'], true)) {
+        if (! in_array($notification->expiry_type, ['registration', 'insurance'], true)) {
             return back()->with('error', 'This notification does not have a matching vehicle document update.');
         }
 
@@ -182,73 +242,50 @@ class NotificationController extends Controller
 
     public function generateDueNotifications(): void
     {
-        $today = Carbon::today();
-        $thirtyDaysLater = Carbon::today()->addDays(30);
-        $targetUsers = \App\Models\User::whereIn('role', ['admin', 'staff1'])->get();
+        $this->expiryReminders->syncForUsers(User::whereIn('role', ['admin', 'staff1'])->get());
+    }
 
-        if ($targetUsers->isEmpty()) return;
+    private function unreadQuery()
+    {
+        return Notification::where('user_id', Auth::id())->where('is_read', false);
+    }
 
-        $dueRegistrations = Registration::with('vehicle')
-            ->whereHas('vehicle', function ($query) {
-                $query->where('vehicle_type', '!=', 'floater');
-            })
-            ->whereIn('registration_id', function ($query) {
-                $query->selectRaw('MAX(registration_id)')->from('registrations')->groupBy('vehicle_id');
-            })
-            ->whereDate('expiry_date', '>=', $today)
-            ->whereDate('expiry_date', '<=', $thirtyDaysLater)
-            ->get();
+    private function driverFeedbackUrl(Notification $notification): ?string
+    {
+        $user = auth()->user();
 
-        foreach ($dueRegistrations as $registration) {
-            $plate = $registration->vehicle?->plate_number ?? ('Vehicle ID ' . $registration->vehicle_id);
-            $expiry = $registration->expiry_date instanceof \Carbon\Carbon ? $registration->expiry_date->toDateString() : $registration->expiry_date;
-
-            foreach ($targetUsers as $user) {
-                Notification::firstOrCreate(
-                    [
-                        'user_id' => $user->user_id,
-                        'vehicle_id' => $registration->vehicle_id,
-                        'expiry_type' => 'registration',
-                        'due_date' => $expiry,
-                    ],
-                    [
-                        'title' => 'Registration Expiring Soon',
-                        'message' => "The registration (LTO) for vehicle <strong>{$plate}</strong> will expire on <strong>{$expiry}</strong>.",
-                        'is_read' => false,
-                        'sent_at' => now(),
-                    ]
-                );
-            }
+        if (! $user->hasRole('driver')) {
+            return null;
         }
 
-        $dueInsurances = Insurance::with('vehicle')
-            ->whereIn('insurance_id', function ($query) {
-                $query->selectRaw('MAX(insurance_id)')->from('insurances')->groupBy('vehicle_id');
-            })
-            ->whereDate('expiry_date', '>=', $today)
-            ->whereDate('expiry_date', '<=', $thirtyDaysLater)
-            ->get();
+        if ($notification->expiry_type === 'defect_declined' && $notification->defect_report_id) {
+            $defect = DefectReport::query()
+                ->whereKey($notification->defect_report_id)
+                ->where('reported_by', $user->user_id)
+                ->first();
 
-        foreach ($dueInsurances as $insurance) {
-            $plate = $insurance->vehicle?->plate_number ?? ('Vehicle ID ' . $insurance->vehicle_id);
-            $expiry = $insurance->expiry_date instanceof \Carbon\Carbon ? $insurance->expiry_date->toDateString() : $insurance->expiry_date;
+            abort_unless($defect, 403, 'You cannot view this defect request.');
 
-            foreach ($targetUsers as $user) {
-                Notification::firstOrCreate(
-                    [
-                        'user_id' => $user->user_id,
-                        'vehicle_id' => $insurance->vehicle_id,
-                        'expiry_type' => 'insurance',
-                        'due_date' => $expiry,
-                    ],
-                    [
-                        'title' => 'Insurance Expiring Soon',
-                        'message' => "The insurance policy (<strong>" . ($insurance->policy_number ?? 'N/A') . "</strong>) for vehicle <strong>{$plate}</strong> will expire on <strong>{$expiry}</strong>.",
-                        'is_read' => false,
-                        'sent_at' => now(),
-                    ]
-                );
-            }
+            return route('driver.defects.index', ['view' => $defect->defect_report_id]);
         }
+
+        if ($notification->expiry_type === 'fuel_declined' && $notification->fuel_withdrawal_slip_id) {
+            $slip = FuelWithdrawalSlip::query()
+                ->whereKey($notification->fuel_withdrawal_slip_id)
+                ->where('user_id', $user->user_id)
+                ->first();
+
+            abort_unless($slip, 403, 'You cannot view this withdrawal slip.');
+
+            return route('fuel.withdrawal-slip.index', ['ws_search' => $slip->slip_number]);
+        }
+
+        return null;
+    }
+
+    private function activeReminderQuery()
+    {
+        return Notification::where('user_id', Auth::id())
+            ->whereIn('expiry_type', ExpiryReminderService::TYPES);
     }
 }

@@ -51,8 +51,8 @@
             <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">✕ Rejected</span>
         @elseif($report->status === 'awaiting_signature')
             <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a;">🖊 Awaiting Signature</span>
-        @elseif($report->status === 'signature_received')
-            <span class="maint-badge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">🔵 Signature Received</span>
+        @elseif($report->status === 'retracted')
+            <span class="maint-badge" style="background:#f8fafc; color:#475569; border:1px solid #cbd5e1;">Retracted</span>
         @else
             <span class="maint-badge maint-badge--paid">✅ Maintenance Created</span>
         @endif
@@ -128,7 +128,7 @@
                     <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                 </button>
 
-                @if(in_array($report->status, ['awaiting_signature', 'signature_received', 'maintenance_created'], true))
+                @if(in_array($report->status, ['awaiting_signature', 'maintenance_created'], true))
                     <a href="{{ route('driver.defects.print-form', $report) }}"
                        class="maint-icon-btn maint-icon-btn--download" title="Download Job Order Request (Excel)" aria-label="Download Job Order Request (Excel)">
                         @include('partials.action-icons', ['name' => 'download'])
@@ -142,11 +142,11 @@
                         @include('partials.action-icons', ['name' => 'edit'])
                     </button>
 
-                    {{-- Retract / Delete (delete while pending) --}}
+                    {{-- Retract while pending; the record remains in history. --}}
                     <button type="button"
                             class="maint-icon-btn maint-icon-btn--delete"
-                            title="Retract & remove report"
-                            aria-label="Retract and remove report"
+                            title="Retract report"
+                            aria-label="Retract report"
                             onclick="openFeedbackReasonModal({
                                 actionType: 'delete',
                                 actionUrl: '{{ route('driver.defects.reject', $report) }}',

@@ -29,6 +29,8 @@ class DefectReport extends Model
         'signed_confirmed_by',
         'signed_confirmed_at',
         'maintenance_id',
+        'retracted_by',
+        'retracted_at',
         'is_archived',
     ];
 
@@ -36,6 +38,7 @@ class DefectReport extends Model
         'defect_date'          => 'date',
         'signed_confirmed_at'  => 'datetime',
         'dept_head_approved_at'=> 'datetime',
+        'retracted_at'         => 'datetime',
         'is_archived'          => 'boolean',
         'is_on_behalf'         => 'boolean',
     ];
@@ -91,14 +94,14 @@ class DefectReport extends Model
         return $this->status === 'awaiting_signature';
     }
 
-    public function isSignatureReceived(): bool
-    {
-        return $this->status === 'signature_received';
-    }
-
     public function isMaintenanceCreated(): bool
     {
         return $this->status === 'maintenance_created';
+    }
+
+    public function isRetracted(): bool
+    {
+        return $this->status === 'retracted';
     }
 
     /** Report can be edited while pending approval by the driver or department head */
@@ -108,11 +111,11 @@ class DefectReport extends Model
             return false;
         }
 
-        if ($this->reported_by === $user->user_id) {
-            return true;
+        if ($user->hasRole('driver')) {
+            return (int) $this->reported_by === (int) $user->user_id;
         }
 
-        if ($user->role === 'department_head') {
+        if ($user->hasRole('department_head')) {
             return $this->department === $user->department
                 || ($this->reporter && $this->reporter->department === $user->department);
         }

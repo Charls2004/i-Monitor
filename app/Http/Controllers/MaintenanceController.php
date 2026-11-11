@@ -269,6 +269,7 @@ class MaintenanceController extends Controller
 
         $maintenance = Maintenance::create([
             'vehicle_id' => $validated['vehicle_id'],
+            'defect_report_id' => $validated['from_defect_id'] ?? null,
             'requested_by' => auth()->id(),
             'description' => $validated['description'],
             'inspection_type' => 'pre_inspection',

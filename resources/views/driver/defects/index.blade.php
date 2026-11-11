@@ -26,7 +26,7 @@
     </div>
     <div class="flex items-center gap-3">
         @if(in_array(auth()->user()->role, ['driver', 'department_head']))
-            <button type="button" id="openReportDefectBtn" class="maint-btn-confirm-data">
+            <button type="button" id="openReportDefectBtn" class="im-filter-btn maint-search-btn inline-flex items-center justify-center rounded-md border border-transparent px-3 py-2 text-sm font-medium text-white shadow-sm gap-1.5 flex-shrink-0 whitespace-nowrap" style="background: #2563EB !important;">
                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
                 </svg>
@@ -44,24 +44,55 @@
     </div>
 </div>
 
+@include('partials.list-filter-open', [
+    'action' => route('driver.defects.index'),
+    'search' => $search ?? '',
+    'searchPlaceholder' => 'Search ref no. or plate no...',
+    'liveSearch' => true,
+    'liveSearchResults' => '#defectsLiveResults',
+    'liveSearchDefaults' => ['filter' => 'all', 'severity' => ''],
+])
+    <select name="filter" onchange="this.form.requestSubmit()" class="im-filter-select" aria-label="Defect status">
+        <option value="all" @selected(($currentFilter ?? 'all') === 'all')>All Statuses</option>
+        <option value="pending" @selected(($currentFilter ?? '') === 'pending')>Pending Approval</option>
+        <option value="in_progress" @selected(($currentFilter ?? '') === 'in_progress')>In Progress</option>
+        <option value="completed" @selected(($currentFilter ?? '') === 'completed')>Completed</option>
+        <option value="retracted" @selected(($currentFilter ?? '') === 'retracted')>Retracted</option>
+    </select>
+    <select name="severity" onchange="this.form.requestSubmit()" class="im-filter-select" aria-label="Defect severity">
+        <option value="">All Severities</option>
+        <option value="low" @selected(($severityFilter ?? '') === 'low')>Low</option>
+        <option value="medium" @selected(($severityFilter ?? '') === 'medium')>Medium</option>
+        <option value="high" @selected(($severityFilter ?? '') === 'high')>High</option>
+        <option value="critical" @selected(($severityFilter ?? '') === 'critical')>Critical</option>
+    </select>
+@include('partials.list-filter-close', [
+    'action' => route('driver.defects.index'),
+    'search' => $search ?? '',
+    'clearUrl' => route('driver.defects.index'),
+    'liveSearch' => true,
+    'hasActiveFilters' => (($currentFilter ?? 'all') !== 'all') || filled($severityFilter ?? ''),
+    'showArchiveButton' => false,
+])
+
 {{-- Small Filter Chips Above Table --}}
 <div class="flex items-center gap-2 mb-4 flex-wrap">
-    <a href="{{ route('driver.defects.index', ['filter' => 'all']) }}"
+    <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'all'])) }}"
        class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? 'all') === 'all' ? 'bg-slate-800 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
         All
         <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? 'all') === 'all' ? 'bg-slate-700 text-white' : 'bg-gray-200 text-gray-600' }}">{{ $allCount ?? 0 }}</span>
     </a>
-    <a href="{{ route('driver.defects.index', ['filter' => 'pending']) }}"
+    <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'pending'])) }}"
        class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'pending' ? 'bg-purple-600 text-white shadow-sm' : 'bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200' }}">
         Pending Approval
         <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'pending' ? 'bg-purple-700 text-white' : 'bg-purple-200 text-purple-800' }}">{{ $pendingCount ?? 0 }}</span>
     </a>
-    <a href="{{ route('driver.defects.index', ['filter' => 'in_progress']) }}"
+    <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'in_progress'])) }}"
        class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'in_progress' ? 'bg-amber-600 text-white shadow-sm' : 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200' }}">
         In Progress
         <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'in_progress' ? 'bg-amber-700 text-white' : 'bg-amber-200 text-amber-800' }}">{{ $inProgressCount ?? 0 }}</span>
     </a>
-    <a href="{{ route('driver.defects.index', ['filter' => 'completed']) }}"
+    <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'completed'])) }}"
        class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'completed' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200' }}">
         Completed
         <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'completed' ? 'bg-emerald-700 text-white' : 'bg-emerald-200 text-emerald-800' }}">{{ $completedCount ?? 0 }}</span>
@@ -69,7 +100,7 @@
 </div>
 
 {{-- Full-width Defect Reports Table --}}
-<div class="w-full">
+<div id="defectsLiveResults" class="w-full">
     <div class="maint-table-card">
         <div class="maint-table-card__scroll overflow-x-auto w-full">
             <table class="min-w-full divide-y divide-gray-200">

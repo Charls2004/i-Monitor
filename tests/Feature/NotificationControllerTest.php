@@ -2,10 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\EnsureCurrentAgreement;
+use App\Http\Middleware\EnsurePasswordUpdated;
+use App\Models\DefectReport;
+use App\Models\FuelWithdrawalSlip;
+use App\Models\Insurance;
 use App\Models\Notification;
+use App\Models\Registration;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class NotificationControllerTest extends TestCase
@@ -64,30 +71,31 @@ class NotificationControllerTest extends TestCase
 
     public function test_user_can_view_their_notifications(): void
     {
-        Notification::create([
-            'user_id' => $this->user->user_id,
+        Registration::create([
             'vehicle_id' => $this->vehicle1->vehicle_id,
-            'title' => 'Test Notification',
-            'message' => 'This is a test',
-            'expiry_type' => 'unserviceable',
-            'is_read' => false,
+            'or_number' => 'OR-1',
+            'cr_number' => 'CR-1',
+            'issue_date' => now()->subYear(),
+            'expiry_date' => now()->addDays(10),
+            'amount' => 500,
         ]);
 
         $response = $this->actingAs($this->user)->get(route('notifications.index'));
 
         $response->assertStatus(200);
-        $response->assertSee('Test Notification');
+        $response->assertSee('ABC-1111');
+        $response->assertSee('Registration Expiring');
     }
 
     public function test_user_can_only_see_their_own_notifications(): void
     {
-        Notification::create([
-            'user_id' => $this->user->user_id,
+        Insurance::create([
             'vehicle_id' => $this->vehicle1->vehicle_id,
-            'title' => 'My Notification',
-            'message' => 'This is mine',
-            'expiry_type' => 'unserviceable',
-            'is_read' => false,
+            'provider' => 'Mine Provider',
+            'policy_number' => 'MINE-POLICY',
+            'issue_date' => now()->subYear(),
+            'expiry_date' => now()->addDays(10),
+            'amount' => 1000,
         ]);
 
         Notification::create([
@@ -101,7 +109,7 @@ class NotificationControllerTest extends TestCase
 
         $response = $this->actingAs($this->user)->get(route('notifications.index'));
 
-        $response->assertSee('My Notification');
+        $response->assertSee('ABC-1111');
         $response->assertDontSee('Other Notification');
     }
 
@@ -142,20 +150,22 @@ class NotificationControllerTest extends TestCase
 
     public function test_unread_count_returns_correct_count(): void
     {
-        Notification::create([
-            'user_id' => $this->user->user_id,
+        Registration::create([
             'vehicle_id' => $this->vehicle1->vehicle_id,
-            'title' => 'Unread 1',
-            'message' => 'Test',
-            'is_read' => false,
+            'or_number' => 'OR-COUNT',
+            'cr_number' => 'CR-COUNT',
+            'issue_date' => now()->subYear(),
+            'expiry_date' => now()->subDay(),
+            'amount' => 500,
         ]);
 
-        Notification::create([
-            'user_id' => $this->user->user_id,
+        Insurance::create([
             'vehicle_id' => $this->vehicle2->vehicle_id,
-            'title' => 'Unread 2',
-            'message' => 'Test',
-            'is_read' => false,
+            'provider' => 'Count Provider',
+            'policy_number' => 'COUNT-POLICY',
+            'issue_date' => now()->subYear(),
+            'expiry_date' => now()->addDays(5),
+            'amount' => 1000,
         ]);
 
         Notification::create([
@@ -172,29 +182,247 @@ class NotificationControllerTest extends TestCase
         $response->assertJson(['count' => 2]);
     }
 
-    public function test_read_notifications_are_not_displayed_in_index(): void
+    public function test_staff1_expiry_reminders_remain_visible_even_if_marked_read(): void
+    {
+        Registration::create([
+            'vehicle_id' => $this->vehicle1->vehicle_id,
+            'or_number' => 'OR-READ',
+            'cr_number' => 'CR-READ',
+            'issue_date' => now()->subYear(),
+            'expiry_date' => now()->addDays(5),
+            'amount' => 500,
+        ]);
+
+        Insurance::create([
+            'vehicle_id' => $this->vehicle2->vehicle_id,
+            'provider' => 'Unread Provider',
+            'policy_number' => 'UNREAD-POLICY',
+            'issue_date' => now()->subYear(),
+            'expiry_date' => now()->addDays(5),
+            'amount' => 1000,
+        ]);
+
+        $this->actingAs($this->user)->get(route('notifications.index'));
+        Notification::where('user_id', $this->user->user_id)
+            ->where('vehicle_id', $this->vehicle1->vehicle_id)
+            ->update(['is_read' => true]);
+
+        $response = $this->get(route('notifications.index'));
+
+        $response->assertSee('ABC-2222');
+        $response->assertSee('ABC-1111');
+        $response->assertDontSee('Mark all as read');
+        $this->getJson(route('notifications.unread-count'))->assertJson(['count' => 2]);
+    }
+
+    public function test_renewed_document_removes_stale_reminder_and_updates_count(): void
+    {
+        $insurance = Insurance::create([
+            'vehicle_id' => $this->vehicle1->vehicle_id,
+            'provider' => 'Renewal Provider',
+            'policy_number' => 'RENEW-POLICY',
+            'issue_date' => now()->subYear(),
+            'expiry_date' => now()->subDays(10),
+            'amount' => 1000,
+        ]);
+
+        $this->actingAs($this->user)->get(route('notifications.index'))->assertSee('ABC-1111');
+        $this->getJson(route('notifications.unread-count'))->assertJson(['count' => 1]);
+
+        $insurance->update(['expiry_date' => now()->addYear()->toDateString()]);
+
+        $this->get(route('notifications.index'))->assertDontSee('ABC-1111');
+        $this->getJson(route('notifications.unread-count'))->assertJson(['count' => 0]);
+        $this->assertDatabaseMissing('notifications', [
+            'user_id' => $this->user->user_id,
+            'vehicle_id' => $this->vehicle1->vehicle_id,
+            'expiry_type' => 'insurance',
+        ]);
+    }
+
+    public function test_staff1_page_and_badge_ignore_other_notification_types(): void
     {
         Notification::create([
             'user_id' => $this->user->user_id,
             'vehicle_id' => $this->vehicle1->vehicle_id,
-            'title' => 'Read Notification',
-            'message' => 'Test',
-            'expiry_type' => 'unserviceable',
-            'is_read' => true,
-        ]);
-
-        Notification::create([
-            'user_id' => $this->user->user_id,
-            'vehicle_id' => $this->vehicle2->vehicle_id,
-            'title' => 'Unread Notification',
-            'message' => 'Test',
+            'title' => 'Unserviceable Alert',
+            'message' => 'Not an expiry reminder',
             'expiry_type' => 'unserviceable',
             'is_read' => false,
         ]);
 
-        $response = $this->actingAs($this->user)->get(route('notifications.index'));
+        $this->actingAs($this->user)
+            ->get(route('notifications.index'))
+            ->assertDontSee('Unserviceable Alert');
 
-        $response->assertSee('Unread Notification');
-        $response->assertDontSee('Read Notification');
+        $this->getJson(route('notifications.unread-count'))->assertJson(['count' => 0]);
+    }
+
+    public function test_staff1_dashboard_resolves_expiry_reminder_dependency(): void
+    {
+        $this->withoutMiddleware([
+            EnsureCurrentAgreement::class,
+            EnsurePasswordUpdated::class,
+        ]);
+
+        DB::connection()->getPdo()->sqliteCreateFunction(
+            'MONTH',
+            fn (?string $value): ?int => $value ? (int) date('n', strtotime($value)) : null
+        );
+
+        $this->actingAs($this->user)
+            ->get(route('dashboard'))
+            ->assertOk();
+    }
+
+    public function test_driver_marking_notification_read_removes_it_and_updates_count(): void
+    {
+        $driver = User::factory()->create(['role' => 'driver']);
+        $notification = Notification::create([
+            'user_id' => $driver->user_id,
+            'title' => 'Maintenance Started',
+            'message' => 'Maintenance staff received signed request MRF-0011.',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($driver)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Maintenance Started');
+
+        $this->postJson(route('notifications.read', $notification))
+            ->assertOk()
+            ->assertJson(['count' => 0]);
+
+        $this->get(route('notifications.index'))
+            ->assertOk()
+            ->assertDontSee('Maintenance Started')
+            ->assertSee('No new notifications');
+        $this->getJson(route('notifications.unread-count'))->assertJson(['count' => 0]);
+        $this->assertDatabaseHas('notifications', [
+            'notification_id' => $notification->notification_id,
+            'is_read' => true,
+        ]);
+    }
+
+    public function test_driver_cannot_mark_another_users_notification_as_read(): void
+    {
+        $driver = User::factory()->create(['role' => 'driver']);
+        $otherDriver = User::factory()->create(['role' => 'driver']);
+        $notification = Notification::create([
+            'user_id' => $otherDriver->user_id,
+            'title' => 'Private notification',
+            'message' => 'Only the owner may read this.',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($driver)
+            ->postJson(route('notifications.read', $notification))
+            ->assertForbidden();
+
+        $this->assertFalse($notification->fresh()->is_read);
+    }
+
+    public function test_driver_view_action_appears_only_for_typed_defect_and_fuel_feedback(): void
+    {
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $defect = $this->driverDefect($driver);
+        $slip = $this->driverWithdrawalSlip($driver);
+
+        Notification::create([
+            'user_id' => $driver->user_id,
+            'vehicle_id' => $defect->vehicle_id,
+            'defect_report_id' => $defect->defect_report_id,
+            'expiry_type' => 'defect_declined',
+            'title' => 'Defect Report Declined',
+            'message' => "Your defect report ({$defect->ref_number}) was declined.",
+            'is_read' => false,
+        ]);
+        Notification::create([
+            'user_id' => $driver->user_id,
+            'fuel_withdrawal_slip_id' => $slip->fuel_withdrawal_slip_id,
+            'expiry_type' => 'fuel_declined',
+            'title' => 'Withdrawal Slip Declined',
+            'message' => 'Your withdrawal slip #0042 was declined.',
+            'is_read' => false,
+        ]);
+        Notification::create([
+            'user_id' => $driver->user_id,
+            'title' => 'Defect Report Approved',
+            'message' => 'Your request was approved.',
+            'is_read' => false,
+        ]);
+        Notification::create([
+            'user_id' => $driver->user_id,
+            'title' => 'Old Decline Without Type',
+            'message' => 'A legacy notification remains safe.',
+            'is_read' => false,
+        ]);
+
+        $response = $this->actingAs($driver)->get(route('notifications.index'));
+
+        $response->assertOk();
+        $this->assertSame(2, substr_count($response->getContent(), 'aria-label="View feedback"'));
+        $this->assertSame(4, substr_count($response->getContent(), 'aria-label="Mark as read"'));
+    }
+
+    public function test_driver_feedback_view_marks_notification_read_and_returns_owned_request_link(): void
+    {
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $defect = $this->driverDefect($driver);
+        $notification = Notification::create([
+            'user_id' => $driver->user_id,
+            'vehicle_id' => $defect->vehicle_id,
+            'defect_report_id' => $defect->defect_report_id,
+            'expiry_type' => 'defect_declined',
+            'title' => 'Defect Report Declined',
+            'message' => "Your defect report ({$defect->ref_number}) was declined.",
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($driver)
+            ->postJson(route('notifications.read', $notification), ['follow' => 1])
+            ->assertOk()
+            ->assertJson([
+                'count' => 0,
+                'redirect_url' => route('driver.defects.index', ['view' => $defect->defect_report_id]),
+            ]);
+
+        $this->assertTrue($notification->fresh()->is_read);
+    }
+
+    private function driverDefect(User $driver): DefectReport
+    {
+        $vehicle = Vehicle::factory()->create(['department' => $driver->department]);
+
+        return DefectReport::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'reported_by' => $driver->user_id,
+            'department' => $driver->department,
+            'description' => 'Brake issue',
+            'severity' => 'moderate',
+            'defect_date' => '2026-11-11',
+            'status' => 'rejected',
+            'feedback' => 'Please add details.',
+        ]);
+    }
+
+    private function driverWithdrawalSlip(User $driver): FuelWithdrawalSlip
+    {
+        return FuelWithdrawalSlip::create([
+            'slip_number' => '0042',
+            'date' => '2026-11-11',
+            'charged_to' => 'M.O',
+            'driver_name' => $driver->name,
+            'plate_number' => 'ABC-1234',
+            'issued_by' => 'Fuel Staff',
+            'quantity' => 20,
+            'unit' => 'LITERS',
+            'particulars' => 'XCS',
+            'purpose' => 'Official travel',
+            'user_id' => $driver->user_id,
+            'status' => 'declined',
+            'feedback' => 'Incorrect quantity.',
+        ]);
     }
 }

@@ -7,7 +7,9 @@ use App\Models\FuelWithdrawalSlip;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\RequestEditedNotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class WithdrawalSlipController extends FuelController
 {
@@ -490,6 +492,8 @@ class WithdrawalSlipController extends FuelController
         if ($withdrawalSlip->user_id) {
             Notification::create([
                 'user_id' => $withdrawalSlip->user_id,
+                'fuel_withdrawal_slip_id' => $withdrawalSlip->fuel_withdrawal_slip_id,
+                'expiry_type' => 'fuel_declined',
                 'title'   => 'Withdrawal Slip Declined',
                 'message' => "Your withdrawal slip #{$withdrawalSlip->slip_number} was declined by {$user->name}. Feedback: {$validated['feedback']}",
                 'sent_at' => now(),
@@ -545,7 +549,22 @@ class WithdrawalSlipController extends FuelController
             'purpose'     => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $withdrawalSlip->update($validated);
+        DB::transaction(function () use ($withdrawalSlip, $validated, $request): void {
+            $lockedSlip = FuelWithdrawalSlip::query()
+                ->whereKey($withdrawalSlip->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedSlip->isApproved()) {
+                abort(403, 'Approved withdrawal slips cannot be edited.');
+            }
+
+            $original = $lockedSlip->getOriginal();
+            $lockedSlip->update($validated);
+            app(RequestEditedNotificationService::class)->notifyFuel($lockedSlip, $request->user(), $original);
+        });
+
+        $withdrawalSlip->refresh();
 
         $slipNumber = $withdrawalSlip->slip_number ?? $withdrawalSlip->fuel_withdrawal_slip_id;
         $this->logFuelActivity('withdrawal_slip_update', "Updated withdrawal slip #{$slipNumber}");

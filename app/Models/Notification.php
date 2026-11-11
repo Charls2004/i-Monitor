@@ -19,18 +19,33 @@ class Notification extends Model
         'vehicle_id',
         'title',
         'message',
+        'data',
         'is_read',
         'expiry_type',
         'due_date',
         'sent_at',
+        'defect_report_id',
+        'fuel_withdrawal_slip_id',
     ];
 
     protected $casts = [
         'is_read' => 'boolean',
+        'data' => 'array',
     ];
 
     public function vehicle()
     {
         return $this->belongsTo(Vehicle::class, 'vehicle_id', 'vehicle_id');
     }
+
+    public function defectReport()
+    {
+        return $this->belongsTo(DefectReport::class, 'defect_report_id', 'defect_report_id');
+    }
+
+    public function withdrawalSlip()
+    {
+        return $this->belongsTo(FuelWithdrawalSlip::class, 'fuel_withdrawal_slip_id', 'fuel_withdrawal_slip_id');
+    }
+
 }
