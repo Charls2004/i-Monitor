@@ -11,6 +11,7 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\RequestEditedNotificationService;
+use App\Services\DefectWorkflowNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -91,10 +92,12 @@ class DefectReportController extends Controller
 
         $pendingCount = (clone $baseQuery)->where('status', 'pending_approval')->count();
         $inProgressCount = (clone $baseQuery)->where('status', 'awaiting_signature')->count();
-        $completedCount = (clone $baseQuery)->whereIn('status', ['maintenance_created', 'rejected', 'retracted'])->count();
+        $completedCount = (clone $baseQuery)->where('status', 'maintenance_created')->count();
+        $declinedCount = (clone $baseQuery)->where('status', 'rejected')->count();
+        $retractedCount = (clone $baseQuery)->where('status', 'retracted')->count();
         $allCount = (clone $baseQuery)->count();
 
-        $filter = in_array($request->input('filter'), ['pending', 'in_progress', 'completed', 'retracted'], true)
+        $filter = in_array($request->input('filter'), ['pending', 'in_progress', 'completed', 'declined', 'retracted'], true)
             ? $request->input('filter')
             : 'all';
         $severity = in_array($request->input('severity'), ['low', 'medium', 'high', 'critical'], true)
@@ -105,7 +108,8 @@ class DefectReportController extends Controller
         match ($filter) {
             'pending' => $baseQuery->where('status', 'pending_approval'),
             'in_progress' => $baseQuery->where('status', 'awaiting_signature'),
-            'completed' => $baseQuery->whereIn('status', ['maintenance_created', 'rejected', 'retracted']),
+            'completed' => $baseQuery->where('status', 'maintenance_created'),
+            'declined' => $baseQuery->where('status', 'rejected'),
             'retracted' => $baseQuery->where('status', 'retracted'),
             default => null,
         };
@@ -153,6 +157,8 @@ class DefectReportController extends Controller
             'pendingCount' => $pendingCount,
             'inProgressCount' => $inProgressCount,
             'completedCount' => $completedCount,
+            'declinedCount' => $declinedCount,
+            'retractedCount' => $retractedCount,
             'allCount' => $allCount,
             'currentFilter' => $filter,
             'severityFilter' => $severity,
@@ -464,16 +470,16 @@ class DefectReportController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        if (! $defect->isPendingApproval()) {
+        if (! $defect->isPendingApproval() && ! $defect->isDeclined()) {
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'This report was already approved and can no longer be edited.',
+                    'message' => 'Only pending or declined defect requests may be edited.',
                 ], 403);
             }
 
             return redirect()->route('driver.defects.index')
-                ->with('error', 'This report was already approved and can no longer be edited.');
+                ->with('error', 'Only pending or declined defect requests may be edited.');
         }
 
         // Concurrency check
@@ -511,30 +517,72 @@ class DefectReportController extends Controller
             'items.*.particulars' => ['required', 'string', 'max:1000'],
             'items.*.estimated_cost' => ['nullable', 'numeric', 'min:0'],
             'items.*.remarks' => ['required', 'string', 'max:1000'],
+            'resubmit_declined' => ['sometimes', 'boolean'],
         ]);
 
-        DB::transaction(function () use ($defect, $validated, $user) {
+        $requestedDeclinedResubmission = $request->boolean('resubmit_declined');
+
+        [$updatedDefect, $wasDeclinedResubmission] = DB::transaction(function () use ($defect, $validated, $user, $requestedDeclinedResubmission) {
             $lockedDefect = DefectReport::query()
                 ->whereKey($defect->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! $lockedDefect->isPendingApproval()) {
+            $isDeclinedResubmission = $lockedDefect->isDeclined();
+
+            if ($requestedDeclinedResubmission && ! $isDeclinedResubmission) {
                 throw ValidationException::withMessages([
-                    'status' => 'This report was already approved and can no longer be edited.',
+                    'status' => 'This declined defect request has already been resubmitted or reviewed.',
+                ]);
+            }
+
+            if (! $lockedDefect->isPendingApproval() && ! $isDeclinedResubmission) {
+                throw ValidationException::withMessages([
+                    'status' => 'Only pending or declined defect requests may be edited.',
+                ]);
+            }
+
+            if ($isDeclinedResubmission && ! $requestedDeclinedResubmission) {
+                throw ValidationException::withMessages([
+                    'status' => 'Use the declined-request resubmission action to edit this request.',
+                ]);
+            }
+
+            $this->authorizeDefectEditor($lockedDefect, $user);
+
+            if ($isDeclinedResubmission && $this->hasMaintenanceRecord($lockedDefect)) {
+                throw ValidationException::withMessages([
+                    'status' => 'This declined request is linked to maintenance and cannot be resubmitted.',
                 ]);
             }
 
             $original = $lockedDefect->getOriginal();
             $oldItems = $lockedDefect->items()->get()->toArray();
 
-            $lockedDefect->update([
+            $updateData = [
                 'vehicle_id' => $validated['vehicle_id'],
                 'defect_date' => $validated['defect_date'],
                 'severity' => $validated['severity'],
                 'description' => $validated['description'] ?? null,
                 'additional_notes' => $validated['additional_notes'] ?? null,
-            ]);
+            ];
+
+            if ($isDeclinedResubmission) {
+                $isDepartmentHead = $user->hasRole('department_head');
+                $updateData += [
+                    'status' => $isDepartmentHead ? 'awaiting_signature' : 'pending_approval',
+                    'resubmitted_at' => now(),
+                    'revision_count' => ((int) $lockedDefect->revision_count) + 1,
+                    'signed_confirmed_by' => null,
+                    'signed_confirmed_at' => null,
+                    'maintenance_id' => null,
+                    'approved_by' => $isDepartmentHead ? $user->user_id : null,
+                    'dept_head_approved_at' => $isDepartmentHead ? now() : null,
+                    'department_head_name' => $isDepartmentHead ? $user->name : null,
+                ];
+            }
+
+            $lockedDefect->update($updateData);
 
             $lockedDefect->items()->delete();
             foreach ($validated['items'] as $item) {
@@ -554,9 +602,15 @@ class DefectReportController extends Controller
                 $oldItems,
                 $validated['items'],
             );
+
+            return [$lockedDefect->fresh(['vehicle', 'reporter', 'items']), $isDeclinedResubmission];
         });
 
-        $defect->load(['vehicle', 'reporter', 'items']);
+        if ($wasDeclinedResubmission && $user->hasRole('department_head')) {
+            app(DefectWorkflowNotificationService::class)->notifyReadyForStaff($updatedDefect, $user);
+        }
+
+        $defect = $updatedDefect;
 
         if ($request->wantsJson() || $request->ajax()) {
             $isDepartmentHead = ($user->hasRole('department_head'));
@@ -587,7 +641,7 @@ class DefectReportController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Defect report updated',
+                'message' => $wasDeclinedResubmission ? 'Defect report corrected and resubmitted' : 'Defect report updated',
                 'defect' => $defect,
                 'ref_number' => $defect->ref_number,
                 'table_html' => view('driver.defects._table_body', compact('myReports', 'isDepartmentHead'))->render(),
@@ -595,7 +649,7 @@ class DefectReportController extends Controller
         }
 
         return redirect()->route('driver.defects.index')
-            ->with('success', 'Defect report updated');
+            ->with('success', $wasDeclinedResubmission ? 'Defect report corrected and resubmitted.' : 'Defect report updated');
     }
 
     /**
@@ -752,11 +806,17 @@ class DefectReportController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
+        $declinedRequests = DefectReport::with(['vehicle', 'reporter', 'items'])
+            ->where('status', 'rejected')
+            ->orderByDesc('declined_at')
+            ->orderByDesc('updated_at')
+            ->get();
+
         // All vehicles needed by the edit-in-modal form
         $allVehicles = Vehicle::orderBy('plate_number')->get();
 
         return view('maintenance.defect-requests', compact(
-            'activeRequests', 'allVehicles'
+            'activeRequests', 'declinedRequests', 'allVehicles'
         ));
     }
 
@@ -955,6 +1015,7 @@ class DefectReportController extends Controller
                 'signed_confirmed_by' => auth()->id(),
                 'signed_confirmed_at' => now(),
                 'maintenance_id' => $maintenance->maintenance_id,
+                'resubmitted_at' => null,
             ]);
 
             return [$maintenance, $lockedDefect];
@@ -1041,13 +1102,15 @@ class DefectReportController extends Controller
      */
     public function staffDecline(Request $request, DefectReport $defect)
     {
+        $request->merge(['feedback' => trim((string) $request->input('feedback'))]);
         $validated = $request->validate([
-            'feedback' => ['required', 'string', 'min:3', 'max:500'],
+            'feedback' => ['required', 'string', 'min:5', 'max:500'],
         ]);
 
-        $feedback = trim($validated['feedback']);
+        $feedback = $validated['feedback'];
+        $decliner = $request->user();
 
-        $defect = DB::transaction(function () use ($defect, $feedback) {
+        $defect = DB::transaction(function () use ($defect, $feedback, $decliner) {
             $lockedDefect = DefectReport::query()
                 ->whereKey($defect->getKey())
                 ->lockForUpdate()
@@ -1059,27 +1122,28 @@ class DefectReportController extends Controller
                 ]);
             }
 
+            if ($this->hasMaintenanceRecord($lockedDefect)) {
+                throw ValidationException::withMessages([
+                    'status' => 'A request linked to maintenance cannot be declined.',
+                ]);
+            }
+
             $lockedDefect->update([
                 'status' => 'rejected',
                 'feedback' => $feedback,
+                'declined_by' => $decliner->user_id,
+                'declined_by_role' => $decliner->currentRole(),
+                'declined_at' => now(),
+                'resubmitted_at' => null,
             ]);
 
             return $lockedDefect;
         });
 
-        // Notify Driver
-        Notification::create([
-            'user_id' => $defect->reported_by,
-            'vehicle_id' => $defect->vehicle_id,
-            'defect_report_id' => $defect->defect_report_id,
-            'expiry_type' => 'defect_declined',
-            'title' => 'Defect Report Declined by Maintenance Staff',
-            'message' => "Your defect report ({$defect->ref_number}) was declined by maintenance staff. Feedback: {$feedback}",
-            'sent_at' => now(),
-        ]);
+        app(DefectWorkflowNotificationService::class)->notifyDeclined($defect, $decliner, $feedback);
 
         ActivityLog::create([
-            'user_id' => auth()->id(),
+            'user_id' => $decliner->user_id,
             'action' => 'defect_report_declined_by_maintenance',
             'description' => "Declined defect request {$defect->ref_number} for vehicle ".($defect->vehicle->display_identifier ?? 'unknown vehicle').'.',
         ]);
@@ -1134,18 +1198,29 @@ class DefectReportController extends Controller
         abort(403, 'Unauthorized action.');
     }
 
-    private function notifyStaff(string $message, ?int $vehicleId): void
+    private function authorizeDefectEditor(DefectReport $defect, User $user): void
     {
-        $staffUsers = User::whereIn('role', ['staff2', 'admin'])->get();
+        if ($user->hasRole('driver')) {
+            abort_unless((int) $defect->reported_by === (int) $user->user_id, 403, 'Unauthorized action.');
 
-        foreach ($staffUsers as $staff) {
-            Notification::create([
-                'user_id' => $staff->user_id,
-                'vehicle_id' => $vehicleId,
-                'title' => 'Defect Report Update',
-                'message' => $message,
-                'sent_at' => now(),
-            ]);
+            return;
         }
+
+        if ($user->hasRole('department_head')) {
+            $sameDepartment = $defect->department === $user->department
+                || $defect->reporter?->department === $user->department;
+            abort_unless($sameDepartment, 403, 'Unauthorized action.');
+
+            return;
+        }
+
+        abort(403, 'Staff and administrators cannot edit declined defect requests.');
     }
+
+    private function hasMaintenanceRecord(DefectReport $defect): bool
+    {
+        return $defect->maintenance_id !== null
+            || Maintenance::query()->where('defect_report_id', $defect->defect_report_id)->exists();
+    }
+
 }

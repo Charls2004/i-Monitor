@@ -79,13 +79,16 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
         $sheet->getColumnDimension('D')->setWidth(17);
         $sheet->getColumnDimension('E')->setWidth(22);
 
-        foreach ([1, 2, 3, 5] as $row) {
+        foreach ([1, 2, 3, 4, 5] as $row) {
             $sheet->mergeCells("A{$row}:E{$row}");
         }
 
         $this->setText($sheet, 'A1', 'Republic of the Philippines');
         $this->setText($sheet, 'A2', 'Province of Davao del Norte');
         $this->setText($sheet, 'A3', 'Municipality of Carmen');
+        if ($this->defect->isRevised()) {
+            $this->setText($sheet, 'A4', 'Edited after decline: print a new copy for signature');
+        }
         $this->setText(
             $sheet,
             'A5',
@@ -192,6 +195,11 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
 
         $sheet->getStyle('A1:E3')->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('A4:E4')->getAlignment()
+            ->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        if ($this->defect->isRevised()) {
+            $sheet->getStyle('A4:E4')->getFont()->setBold(true)->getColor()->setARGB('FF92400E');
+        }
         $sheet->getStyle('A5:E5')->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_CENTER)
             ->setWrapText(true);
@@ -252,7 +260,7 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
         $sheet->getRowDimension(1)->setRowHeight(15);
         $sheet->getRowDimension(2)->setRowHeight(15);
         $sheet->getRowDimension(3)->setRowHeight(15);
-        $sheet->getRowDimension(4)->setRowHeight(8);
+        $sheet->getRowDimension(4)->setRowHeight($this->defect->isRevised() ? 20 : 8);
         $sheet->getRowDimension(5)->setRowHeight(30);
         $sheet->getRowDimension(6)->setRowHeight(8);
         $sheet->getRowDimension(7)->setRowHeight(22);

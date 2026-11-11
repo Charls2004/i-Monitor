@@ -412,7 +412,8 @@
             const trimmed = val.trim();
             charCount.textContent = String(val.length);
 
-            if (trimmed.length >= 3) {
+            const minLength = Number(currentOptions && currentOptions.minLength) || 3;
+            if (trimmed.length >= minLength) {
                 confirmBtn.disabled = false;
                 errorMsg.classList.add('hidden');
             } else {
@@ -454,8 +455,9 @@
                 textarea.focus();
                 return;
             }
-            if (trimmed.length < 3) {
-                errorMsg.textContent = 'Please enter a reason (at least 3 characters).';
+            const minLength = Number(currentOptions && currentOptions.minLength) || 3;
+            if (trimmed.length < minLength) {
+                errorMsg.textContent = `Please enter a reason (at least ${minLength} characters).`;
                 errorMsg.classList.remove('hidden');
                 textarea.focus();
                 return;
@@ -522,6 +524,7 @@
         window.openFeedbackReasonModal({
             actionType: 'decline',
             actionUrl: '/department-head/defects/' + id + '/decline',
+            minLength: 5,
             refNumber: refNo || ('MRF-' + String(id).padStart(4, '0')),
             vehiclePlate: plate
         });
@@ -532,6 +535,7 @@
             actionType: 'decline',
             actionUrl: '/maintenance/defect-requests/' + id + '/decline',
             method: 'PATCH',
+            minLength: 5,
             refNumber: refNo || ('MRF-' + String(id).padStart(4, '0')),
             vehiclePlate: plate
         });

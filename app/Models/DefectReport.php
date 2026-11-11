@@ -24,6 +24,11 @@ class DefectReport extends Model
         'department_head_name',
         'status',
         'feedback',
+        'declined_by',
+        'declined_by_role',
+        'declined_at',
+        'resubmitted_at',
+        'revision_count',
         'dept_head_approved_at',
         'approved_by',
         'signed_confirmed_by',
@@ -39,6 +44,9 @@ class DefectReport extends Model
         'signed_confirmed_at'  => 'datetime',
         'dept_head_approved_at'=> 'datetime',
         'retracted_at'         => 'datetime',
+        'declined_at'          => 'datetime',
+        'resubmitted_at'       => 'datetime',
+        'revision_count'       => 'integer',
         'is_archived'          => 'boolean',
         'is_on_behalf'         => 'boolean',
     ];
@@ -70,6 +78,11 @@ class DefectReport extends Model
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by', 'user_id');
+    }
+
+    public function declinedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'declined_by', 'user_id');
     }
 
     public function maintenance(): BelongsTo
@@ -104,10 +117,20 @@ class DefectReport extends Model
         return $this->status === 'retracted';
     }
 
+    public function isDeclined(): bool
+    {
+        return $this->status === 'rejected';
+    }
+
+    public function isRevised(): bool
+    {
+        return $this->resubmitted_at !== null;
+    }
+
     /** Report can be edited while pending approval by the driver or department head */
     public function isEditableBy(User $user): bool
     {
-        if (! $this->isPendingApproval()) {
+        if (! $this->isPendingApproval() && ! $this->isDeclined()) {
             return false;
         }
 

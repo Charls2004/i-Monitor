@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\DefectReport;
 use App\Models\Vehicle;
-use App\Models\Notification;
 use App\Models\User;
+use App\Models\Maintenance;
+use App\Services\DefectWorkflowNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -42,22 +43,11 @@ class DepartmentHeadDefectController extends Controller
             'status' => 'awaiting_signature',
             'approved_by' => $head->user_id,
             'dept_head_approved_at' => now(),
+            'department_head_name' => $head->name,
+            'resubmitted_at' => null,
         ]);
 
-        $this->notifyStaff(
-            "New defect report ({$defect->ref_number}) approved for vehicle " .
-            ($defect->vehicle->display_identifier ?? '—') .
-            ". Awaiting maintenance processing.",
-            $defect->vehicle_id
-        );
-
-        Notification::create([
-            'user_id'    => $defect->reported_by,
-            'vehicle_id' => $defect->vehicle_id,
-            'title'      => 'Defect Report Approved',
-            'message'    => "Your defect report ({$defect->ref_number}) has been approved by your department head and sent to maintenance staff.",
-            'sent_at'    => now(),
-        ]);
+        app(DefectWorkflowNotificationService::class)->notifyReadyForStaff($defect, $head);
 
         ActivityLog::create([
             'user_id' => $head->user_id,
@@ -72,11 +62,12 @@ class DepartmentHeadDefectController extends Controller
     {
         $head = auth()->user();
 
+        $request->merge(['feedback' => trim((string) $request->input('feedback'))]);
         $validated = $request->validate([
-            'feedback' => ['required', 'string', 'min:3', 'max:500'],
+            'feedback' => ['required', 'string', 'min:5', 'max:500'],
         ]);
 
-        $feedback = trim($validated['feedback']);
+        $feedback = $validated['feedback'];
 
         $defect = DB::transaction(function () use ($defect, $feedback, $head) {
             $lockedDefect = DefectReport::query()
@@ -95,23 +86,26 @@ class DepartmentHeadDefectController extends Controller
                 ]);
             }
 
+            if ($lockedDefect->maintenance_id !== null
+                || Maintenance::query()->where('defect_report_id', $lockedDefect->defect_report_id)->exists()) {
+                throw ValidationException::withMessages([
+                    'status' => 'A request linked to maintenance cannot be declined.',
+                ]);
+            }
+
             $lockedDefect->update([
                 'status' => 'rejected',
                 'feedback' => $feedback,
+                'declined_by' => $head->user_id,
+                'declined_by_role' => $head->currentRole(),
+                'declined_at' => now(),
+                'resubmitted_at' => null,
             ]);
 
             return $lockedDefect;
         });
 
-        Notification::create([
-            'user_id'    => $defect->reported_by,
-            'vehicle_id' => $defect->vehicle_id,
-            'defect_report_id' => $defect->defect_report_id,
-            'expiry_type' => 'defect_declined',
-            'title'      => 'Defect Report Declined',
-            'message'    => "Your defect report ({$defect->ref_number}) was declined by your department head. Reason: {$feedback}",
-            'sent_at'    => now(),
-        ]);
+        app(DefectWorkflowNotificationService::class)->notifyDeclined($defect, $head, $feedback);
 
         ActivityLog::create([
             'user_id' => $head->user_id,
@@ -274,18 +268,4 @@ class DepartmentHeadDefectController extends Controller
         return response()->json($data);
     }
 
-    private function notifyStaff(string $message, ?int $vehicleId): void
-    {
-        $staffUsers = User::whereIn('role', ['staff2', 'admin'])->get();
-
-        foreach ($staffUsers as $staff) {
-            Notification::create([
-                'user_id'    => $staff->user_id,
-                'vehicle_id' => $vehicleId,
-                'title'      => 'Defect Report Update',
-                'message'    => $message,
-                'sent_at'    => now(),
-            ]);
-        }
-    }
 }

@@ -2,6 +2,30 @@
 @section('title', 'Defects')
 
 @section('content')
+<style>
+.defect-row--declined > td { background:#FFF5F5; }
+.defect-row--revised > td { background:#FFF8E1; }
+.defect-row--revised > td:first-child { border-left:4px solid #F59E0B; }
+.defect-status-detail { display:block; margin-top:.3rem; font-size:.72rem; font-weight:600; white-space:normal; }
+.defect-status-detail--declined { color:#B91C1C; }
+.defect-status-detail--revised { color:#92400E; }
+.maint-table-card__scroll > table.defect-list-table {
+    width:100%;
+    min-width:760px;
+    table-layout:fixed;
+}
+.defect-list-table th,
+.defect-list-table td { min-width:0; }
+.defect-list-table td:nth-last-child(2) {
+    white-space:normal;
+    overflow-wrap:anywhere;
+}
+.defect-list-table .maint-row-actions { gap:.25rem; flex-wrap:nowrap; }
+.defect-list-table .maint-icon-btn { width:1.85rem; height:1.85rem; padding:.32rem; }
+@media (min-width:1180px) {
+    .maint-table-card__scroll > table.defect-list-table { min-width:0; }
+}
+</style>
 @if(session('success'))
     <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>
 @endif
@@ -56,6 +80,7 @@
         <option value="all" @selected(($currentFilter ?? 'all') === 'all')>All Statuses</option>
         <option value="pending" @selected(($currentFilter ?? '') === 'pending')>Pending Approval</option>
         <option value="in_progress" @selected(($currentFilter ?? '') === 'in_progress')>In Progress</option>
+        <option value="declined" @selected(($currentFilter ?? '') === 'declined')>Declined</option>
         <option value="completed" @selected(($currentFilter ?? '') === 'completed')>Completed</option>
         <option value="retracted" @selected(($currentFilter ?? '') === 'retracted')>Retracted</option>
     </select>
@@ -97,13 +122,34 @@
         Completed
         <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'completed' ? 'bg-emerald-700 text-white' : 'bg-emerald-200 text-emerald-800' }}">{{ $completedCount ?? 0 }}</span>
     </a>
+    <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'declined'])) }}"
+       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'declined' ? 'bg-red-600 text-white shadow-sm' : 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200' }}">
+        Declined
+        <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'declined' ? 'bg-red-700 text-white' : 'bg-red-200 text-red-800' }}">{{ $declinedCount ?? 0 }}</span>
+    </a>
+    <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'retracted'])) }}"
+       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'retracted' ? 'bg-slate-600 text-white shadow-sm' : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200' }}">
+        Retracted
+        <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'retracted' ? 'bg-slate-700 text-white' : 'bg-slate-200 text-slate-800' }}">{{ $retractedCount ?? 0 }}</span>
+    </a>
 </div>
 
 {{-- Full-width Defect Reports Table --}}
 <div id="defectsLiveResults" class="w-full">
     <div class="maint-table-card">
         <div class="maint-table-card__scroll overflow-x-auto w-full">
-            <table class="min-w-full divide-y divide-gray-200">
+            <table class="defect-list-table min-w-full divide-y divide-gray-200">
+                @if(!empty($isDepartmentHead))
+                    <colgroup>
+                        <col style="width:10%"><col style="width:14%"><col style="width:16%"><col style="width:10%">
+                        <col style="width:13%"><col style="width:20%"><col style="width:17%">
+                    </colgroup>
+                @else
+                    <colgroup>
+                        <col style="width:12%"><col style="width:21%"><col style="width:12%">
+                        <col style="width:15%"><col style="width:23%"><col style="width:17%">
+                    </colgroup>
+                @endif
                 <thead>
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Ref No.</th>
@@ -732,6 +778,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (updatedInp) updatedInp.value = '';
         const overwriteInp = document.getElementById('defectConfirmOverwrite');
         if (overwriteInp) overwriteInp.value = '0';
+        const resubmitInp = document.getElementById('defectResubmitDeclined');
+        if (resubmitInp) resubmitInp.value = '0';
 
         // Remove edit-mode hidden inputs if present
         const hiddenDriver = document.getElementById('defectHiddenDriverId');
@@ -863,9 +911,20 @@ document.addEventListener('DOMContentLoaded', function () {
         if (updatedInp) updatedInp.value = defect.updated_at || '';
         const overwriteInp = document.getElementById('defectConfirmOverwrite');
         if (overwriteInp) overwriteInp.value = '0';
+        const isDeclined = defect.status === 'rejected';
+        const resubmitInp = document.getElementById('defectResubmitDeclined');
+        if (resubmitInp) resubmitInp.value = isDeclined ? '1' : '0';
 
         document.getElementById('defectModalTitle').textContent = 'Edit Defect Report - #' + refNo;
-        document.getElementById('defectModalSubtitle').textContent = 'Fill in the details and list the items needed to fix this defect.';
+        document.getElementById('defectModalSubtitle').textContent = isDeclined
+            ? 'Correct the declined request and resubmit it using the same MRF number.'
+            : 'Fill in the details and list the items needed to fix this defect.';
+        const lockNoticeText = document.getElementById('defectEditLockNoticeText');
+        if (lockNoticeText) {
+            lockNoticeText.textContent = isDeclined
+                ? (isDeptHead ? 'Your correction will count as approval and go directly to maintenance staff.' : 'Your correction will return to department-head approval.')
+                : 'Once your department head approves this report, it will be locked.';
+        }
 
         // Department Head: Driver is shown read-only in edit mode
         if (isDeptHead && driverSelect) {
@@ -949,7 +1008,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (notesInput) notesInput.value = defect.additional_notes || '';
 
-        submitText.textContent = 'Save changes';
+        submitText.textContent = isDeclined ? 'Save and resubmit' : 'Save changes';
         updateSummaryStrip();
         goToStep(1);
         isDirty = false;
@@ -1193,12 +1252,13 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             const isPending = defect.status === 'pending_approval';
+            const isDeclined = defect.status === 'rejected';
             const editBtn = document.getElementById('previewEditBtn');
             const declineBtn = document.getElementById('previewDeclineBtn');
             const approveForm = document.getElementById('previewApproveForm');
 
             if (editBtn) {
-                if (isPending) {
+                if (isPending || isDeclined) {
                     editBtn.classList.remove('hidden');
                     editBtn.onclick = function () {
                         closePreviewDefectModal();
@@ -1217,6 +1277,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         openFeedbackReasonModal({
                             actionType: 'decline',
                             actionUrl: '/department-head/defects/' + defect.defect_report_id + '/decline',
+                            minLength: 5,
                             refNumber: defect.ref_number || ('MRF-' + String(defect.defect_report_id).padStart(4, '0')),
                             vehiclePlate: defect.vehicle_display || (defect.vehicle ? defect.vehicle.display_identifier : '—')
                         });

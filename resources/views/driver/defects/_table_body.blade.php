@@ -1,5 +1,5 @@
 @forelse($myReports as $report)
-<tr class="hover:bg-gray-50/80 transition-colors cursor-pointer"
+<tr class="hover:bg-gray-50/80 transition-colors cursor-pointer {{ $report->isDeclined() ? 'defect-row--declined' : ($report->isRevised() ? 'defect-row--revised' : '') }}"
     onclick="if(!event.target.closest('button, a, input, form, select, textarea')) { openPreviewDefectModal({{ $report->defect_report_id }}); }">
     <td class="px-4 py-4 whitespace-nowrap text-sm font-bold text-gray-900">{{ $report->ref_number }}</td>
 
@@ -45,10 +45,19 @@
     <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">{{ $report->defect_date->format('M d, Y') }}</td>
 
     <td class="px-4 py-4 whitespace-nowrap text-center">
-        @if($report->status === 'pending_approval')
+        @if($report->isRevised())
+            <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #f59e0b;">Revised</span>
+            <span class="defect-status-detail defect-status-detail--revised">Resubmitted {{ $report->resubmitted_at->format('M d, Y g:i A') }}</span>
+            @if($report->feedback)
+                <span class="defect-status-detail defect-status-detail--revised">Previous feedback: {!! e($report->feedback) !!}</span>
+            @endif
+        @elseif($report->status === 'pending_approval')
             <span class="maint-badge" style="background:#f5f3ff; color:#5b21b6; border:1px solid #ddd6fe;">⏳ Pending Approval</span>
-        @elseif($report->status === 'rejected')
-            <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">✕ Rejected</span>
+        @elseif($report->isDeclined())
+            <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Declined</span>
+            @if($report->feedback)
+                <span class="defect-status-detail defect-status-detail--declined">Feedback: {!! e($report->feedback) !!}</span>
+            @endif
         @elseif($report->status === 'awaiting_signature')
             <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a;">🖊 Awaiting Signature</span>
         @elseif($report->status === 'retracted')
@@ -99,13 +108,23 @@
                     {{-- Delete (trash) --}}
                     <button type="button" class="maint-icon-btn maint-icon-btn--delete"
                             onclick="openFeedbackReasonModal({
-                                actionType: 'delete',
+                                actionType: 'decline',
                                 actionUrl: '{{ route('department-head.defects.decline', $report) }}',
+                                minLength: 5,
                                 refNumber: '{{ $report->ref_number }}',
                                 vehiclePlate: '{{ $report->vehicle->display_identifier ?? '—' }}'
                             })"
                             aria-label="Delete Request" title="Delete request">
                         @include('partials.action-icons', ['name' => 'delete'])
+                    </button>
+                @elseif($report->isDeclined())
+                    <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
+                            onclick="openPreviewDefectModal({{ $report->defect_report_id }})">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    </button>
+                    <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit and resubmit" title="Edit and resubmit"
+                            onclick="openEditDefectModal({{ $report->defect_report_id }})">
+                        @include('partials.action-icons', ['name' => 'edit'])
                     </button>
                 @else
                     {{-- Finished records: View (eye) & Download --}}
@@ -135,13 +154,14 @@
                     </a>
                 @endif
 
-                @if($report->isPendingApproval())
+                @if($report->isPendingApproval() || $report->isDeclined())
                     {{-- Edit (only while pending dept head approval) --}}
-                    <button type="button" class="maint-icon-btn maint-icon-btn--edit" title="Edit report" aria-label="Edit report"
+                    <button type="button" class="maint-icon-btn maint-icon-btn--edit" title="{{ $report->isDeclined() ? 'Edit and resubmit' : 'Edit report' }}" aria-label="{{ $report->isDeclined() ? 'Edit and resubmit' : 'Edit report' }}"
                             onclick="openEditDefectModal({{ $report->defect_report_id }})">
                         @include('partials.action-icons', ['name' => 'edit'])
                     </button>
 
+                    @if($report->isPendingApproval())
                     {{-- Retract while pending; the record remains in history. --}}
                     <button type="button"
                             class="maint-icon-btn maint-icon-btn--delete"
@@ -155,6 +175,7 @@
                             })">
                         @include('partials.action-icons', ['name' => 'delete'])
                     </button>
+                    @endif
                 @endif
 
                 @if($report->isMaintenanceCreated() && !$report->is_archived)

@@ -37,6 +37,7 @@
             <input type="hidden" name="_method" id="defectFormMethod" value="POST">
             <input type="hidden" name="opened_updated_at" id="defectOpenedUpdatedAt" value="">
             <input type="hidden" name="confirm_overwrite" id="defectConfirmOverwrite" value="0">
+            <input type="hidden" name="resubmit_declined" id="defectResubmitDeclined" value="0">
 
             <div class="maint-modal__body defect-modal__body">
 
@@ -45,7 +46,7 @@
                     <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="flex-shrink-0">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
-                    <span>Once your department head approves this report, it will be locked.</span>
+                    <span id="defectEditLockNoticeText">Once your department head approves this report, it will be locked.</span>
                 </div>
 
                 {{-- Step Indicator --}}

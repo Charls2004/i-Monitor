@@ -114,6 +114,17 @@ class JobOrderRequestExportTest extends TestCase
         $this->assertNull($sheet->getCell('C8')->getValue());
     }
 
+    public function test_revised_request_prints_a_new_signature_copy_notice(): void
+    {
+        $defect = $this->makeDefect(collect());
+        $defect->resubmitted_at = Carbon::parse('2026-11-12 09:00:00');
+
+        $sheet = $this->loadExport($defect)->getSheetByName('Job Order Request');
+
+        $this->assertSame('Edited after decline: print a new copy for signature', $sheet->getCell('A4')->getValue());
+        $this->assertEquals(20, $sheet->getRowDimension(4)->getRowHeight());
+    }
+
     public function test_it_serializes_as_an_xlsx_file(): void
     {
         $contents = Excel::raw(

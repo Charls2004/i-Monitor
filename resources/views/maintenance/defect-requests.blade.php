@@ -2,6 +2,48 @@
 @section('title', 'Defect Requests')
 
 @section('content')
+<style>
+.defect-queue-scroll { overflow-x:auto; }
+.maint-table-card__scroll > table.defect-queue-table {
+    width:100%;
+    min-width:860px;
+    table-layout:fixed;
+    border-collapse:collapse;
+}
+.defect-queue-table th,
+.defect-queue-table td { min-width:0; }
+.defect-queue-table td { vertical-align:middle; }
+.defect-queue-table .defect-queue-status {
+    white-space:normal;
+    overflow-wrap:anywhere;
+    line-height:1.35;
+}
+.defect-queue-table .defect-queue-status > div {
+    display:block;
+    width:100%;
+    max-width:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
+}
+.defect-queue-table .defect-revision-meta {
+    font-size:10px;
+    line-height:1.3;
+    font-weight:600;
+}
+.defect-queue-table .defect-queue-description {
+    overflow:visible;
+    white-space:normal;
+}
+.defect-queue-table .defect-queue-description .defect-item-count {
+    max-width:100%;
+    white-space:nowrap;
+}
+.defect-queue-table .maint-row-actions { gap:.25rem; flex-wrap:nowrap; justify-content:flex-end; }
+.defect-queue-table .maint-icon-btn { width:1.85rem; height:1.85rem; padding:.32rem; }
+@media (min-width:1180px) {
+    .maint-table-card__scroll > table.defect-queue-table { min-width:0; }
+}
+</style>
 @if(session('success'))
     <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>
 @endif
@@ -33,37 +75,37 @@
         <h3>&#128394; Awaiting Signature</h3>
         <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a;">{{ $activeRequests->count() }} ACTIVE</span>
     </div>
-    <div class="maint-table-card__scroll w-full" style="overflow-x:auto;">
-        <table style="width:100%; min-width:1040px; border-collapse:collapse; table-layout:fixed;" class="divide-y divide-gray-200">
+    <div class="maint-table-card__scroll defect-queue-scroll w-full">
+        <table class="defect-queue-table divide-y divide-gray-200">
             <colgroup>
-                <col style="width:90px;">   {{-- Ref No. --}}
-                <col style="width:140px;">  {{-- Driver --}}
-                <col style="width:140px;">  {{-- Vehicle --}}
-                <col style="width:100px;">  {{-- Severity --}}
-                <col style="width:110px;">  {{-- Date --}}
-                <col style="width:130px;">  {{-- Description --}}
-                <col style="width:150px;">  {{-- Status --}}
-                <col style="width:180px;">  {{-- Actions --}}
+                <col style="width:9%;">   {{-- Ref No. --}}
+                <col style="width:10%;">  {{-- Driver --}}
+                <col style="width:10%;">  {{-- Vehicle --}}
+                <col style="width:8%;">   {{-- Severity --}}
+                <col style="width:9%;">   {{-- Date --}}
+                <col style="width:13%;">  {{-- Description --}}
+                <col style="width:25%;">  {{-- Status --}}
+                <col style="width:16%;">  {{-- Actions --}}
             </colgroup>
             <thead>
                 <tr>
-                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:90px;">Ref No.</th>
-                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:140px;">Driver</th>
-                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:140px;">Vehicle</th>
-                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:100px;">Severity</th>
-                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:110px;">Date</th>
-                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:130px;">Description</th>
-                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:150px;">Status</th>
-                    <th class="px-3 py-3 text-right text-xs font-medium uppercase tracking-wider" style="width:180px;">Actions</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Ref No.</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Driver</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Severity</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Date</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Description</th>
+                    <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Status</th>
+                    <th class="px-2 py-3 text-right text-xs font-medium uppercase tracking-wider">Actions</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
                 @forelse($activeRequests as $req)
-                <tr class="hover:bg-amber-50/40 transition-colors">
+                <tr class="hover:bg-amber-50/40 transition-colors" @if($req->isRevised()) style="background:#FFF8E1; border-left:4px solid #F59E0B;" @endif>
                     <td class="px-3 py-4 text-sm font-bold text-gray-900 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->ref_number }}</td>
                     <td class="px-3 py-4 text-sm text-gray-700 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->reporter->name ?? '&mdash;' }}</td>
                     <td class="px-3 py-4 text-sm text-gray-700 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->vehicle->display_identifier ?? '&mdash;' }}</td>
-                    <td class="px-3 py-4 whitespace-nowrap">
+                    <td class="px-3 py-4">
                         @if($req->severity === 'critical')
                             <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Critical</span>
                         @elseif($req->severity === 'high')
@@ -75,20 +117,29 @@
                         @endif
                     </td>
                     <td class="px-3 py-4 text-sm text-gray-600 whitespace-nowrap">{{ $req->defect_date->format('M d, Y') }}</td>
-                    <td class="px-3 py-4 text-sm text-gray-700 overflow-hidden">
+                    <td class="defect-queue-description px-3 py-4 text-sm text-gray-700">
                         @if(filled($req->description))
                             <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;" title="{{ $req->description }}">{{ $req->description }}</div>
                         @endif
                         @if($req->items && $req->items->count())
-                            <span class="inline-flex items-center text-[11px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 mt-1">
+                            <span class="defect-item-count inline-flex items-center text-[11px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 mt-1">
                                 {{ $req->items->count() }} item{{ $req->items->count() > 1 ? 's' : '' }} requested
                             </span>
                         @endif
                     </td>
-                    <td class="px-3 py-4 whitespace-nowrap">
-                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">Awaiting Signature</span>
+                    <td class="defect-queue-status px-3 py-4">
+                        @if($req->isRevised())
+                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-400">Revised</span>
+                            <div class="defect-revision-meta mt-1 text-amber-800">
+                                <span class="block">Resubmitted</span>
+                                <span class="block">{{ $req->resubmitted_at->format('M d, Y g:i A') }}</span>
+                            </div>
+                            @if($req->feedback)<div class="defect-revision-meta mt-1 text-amber-800">Previous feedback: {!! e($req->feedback) !!}</div>@endif
+                        @else
+                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">Awaiting Signature</span>
+                        @endif
                     </td>
-                    <td class="px-3 py-4 whitespace-nowrap text-right">
+                    <td class="px-2 py-4 whitespace-nowrap text-right">
                         <div class="maint-row-actions">
 
                             {{-- 1. Confirm Signature --}}
@@ -110,6 +161,7 @@
                             {{-- 2. View --}}
                             <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
                                     data-id="{{ $req->defect_report_id }}"
+                                     data-status="awaiting_signature"
                                     data-ref_number="{{ $req->ref_number }}"
                                     data-driver_name="{{ $req->reporter->name ?? '' }}"
                                     data-vehicle_id="{{ $req->vehicle_id }}"
@@ -158,6 +210,51 @@
                     <td colspan="8" class="px-6 py-10 text-center text-sm text-gray-500">No defect requests awaiting signature.</td>
                 </tr>
                 @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{{-- Declined history is separate from the active staff queue and is view-only. --}}
+<div class="maint-table-card mt-6">
+    <div class="maint-table-card__header">
+        <h3>Declined History</h3>
+        <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">{{ $declinedRequests->count() }} DECLINED</span>
+    </div>
+    <div class="maint-table-card__scroll w-full" style="overflow-x:auto;">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead><tr>
+                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Ref No.</th>
+                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Driver</th>
+                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Vehicle</th>
+                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Status</th>
+                <th class="px-3 py-3 text-right text-xs font-medium uppercase">Action</th>
+            </tr></thead>
+            <tbody class="divide-y divide-gray-200">
+            @forelse($declinedRequests as $req)
+                <tr style="background:#FFF5F5;">
+                    <td class="px-3 py-4 text-sm font-bold">{{ $req->ref_number }}</td>
+                    <td class="px-3 py-4 text-sm">{{ $req->reporter->name ?? '—' }}</td>
+                    <td class="px-3 py-4 text-sm">{{ $req->vehicle->display_identifier ?? '—' }}</td>
+                    <td class="px-3 py-4 text-sm">
+                        <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Declined</span>
+                        @if($req->feedback)<div class="mt-1 text-xs font-semibold text-red-700">Feedback: {!! e($req->feedback) !!}</div>@endif
+                    </td>
+                    <td class="px-3 py-4 text-right">
+                        <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
+                                data-id="{{ $req->defect_report_id }}" data-status="rejected" data-ref_number="{{ $req->ref_number }}"
+                                data-driver_name="{{ $req->reporter->name ?? '' }}" data-vehicle_id="{{ $req->vehicle_id }}"
+                                data-vehicle="{{ $req->vehicle->display_identifier ?? '' }}" data-severity="{{ $req->severity }}"
+                                data-date="{{ $req->defect_date?->format('Y-m-d') }}" data-date_display="{{ $req->defect_date?->format('M d, Y') }}"
+                                data-description="{{ $req->description }}" data-additional_notes="{{ $req->additional_notes ?? '' }}"
+                                data-items="{{ json_encode($req->items ?? []) }}" onclick="openPreviewAdminDefectModal(this.dataset)">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        </button>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="5" class="px-6 py-8 text-center text-sm text-gray-500">No declined defect requests.</td></tr>
+            @endforelse
             </tbody>
         </table>
     </div>
@@ -312,7 +409,7 @@
                 </div>
             </div>
             <div class="ad-modal-footer">
-                <button type="button" onclick="switchToAdminEditDefectMode()" class="ad-btn-edit">
+                <button type="button" id="adminPreviewEditButton" onclick="switchToAdminEditDefectMode()" class="ad-btn-edit">
                     <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
                     Edit
                 </button>
@@ -539,6 +636,11 @@ function openPreviewAdminDefectModal(data) {
     }
 
     document.getElementById('adminPreviewConfirmForm').action = '/maintenance/defect-requests/' + data.id + '/confirm-signed';
+    var isDeclined = data.status === 'rejected';
+    var editButton = document.getElementById('adminPreviewEditButton');
+    var confirmForm = document.getElementById('adminPreviewConfirmForm');
+    if (editButton) editButton.style.display = isDeclined ? 'none' : '';
+    if (confirmForm) confirmForm.style.display = isDeclined ? 'none' : 'inline';
     var backdrop = document.getElementById('adminPreviewDefectModalBackdrop');
     backdrop.classList.remove('hidden');
     backdrop.classList.add('is-open');
@@ -552,6 +654,7 @@ function openEditAdminDefectModal(data) {
 
 function switchToAdminEditDefectMode() {
     if (!currentAdminDefectDataset) return;
+    if (currentAdminDefectDataset.status === 'rejected') return;
     var data      = currentAdminDefectDataset;
     var refNo     = data.ref_number  || data.refNumber  || '';
     var vehicleId = data.vehicle_id  || data.vehicleId  || '';
