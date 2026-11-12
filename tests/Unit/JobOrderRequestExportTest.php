@@ -38,32 +38,54 @@ class JobOrderRequestExportTest extends TestCase
         $this->assertNotNull($sheet);
         $this->assertSame('Republic of the Philippines', $sheet->getCell('A1')->getValue());
         $this->assertSame(
-            'JOB ORDER REQUEST FOR THE REPAIR AND MAINTENANCE OF EQUIPMENT, VEHICLES AND BUILDING OF THE LGU',
+            'JOB ORDER REQUEST FOR THE REPAIR AND MAINTENANCE OF',
             $sheet->getCell('A5')->getValue()
         );
-        $this->assertNull($sheet->getCell('C7')->getValue());
-        $this->assertNull($sheet->getCell('C8')->getValue());
+        $this->assertSame('EQUIPMENT, VEHICLES AND BUILDING OF THE LGU', $sheet->getCell('A6')->getValue());
+        $this->assertSame('HR', $sheet->getCell('C8')->getValue());
+        $this->assertSame('1101-00000679267', $sheet->getCell('C9')->getValue());
         $this->assertSame('October 16, 2026', Date::excelToDateTimeObject($sheet->getCell('E8')->getValue())->format('F j, Y'));
-        $this->assertSame(2, $sheet->getCell('A11')->getValue());
-        $this->assertSame('pc', $sheet->getCell('B11')->getValue());
-        $this->assertSame('Front tire 185/65 R15', $sheet->getCell('C11')->getValue());
-        $this->assertNull($sheet->getCell('D11')->getValue());
-        $this->assertSame('Replacement', $sheet->getCell('E11')->getValue());
-        $this->assertSame('JUAN DELA CRUZ', $sheet->getCell('B34')->getValue());
-        $this->assertSame('DRIVER', $sheet->getCell('B35')->getValue());
-        $this->assertNull($sheet->getCell('E34')->getValue());
-        $this->assertNull($sheet->getCell('E35')->getValue());
-        $this->assertSame('A1:E37', $sheet->getPageSetup()->getPrintArea());
+        $this->assertSame('DATE', $sheet->getCell('E9')->getValue());
+        $this->assertSame(Border::BORDER_NONE, $sheet->getStyle('E8')->getBorders()->getTop()->getBorderStyle());
+        $this->assertSame(Border::BORDER_NONE, $sheet->getStyle('E8')->getBorders()->getLeft()->getBorderStyle());
+        $this->assertSame(Border::BORDER_THIN, $sheet->getStyle('E8')->getBorders()->getRight()->getBorderStyle());
+        $this->assertSame(Border::BORDER_THIN, $sheet->getStyle('E9')->getBorders()->getTop()->getBorderStyle());
+        $this->assertSame(Border::BORDER_NONE, $sheet->getStyle('E9')->getBorders()->getBottom()->getBorderStyle());
+        $this->assertSame(Border::BORDER_NONE, $sheet->getStyle('E9')->getBorders()->getLeft()->getBorderStyle());
+        $this->assertSame(Border::BORDER_THIN, $sheet->getStyle('E9')->getBorders()->getRight()->getBorderStyle());
+        $this->assertFalse($sheet->getStyle('A8')->getFont()->getBold());
+        $this->assertFalse($sheet->getStyle('A9')->getFont()->getBold());
+        $this->assertFalse($sheet->getStyle('E9')->getFont()->getBold());
+        $this->assertSame(Border::BORDER_NONE, $sheet->getStyle('D8')->getBorders()->getBottom()->getBorderStyle());
+        $this->assertSame(Border::BORDER_NONE, $sheet->getStyle('D9')->getBorders()->getBottom()->getBorderStyle());
+        $this->assertSame(2, $sheet->getCell('A12')->getValue());
+        $this->assertSame('pc', $sheet->getCell('B12')->getValue());
+        $this->assertSame('Front tire 185/65 R15', $sheet->getCell('C12')->getValue());
+        $this->assertNull($sheet->getCell('D12')->getValue());
+        $this->assertSame('Replacement', $sheet->getCell('E12')->getValue());
+        $this->assertSame('JUAN DELA CRUZ', $sheet->getCell('A27')->getValue());
+        $this->assertSame('DRIVER', $sheet->getCell('A28')->getValue());
+        $this->assertSame('MARIA SANTOS', $sheet->getCell('D27')->getValue());
+        $this->assertSame('MGDH I-GSO', $sheet->getCell('D28')->getValue());
+        $this->assertSame('A1:E29', $sheet->getPageSetup()->getPrintArea());
+        $this->assertSame('RECOMMENDATION:', $sheet->getCell('A20')->getValue());
+        $this->assertSame(
+            'I recommend for the immediate replacement of the above listed spare parts of',
+            $sheet->getCell('A21')->getValue()
+        );
+        $this->assertSame('assets to have worn-out due to fair wear and tear.', $sheet->getCell('A22')->getValue());
+        $this->assertFalse($sheet->getStyle('A20')->getFont()->getBold());
+        $this->assertTrue($sheet->getStyle('A27')->getFont()->getBold());
         $this->assertSame(Border::BORDER_THIN, $sheet->getStyle('A1')->getBorders()->getTop()->getBorderStyle());
         $this->assertSame(Border::BORDER_THIN, $sheet->getStyle('A1')->getBorders()->getLeft()->getBorderStyle());
-        $this->assertSame(Border::BORDER_THIN, $sheet->getStyle('E37')->getBorders()->getRight()->getBorderStyle());
-        $this->assertSame(Border::BORDER_THIN, $sheet->getStyle('A37')->getBorders()->getBottom()->getBorderStyle());
+        $this->assertSame(Border::BORDER_THIN, $sheet->getStyle('E29')->getBorders()->getRight()->getBorderStyle());
+        $this->assertSame(Border::BORDER_THIN, $sheet->getStyle('A29')->getBorders()->getBottom()->getBorderStyle());
         $this->assertSame(PageSetup::ORIENTATION_PORTRAIT, $sheet->getPageSetup()->getOrientation());
-        $this->assertSame(PageSetup::PAPERSIZE_LETTER, $sheet->getPageSetup()->getPaperSize());
+        $this->assertSame(PageSetup::PAPERSIZE_A4, $sheet->getPageSetup()->getPaperSize());
         $this->assertSame(1, $sheet->getPageSetup()->getFitToWidth());
         $this->assertSame(0, $sheet->getPageSetup()->getFitToHeight());
         $this->assertFalse($sheet->getProtection()->getSheet());
-        $this->assertSame('#,##0.00', $sheet->getStyle('D11')->getNumberFormat()->getFormatCode());
+        $this->assertSame('#,##0.00', $sheet->getStyle('D12')->getNumberFormat()->getFormatCode());
     }
 
     public function test_it_adds_item_rows_and_moves_the_lower_blocks_for_twenty_items(): void
@@ -87,22 +109,23 @@ class JobOrderRequestExportTest extends TestCase
         $sheet = $spreadsheet->getSheetByName('Job Order Request');
 
         $this->assertNotNull($sheet);
-        $this->assertSame(20, $sheet->getCell('A30')->getValue());
-        $this->assertSame('bundle', $sheet->getCell('B30')->getValue());
-        $this->assertSame(1234.5, $sheet->getCell('D30')->getValue());
-        $this->assertGreaterThan(20, $sheet->getRowDimension(30)->getRowHeight());
+        $this->assertSame(20, $sheet->getCell('A31')->getValue());
+        $this->assertSame('bundle', $sheet->getCell('B31')->getValue());
+        $this->assertSame(1234.5, $sheet->getCell('D31')->getValue());
+        $this->assertGreaterThan(16, $sheet->getRowDimension(31)->getRowHeight());
         $this->assertSame('RECOMMENDATION:', $sheet->getCell('A32')->getValue());
         $this->assertSame('Install the listed parts after inspection.', $sheet->getCell('A35')->getValue());
-        $this->assertSame('Approved by:', $sheet->getCell('E38')->getValue());
-        $this->assertSame('JUAN DELA CRUZ', $sheet->getCell('B40')->getValue());
-        $this->assertNull($sheet->getCell('E40')->getValue());
-        $this->assertNull($sheet->getCell('E41')->getValue());
-        $this->assertSame('A1:E43', $sheet->getPageSetup()->getPrintArea());
-        $this->assertSame(Border::BORDER_THIN, $sheet->getStyle('A43')->getBorders()->getBottom()->getBorderStyle());
+        $this->assertSame('Recommended by:', $sheet->getCell('D37')->getValue());
+        $this->assertSame('JUAN DELA CRUZ', $sheet->getCell('A39')->getValue());
+        $this->assertSame('DRIVER', $sheet->getCell('A40')->getValue());
+        $this->assertSame('MARIA SANTOS', $sheet->getCell('D39')->getValue());
+        $this->assertSame('MGDH I-GSO', $sheet->getCell('D40')->getValue());
+        $this->assertSame('A1:E41', $sheet->getPageSetup()->getPrintArea());
+        $this->assertSame(Border::BORDER_THIN, $sheet->getStyle('A41')->getBorders()->getBottom()->getBorderStyle());
         $this->assertContains('A35:E36', array_values($sheet->getMergeCells()));
     }
 
-    public function test_it_keeps_description_kind_blank_even_when_the_request_has_a_description(): void
+    public function test_it_uses_the_vehicle_plate_number_for_description_kind(): void
     {
         $defect = $this->makeDefect(collect());
         $defect->description = 'Test update by DH';
@@ -111,18 +134,18 @@ class JobOrderRequestExportTest extends TestCase
         $sheet = $spreadsheet->getSheetByName('Job Order Request');
 
         $this->assertNotNull($sheet);
-        $this->assertNull($sheet->getCell('C8')->getValue());
+        $this->assertSame('1101-00000679267', $sheet->getCell('C9')->getValue());
     }
 
-    public function test_revised_request_prints_a_new_signature_copy_notice(): void
+    public function test_revised_request_does_not_print_an_internal_revision_notice(): void
     {
         $defect = $this->makeDefect(collect());
         $defect->resubmitted_at = Carbon::parse('2026-11-12 09:00:00');
 
         $sheet = $this->loadExport($defect)->getSheetByName('Job Order Request');
 
-        $this->assertSame('Edited after decline: print a new copy for signature', $sheet->getCell('A4')->getValue());
-        $this->assertEquals(20, $sheet->getRowDimension(4)->getRowHeight());
+        $this->assertNull($sheet->getCell('A4')->getValue());
+        $this->assertEquals(6, $sheet->getRowDimension(4)->getRowHeight());
     }
 
     public function test_it_serializes_as_an_xlsx_file(): void
@@ -141,6 +164,9 @@ class JobOrderRequestExportTest extends TestCase
         $driver = new User(['name' => 'Juan Dela Cruz']);
         $driver->setAttribute('user_id', 10);
 
+        $maintenanceStaff = new User(['name' => 'Maria Santos', 'role' => 'staff2']);
+        $maintenanceStaff->setAttribute('user_id', 11);
+
         $vehicle = new Vehicle([
             'plate_number' => '1101-00000679267',
             'classification_model' => 'Bajaj L5',
@@ -152,11 +178,14 @@ class JobOrderRequestExportTest extends TestCase
             'description' => 'Replace worn front tire',
             'additional_notes' => null,
             'defect_date' => Carbon::parse('2026-10-16'),
+            'department' => 'HR',
             'status' => 'awaiting_signature',
         ]);
         $defect->setAttribute('defect_report_id', 4);
         $defect->setRelation('vehicle', $vehicle);
         $defect->setRelation('reporter', $driver);
+        $defect->setRelation('creator', null);
+        $defect->setRelation('confirmedBy', $maintenanceStaff);
 
         foreach ($items as $index => $item) {
             $item->setAttribute('defect_item_id', $index + 1);

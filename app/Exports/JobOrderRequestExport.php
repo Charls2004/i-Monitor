@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\DefectReport;
+use App\Models\User;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithTitle;
@@ -16,15 +17,14 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
 {
-    private const MINIMUM_ITEM_ROWS = 14;
+    private const MINIMUM_ITEM_ROWS = 8;
 
-    // Short bond / Letter (8.5 x 11 in). Alternatives: Legal for long bond (8.5 x 13 in), A4 for ISO A4.
-    private const PAPER_SIZE = PageSetup::PAPERSIZE_LETTER;
+    private const PAPER_SIZE = PageSetup::PAPERSIZE_A4;
 
     public function __construct(
         private readonly DefectReport $defect,
     ) {
-        $this->defect->loadMissing(['vehicle', 'reporter', 'items']);
+        $this->defect->loadMissing(['vehicle', 'reporter', 'creator', 'confirmedBy', 'items']);
     }
 
     public function array(): array
@@ -53,17 +53,17 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
             ->values();
 
         $itemRowCount = max(self::MINIMUM_ITEM_ROWS, $items->count());
-        $itemEndRow = 10 + $itemRowCount;
+        $itemEndRow = 11 + $itemRowCount;
         $rowOffset = $itemRowCount - self::MINIMUM_ITEM_ROWS;
-        $recommendationRow = 26 + $rowOffset;
-        $recommendationTextStartRow = 27 + $rowOffset;
-        $recommendationTextEndRow = 28 + $rowOffset;
-        $notesStartRow = 29 + $rowOffset;
-        $notesEndRow = 30 + $rowOffset;
-        $approvedByRow = 32 + $rowOffset;
-        $signatureNameRow = 34 + $rowOffset;
-        $signatureTitleRow = 35 + $rowOffset;
-        $formBottomRow = $signatureTitleRow + 2;
+        $recommendationRow = 20 + $rowOffset;
+        $recommendationTextStartRow = 21 + $rowOffset;
+        $recommendationTextEndRow = 22 + $rowOffset;
+        $notesStartRow = 23 + $rowOffset;
+        $notesEndRow = 24 + $rowOffset;
+        $approvedByRow = 25 + $rowOffset;
+        $signatureNameRow = 27 + $rowOffset;
+        $signatureTitleRow = 28 + $rowOffset;
+        $formBottomRow = $signatureTitleRow + 1;
 
         $sheet->setTitle($this->title());
         $sheet->setShowGridlines(false);
@@ -71,7 +71,7 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
 
         $sheet->getParent()->getDefaultStyle()->getFont()
             ->setName('Arial')
-            ->setSize(10);
+            ->setSize(7);
 
         $sheet->getColumnDimension('A')->setWidth(12);
         $sheet->getColumnDimension('B')->setWidth(11);
@@ -79,45 +79,46 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
         $sheet->getColumnDimension('D')->setWidth(17);
         $sheet->getColumnDimension('E')->setWidth(22);
 
-        foreach ([1, 2, 3, 4, 5] as $row) {
+        foreach ([1, 2, 3, 4, 5, 6] as $row) {
             $sheet->mergeCells("A{$row}:E{$row}");
         }
 
         $this->setText($sheet, 'A1', 'Republic of the Philippines');
         $this->setText($sheet, 'A2', 'Province of Davao del Norte');
         $this->setText($sheet, 'A3', 'Municipality of Carmen');
-        if ($this->defect->isRevised()) {
-            $this->setText($sheet, 'A4', 'Edited after decline: print a new copy for signature');
-        }
         $this->setText(
             $sheet,
             'A5',
-            'JOB ORDER REQUEST FOR THE REPAIR AND MAINTENANCE OF EQUIPMENT, VEHICLES AND BUILDING OF THE LGU'
+            'JOB ORDER REQUEST FOR THE REPAIR AND MAINTENANCE OF'
         );
+        $this->setText($sheet, 'A6', 'EQUIPMENT, VEHICLES AND BUILDING OF THE LGU');
 
-        $sheet->mergeCells('A7:B7');
-        $sheet->mergeCells('C7:D7');
         $sheet->mergeCells('A8:B8');
-        $sheet->mergeCells('C8:D8');
+        $sheet->mergeCells('A9:B9');
 
-        $this->setText($sheet, 'A7', 'OFFICE/DEPARTMENT');
-        $this->setText($sheet, 'A8', 'DESCRIPTION/KIND');
-        $this->setText($sheet, 'E7', 'DATE');
-        // C7:D7 intentionally remains empty so the office can complete it manually.
-        // C8:D8 intentionally remains empty so the office can complete it manually.
+        $this->setText($sheet, 'A8', 'OFFICE/DEPARTMENT');
+        $this->setText($sheet, 'A9', 'DESCRIPTION/KIND');
+        $department = trim((string) (
+            $this->defect->department
+            ?: $this->defect->reporter?->department
+            ?: $this->defect->vehicle?->department
+        ));
+        $this->setText($sheet, 'C8', mb_strtoupper($department, 'UTF-8'));
+        $this->setText($sheet, 'C9', (string) ($this->defect->vehicle?->plate_number ?? ''));
+        $this->setText($sheet, 'E9', 'DATE');
 
         if ($this->defect->defect_date) {
             $sheet->setCellValue('E8', Date::PHPToExcel($this->defect->defect_date));
             $sheet->getStyle('E8')->getNumberFormat()->setFormatCode('mmmm d, yyyy');
         }
 
-        $headers = ['QUANTITY', 'UNIT', 'PARTICULARS', 'ESTIMATED COST', 'REMARKS'];
+        $headers = ['QUANTITY', 'UNIT', 'PARTICULARS', 'EST.COST', 'REMARKS'];
         foreach ($headers as $columnIndex => $header) {
-            $this->setText($sheet, chr(ord('A') + $columnIndex).'10', $header);
+            $this->setText($sheet, chr(ord('A') + $columnIndex).'11', $header);
         }
 
         foreach ($items as $index => $item) {
-            $row = 11 + $index;
+            $row = 12 + $index;
             $sheet->setCellValue("A{$row}", (int) $item->quantity);
             $this->setText($sheet, "B{$row}", (string) $item->unit);
             $this->setText($sheet, "C{$row}", (string) $item->particulars);
@@ -134,26 +135,50 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
         }
 
         $sheet->mergeCells("A{$recommendationRow}:E{$recommendationRow}");
-        $sheet->mergeCells("A{$recommendationTextStartRow}:E{$recommendationTextEndRow}");
+        $sheet->mergeCells("A{$recommendationTextStartRow}:E{$recommendationTextStartRow}");
+        $sheet->mergeCells("A{$recommendationTextEndRow}:E{$recommendationTextEndRow}");
         $sheet->mergeCells("A{$notesStartRow}:E{$notesEndRow}");
 
         $this->setText($sheet, "A{$recommendationRow}", 'RECOMMENDATION:');
-        $recommendation = 'I recommend for the immediate replacement of the above listed spare parts of assets to have worn-out due to fair wear and tear.';
-        $this->setText($sheet, "A{$recommendationTextStartRow}", $recommendation);
+        $this->setText(
+            $sheet,
+            "A{$recommendationTextStartRow}",
+            'I recommend for the immediate replacement of the above listed spare parts of'
+        );
+        $this->setText(
+            $sheet,
+            "A{$recommendationTextEndRow}",
+            'assets to have worn-out due to fair wear and tear.'
+        );
 
         $notes = trim((string) $this->defect->additional_notes);
         if ($notes !== '') {
             $this->setText($sheet, "A{$notesStartRow}", $notes);
         }
 
-        $this->setText($sheet, "E{$approvedByRow}", 'Approved by:');
+        $sheet->mergeCells("A{$signatureNameRow}:C{$signatureNameRow}");
+        $sheet->mergeCells("A{$signatureTitleRow}:C{$signatureTitleRow}");
+        $sheet->mergeCells("D{$approvedByRow}:E{$approvedByRow}");
+        $sheet->mergeCells("D{$signatureNameRow}:E{$signatureNameRow}");
+        $sheet->mergeCells("D{$signatureTitleRow}:E{$signatureTitleRow}");
+
+        $this->setText($sheet, "D{$approvedByRow}", 'Recommended by:');
         $this->setText(
             $sheet,
-            "B{$signatureNameRow}",
+            "A{$signatureNameRow}",
             mb_strtoupper((string) ($this->defect->reporter?->name ?? ''), 'UTF-8')
         );
-        $this->setText($sheet, "B{$signatureTitleRow}", 'DRIVER');
-        // E34/E35 (shifted when extra item rows exist) intentionally remain empty for manual completion.
+        $this->setText($sheet, "A{$signatureTitleRow}", 'DRIVER');
+
+        $maintenanceStaffName = $this->maintenanceStaffName();
+        if ($maintenanceStaffName !== '') {
+            $this->setText(
+                $sheet,
+                "D{$signatureNameRow}",
+                mb_strtoupper($maintenanceStaffName, 'UTF-8')
+            );
+            $this->setText($sheet, "D{$signatureTitleRow}", 'MGDH I-GSO');
+        }
 
         $this->applyStyles(
             $sheet,
@@ -187,7 +212,7 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
     ): void {
         $sheet->getStyle("A1:E{$formBottomRow}")->getFont()
             ->setName('Arial')
-            ->setSize(10);
+            ->setSize(7);
         $sheet->getStyle("A1:E{$formBottomRow}")->getAlignment()
             ->setVertical(Alignment::VERTICAL_CENTER);
         $sheet->getStyle("A1:E{$formBottomRow}")->getBorders()->getOutline()
@@ -195,99 +220,112 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
 
         $sheet->getStyle('A1:E3')->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('A1:E3')->getFont()
+            ->setSize(7)
+            ->setItalic(true);
         $sheet->getStyle('A4:E4')->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_CENTER);
-        if ($this->defect->isRevised()) {
-            $sheet->getStyle('A4:E4')->getFont()->setBold(true)->getColor()->setARGB('FF92400E');
-        }
-        $sheet->getStyle('A5:E5')->getAlignment()
+        $sheet->getStyle('A5:E6')->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_CENTER)
             ->setWrapText(true);
-        $sheet->getStyle('A5:E5')->getFont()->setBold(true);
+        $sheet->getStyle('A5:E6')->getFont()->setBold(true)->setSize(9);
 
-        $sheet->getStyle('A7:B8')->getFont()->setBold(true);
-        $sheet->getStyle('A7:B8')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
-        $sheet->getStyle('C7:D8')->getAlignment()
+        $sheet->getStyle('A8:B9')->getFont()->setBold(false);
+        $sheet->getStyle('A8:B9')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        $sheet->getStyle('C8:C9')->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_LEFT)
             ->setWrapText(true);
-        $sheet->getStyle('C7:D7')->getBorders()->getBottom()
+        $sheet->getStyle('C8')->getBorders()->getBottom()
             ->setBorderStyle(Border::BORDER_THIN);
-        $sheet->getStyle('C8:D8')->getBorders()->getBottom()
+        $sheet->getStyle('C8')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('C8')->getFont()->setBold(true);
+        $sheet->getStyle('C9')->getBorders()->getBottom()
             ->setBorderStyle(Border::BORDER_THIN);
-        $sheet->getStyle('E7:E8')->getBorders()->getAllBorders()
+        $sheet->getStyle('C9')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('C9')->getFont()->setBold(true);
+        $sheet->getStyle('E8:E9')->getBorders()->getAllBorders()
+            ->setBorderStyle(Border::BORDER_NONE);
+        $sheet->getStyle('E8:E9')->getBorders()->getRight()
             ->setBorderStyle(Border::BORDER_THIN);
-        $sheet->getStyle('E7:E8')->getAlignment()
+        $sheet->getStyle('E9')->getBorders()->getTop()
+            ->setBorderStyle(Border::BORDER_THIN);
+        $sheet->getStyle('E8:E9')->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_CENTER)
             ->setWrapText(true);
-        $sheet->getStyle('E7')->getFont()->setBold(true);
+        $sheet->getStyle('E9')->getFont()->setBold(false);
 
-        $sheet->getStyle("A10:E{$itemEndRow}")->getBorders()->getAllBorders()
+        $sheet->getStyle("A11:E{$itemEndRow}")->getBorders()->getAllBorders()
             ->setBorderStyle(Border::BORDER_THIN);
-        $sheet->getStyle('A10:E10')->getFont()->setBold(true);
-        $sheet->getStyle('A10:E10')->getAlignment()
+        $sheet->getStyle('A11:E11')->getFont()->setBold(true)->setItalic(true);
+        $sheet->getStyle('A11:E11')->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_CENTER)
             ->setWrapText(true);
-        $sheet->getStyle("A11:B{$itemEndRow}")->getAlignment()
+        $sheet->getStyle("A12:B{$itemEndRow}")->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_CENTER);
-        $sheet->getStyle("C11:C{$itemEndRow}")->getAlignment()
+        $sheet->getStyle("C12:C{$itemEndRow}")->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_LEFT)
             ->setVertical(Alignment::VERTICAL_TOP)
             ->setWrapText(true);
-        $sheet->getStyle("D11:D{$itemEndRow}")->getAlignment()
+        $sheet->getStyle("D12:D{$itemEndRow}")->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-        $sheet->getStyle("D11:D{$itemEndRow}")->getNumberFormat()
+        $sheet->getStyle("D12:D{$itemEndRow}")->getNumberFormat()
             ->setFormatCode('#,##0.00');
-        $sheet->getStyle("E11:E{$itemEndRow}")->getAlignment()
+        $sheet->getStyle("E12:E{$itemEndRow}")->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_LEFT)
             ->setVertical(Alignment::VERTICAL_TOP)
             ->setWrapText(true);
 
-        $sheet->getStyle("A{$recommendationRow}:E{$recommendationRow}")->getFont()->setBold(true);
+        $sheet->getStyle("A{$recommendationRow}:E{$recommendationRow}")->getFont()->setBold(false);
         $sheet->getStyle("A{$recommendationTextStartRow}:E{$recommendationTextEndRow}")->getAlignment()
-            ->setHorizontal(Alignment::HORIZONTAL_LEFT)
+            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
             ->setVertical(Alignment::VERTICAL_TOP)
             ->setWrapText(true);
+        $sheet->getStyle("A{$recommendationTextStartRow}:E{$recommendationTextEndRow}")->getFont()
+            ->setSize(8);
         $sheet->getStyle("A{$notesStartRow}:E{$notesEndRow}")->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_LEFT)
             ->setVertical(Alignment::VERTICAL_TOP)
             ->setWrapText(true);
 
-        $sheet->getStyle("B{$signatureNameRow}:B{$signatureTitleRow}")->getAlignment()
+        $sheet->getStyle("A{$signatureNameRow}:C{$signatureTitleRow}")->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_CENTER);
-        $sheet->getStyle("B{$signatureNameRow}:B{$signatureTitleRow}")->getFont()->setBold(true);
-        $sheet->getStyle("E{$approvedByRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        $sheet->getStyle("A{$signatureNameRow}:C{$signatureTitleRow}")->getFont()->setBold(true);
+        $sheet->getStyle("D{$approvedByRow}:E{$approvedByRow}")->getAlignment()
+            ->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        $sheet->getStyle("D{$signatureNameRow}:E{$signatureTitleRow}")->getAlignment()
+            ->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("D{$signatureNameRow}:E{$signatureNameRow}")->getFont()
+            ->setBold(true)
+            ->setUnderline(true);
 
-        $sheet->getRowDimension(1)->setRowHeight(15);
-        $sheet->getRowDimension(2)->setRowHeight(15);
-        $sheet->getRowDimension(3)->setRowHeight(15);
-        $sheet->getRowDimension(4)->setRowHeight($this->defect->isRevised() ? 20 : 8);
-        $sheet->getRowDimension(5)->setRowHeight(30);
-        $sheet->getRowDimension(6)->setRowHeight(8);
-        $sheet->getRowDimension(7)->setRowHeight(22);
-        $sheet->getRowDimension(8)->setRowHeight(22);
-        $sheet->getRowDimension(9)->setRowHeight(8);
-        $sheet->getRowDimension(10)->setRowHeight(28);
+        $sheet->getRowDimension(1)->setRowHeight(12);
+        $sheet->getRowDimension(2)->setRowHeight(12);
+        $sheet->getRowDimension(3)->setRowHeight(12);
+        $sheet->getRowDimension(4)->setRowHeight(6);
+        $sheet->getRowDimension(5)->setRowHeight(12);
+        $sheet->getRowDimension(6)->setRowHeight(12);
+        $sheet->getRowDimension(7)->setRowHeight(6);
+        $sheet->getRowDimension(8)->setRowHeight(18);
+        $sheet->getRowDimension(9)->setRowHeight(18);
+        $sheet->getRowDimension(10)->setRowHeight(6);
+        $sheet->getRowDimension(11)->setRowHeight(18);
 
-        for ($row = 11; $row <= $itemEndRow; $row++) {
+        for ($row = 12; $row <= $itemEndRow; $row++) {
             if ($sheet->getRowDimension($row)->getRowHeight() < 0) {
-                $sheet->getRowDimension($row)->setRowHeight(20);
+                $sheet->getRowDimension($row)->setRowHeight(16);
             }
         }
 
         $sheet->getRowDimension($recommendationRow)->setRowHeight(20);
-        $recommendationHeight = $this->wrappedHeight(
-            'I recommend for the immediate replacement of the above listed spare parts of assets to have worn-out due to fair wear and tear.',
-            105,
-        );
-        $sheet->getRowDimension($recommendationTextStartRow)->setRowHeight($recommendationHeight / 2);
-        $sheet->getRowDimension($recommendationTextEndRow)->setRowHeight($recommendationHeight / 2);
+        $sheet->getRowDimension($recommendationTextStartRow)->setRowHeight(15);
+        $sheet->getRowDimension($recommendationTextEndRow)->setRowHeight(15);
 
         $notesHeight = max(34, $this->wrappedHeight((string) $this->defect->additional_notes, 105));
         $sheet->getRowDimension($notesStartRow)->setRowHeight($notesHeight / 2);
         $sheet->getRowDimension($notesEndRow)->setRowHeight($notesHeight / 2);
-        $sheet->getRowDimension($approvedByRow)->setRowHeight(20);
-        $sheet->getRowDimension($signatureNameRow)->setRowHeight(20);
-        $sheet->getRowDimension($signatureTitleRow)->setRowHeight(20);
+        $sheet->getRowDimension($approvedByRow)->setRowHeight(16);
+        $sheet->getRowDimension($signatureNameRow)->setRowHeight(16);
+        $sheet->getRowDimension($signatureTitleRow)->setRowHeight(16);
     }
 
     private function applyPrintSetup(Worksheet $sheet, int $formBottomRow): void
@@ -314,10 +352,10 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
 
     private function itemRowHeight(string $particulars, string $remarks): float
     {
-        $particularLines = $this->wrappedLineCount($particulars, 45);
+        $particularLines = $this->wrappedLineCount($particulars, 55);
         $remarksLines = $this->wrappedLineCount($remarks, 22);
 
-        return min(409, max(20, max($particularLines, $remarksLines) * 15));
+        return min(409, max(16, max($particularLines, $remarksLines) * 12));
     }
 
     private function wrappedHeight(string $value, int $charactersPerLine): float
@@ -335,6 +373,30 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
         }
 
         return max(1, $count);
+    }
+
+    private function maintenanceStaffName(): string
+    {
+        $confirmedBy = $this->defect->confirmedBy;
+        if ($confirmedBy?->role === 'staff2') {
+            return trim((string) $confirmedBy->name);
+        }
+
+        $creator = $this->defect->creator;
+        if ($this->defect->created_by_role === 'staff2' && $creator?->role === 'staff2') {
+            return trim((string) $creator->name);
+        }
+
+        $currentUser = auth()->user();
+        if ($currentUser?->role === 'staff2') {
+            return trim((string) $currentUser->name);
+        }
+
+        return trim((string) (User::query()
+            ->where('role', 'staff2')
+            ->where('is_active', true)
+            ->orderBy('user_id')
+            ->value('name') ?? ''));
     }
 
     private function setText(Worksheet $sheet, string $cell, string $value): void

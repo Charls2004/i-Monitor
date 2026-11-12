@@ -755,6 +755,8 @@ class DefectReportController extends Controller
         $defect->load([
             'vehicle',
             'reporter',
+            'creator',
+            'confirmedBy',
             'items' => fn ($query) => $query->orderBy('defect_item_id'),
         ]);
 
