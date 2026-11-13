@@ -1007,7 +1007,7 @@
                             </td>
                             <td class="px-5 py-3.5 text-right">
                                 <div class="flex items-center justify-end gap-1">
-                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--pay" title="View" aria-label="View maintenance">@include('partials.action-icons', ['name' => 'pay'])</a>
+                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--pay" title="View" aria-label="View maintenance"><x-icon name="view" /></a>
                                 </div>
                             </td>
                         </tr>

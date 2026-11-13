@@ -711,7 +711,12 @@
                         $slip->isRevised() ? 'ws-slip-row--revised' : null,
                     ])->filter()->implode(' ');
                 @endphp
-                <tr class="{{ $rowClasses }}">
+                <tr class="{{ $rowClasses }}"
+                    data-dept_head_id="{{ $slip->dept_head_id }}"
+                    data-dept_head_name="{{ $slip->departmentHead?->name }}"
+                    data-dept_head_department="{{ $slip->departmentHead?->department }}"
+                    data-owner_department="{{ $slip->creator?->department }}"
+                    data-created_by_role="{{ $slip->created_by_role }}">
                     <td>
                         <span class="ws-slip-badge">
                             <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
@@ -842,6 +847,11 @@
                                             data-status="{{ $slip->status }}"
                                             data-issued_by="{{ $slip->issued_by ?? $slip->creator?->name ?? '—' }}"
                                             data-is_approved="{{ $slip->isApproved() ? '1' : '0' }}"
+                                             data-dept_head_id="{{ $slip->dept_head_id }}"
+                                             data-dept_head_name="{{ $slip->departmentHead?->name }}"
+                                             data-dept_head_department="{{ $slip->departmentHead?->department }}"
+                                             data-owner_department="{{ $slip->creator?->department }}"
+                                             data-created_by_role="{{ $slip->created_by_role }}"
                                             data-can_edit="{{ (!$slip->isDeclined() || $canEditDeclined) ? '1' : '0' }}"
                                             data-can_approve="{{ (auth()->user()->hasRole('department_head') && $slip->isPendingDeptHead()) || ((auth()->user()->hasRole('fuel_staff') || auth()->user()->hasRole('admin')) && $slip->isPendingStaff()) ? '1' : '0' }}"
                                             data-approve_url="{{ auth()->user()->hasRole('department_head') ? route('fuel.withdrawal-slip.dept-head-approve', $slip) : route('fuel.withdrawal-slip.approve', $slip) }}"
@@ -914,7 +924,7 @@
                 <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
                 Slip #<span id="slipNoDisplay">{{ $nextSlipNumber }}</span>
             </div>
-            <button type="button" class="ws-modal-close" id="closeWsModalBtn" title="Close">✕</button>
+            <button type="button" class="ws-modal-close" id="closeWsModalBtn" title="Close" aria-label="Close"><x-icon name="close" size="heading" /></button>
         </div>
 
         <form method="POST" action="{{ route('fuel.withdrawal-slip.store') }}" id="withdrawalSlipForm">
@@ -1744,7 +1754,7 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
             <div class="ws-slip-no-badge">
                 Slip #<span id="previewWsSlipNo">—</span>
             </div>
-            <button type="button" class="ws-modal-close" onclick="closePreviewWsModal()" title="Close">✕</button>
+            <button type="button" class="ws-modal-close" onclick="closePreviewWsModal()" title="Close" aria-label="Close"><x-icon name="close" size="heading" /></button>
         </div>
         <div class="ws-card__body" style="padding:1.5rem;font-size:0.875rem;color:#374151;">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;background:#f9fafb;padding:1rem;border-radius:0.75rem;border:1px solid #e5e7eb;margin-bottom:1rem;">
@@ -1812,7 +1822,7 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
     <div class="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
         <div class="bg-red-700 px-6 py-4 flex items-center justify-between text-white">
             <h3 class="font-bold text-lg">Decline Withdrawal Slip</h3>
-            <button type="button" onclick="closeDeclineWsModal()" class="text-white hover:text-gray-200 text-xl font-bold">✕</button>
+            <button type="button" onclick="closeDeclineWsModal()" class="text-white hover:text-gray-200 text-xl font-bold" aria-label="Close"><x-icon name="close" size="heading" /></button>
         </div>
         <form method="POST" id="declineWsForm" action="">
             @csrf @method('PATCH')

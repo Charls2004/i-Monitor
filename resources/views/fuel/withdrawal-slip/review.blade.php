@@ -334,17 +334,13 @@
                 @csrf
                 @method('PATCH')
                 <button type="submit" class="action-btn-approve">
-                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
+                    <x-icon name="approve" size="button" />
                     Approve This Slip
                 </button>
             </form>
 
             <div class="review-notice">
-                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-                </svg>
+                <x-icon name="warning" />
                 <span>Once approved, the driver will be able to use this slip in a fuel record and print it.</span>
             </div>
 
@@ -355,9 +351,7 @@
             @endif
 
             <a href="{{ route('fuel.withdrawal-slip.index') }}" class="action-btn-back">
-                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                </svg>
+                <x-icon name="back" size="sm" />
                 Back to Withdrawal Slips
             </a>
         </div>
