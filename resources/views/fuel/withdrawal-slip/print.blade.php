@@ -1078,6 +1078,11 @@ if (!function_exists('numberToWords')) {
         <div class="slip-body">
 
             {{-- Charged To --}}
+            <div style="font-size:7pt;margin-bottom:.04in;">
+                Driver from: {{ strtoupper($slip->homeDepartment?->name ?? 'UNRESOLVED') }} |
+                Requested by: {{ strtoupper($slip->requestingDepartment?->name ?? 'ADMIN FALLBACK') }} |
+                Charged to: {{ strtoupper($slip->charged_to ?? 'M.O') }}
+            </div>
             <div class="slip-field-row">
                 <div class="slip-field-label">Charged to :</div>
                 <div class="slip-field-value is-large">{{ strtoupper($slip->charged_to ?? '') }}</div>

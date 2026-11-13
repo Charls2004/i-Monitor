@@ -34,6 +34,9 @@ class FuelWithdrawalSlip extends Model
         'user_id',
         'created_by',
         'created_by_role',
+        'driver_home_department_id',
+        'requesting_department_id',
+        'admin_fallback',
     ];
 
     protected function casts(): array
@@ -46,6 +49,7 @@ class FuelWithdrawalSlip extends Model
             'declined_at' => 'datetime',
             'resubmitted_at' => 'datetime',
             'revision_count' => 'integer',
+            'admin_fallback' => 'boolean',
         ];
     }
 
@@ -67,6 +71,21 @@ class FuelWithdrawalSlip extends Model
     public function declinedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'declined_by', 'user_id');
+    }
+
+    public function homeDepartment(): BelongsTo
+    {
+        return $this->belongsTo(Department::class, 'driver_home_department_id', 'department_id');
+    }
+
+    public function requestingDepartment(): BelongsTo
+    {
+        return $this->belongsTo(Department::class, 'requesting_department_id', 'department_id');
+    }
+
+    public function revisions()
+    {
+        return $this->hasMany(FuelWithdrawalSlipRevision::class, 'fuel_withdrawal_slip_id', 'fuel_withdrawal_slip_id');
     }
 
     public function isDepartmentHeadLocked(): bool
@@ -123,7 +142,7 @@ class FuelWithdrawalSlip extends Model
 
     public function scopeAvailableForRecord($query)
     {
-        return $query->standalone()->active()->whereNull('fuel_record_id');
+        return $query->standalone()->active()->where('status', 'approved')->whereNull('fuel_record_id');
     }
 
     public function scopeActive($query)

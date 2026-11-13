@@ -161,6 +161,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/records', [FuelRecordController::class, 'store'])->name('records.store');
         Route::get('/records/{fuelRecord}/edit', [FuelRecordController::class, 'edit'])->name('records.edit');
         Route::put('/records/{fuelRecord}', [FuelRecordController::class, 'update'])->name('records.update');
+        Route::delete('/records/{fuelRecord}', [FuelRecordController::class, 'destroy'])->name('records.destroy');
         Route::patch('/records/{fuelRecord}/archive', [FuelRecordController::class, 'archive'])->name('records.archive');
         Route::patch('/records/{fuelRecord}/restore', [FuelRecordController::class, 'restore'])->name('records.restore');
     });
@@ -169,6 +170,7 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin,fuel_staff,driver,department_head')->prefix('fuel')->name('fuel.')->group(function (): void {
         Route::get('/withdrawal-slip', [WithdrawalSlipController::class, 'index'])->name('withdrawal-slip.index');
         Route::get('/withdrawal-slip/driver-vehicles/{driver}', [WithdrawalSlipController::class, 'driverVehicles'])->name('withdrawal-slip.driver-vehicles');
+        Route::get('/withdrawal-slip/department-vehicles/{department}', [WithdrawalSlipController::class, 'departmentVehicles'])->name('withdrawal-slip.department-vehicles');
         Route::get('/withdrawal-slip/archived', [WithdrawalSlipController::class, 'archived'])->name('withdrawal-slip.archived');
         Route::get('/withdrawal-slip/approved', [WithdrawalSlipController::class, 'approved'])->name('withdrawal-slip.approved');
         Route::post('/withdrawal-slip', [WithdrawalSlipController::class, 'store'])->name('withdrawal-slip.store');

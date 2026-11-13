@@ -6,9 +6,10 @@ use App\Models\FuelRecord;
 use App\Models\FuelDocument;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\Vehicle;
+use App\Models\ActivityLog;
+use App\Services\FuelWorkflowNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class FuelRecordController extends FuelController
 {
@@ -224,13 +225,27 @@ class FuelRecordController extends FuelController
             'source_withdrawal_slip_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('fuel_withdrawal_slips', 'fuel_withdrawal_slip_id')->whereNull('fuel_record_id'),
+                'exists:fuel_withdrawal_slips,fuel_withdrawal_slip_id',
             ],
         ]);
 
         $this->ensureManagesVehicle($request, (int) $validated['vehicle_id']);
 
         $record = DB::transaction(function () use ($request, $validated) {
+            $sourceSlip = null;
+            if ($validated['source_withdrawal_slip_id'] ?? null) {
+                $sourceSlip = FuelWithdrawalSlip::query()
+                    ->whereKey($validated['source_withdrawal_slip_id'])
+                    ->lockForUpdate()->firstOrFail();
+
+                if (! $sourceSlip->isApproved() || $sourceSlip->fuel_record_id !== null
+                    || FuelRecord::where('slip_id', $sourceSlip->getKey())->exists()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'source_withdrawal_slip_id' => 'The withdrawal slip must be approved and unused.',
+                    ]);
+                }
+            }
+
             $record = FuelRecord::create([
                 'vehicle_id' => $validated['vehicle_id'],
                 'record_year' => $validated['record_year'],
@@ -244,13 +259,23 @@ class FuelRecordController extends FuelController
                 'approved_by' => $request->user()->hasRole('fuel_staff')
                     ? $request->user()->user_id
                     : null,
+                'slip_id' => $sourceSlip?->getKey(),
+                'charged_to' => $sourceSlip?->charged_to ?? $request->input('withdrawal_slip.charged_to'),
             ]);
 
             $this->saveStructuredData($record, $request);
             $this->saveFiles($record, $request);
 
+            if ($sourceSlip) {
+                $sourceSlip->update(['fuel_record_id' => $record->getKey()]);
+            }
+
             return $record;
         });
+
+        if ($record->sourceSlip) {
+            app(FuelWorkflowNotificationService::class)->fuelRecordCreated($record->sourceSlip, $request->user());
+        }
 
         $vehicle = $record->vehicle;
         $this->logFuelActivity(
@@ -356,10 +381,25 @@ class FuelRecordController extends FuelController
 
         $request->validate(['feedback' => 'required|string|max:1000']);
 
-        $fuelRecord->update([
-            'approval_status' => 'declined',
-            'approval_feedback' => $request->input('feedback'),
-        ]);
+        DB::transaction(function () use ($fuelRecord, $request): void {
+            $lockedRecord = FuelRecord::query()->whereKey($fuelRecord->getKey())->lockForUpdate()->firstOrFail();
+            $slip = $lockedRecord->slip_id
+                ? FuelWithdrawalSlip::query()->whereKey($lockedRecord->slip_id)->lockForUpdate()->first()
+                : null;
+            $lockedRecord->update([
+                'approval_status' => 'declined',
+                'approval_feedback' => $request->input('feedback'),
+                'slip_id' => null,
+            ]);
+            if ($slip) {
+                $slip->update(['fuel_record_id' => null]);
+                ActivityLog::create([
+                    'user_id' => $request->user()->user_id,
+                    'action' => 'fuel_record_slip_released',
+                    'description' => "Released withdrawal slip #{$slip->getKey()} from declined fuel record #{$lockedRecord->getKey()} by {$request->user()->name} at ".now()->toDateTimeString(),
+                ]);
+            }
+        });
 
         $this->logFuelActivity('fuel_record_decline', "Declined fuel record #{$fuelRecord->fuel_record_id}");
         return redirect()->route('fuel.records.index')->with('success', 'Fuel record declined.');
@@ -385,13 +425,7 @@ class FuelRecordController extends FuelController
         $sourceSlipId = $request->input('source_withdrawal_slip_id');
 
         if ($sourceSlipId) {
-            $existingSlip = FuelWithdrawalSlip::where('fuel_withdrawal_slip_id', $sourceSlipId)->first();
-
-            if ($existingSlip && ($existingSlip->fuel_record_id === null || $existingSlip->fuel_record_id === $record->fuel_record_id)) {
-                $existingSlip->update(array_merge($slipData, [
-                    'fuel_record_id' => $record->fuel_record_id,
-                ]));
-            }
+            // The authoritative source slip was validated and linked by store() under a row lock.
         } else {
             // Fuel-record-only slip data (no issued_by) — stays off the Withdrawal Slip list
             $record->withdrawalSlip()->updateOrCreate(
@@ -444,6 +478,31 @@ class FuelRecordController extends FuelController
                 );
             }
         }
+    }
+
+    public function destroy(Request $request, FuelRecord $fuelRecord)
+    {
+        $this->ensureOwnsFuelRecord($request, $fuelRecord);
+
+        DB::transaction(function () use ($request, $fuelRecord): void {
+            $lockedRecord = FuelRecord::query()->whereKey($fuelRecord->getKey())->lockForUpdate()->firstOrFail();
+            $slip = $lockedRecord->slip_id
+                ? FuelWithdrawalSlip::query()->whereKey($lockedRecord->slip_id)->lockForUpdate()->first()
+                : null;
+            $recordId = $lockedRecord->getKey();
+            $slipId = $slip?->getKey();
+            if ($slip) $slip->update(['fuel_record_id' => null]);
+            $lockedRecord->delete();
+            if ($slipId) {
+                ActivityLog::create([
+                    'user_id' => $request->user()->user_id,
+                    'action' => 'fuel_record_slip_released',
+                    'description' => "Released withdrawal slip #{$slipId} from deleted fuel record #{$recordId} by {$request->user()->name} at ".now()->toDateTimeString(),
+                ]);
+            }
+        });
+
+        return redirect()->route('fuel.records.index')->with('success', 'Fuel record deleted and its withdrawal slip released.');
     }
 
     public function archive(Request $request, FuelRecord $fuelRecord)

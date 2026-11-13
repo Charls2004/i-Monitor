@@ -268,6 +268,10 @@
             </div>
 
             <div class="review-section-label">Fuel Request</div>
+            <div class="review-field" style="grid-column:1/-1">
+                <div class="review-field__label">Department Routing</div>
+                <div class="review-field__value">Driver from: {{ $slip->homeDepartment?->name ?? 'Unresolved' }} | Requested by: {{ $slip->requestingDepartment?->name ?? 'Admin fallback' }} | Charged to: {{ $slip->charged_to ?? 'M.O' }}</div>
+            </div>
 
             <table class="review-qty-table">
                 <thead>

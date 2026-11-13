@@ -71,6 +71,23 @@
         @if($report['has_uncategorized'])
             <p class="fuel-report-uncategorized-note">Assets without a fuel service category are included under UNCATEGORIZED.</p>
         @endif
+        @foreach([
+            'Cost by Charged To' => $report['cost_by_charged_to'] ?? [],
+            'Activity by Requesting Department' => $report['activity_by_requesting_department'] ?? [],
+            'Driver Lending by Home Department' => $report['driver_lending_by_home_department'] ?? [],
+        ] as $summaryTitle => $summaryRows)
+            <h3 style="margin-top:1rem;font-weight:700">{{ $summaryTitle }}</h3>
+            <table class="fuel-report-table">
+                <thead><tr><th>Group</th><th>Activities</th><th>Fuel Cost (PHP)</th></tr></thead>
+                <tbody>
+                    @forelse($summaryRows as $row)
+                        <tr><td>{{ $row['label'] }}</td><td>{{ $row['activity_count'] }}</td><td>{{ number_format($row['cost'], 2) }}</td></tr>
+                    @empty
+                        <tr><td colspan="3">No data</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        @endforeach
     @endif
 
     <p class="fuel-report-note">Preview shows the same data as the Excel download.</p>

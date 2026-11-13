@@ -57,11 +57,14 @@ class UserManagementController extends Controller
 
         $temporaryPassword = temporary_password();
 
+        $isAdmin = $validated['role'] === 'admin';
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($temporaryPassword),
             'role' => $validated['role'],
+            'secondary_role' => $isAdmin ? 'department_head' : null,
+            'department' => $isAdmin ? 'GSO' : null,
             'must_change_password' => true,
             'is_active' => true,
         ]);
@@ -108,6 +111,14 @@ class UserManagementController extends Controller
         $user->name = $validated['name'];
         $user->email = $validated['email'];
         $user->role = $validated['role'];
+        if ($validated['role'] === 'admin') {
+            $user->secondary_role = 'department_head';
+            $user->department = 'GSO';
+        } elseif ($user->role !== 'admin') {
+            $user->secondary_role = null;
+            $user->department = null;
+            $user->department_id = null;
+        }
 
         if (array_key_exists('is_active', $validated)) {
             $user->is_active = (bool) $validated['is_active'];

@@ -23,6 +23,8 @@ class FuelRecord extends Model
         'approval_status',
         'approval_feedback',
         'approved_by',
+        'slip_id',
+        'charged_to',
     ];
 
     protected function casts(): array
@@ -60,6 +62,11 @@ class FuelRecord extends Model
     public function withdrawalSlip(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(FuelWithdrawalSlip::class, 'fuel_record_id', 'fuel_record_id');
+    }
+
+    public function sourceSlip(): BelongsTo
+    {
+        return $this->belongsTo(FuelWithdrawalSlip::class, 'slip_id', 'fuel_withdrawal_slip_id');
     }
 
     public function tripTicket(): \Illuminate\Database\Eloquent\Relations\HasOne

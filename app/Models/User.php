@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -15,6 +16,23 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            if ($user->department_id) {
+                $name = Department::whereKey($user->department_id)->value('name');
+                if ($name) $user->department = $name;
+            } elseif (filled($user->department)) {
+                $department = Department::firstOrCreate(
+                    ['name' => trim($user->department)],
+                    ['is_active' => true],
+                );
+                $user->department_id = $department->department_id;
+                $user->department = $department->name;
+            }
+        });
+    }
 
     /**
      * The primary key for the model.
@@ -34,6 +52,7 @@ class User extends Authenticatable
         'password',
         'role',
         'department',
+        'department_id',
         'secondary_role',
         'must_change_password',
         'is_active',
@@ -82,6 +101,11 @@ class User extends Authenticatable
         return $this->belongsToMany(Vehicle::class, 'fuel_staff_assets', 'user_id', 'vehicle_id', 'user_id', 'vehicle_id')
             ->withTimestamps()
             ->withPivot(['fuel_staff_asset_id', 'assigned_by_user_id']);
+    }
+
+    public function departmentRecord(): BelongsTo
+    {
+        return $this->belongsTo(Department::class, 'department_id', 'department_id');
     }
 
     public function fuelStaffAssetAssignments(): HasMany

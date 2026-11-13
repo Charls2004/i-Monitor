@@ -42,15 +42,12 @@ class NotificationController extends Controller
         }
 
         if (Auth::user()->hasRole('department_head')) {
-            $notifications = Notification::where('user_id', Auth::id())
-                ->where('is_read', false)
-                ->with('vehicle')
+            $notifications = $this->departmentHeadUnreadQuery(Auth::user())
+                ->with(['vehicle', 'defectReport', 'withdrawalSlip'])
                 ->orderBy('created_at', 'desc')
                 ->get();
 
-            $unreadCount = Notification::where('user_id', Auth::id())
-                ->where('is_read', false)
-                ->count();
+            $unreadCount = $notifications->count();
 
             return view('notifications.index', [
                 'notifications' => $notifications,
@@ -126,7 +123,9 @@ class NotificationController extends Controller
 
         $count = Auth::user()->hasRole('staff1')
             ? $this->activeReminderQuery()->count()
-            : $this->unreadQuery()->count();
+            : (Auth::user()->hasRole('department_head')
+                ? $this->departmentHeadUnreadQuery(Auth::user())->count()
+                : $this->unreadQuery()->count());
 
         return response()->json(['count' => $count]);
     }
@@ -139,7 +138,10 @@ class NotificationController extends Controller
             return back();
         }
 
-        $this->unreadQuery()->update(['is_read' => true]);
+        $query = Auth::user()->hasRole('department_head')
+            ? $this->departmentHeadUnreadQuery(Auth::user())
+            : $this->unreadQuery();
+        $query->update(['is_read' => true]);
 
         if ($request->expectsJson()) {
             return response()->json(['count' => 0]);
@@ -163,7 +165,9 @@ class NotificationController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'count' => $this->unreadQuery()->count(),
+                'count' => auth()->user()->hasRole('department_head')
+                    ? $this->departmentHeadUnreadQuery(auth()->user())->count()
+                    : $this->unreadQuery()->count(),
                 'redirect_url' => $redirectUrl,
             ]);
         }
@@ -248,6 +252,28 @@ class NotificationController extends Controller
     private function unreadQuery()
     {
         return Notification::where('user_id', Auth::id())->where('is_read', false);
+    }
+
+    private function departmentHeadUnreadQuery(User $user)
+    {
+        return Notification::query()
+            ->where('user_id', $user->user_id)
+            ->where('is_read', false)
+            ->where(function ($query) use ($user): void {
+                $query->whereHas('withdrawalSlip', function ($slips) use ($user): void {
+                    $slips->where(function ($departmentQuery) use ($user): void {
+                        $departmentQuery->where('requesting_department_id', $user->department_id)
+                            ->orWhere('driver_home_department_id', $user->department_id);
+                    });
+                })->orWhereHas('defectReport', function ($defects) use ($user): void {
+                    $defects->where(function ($departmentQuery) use ($user): void {
+                        $departmentQuery->where('department', $user->department)
+                            ->orWhereHas('reporter', fn ($reporter) => $reporter->where('department_id', $user->department_id));
+                    });
+                })->orWhereHas('vehicle', function ($vehicles) use ($user): void {
+                    $vehicles->whereRaw('LOWER(TRIM(department)) = ?', [mb_strtolower(trim((string) $user->department))]);
+                });
+            });
     }
 
     private function driverFeedbackUrl(Notification $notification): ?string

@@ -20,6 +20,7 @@ class Notification extends Model
         'title',
         'message',
         'data',
+        'event_key',
         'is_read',
         'expiry_type',
         'due_date',

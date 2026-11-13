@@ -715,7 +715,10 @@
                         </span>
                     </td>
                     <td>{{ $slip->date ? $slip->date->format('m/d/Y') : '—' }}</td>
-                    <td>{{ $slip->driver_name ?? '—' }}</td>
+                    <td>
+                        <div>{{ $slip->driver_name ?? '—' }}</div>
+                        <div class="text-xs text-gray-500">Driver from: {{ $slip->homeDepartment?->name ?? 'Unresolved' }} | Requested by: {{ $slip->requestingDepartment?->name ?? 'Admin fallback' }} | Charged to: {{ $slip->charged_to ?? 'M.O' }}</div>
+                    </td>
                     <td>{{ $slip->plate_number ?? '—' }}</td>
                     <td style="font-weight:600;">{{ $slip->quantity ? number_format($slip->quantity, 2) : '—' }}</td>
                     <td>{{ $slip->unit ?? '—' }}</td>
@@ -991,15 +994,40 @@
                 {{-- ===== CHARGED TO & DRIVER ===== --}}
                 <div class="ws-section-title">Vehicle & Personnel</div>
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
-                    <div class="ws-field">
+                    <div class="ws-field" @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff'])) style="display:none" @endif>
+                        <label for="requesting_department_id">Requesting Department</label>
+                        <select id="requesting_department_id" name="requesting_department_id" class="ws-input" required>
+                            @foreach($departments as $department)
+                                <option value="{{ $department->department_id }}" data-name="{{ $department->name }}"
+                                    @selected((string) old('requesting_department_id', auth()->user()->department_id) === (string) $department->department_id)>
+                                    {{ $department->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="ws-field" @if(auth()->user()->hasAnyRole(['driver', 'department_head'])) style="display:none" @else style="order:1" @endif>
                         <label for="department_head_select_field">Department Head</label>
                         <select id="department_head_select_field" class="ws-input" aria-describedby="department_head_help">
-                            <option value="">Select Driver first...</option>
+                            @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff']))
+                                <option value="">Select Department Head first...</option>
+                                @foreach($selectableDepartmentHeads->groupBy('department') as $headDepartment => $heads)
+                                    <optgroup label="{{ $headDepartment }}">
+                                        @foreach($heads as $head)
+                                            <option value="{{ $head->user_id }}" data-department-id="{{ $head->department_id }}" data-department="{{ $headDepartment }}">{{ $head->name }} — {{ $headDepartment }}</option>
+                                        @endforeach
+                                    </optgroup>
+                                @endforeach
+                                @foreach($departments->filter(fn($department) => !$selectableDepartmentHeads->contains('department_id', $department->department_id)) as $department)
+                                    <option value="fallback-{{ $department->department_id }}" data-department-id="{{ $department->department_id }}" data-department="{{ $department->name }}">Admin fallback — {{ $department->name }} (no active head)</option>
+                                @endforeach
+                            @else
+                                <option value="">Requesting department routing</option>
+                            @endif
                         </select>
                         <input type="hidden" id="department_head_id" name="department_head_id" value="{{ old('department_head_id') }}">
                         <div id="department_head_help" class="text-xs mt-1 text-gray-500"></div>
                     </div>
-                    <div class="ws-field">
+                    <div class="ws-field" style="order:3">
                         <label>Charged To</label>
                         <input type="text" name="charged_to" id="charged_to_val" value="{{ old('charged_to', 'M.O') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
                         @include('fuel.withdrawal-slip._dropdown', [
@@ -1010,7 +1038,7 @@
                             'hiddenId' => 'charged_to_val',
                         ])
                     </div>
-                    <div class="ws-field">
+                    <div class="ws-field" style="order:2">
                         <label>Driver / Operator</label>
                         @if(auth()->user()->hasRole('driver'))
                             {{-- Auto-filled and locked for driver users --}}
@@ -1021,11 +1049,34 @@
                                    style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;"
                                    required>
                         @else
-                            <select id="driver_select_field" name="driver_id" data-old-driver-id="{{ old('driver_id') }}" class="ws-input" style="width:100%;height:38px;border-radius:0.5rem;border:1px solid #d1d5db;padding:0 0.75rem;font-size:0.875rem;" onchange="onDriverSelectChange(this)" required>
+                            <div class="ws-driver-picker" id="driverPicker" style="position:relative;">
+                                <button type="button" class="ws-dropdown-toggle" id="driverPickerToggle" aria-haspopup="listbox" aria-expanded="false">
+                                    <span id="driverPickerLabel" class="ws-toggle-val placeholder">Select Driver...</span>
+                                    <svg class="ws-dropdown-caret" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.03l3.71-3.8a.75.75 0 1 1 1.08 1.04l-4.24 4.34a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                                </button>
+                                <div class="ws-dropdown-panel" id="driverPickerPanel">
+                                    <div class="ws-dropdown-search-wrap" style="position:relative;">
+                                        <input type="search" id="driver_search" class="ws-dropdown-search" placeholder="Search drivers..." autocomplete="off">
+                                    </div>
+                                    <div id="driverPickerList" class="ws-dropdown-list" role="listbox">
+                                        <div class="ws-driver-group" data-driver-group="my"><strong class="ws-driver-group-label">Selected Department</strong></div>
+                                        <div class="ws-driver-group" data-driver-group="other"><strong class="ws-driver-group-label">Other Departments</strong></div>
+                                    </div>
+                                    <p id="driverPickerEmpty" class="ws-dropdown-empty" style="display:none;">No drivers found.</p>
+                                </div>
+                            </div>
+                            <select id="driver_select_field" name="driver_id" data-old-driver-id="{{ old('driver_id') }}" style="display:none" required>
                                 <option value="" disabled selected>Select Driver...</option>
-                                @foreach($selectableDrivers as $d)
-                                    <option value="{{ $d->user_id }}" data-name="{{ $d->name }}" data-department="{{ $d->department }}" @selected(old('driver_id') == $d->user_id)>{{ $d->name }}</option>
-                                @endforeach
+                                <optgroup label="My Department">
+                                    @foreach($groupedDrivers['my_department'] as $d)
+                                        <option value="{{ $d['user_id'] }}" data-name="{{ $d['name'] }}" data-department="{{ $d['department'] }}" data-department-id="{{ $d['department_id'] }}" @selected(old('driver_id') == $d['user_id'])>{{ $d['name'] }}{{ $d['has_open_slip'] ? ' — has open slip' : '' }}</option>
+                                    @endforeach
+                                </optgroup>
+                                <optgroup label="Other Departments">
+                                    @foreach($groupedDrivers['other_departments'] as $d)
+                                        <option value="{{ $d['user_id'] }}" data-name="{{ $d['name'] }}" data-department="{{ $d['department'] }}" data-department-id="{{ $d['department_id'] }}" @selected(old('driver_id') == $d['user_id'])>{{ $d['name'] }} — {{ $d['department'] }}{{ $d['has_open_slip'] ? ' — has open slip' : '' }}</option>
+                                    @endforeach
+                                </optgroup>
                             </select>
                             <input type="hidden" name="driver_name" id="driver_name_val" value="{{ old('driver_name', '') }}" required>
                         @endif
@@ -1251,7 +1302,7 @@ function configureFuelDepartmentHead(department, savedHead = null, locked = true
                 : (locked ? 'Locked to the request department.' : `Showing department heads for ${department} only.`));
         help.className = `text-xs mt-1 ${heads.length === 0 && department ? 'text-red-600 font-semibold' : 'text-gray-500'}`;
     }
-    if (saveButton) saveButton.disabled = Boolean(department) && heads.length === 0;
+    if (saveButton) saveButton.disabled = false;
 }
 
 (function() {
@@ -1280,11 +1331,24 @@ function resetModalToCreate() {
     if (driverSelect) {
         driverSelect.selectedIndex = 0;
         document.getElementById('driver_name_val').value = '';
+        syncFuelDriverPickerSelection();
     }
     const headSelect = document.getElementById('department_head_select_field');
     fuelHeadLockedForRequest = ['driver', 'department_head'].includes(fuelCurrentUserRole) || !fuelViewerMayEditHead;
     const initialDepartment = ['driver', 'department_head'].includes(fuelCurrentUserRole) ? fuelCurrentUserDepartment : '';
-    configureFuelDepartmentHead(initialDepartment, null, fuelHeadLockedForRequest);
+    if (fuelViewerMayEditHead) {
+        const headSelect = document.getElementById('department_head_select_field');
+        if (headSelect) headSelect.selectedIndex = 0;
+        document.getElementById('department_head_id').value = '';
+        const plateWrap = document.getElementById('plateDropdown');
+        if (plateWrap) {
+            setDropdownVal(plateWrap, '');
+            const plateList = plateWrap.querySelector('.ws-dropdown-list');
+            if (plateList) plateList.innerHTML = '';
+        }
+    } else {
+        configureFuelDepartmentHead(initialDepartment, null, fuelHeadLockedForRequest);
+    }
 }
 
 function onDriverSelectChange(selectEl) {
@@ -1293,15 +1357,125 @@ function onDriverSelectChange(selectEl) {
         document.getElementById('driver_name_val').value = opt.dataset.name;
     }
     const driverId = selectEl.value;
-    const department = opt?.dataset.department || fuelDriverDepartments[driverId] || '';
-    configureFuelDepartmentHead(department, null, fuelHeadLockedForRequest);
+    const requestingSelect = document.getElementById('requesting_department_id');
+    const department = requestingSelect?.options[requestingSelect.selectedIndex]?.dataset.name || '';
+    if (!fuelViewerMayEditHead) configureFuelDepartmentHead(department, null, fuelHeadLockedForRequest);
     if (driverId) {
         fetchDriverVehicles(driverId);
     }
 }
 
+function filterFuelDrivers(value) {
+    const needle = String(value || '').toLowerCase();
+    let visible = 0;
+    document.querySelectorAll('#driverPickerList .ws-driver-option').forEach(option => {
+        const match = needle === '' || option.textContent.toLowerCase().includes(needle);
+        option.style.display = match ? '' : 'none';
+        if (match) visible++;
+    });
+    const empty = document.getElementById('driverPickerEmpty');
+    if (empty) empty.style.display = visible ? 'none' : '';
+}
+
+function regroupFuelDrivers(preferredDepartmentId) {
+    const select = document.getElementById('driver_select_field');
+    if (!select) return;
+    const groups = select.querySelectorAll('optgroup');
+    const mine = groups[0];
+    const others = groups[1];
+    if (!mine || !others) return;
+    [...select.querySelectorAll('option[value]')].forEach(option => {
+        (String(option.dataset.departmentId) === String(preferredDepartmentId) ? mine : others).appendChild(option);
+    });
+    const selected = select.options[select.selectedIndex];
+    if (selected?.value && String(selected.dataset.departmentId) !== String(preferredDepartmentId)) {
+        select.value = '';
+        document.getElementById('driver_name_val').value = '';
+        syncFuelDriverPickerSelection();
+    }
+    renderFuelDriverPicker(preferredDepartmentId);
+}
+
+function renderFuelDriverPicker(preferredDepartmentId = '') {
+    const select = document.getElementById('driver_select_field');
+    const list = document.getElementById('driverPickerList');
+    if (!select || !list) return;
+    list.innerHTML = '';
+    const selectedGroup = document.createElement('div');
+    selectedGroup.className = 'ws-driver-group';
+    selectedGroup.innerHTML = '<strong class="ws-driver-group-label">Selected Department</strong>';
+    list.append(selectedGroup);
+
+    [...select.querySelectorAll('option[value]')].forEach(option => {
+        if (String(option.dataset.departmentId) !== String(preferredDepartmentId)) return;
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'ws-dropdown-item ws-driver-option';
+        item.dataset.driverId = option.value;
+        item.textContent = option.textContent;
+        item.addEventListener('click', () => {
+            select.value = option.value;
+            document.getElementById('driverPickerLabel').textContent = option.textContent;
+            document.getElementById('driverPickerLabel').classList.remove('placeholder');
+            document.getElementById('driverPickerPanel').style.display = 'none';
+            document.getElementById('driverPickerToggle').setAttribute('aria-expanded', 'false');
+            onDriverSelectChange(select);
+        });
+        selectedGroup.appendChild(item);
+    });
+}
+
+function syncFuelDriverPickerSelection() {
+    const select = document.getElementById('driver_select_field');
+    const label = document.getElementById('driverPickerLabel');
+    if (!select || !label) return;
+    const option = select.options[select.selectedIndex];
+    label.textContent = option?.value ? option.textContent : 'Select Driver...';
+    label.classList.toggle('placeholder', !option?.value);
+}
+
+(function initializeFuelDriverPicker() {
+    const picker = document.getElementById('driverPicker');
+    const toggle = document.getElementById('driverPickerToggle');
+    const panel = document.getElementById('driverPickerPanel');
+    const search = document.getElementById('driver_search');
+    if (!picker || !toggle || !panel) return;
+    const requesting = document.getElementById('requesting_department_id');
+    renderFuelDriverPicker(requesting?.value || '');
+    syncFuelDriverPickerSelection();
+    toggle.addEventListener('click', event => {
+        event.stopPropagation();
+        const opening = panel.style.display !== 'block';
+        panel.style.display = opening ? 'block' : 'none';
+        toggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        if (opening) { search.value = ''; filterFuelDrivers(''); search.focus(); }
+    });
+    search.addEventListener('input', () => filterFuelDrivers(search.value));
+    document.addEventListener('click', event => {
+        if (!picker.contains(event.target)) {
+            panel.style.display = 'none';
+            toggle.setAttribute('aria-expanded', 'false');
+        }
+    });
+})();
+
+const requestingDepartmentSelect = document.getElementById('requesting_department_id');
+if (requestingDepartmentSelect) {
+    requestingDepartmentSelect.addEventListener('change', () => {
+        const department = requestingDepartmentSelect.options[requestingDepartmentSelect.selectedIndex]?.dataset.name || '';
+        configureFuelDepartmentHead(department, null, ['driver', 'department_head'].includes(fuelCurrentUserRole));
+        regroupFuelDrivers(requestingDepartmentSelect.value);
+        fetchDriverVehicles('');
+    });
+}
+
 function fetchDriverVehicles(driverId, preselectPlate = null) {
-    fetch('/fuel/withdrawal-slip/driver-vehicles/' + driverId)
+    const requesting = document.getElementById('requesting_department_id');
+    const departmentId = requesting?.value || '';
+    const url = departmentId
+        ? '/fuel/withdrawal-slip/department-vehicles/' + departmentId
+        : '/fuel/withdrawal-slip/driver-vehicles/' + driverId;
+    fetch(url)
         .then(res => res.json())
         .then(vehicles => {
             const wrap = document.getElementById('plateDropdown');
@@ -1315,7 +1489,10 @@ function fetchDriverVehicles(driverId, preselectPlate = null) {
                 item.type = 'button';
                 item.className = 'ws-dropdown-item';
                 item.dataset.value = v.identifier;
-                item.innerHTML = `<span class="ws-dropdown-item-label">${v.identifier}</span>`;
+                const label = document.createElement('span');
+                label.className = 'ws-dropdown-item-label';
+                label.textContent = v.department ? `${v.identifier} — ${v.department}` : v.identifier;
+                item.appendChild(label);
                 item.addEventListener('click', function(e) {
                     e.preventDefault();
                     setDropdownVal(wrap, v.identifier);
@@ -1406,6 +1583,7 @@ function openEditWsModal(slip) {
             }
         }
         document.getElementById('driver_name_val').value = driverName;
+        syncFuelDriverPickerSelection();
         if (found && driverSelect.value) {
             fetchDriverVehicles(driverSelect.value, plateNumber);
         } else {
@@ -1431,7 +1609,18 @@ function openEditWsModal(slip) {
 const fuelHeadSelect = document.getElementById('department_head_select_field');
 if (fuelHeadSelect) {
     fuelHeadSelect.addEventListener('change', () => {
-        document.getElementById('department_head_id').value = fuelHeadSelect.value;
+        const option = fuelHeadSelect.options[fuelHeadSelect.selectedIndex];
+        const fallback = String(fuelHeadSelect.value).startsWith('fallback-');
+        document.getElementById('department_head_id').value = fallback ? '' : fuelHeadSelect.value;
+        const departmentId = option?.dataset.departmentId || '';
+        const requesting = document.getElementById('requesting_department_id');
+        if (requesting && departmentId) requesting.value = departmentId;
+        regroupFuelDrivers(departmentId);
+        if (departmentId) fetchDriverVehicles('');
+        const help = document.getElementById('department_head_help');
+        if (help) help.textContent = fallback
+            ? 'No active eligible Department Head; this request will use Admin fallback.'
+            : (option?.dataset.department ? `Requesting department: ${option.dataset.department}` : '');
     });
 
     const initialDriver = document.getElementById('driver_select_field');

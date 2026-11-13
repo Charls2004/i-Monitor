@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ActivityLog;
 use App\Models\DefectReport;
 use App\Models\FuelWithdrawalSlip;
+use App\Models\Notification;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -80,6 +81,39 @@ class RoleSwitchTest extends TestCase
         session(['active_role' => 'department_head']);
 
         $this->assertSame('department_head', $user->currentRole());
+    }
+
+    public function test_dual_role_admin_acting_as_department_head_can_open_notifications(): void
+    {
+        $user = $this->makeDualRole();
+        $this->actingAs($user);
+        session(['active_role' => 'department_head']);
+
+        $this->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Notifications')
+            ->assertDontSee('Registration Expiring');
+    }
+
+    public function test_dual_role_department_head_feed_excludes_unrelated_admin_notifications(): void
+    {
+        $user = $this->makeDualRole();
+        $ownVehicle = Vehicle::factory()->create(['department' => 'Engineering', 'plate_number' => 'ENG-100']);
+        $otherVehicle = Vehicle::factory()->create(['department' => 'HR', 'plate_number' => 'HR-200']);
+        Notification::create(['user_id' => $user->user_id, 'vehicle_id' => $ownVehicle->vehicle_id, 'title' => 'Engineering request', 'message' => 'Related', 'sent_at' => now()]);
+        Notification::create(['user_id' => $user->user_id, 'vehicle_id' => $otherVehicle->vehicle_id, 'title' => 'HR admin request', 'message' => 'Unrelated', 'sent_at' => now()]);
+        Notification::create(['user_id' => $user->user_id, 'title' => 'Admin-only system notice', 'message' => 'Unrelated', 'sent_at' => now()]);
+
+        $this->actingAs($user);
+        session(['active_role' => 'department_head']);
+
+        $this->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Engineering request')
+            ->assertDontSee('HR admin request')
+            ->assertDontSee('Admin-only system notice');
+
+        $this->getJson(route('notifications.unread-count'))->assertJson(['count' => 1]);
     }
     public function test_current_role_ignores_stale_session_value_not_in_available_roles(): void
     {

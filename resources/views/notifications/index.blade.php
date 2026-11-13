@@ -87,16 +87,16 @@
                 Activity involving you as a driver.
             @elseif(auth()->user()->hasAnyRole(['staff2', 'admin']))
                 Maintenance requests and system activity requiring your attention.
-            @elseif(auth()->user()->role === 'department_head')
+            @elseif(auth()->user()->hasRole('department_head'))
                 System alerts and notifications for your department vehicles.
-            @elseif(auth()->user()->role === 'staff1')
+            @elseif(auth()->user()->hasRole('staff1'))
                 Current registration and insurance expirations within {{ config('reminders.expiry_window_days', 30) }} days.
             @else
                 System alerts, vehicle document expirations, and important messages.
             @endif
         </p>
     </div>
-    @if($unreadCount > 0 && auth()->user()->role !== 'staff1')
+    @if($unreadCount > 0 && !auth()->user()->hasRole('staff1'))
     <form method="POST" action="{{ route('notifications.mark-all-read') }}" class="flex-shrink-0 mt-1" @if(auth()->user()->hasRole('driver')) data-driver-mark-all @endif>
         @csrf
         <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors">
@@ -201,12 +201,14 @@
                                         @endif
                                         <span>{{ $notification->title }}</span>
                                     </div>
-                                    @if(in_array($notification->expiry_type, ['defect_edited', 'fuel_edited'], true) && is_array($notification->data))
+                                    @if(($notification->data['template'] ?? null) === 'fuel_workflow')
+                                        @include('notifications._fuel-workflow-message', ['notification' => $notification])
+                                    @elseif(in_array($notification->expiry_type, ['defect_edited', 'fuel_edited'], true) && is_array($notification->data))
                                         @include('notifications._edited-request-message', ['notification' => $notification])
                                     @elseif(auth()->user()->hasRole('driver'))
                                         <div class="text-sm text-gray-600 mt-0.5 whitespace-normal break-words">@foreach($highlightNotificationMessage($notification) as $part)@if($part['bold'])<strong>{{ $part['text'] }}</strong>@else{{ $part['text'] }}@endif @endforeach</div>
                                     @else
-                                        <div class="text-sm text-gray-600 mt-0.5 whitespace-normal break-words">{!! $notification->message !!}</div>
+                                        <div class="text-sm text-gray-600 mt-0.5 whitespace-normal break-words">{{ $notification->message }}</div>
                                     @endif
                                 </div>
                             </div>
@@ -259,7 +261,7 @@
     </div>
 </div>
 
-@elseif(!in_array(auth()->user()->role, ['fuel_staff', 'department_head'], true))
+@elseif(auth()->user()->hasRole('staff1'))
 
 <div class="reminder-controls flex flex-wrap items-end gap-3 rounded-xl border-2 border-blue-200 bg-white px-4 py-3 shadow-sm">
     <label class="text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -435,10 +437,12 @@
                     <tr class="hover:bg-gray-50 transition-colors bg-blue-50/30">
                         <td class="px-6 py-4 w-1/3">
                             <div class="text-sm font-bold text-gray-900">{{ $notification->title }}</div>
-                            @if(in_array($notification->expiry_type, ['defect_edited', 'fuel_edited'], true) && is_array($notification->data))
+                            @if(($notification->data['template'] ?? null) === 'fuel_workflow')
+                                @include('notifications._fuel-workflow-message', ['notification' => $notification])
+                            @elseif(in_array($notification->expiry_type, ['defect_edited', 'fuel_edited'], true) && is_array($notification->data))
                                 @include('notifications._edited-request-message', ['notification' => $notification])
                             @else
-                                <div class="text-sm text-gray-500 mt-1 whitespace-normal break-words">{!! $notification->message !!}</div>
+                                <div class="text-sm text-gray-500 mt-1 whitespace-normal break-words">{{ $notification->message }}</div>
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
@@ -494,10 +498,12 @@
                         </td>
                         <td class="px-6 py-4 w-1/2">
                             <div class="text-sm font-bold text-gray-900">{{ $notification->title }}</div>
-                            @if(in_array($notification->expiry_type, ['defect_edited', 'fuel_edited'], true) && is_array($notification->data))
+                            @if(($notification->data['template'] ?? null) === 'fuel_workflow')
+                                @include('notifications._fuel-workflow-message', ['notification' => $notification])
+                            @elseif(in_array($notification->expiry_type, ['defect_edited', 'fuel_edited'], true) && is_array($notification->data))
                                 @include('notifications._edited-request-message', ['notification' => $notification])
                             @else
-                                <div class="text-sm text-gray-500 mt-1 whitespace-normal break-words">{!! $notification->message !!}</div>
+                                <div class="text-sm text-gray-500 mt-1 whitespace-normal break-words">{{ $notification->message }}</div>
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
@@ -529,7 +535,7 @@
 </div>
 @endif
 
-@if(auth()->user()->role === 'staff1')
+@if(auth()->user()->hasRole('staff1'))
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const sortControl = document.getElementById('reminder-sort');

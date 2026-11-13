@@ -167,18 +167,24 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->assertSame('driver', $slip->created_by_role);
     }
 
-    public function test_saving_is_blocked_when_the_department_has_no_head(): void
+    public function test_department_without_an_eligible_head_routes_to_admin_fallback(): void
     {
+        $admin = $this->user('admin');
         $driver = $this->user('driver', 'No Head Department');
 
         $this->actingAs($driver)
             ->postJson(route('fuel.withdrawal-slip.store'), $this->createPayload([
                 'driver_name' => $driver->name,
             ]))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('department_head_id');
+            ->assertRedirect(route('fuel.withdrawal-slip.index'));
 
-        $this->assertDatabaseCount('fuel_withdrawal_slips', 0);
+        $slip = FuelWithdrawalSlip::firstOrFail();
+        $this->assertTrue($slip->admin_fallback);
+        $this->assertSame('pending_dept_head', $slip->status);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $admin->user_id,
+            'fuel_withdrawal_slip_id' => $slip->getKey(),
+        ]);
     }
 
     private function user(string $role, ?string $department = null, ?string $name = null): User

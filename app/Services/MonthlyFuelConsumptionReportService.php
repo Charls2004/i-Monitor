@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class MonthlyFuelConsumptionReportService
 {
@@ -79,6 +80,8 @@ class MonthlyFuelConsumptionReportService
         $count = (int) $rows->sum('transaction_count');
         $completeCount = (int) $rows->sum('complete_count');
 
+        $departmentBreakdowns = $this->departmentBreakdowns($user, $filters);
+
         return [
             'filters' => $filters,
             'categories' => $categories,
@@ -97,6 +100,37 @@ class MonthlyFuelConsumptionReportService
             'has_uncategorized' => collect($categories)->contains(
                 fn (array $category): bool => $category['name'] === 'UNCATEGORIZED'
             ),
+            ...$departmentBreakdowns,
+        ];
+    }
+
+    private function departmentBreakdowns(User $user, array $filters): array
+    {
+        $base = DB::table('fuel_records')
+            ->leftJoin('fuel_withdrawal_slips', 'fuel_withdrawal_slips.fuel_withdrawal_slip_id', '=', 'fuel_records.slip_id')
+            ->leftJoin('departments as requesting_departments', 'requesting_departments.department_id', '=', 'fuel_withdrawal_slips.requesting_department_id')
+            ->leftJoin('departments as home_departments', 'home_departments.department_id', '=', 'fuel_withdrawal_slips.driver_home_department_id')
+            ->where('fuel_records.user_id', $user->user_id)->where('fuel_records.is_archived', false);
+
+        if (! $filters['has_date_range']) {
+            if ($filters['year']) $base->where('fuel_records.record_year', $filters['year']);
+            if ($filters['month']) $base->where('fuel_records.record_month', $filters['month']);
+        }
+        if ($filters['start_date']) $base->where('fuel_records.transaction_date', '>=', $filters['start_date']);
+        if ($filters['end_date']) $base->where('fuel_records.transaction_date', '<=', $filters['end_date']);
+
+        $group = function ($query, string $expression): array {
+            return $query->selectRaw("COALESCE({$expression}, 'UNRESOLVED') as label")
+                ->selectRaw('COUNT(fuel_records.fuel_record_id) as activity_count')
+                ->selectRaw('COALESCE(SUM(fuel_records.expense_amount), 0) as cost')
+                ->groupByRaw($expression)->orderBy('label')->get()
+                ->map(fn ($row) => ['label' => $row->label, 'activity_count' => (int) $row->activity_count, 'cost' => (float) $row->cost])->all();
+        };
+
+        return [
+            'cost_by_charged_to' => $group(clone $base, 'fuel_records.charged_to'),
+            'activity_by_requesting_department' => $group(clone $base, 'requesting_departments.name'),
+            'driver_lending_by_home_department' => $group(clone $base, 'home_departments.name'),
         ];
     }
 
