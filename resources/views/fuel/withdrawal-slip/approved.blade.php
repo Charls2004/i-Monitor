@@ -572,10 +572,6 @@
         <p>View past withdrawal slips that have been approved.</p>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;">
-        <a href="{{ route('fuel.withdrawal-slip.archived') }}" class="ws-btn-cancel" style="background: #fff; text-decoration:none;">
-            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
-            Archived Slips
-        </a>
         <a href="{{ route('fuel.withdrawal-slip.index') }}" class="ws-btn-cancel" style="background: #fff; text-decoration:none;">
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             Back to Active Slips
@@ -699,20 +695,18 @@
 
                             {{-- Print slip --}}
                             <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
-                               class="maint-icon-btn maint-icon-btn--print maint-icon-btn--labeled"
+                               class="maint-icon-btn maint-icon-btn--print"
                                title="Print this slip" aria-label="Print this slip"
                                target="_blank">
                                 <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                                Print
                             </a>
 
                             {{-- Download slip --}}
                             <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
-                               class="maint-icon-btn maint-icon-btn--download maint-icon-btn--labeled"
+                               class="maint-icon-btn maint-icon-btn--download"
                                title="Download this slip" aria-label="Download this slip"
                                target="_blank">
                                 <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                                Download
                             </a>
                         </div>
                     </td>

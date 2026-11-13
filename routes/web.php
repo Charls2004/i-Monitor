@@ -171,16 +171,18 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/withdrawal-slip', [WithdrawalSlipController::class, 'index'])->name('withdrawal-slip.index');
         Route::get('/withdrawal-slip/driver-vehicles/{driver}', [WithdrawalSlipController::class, 'driverVehicles'])->name('withdrawal-slip.driver-vehicles');
         Route::get('/withdrawal-slip/department-vehicles/{department}', [WithdrawalSlipController::class, 'departmentVehicles'])->name('withdrawal-slip.department-vehicles');
-        Route::get('/withdrawal-slip/archived', [WithdrawalSlipController::class, 'archived'])->name('withdrawal-slip.archived');
-        Route::get('/withdrawal-slip/approved', [WithdrawalSlipController::class, 'approved'])->name('withdrawal-slip.approved');
         Route::post('/withdrawal-slip', [WithdrawalSlipController::class, 'store'])->name('withdrawal-slip.store');
         Route::get('/withdrawal-slip/{withdrawalSlip}/print', [WithdrawalSlipController::class, 'print'])->name('withdrawal-slip.print');
         Route::get('/withdrawal-slip/{withdrawalSlip}/edit', [WithdrawalSlipController::class, 'edit'])->name('withdrawal-slip.edit');
         Route::put('/withdrawal-slip/{withdrawalSlip}', [WithdrawalSlipController::class, 'update'])->name('withdrawal-slip.update');
         Route::patch('/withdrawal-slip/{withdrawalSlip}/dept-head-approve', [WithdrawalSlipController::class, 'deptHeadApprove'])->name('withdrawal-slip.dept-head-approve');
         Route::patch('/withdrawal-slip/{withdrawalSlip}/decline', [WithdrawalSlipController::class, 'decline'])->name('withdrawal-slip.decline');
-        Route::patch('/withdrawal-slip/{withdrawalSlip}/archive', [WithdrawalSlipController::class, 'archive'])->name('withdrawal-slip.archive');
         Route::delete('/withdrawal-slip/{withdrawalSlip}', [WithdrawalSlipController::class, 'destroy'])->name('withdrawal-slip.destroy');
+    });
+
+    // Approved slips are an admin/fuel-staff record, separate from the active request queue.
+    Route::middleware('role:admin,fuel_staff')->prefix('fuel')->name('fuel.')->group(function (): void {
+        Route::get('/withdrawal-slip/approved', [WithdrawalSlipController::class, 'approved'])->name('withdrawal-slip.approved');
     });
 
     Route::middleware('role:admin,fuel_staff')->prefix('fuel')->name('fuel.')->group(function (): void {

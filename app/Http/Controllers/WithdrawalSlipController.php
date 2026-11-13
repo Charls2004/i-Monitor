@@ -121,7 +121,10 @@ class WithdrawalSlipController extends FuelController
         $search = $request->input('ws_search', '');
         $sort   = $request->input('ws_sort', 'latest');
 
-        $query = FuelWithdrawalSlip::query()->standalone()->active()->with(['fuelRecord', 'creator', 'departmentHead', 'createdBy', 'homeDepartment', 'requestingDepartment']);
+        // Keep completed slips in the dedicated Approved Slips screen so this is an active queue.
+        $query = FuelWithdrawalSlip::query()->standalone()->active()
+            ->where('status', '!=', 'approved')
+            ->with(['fuelRecord', 'creator', 'departmentHead', 'createdBy', 'homeDepartment', 'requestingDepartment']);
 
         if ($user->hasRole('driver')) {
             $query->where('user_id', $user->user_id);
