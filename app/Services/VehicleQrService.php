@@ -18,7 +18,8 @@ class VehicleQrService
         Storage::disk('public')->makeDirectory($directory);
 
         $path = $this->pathFor($vehicle);
-        $qrContent = route('vehicle.profile', $vehicle->vehicle_id);
+        $qrContent = rtrim((string) config('app.url'), '/')
+            .route('vehicle.profile', $vehicle->vehicle_id, false);
         $qrCode = QrCode::size(300)->margin(2)->generate($qrContent);
         $qrCode = $this->addPlateNumberLabel($qrCode, $vehicle);
 
@@ -44,7 +45,7 @@ class VehicleQrService
 
     private function pathFor(Vehicle $vehicle): string
     {
-        return "qrcodes/vehicle_{$vehicle->vehicle_id}_plate.svg";
+        return "qrcodes/vehicle_{$vehicle->vehicle_id}_profile_v2.svg";
     }
 
     private function addPlateNumberLabel(string $qrCode, Vehicle $vehicle): string

@@ -96,6 +96,19 @@ class VehicleControllerTest extends TestCase
         $response->assertDontSee('ABC-123'); // Active vehicle
     }
 
+    public function test_scanner_page_has_direct_camera_controls_and_image_fallback(): void
+    {
+        $this->actingAs($this->staff1User)
+            ->get(route('scanner.index'))
+            ->assertOk()
+            ->assertSee('id="startScannerBtn"', false)
+            ->assertSee('id="stopScannerBtn"', false)
+            ->assertSee('id="qrImageInput"', false)
+            ->assertSee('Html5Qrcode.getCameras', false)
+            ->assertSee('navigator.mediaDevices?.getUserMedia', false)
+            ->assertSee('window.location.origin + scannedUrl.pathname', false);
+    }
+
     public function test_searching_and_filtering_on_vehicles_archived()
     {
         // Search matching archived vehicle
