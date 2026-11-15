@@ -54,7 +54,7 @@ class VehicleController extends Controller
         }
 
         $this->applyVehicleSort($query, $sort);
-        $vehicles = $query->paginate(20)->withQueryString();
+        $vehicles = $query->paginate(10)->withQueryString();
 
         $vehicles->each(fn (Vehicle $vehicle) => $this->vehicleQrService->ensureFor($vehicle));
 

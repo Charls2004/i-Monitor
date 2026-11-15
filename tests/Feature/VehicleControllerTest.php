@@ -81,6 +81,8 @@ class VehicleControllerTest extends TestCase
         $response->assertSee('FILE-ACTIVE-001');
         $response->assertSee('ABC-123'); // Active vehicle
         $response->assertDontSee('XYZ-789'); // Archived vehicle
+        $response->assertSee('data-file-action="remove"', false);
+        $response->assertSee('data-file-target="vehicle_image"', false);
     }
 
     public function test_authorized_user_can_access_vehicles_archived_and_sees_only_archived_vehicles()
@@ -140,5 +142,36 @@ class VehicleControllerTest extends TestCase
             ->get(route('vehicles.index', ['sort' => 'file_no']))
             ->assertOk()
             ->assertSeeInOrder(['NAT-2', 'NAT-10']);
+    }
+
+    public function test_active_vehicle_list_has_numbered_pagination(): void
+    {
+        foreach (range(2, 12) as $number) {
+            Vehicle::create([
+                'file_no' => sprintf('PAGE-%03d', $number),
+                'plate_number' => sprintf('PG-%03d', $number),
+                'vehicle_type' => 'motorcycle',
+                'classification_model' => 'Pagination Test',
+                'assigned_to' => 'GSO Carmen',
+                'status' => 'serviceable',
+            ]);
+        }
+
+        $firstPage = $this->actingAs($this->adminUser)->get(route('vehicles.index', [
+            'sort' => 'file_no',
+            'vehicle_type_filter' => 'motorcycle',
+        ]));
+
+        $firstPage->assertOk()
+            ->assertSee('Vehicle list pagination')
+            ->assertSee('Showing 1 to 10 of 11 vehicles')
+            ->assertSee('Next')
+            ->assertSee('page=2', false);
+
+        $this->actingAs($this->adminUser)->get(route('vehicles.index', [
+            'sort' => 'file_no',
+            'vehicle_type_filter' => 'motorcycle',
+            'page' => 2,
+        ]))->assertOk()->assertSee('Previous');
     }
 }

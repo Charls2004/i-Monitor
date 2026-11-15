@@ -315,6 +315,12 @@ function iMonitorFileClear(inputId, name) {
     if (hint) { hint.textContent = 'No file chosen'; hint.classList.remove('hidden'); }
     if (preview) preview.classList.add('hidden');
     if (previewImg) { previewImg.src = ''; previewImg.classList.add('hidden'); }
+
+    var iframeWrap = document.getElementById(name + '_iframe_wrapper');
+    if (iframeWrap) iframeWrap.style.display = 'none';
+
+    var replaceHint = document.querySelector('[data-file-replace-hint-for="' + name + '"]');
+    if (replaceHint) replaceHint.classList.add('hidden');
 }
 
 function iMonitorTakePhoto(inputId, name, label) {

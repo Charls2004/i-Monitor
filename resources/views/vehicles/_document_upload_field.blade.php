@@ -42,19 +42,9 @@
             </div>
             <button type="button"
                 class="maint-file-preview__remove"
-                onclick="(function(){
-                    var name='{{ $name }}';
-                    var input=document.getElementById('{{ $inputId }}');
-                    if(input)input.value='';
-                    var hint=document.querySelector('[data-file-hint-for=\"'+name+'\"]');
-                    var preview=document.querySelector('[data-file-preview-for=\"'+name+'\"]');
-                    var previewImg=document.querySelector('[data-file-preview-img=\"'+name+'\"]');
-                    var iframeWrap=document.getElementById(name+'_iframe_wrapper');
-                    if(iframeWrap)iframeWrap.style.display='none';
-                    if(hint){hint.textContent='No file chosen';hint.classList.remove('hidden');}
-                    if(preview)preview.classList.add('hidden');
-                    if(previewImg){previewImg.src='';previewImg.classList.add('hidden');}
-                })()"
+                data-file-action="remove"
+                data-file-target="{{ $name }}"
+                onclick="iMonitorFileClear('{{ $inputId }}', '{{ $name }}')"
                 aria-label="Remove {{ $label }}">
                 <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 Remove
