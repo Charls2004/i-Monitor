@@ -17,6 +17,7 @@ User account data collected during registration/setup and administration.
 | password                      | VARCHAR(255) | User Registration | Encrypted password                                    |
 | role                          | VARCHAR(255) | Admin Assignment  | Default: 'staff1' (admin, staff1, staff2, fuel_staff, driver, department_head) |
 | department                    | VARCHAR(255) | Admin Assignment  | Department assignment for department heads & drivers  |
+| department_id                 | INT          | System Link       | Normalized department reference (Nullable)            |
 | secondary_role                | VARCHAR(255) | Admin Assignment  | Dual role support (e.g. 'department_head' for admin)  |
 | must_change_password          | BOOLEAN      | Admin Assignment  | Force password change flag                            |
 | previous_password             | VARCHAR(255) | System            | Stores old password on reset                          |
@@ -273,6 +274,7 @@ System-generated reminders, workflow alerts, and request updates.
 | title                   | VARCHAR(255) | System Template       | Notification title                        |
 | message                 | TEXT         | System Template       | Notification message                      |
 | data                    | JSON         | System Context        | Structured metadata payload (Nullable)    |
+| event_key               | VARCHAR(255) | System Workflow       | Per-recipient workflow event key (Nullable) |
 | expiry_type             | VARCHAR(255) | System Auto-detect    | registration, insurance, workflow         |
 | due_date                | DATE         | System Auto-detect    | Expiry due date (Nullable)                |
 | is_read                 | BOOLEAN      | User Action (Click)   | Mark as read (Default: false)             |
@@ -315,6 +317,8 @@ Fuel allocation, purchase, and dispensing logs.
 | Column           | Type          | Input Source          | Notes                            |
 | ---------------- | ------------- | --------------------- | -------------------------------- |
 | fuel_record_id   | INT           | AUTO                  | Primary key                      |
+| slip_id          | BIGINT        | System Link           | Source withdrawal slip (Nullable, Unique) |
+| charged_to       | VARCHAR(255)  | Slip / Fuel Form      | Office charged for the fuel record (Nullable) |
 | vehicle_id       | INT           | Fuel Form Selection   | Associated vehicle               |
 | user_id          | INT           | Auth Context          | User who recorded the entry      |
 | transaction_date | DATE          | Fuel Form             | Date fuel dispensed              |
@@ -440,6 +444,9 @@ Fuel withdrawal slip requests, reviews, approvals, and revisions.
 | user_id                 | INT           | Auth Context          | Target driver / assigned user (Nullable) |
 | created_by              | INT           | Auth Context          | Actual user who filed the slip (Nullable)|
 | created_by_role         | VARCHAR(50)   | Auth Context          | Role of creator at filing (Nullable)     |
+| driver_home_department_id | INT         | System Routing        | Selected driver's home department; may differ from requesting department (Nullable) |
+| requesting_department_id  | INT         | System Routing        | Department that owns the fuel request, including cross-department Department Head requests (Nullable) |
+| admin_fallback            | BOOLEAN     | System Routing        | True when no eligible Department Head reviewer exists |
 | is_archived             | BOOLEAN       | System Archive        | Soft delete flag (Default: false)        |
 | created_at              | TIMESTAMP     | System                | Auto-timestamp                           |
 | updated_at              | TIMESTAMP     | System                | Auto-timestamp                           |
@@ -598,7 +605,52 @@ Line items specifying parts, materials, units, and estimated costs for a defect 
 
 ---
 
-## 20. **user_agreements**
+## 20. **departments**
+
+Normalized departments used for cross-department fuel routing and user assignment.
+
+| Column        | Type         | Input Source       | Notes                                      |
+| ------------- | ------------ | ------------------ | ------------------------------------------ |
+| department_id | INT          | AUTO               | Primary key                                |
+| name          | VARCHAR(255) | Admin / Migration  | Unique department name                     |
+| is_active     | BOOLEAN      | Admin Assignment   | Whether the department is active           |
+| created_at    | TIMESTAMP    | System             | Auto-timestamp                             |
+| updated_at    | TIMESTAMP    | System             | Auto-timestamp                             |
+
+**Relationships:**
+
+- `departments.department_id` is referenced by `users.department_id`.
+- `departments.department_id` is referenced by `fuel_withdrawal_slips.driver_home_department_id` and `fuel_withdrawal_slips.requesting_department_id`.
+
+---
+
+## 21. **fuel_withdrawal_slip_revisions**
+
+Immutable snapshots recorded whenever a withdrawal slip is revised or resubmitted.
+
+| Column                  | Type      | Input Source    | Notes                                      |
+| ----------------------- | --------- | --------------- | ------------------------------------------ |
+| revision_id             | BIGINT    | AUTO            | Primary key                                |
+| fuel_withdrawal_slip_id | BIGINT    | System Link     | Parent withdrawal slip                     |
+| revision_number         | INT       | System Counter  | Sequential revision number per slip        |
+| edited_by               | INT       | Auth Context    | User who submitted the revision (Nullable) |
+| before_data             | JSON      | System Snapshot | Slip fields before the revision            |
+| after_data              | JSON      | System Snapshot | Slip fields after the revision             |
+| created_at              | TIMESTAMP | System          | Auto-timestamp                             |
+| updated_at              | TIMESTAMP | System          | Auto-timestamp                             |
+
+**Constraints & Indexes:**
+
+- `UNIQUE(fuel_withdrawal_slip_id, revision_number)`: Prevents duplicate revision numbers per slip.
+
+**Relationships:**
+
+- `fuel_withdrawal_slip_revisions.fuel_withdrawal_slip_id` references `fuel_withdrawal_slips.fuel_withdrawal_slip_id` with cascade delete.
+- `fuel_withdrawal_slip_revisions.edited_by` references `users.user_id` with null on delete.
+
+---
+
+## 22. **user_agreements**
 
 Audit records of Privacy Policy and Terms of Use compliance acknowledgments.
 
@@ -625,7 +677,7 @@ Audit records of Privacy Policy and Terms of Use compliance acknowledgments.
 
 ## Entity-Relationship Diagram (Crow's Foot Notation)
 
-The following diagram illustrates the current database structure and the relationships between all 20 operational tables.
+The following diagram illustrates the current database structure and the relationships between all 22 operational tables.
 
 ```mermaid
 erDiagram

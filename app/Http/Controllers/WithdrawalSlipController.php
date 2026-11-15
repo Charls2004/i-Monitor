@@ -294,7 +294,14 @@ class WithdrawalSlipController extends FuelController
         }
 
         if ($user->hasAnyRole(['admin', 'fuel_staff', 'department_head'])) {
-            $allowedDepartmentIds = collect([$user->department_id, $requestingDepartmentId])->filter()->unique();
+            // Department Heads may request fuel with a driver and vehicle from another
+            // department. The request remains owned by the Department Head's department,
+            // while the selected driver's department remains the driver's home department.
+            $allowedDepartmentIds = collect([
+                $user->department_id,
+                $requestingDepartmentId,
+                $targetDriver->department_id,
+            ])->filter()->unique();
             $allowedDepartmentNames = Department::whereIn('department_id', $allowedDepartmentIds)->pluck('name');
             $plateExists = Vehicle::whereIn('department', $allowedDepartmentNames)->get()
                 ->contains(fn (Vehicle $vehicle) => $vehicle->fuel_identifier === $validated['plate_number']);

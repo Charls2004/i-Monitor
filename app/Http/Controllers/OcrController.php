@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Ocr\PaddleStructureOcrService;
+use App\Services\Ocr\GeminiOcrService;
 use App\Services\VehicleRegistrationParser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -10,10 +10,10 @@ use Throwable;
 
 class OcrController extends Controller
 {
-    public function extractRegistration(Request $request, PaddleStructureOcrService $ocrService): JsonResponse
+    public function extractRegistration(Request $request, GeminiOcrService $ocrService): JsonResponse
     {
         $validated = $request->validate([
-            'document_type' => ['required', 'in:or_document,cr_document'],
+            'document_type' => ['required', 'in:or_document,cr_document,insurance_document'],
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
 

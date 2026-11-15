@@ -11,6 +11,7 @@ class VehicleRegistrationParser
     private const DOCUMENT_FIELDS = [
         'or_document' => ['or_number'],
         'cr_document' => ['cr_number', 'registration_issue_date', 'engine_number', 'chassis_number'],
+        'insurance_document' => ['insurance_provider', 'insurance_policy_number', 'insurance_issue_date', 'insurance_expiry_date'],
     ];
 
     /**
@@ -29,6 +30,7 @@ class VehicleRegistrationParser
         $extracted = match ($documentType) {
             'or_document' => self::parseOr($text, $payload),
             'cr_document' => self::parseCr($text, $payload),
+            'insurance_document' => self::parseInsurance($payload),
             default => [],
         };
 
@@ -157,6 +159,17 @@ class VehicleRegistrationParser
             'chassis_number'          => self::normalizeRegistrationNumber($chassis),
             'mv_file_number'          => self::normalizeRegistrationNumber($mvFileNumber),
             'conduction_sticker'      => self::normalizeRegistrationNumber($conductionSticker),
+        ];
+    }
+
+    /** @return array<string, string|null> */
+    private static function parseInsurance(array $payload): array
+    {
+        return [
+            'insurance_provider' => self::matchFromKeyValues($payload, ['INSURANCE PROVIDER']),
+            'insurance_policy_number' => self::matchFromKeyValues($payload, ['INSURANCE POLICY NUMBER']),
+            'insurance_issue_date' => self::normalizeDate(self::matchFromKeyValues($payload, ['INSURANCE ISSUE DATE'])),
+            'insurance_expiry_date' => self::normalizeDate(self::matchFromKeyValues($payload, ['INSURANCE EXPIRY DATE'])),
         ];
     }
 

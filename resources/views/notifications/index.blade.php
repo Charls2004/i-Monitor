@@ -492,9 +492,21 @@
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
                 @forelse($notifications as $notification)
-                    <tr class="hover:bg-gray-50 transition-colors bg-red-50/30">
+                    @php
+                        $slip = $notification->withdrawalSlip;
+                        $viewer = auth()->user();
+                        $isExternalDepartmentRequest = $slip
+                            && $slip->created_by_role === 'department_head'
+                            && (int) $slip->created_by !== (int) $viewer->user_id
+                            && (int) $slip->driver_home_department_id !== (int) $slip->requesting_department_id
+                            && $viewer->hasRole('department_head')
+                            && (int) $slip->driver_home_department_id === (int) $viewer->department_id;
+                        $slipPlateNumber = $slip?->plate_number ?? ($notification->data['details']['vehicle'] ?? null);
+                    @endphp
+                    <tr class="hover:bg-gray-50 transition-colors {{ $isExternalDepartmentRequest ? 'bg-violet-50 border-l-4 border-violet-500' : 'bg-red-50/30' }}">
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="text-sm font-semibold text-gray-900">{{ $vehicleLabel($notification->vehicle) }}</span>
+                            <span class="text-sm font-semibold text-gray-900">{{ $slipPlateNumber ?: $vehicleLabel($notification->vehicle) }}</span>
+                            @if($isExternalDepartmentRequest)<span class="mt-1 block text-xs font-semibold text-violet-700">Requested by: {{ $slip->requestingDepartment?->name ?? 'Another department' }}</span>@endif
                         </td>
                         <td class="px-6 py-4 w-1/2">
                             <div class="text-sm font-bold text-gray-900">{{ $notification->title }}</div>

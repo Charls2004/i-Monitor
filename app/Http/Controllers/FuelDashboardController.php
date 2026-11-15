@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\FuelRecord;
+use App\Models\FuelWithdrawalSlip;
+use App\Models\DefectReport;
+use App\Models\Vehicle;
 use Illuminate\Http\Request;
 
 class FuelDashboardController extends FuelController
@@ -14,9 +17,16 @@ class FuelDashboardController extends FuelController
         $currentYear = (int) $request->input('year', now()->format('Y'));
         $currentMonth = (int) $request->input('month', now()->format('n'));
 
-        $managedAssets = $user->managedFuelAssets()->get();
+        $isDepartmentHead = $user->hasRole('department_head');
+        $isDriver = $user->hasRole('driver');
+        $managedAssets = $isDepartmentHead
+            ? Vehicle::where('department', $user->department)->orderBy('plate_number')->get()
+            : ($isDriver ? $user->assignedVehicles()->orderBy('plate_number')->get() : $user->managedFuelAssets()->get());
         $managedVehiclesCount = $managedAssets->filter(fn($a) => !$a->isMachinery())->count();
         $managedMachineryCount = $managedAssets->filter(fn($a) => $a->isMachinery())->count();
+        $serviceableAssignedVehiclesCount = $managedAssets
+            ->filter(fn (Vehicle $vehicle) => $vehicle->status === 'serviceable')
+            ->count();
 
         $categoryCounts = $managedAssets->groupBy('fuel_service_category')
             ->map(fn($group) => $group->count());
@@ -28,7 +38,15 @@ class FuelDashboardController extends FuelController
             ->where('is_archived', false)
             ->get();
 
-        $monthlyLiters = $monthlyRecords->sum('liters');
+        $approvedSlips = FuelWithdrawalSlip::query()->standalone()->active()->where('status', 'approved')
+            ->whereYear('date', $currentYear)->whereMonth('date', $currentMonth)
+            ->when($isDepartmentHead, fn ($query) => $query->where(function ($scope) use ($user): void {
+                $scope->where('requesting_department_id', $user->department_id)
+                    ->orWhere('driver_home_department_id', $user->department_id);
+            }))
+            ->when(! $isDepartmentHead, fn ($query) => $query->where('user_id', $user->user_id))
+            ->get();
+        $monthlyLiters = $approvedSlips->sum('quantity');
         $monthlyExpense = $monthlyRecords->sum('expense_amount');
         $transactionCount = $monthlyRecords->count();
         
@@ -42,16 +60,52 @@ class FuelDashboardController extends FuelController
             ->limit(5)
             ->get();
 
+        $pendingDefectCount = 0;
+        $pendingFuelCount = 0;
+        $recentRequests = collect();
+        if ($isDepartmentHead || $isDriver) {
+            $defects = DefectReport::with('vehicle')->where('is_archived', false)
+                ->when($isDepartmentHead, fn ($query) => $query->where('department', $user->department))
+                ->when($isDriver, fn ($query) => $query->where('reported_by', $user->user_id));
+            $pendingDefectCount = (clone $defects)
+                ->where('status', 'pending_approval')->count();
+            $departmentSlips = FuelWithdrawalSlip::query()->standalone()->active()
+                ->with(['homeDepartment', 'requestingDepartment', 'creator'])
+                ->when($isDepartmentHead, fn ($query) => $query->where(function ($scope) use ($user): void {
+                    $scope->where('requesting_department_id', $user->department_id)
+                        ->orWhere('driver_home_department_id', $user->department_id);
+                }))
+                ->when($isDriver, fn ($query) => $query->where('user_id', $user->user_id));
+            $pendingFuelCount = (clone $departmentSlips)->whereIn('status', ['pending', 'pending_dept_head', 'pending_staff'])->count();
+            $recentRequests = $departmentSlips->latest()->limit(8)->get()->map(fn (FuelWithdrawalSlip $slip) => [
+                'type' => 'Fuel request', 'date' => $slip->created_at, 'vehicle' => $slip->plate_number,
+                'status' => str_replace('_', ' ', $slip->status),
+                'external' => $slip->created_by_role === 'department_head'
+                    && (int) $slip->driver_home_department_id === (int) $user->department_id
+                    && (int) $slip->requesting_department_id !== (int) $user->department_id,
+                'requested_by' => $slip->requestingDepartment?->name,
+            ])->concat(
+                $defects->latest()->limit(8)->get()->map(fn (DefectReport $defect) => [
+                    'type' => 'Defect request', 'date' => $defect->created_at, 'vehicle' => $defect->vehicle?->display_identifier,
+                    'status' => str_replace('_', ' ', $defect->status), 'external' => false, 'requested_by' => null,
+                ])
+            )->sortByDesc('date')->take(8)->values();
+        }
+
         return view('fuel.dashboard', [
+            'managedAssets' => $managedAssets,
+            'serviceableAssignedVehiclesCount' => $serviceableAssignedVehiclesCount,
             'managedVehiclesCount' => $managedVehiclesCount,
             'managedMachineryCount' => $managedMachineryCount,
             'categoryCounts' => $categoryCounts,
             'monthlyLiters' => $monthlyLiters,
-            'monthlyExpense' => $monthlyExpense,
             'transactionCount' => $transactionCount,
-            'completeCount' => $completeCount,
-            'incompleteCount' => $incompleteCount,
             'recentRecords' => $recentRecords,
+            'pendingDefectCount' => $pendingDefectCount,
+            'pendingFuelCount' => $pendingFuelCount,
+            'recentRequests' => $recentRequests,
+            'isDepartmentHead' => $isDepartmentHead,
+            'isDriver' => $isDriver,
             'currentYear' => $currentYear,
             'currentMonth' => $currentMonth,
         ]);

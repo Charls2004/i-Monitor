@@ -2,7 +2,11 @@
 
 return [
     'enabled' => env('OCR_ENABLED', true),
-    'url' => rtrim(env('OCR_SERVICE_URL', 'http://127.0.0.1:8090'), '/'),
     'timeout' => (int) env('OCR_TIMEOUT', 120),
     'cleanup_days' => (int) env('OCR_CLEANUP_DAYS', 7),
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_OCR_MODEL', 'gemini-3.5-flash-lite'),
+        'base_url' => rtrim(env('GEMINI_API_URL', 'https://generativelanguage.googleapis.com/v1beta'), '/'),
+    ],
 ];

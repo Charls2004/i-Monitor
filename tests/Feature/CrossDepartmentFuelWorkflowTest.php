@@ -49,7 +49,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         }
     }
 
-    public function test_staff_creator_is_approved_and_preserves_charged_to_for_record(): void
+    public function test_staff_creator_is_approved_and_defaults_charged_to_for_record(): void
     {
         $staff = $this->user('fuel_staff');
         $requestingHead = $this->user('department_head', 'GSO');
@@ -71,7 +71,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         }
 
         $this->actingAs($staff)->post(route('fuel.records.store'), $this->recordPayload($vehicle, $slip))->assertRedirect();
-        $this->assertDatabaseHas('fuel_records', ['slip_id' => $slip->getKey(), 'charged_to' => 'Special Project']);
+        $this->assertDatabaseHas('fuel_records', ['slip_id' => $slip->getKey(), 'charged_to' => 'M.O']);
     }
 
     public function test_decline_and_delete_release_slip_and_write_audit(): void

@@ -633,7 +633,7 @@
             {{-- Upload Documents --}}
             <div class="maint-form-section">
                 <p class="maint-form-section__title">Upload Documents</p>
-                <p class="maint-form-section__hint" id="documentsSectionHint">Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional. OR and CR uploads will auto-fill matching fields using OCR.</p>
+                <p class="maint-form-section__hint" id="documentsSectionHint">Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional. OR, CR, and insurance uploads will auto-fill matching fields using OCR.</p>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     @include('vehicles._document_upload_field', [
                         'name' => 'vehicle_image',
@@ -663,6 +663,7 @@
                         'id' => 'addVehicleInsuranceDocInput',
                         'label' => 'Insurance Document',
                         'allowPdf' => true,
+                        'ocrEnabled' => true,
                     ])
                 </div>
             </div>
@@ -792,21 +793,21 @@
                     <p class="maint-form-section__title">Insurance</p>
                     <p class="maint-form-section__hint" id="insuranceSectionHint">Optional. Record policy details and due dates. No payment here—record premiums when you renew under <strong>Insurance</strong> in the sidebar.</p>
                     <div class="maint-field-row-2 mb-4">
-                        <div class="maint-field">
+                        <div class="maint-field" data-ocr-field="insurance_provider">
                             <label class="maint-field__label">Provider</label>
                             <div class="maint-field__box"><input type="text" name="insurance_provider" value="{{ old('insurance_provider') }}" placeholder="Insurance company"></div>
                         </div>
-                        <div class="maint-field">
+                        <div class="maint-field" data-ocr-field="insurance_policy_number">
                             <label class="maint-field__label">Policy Number</label>
                             <div class="maint-field__box"><input type="text" name="insurance_policy_number" value="{{ old('insurance_policy_number') }}" placeholder="Policy no."></div>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="maint-field">
+                        <div class="maint-field" data-ocr-field="insurance_issue_date">
                             <label class="maint-field__label">Issue Date</label>
                             <div class="maint-field__box"><input type="date" name="insurance_issue_date" value="{{ old('insurance_issue_date') }}"></div>
                         </div>
-                        <div class="maint-field">
+                        <div class="maint-field" data-ocr-field="insurance_expiry_date">
                             <label class="maint-field__label">Due Date</label>
                             <div class="maint-field__box"><input type="date" name="insurance_expiry_date" value="{{ old('insurance_expiry_date') }}"></div>
                         </div>
@@ -925,6 +926,7 @@
         const OCR_FIELD_TARGETS = {
             or_document: ['or_number'],
             cr_document: ['cr_number', 'registration_issue_date', 'engine_number', 'chassis_number', 'plate_number'],
+            insurance_document: ['insurance_provider', 'insurance_policy_number', 'insurance_issue_date', 'insurance_expiry_date'],
         };
 
         const cameraModal = document.getElementById('documentCameraModal');
@@ -1026,7 +1028,7 @@
         }
 
         async function runOcrForDocument(name) {
-            if (isFloaterType()) return;
+            if (isFloaterType() && name !== 'insurance_document') return;
             if (!OCR_FIELD_TARGETS[name]) return;
 
             const input = getFileInput(name);
@@ -1036,7 +1038,7 @@
             const token = form?.querySelector('input[name="_token"]')?.value;
             if (!token) return;
 
-            setOcrStatus(name, 'Reading document with PaddleOCR...', null);
+            setOcrStatus(name, 'Reading document with Gemini...', null);
 
             const body = new FormData();
             body.append('_token', token);
@@ -1467,7 +1469,7 @@
             if (documentsSectionHint) {
                 documentsSectionHint.textContent = isFloater
                     ? 'Only a vehicle photo is required for floaters. Insurance document is optional. Use Take Photo or Upload for each document.'
-                    : 'Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional. OR and CR uploads will auto-fill matching fields using OCR.';
+                    : 'Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional. OR, CR, and insurance uploads will auto-fill matching fields using OCR.';
             }
 
             const chassisLabel = document.getElementById('addVehicleChassisLabel');

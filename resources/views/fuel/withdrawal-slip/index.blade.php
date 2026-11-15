@@ -181,6 +181,14 @@
 .ws-slip-row--used td {
     color: #6b7280;
 }
+.ws-slip-row--external-dept td,
+.ws-slip-row--external-dept:hover td { background: #faf5ff; }
+.ws-slip-row--external-dept td:first-child { border-left: 4px solid #8b5cf6; }
+.ws-external-dept-badge {
+    display: inline-flex; align-items: center; margin-top: 0.25rem; padding: 0.12rem 0.42rem;
+    border: 1px solid #c4b5fd; border-radius: 999px; background: #ede9fe; color: #6d28d9;
+    font-size: 0.68rem; font-weight: 700;
+}
 
 /* Empty state */
 .ws-empty {
@@ -705,10 +713,17 @@
                         (auth()->user()->hasRole('driver') && (int) $slip->user_id === (int) auth()->id())
                         || (auth()->user()->hasRole('department_head') && $slip->creator?->department === auth()->user()->department)
                     );
+                    $viewer = auth()->user();
+                    $isExternalDepartmentRequest = $slip->created_by_role === 'department_head'
+                        && (int) $slip->created_by !== (int) $viewer->user_id
+                        && (int) $slip->driver_home_department_id !== (int) $slip->requesting_department_id
+                        && (($viewer->hasRole('driver') && (int) $slip->user_id === (int) $viewer->user_id)
+                            || ($viewer->hasRole('department_head') && (int) $slip->driver_home_department_id === (int) $viewer->department_id));
                     $rowClasses = collect([
                         $slip->isUsedInRecord() ? 'ws-slip-row--used' : null,
                         $slip->isDeclined() ? 'ws-slip-row--declined' : null,
                         $slip->isRevised() ? 'ws-slip-row--revised' : null,
+                        $isExternalDepartmentRequest ? 'ws-slip-row--external-dept' : null,
                     ])->filter()->implode(' ');
                 @endphp
                 <tr class="{{ $rowClasses }}"
@@ -727,6 +742,7 @@
                     <td>
                         <div>{{ $slip->driver_name ?? '—' }}</div>
                         <div class="text-xs text-gray-500">Driver from: {{ $slip->homeDepartment?->name ?? 'Unresolved' }} | Requested by: {{ $slip->requestingDepartment?->name ?? 'Admin fallback' }} | Charged to: {{ $slip->charged_to ?? 'M.O' }}</div>
+                        @if($isExternalDepartmentRequest)<span class="ws-external-dept-badge">Requested by: {{ $slip->requestingDepartment?->name ?? 'Another department' }}</span>@endif
                     </td>
                     <td>{{ $slip->plate_number ?? '—' }}</td>
                     <td style="font-weight:600;">{{ $slip->quantity ? number_format($slip->quantity, 2) : '—' }}</td>
@@ -766,6 +782,14 @@
                     <td style="text-align:right; white-space:nowrap;">
                         <div class="maint-row-actions">
                             @if(auth()->user()->hasRole('driver'))
+                                <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
+                                   class="maint-icon-btn maint-icon-btn--print" title="Print this request" aria-label="Print this request" target="_blank">
+                                    <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                </a>
+                                <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
+                                   class="maint-icon-btn maint-icon-btn--download" title="Download this request" aria-label="Download this request" target="_blank">
+                                    <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                </a>
                                 @if($canEditDeclined)
                                     <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View"
                                             data-id="{{ $slip->fuel_withdrawal_slip_id }}"
@@ -814,7 +838,7 @@
                                             onclick="handleEditWsBtn(this.dataset)">
                                         <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
                                     </button>
-                                @elseif($slip->isApproved())
+                                @elseif(false)
                                     <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
                                        class="maint-icon-btn maint-icon-btn--print"
                                        title="Print this slip" aria-label="Print this slip" target="_blank">

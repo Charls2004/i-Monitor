@@ -38,12 +38,12 @@
         <div class="bg-white border border-slate-200 border-l-4 border-l-blue-500 rounded-xl p-4 shadow-sm hover:shadow transition-all">
             <div class="flex items-center justify-between">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Managed Assets</span>
-                <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 rounded">Vehicles / Mach.</span>
+                <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 rounded">Serviceable</span>
             </div>
             <div class="mt-3 flex items-center justify-between">
                 <div>
-                    <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $managedVehiclesCount }}</span>
-                    <span class="text-sm font-semibold text-slate-400">/ {{ $managedMachineryCount }}</span>
+                    <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $serviceableAssignedVehiclesCount }}</span>
+                    <span class="text-sm font-semibold text-slate-400">Vehicles</span>
                 </div>
                 <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #dbeafe !important; color: #2563eb !important;">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -72,26 +72,26 @@
             </div>
         </div>
 
-        {{-- Fuel Expenses Card --}}
+        {{-- Pending Defect Requests Card --}}
         <div class="bg-white border border-slate-200 border-l-4 border-l-emerald-500 rounded-xl p-4 shadow-sm hover:shadow transition-all">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Fuel Expenses</span>
-                <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">Monthly</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Defect Requests</span>
+                <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">Action Needed</span>
             </div>
             <div class="mt-3 flex items-center justify-between">
-                <span class="text-2xl font-bold text-emerald-600 tracking-tight">₱{{ number_format($monthlyExpense, 2) }}</span>
+                <span class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $pendingDefectCount }}</span>
                 <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl font-black text-xl select-none leading-none flex-shrink-0" style="background-color: #d1fae5 !important; color: #059669 !important;">₱</span>
             </div>
         </div>
 
-        {{-- Total Transactions Card --}}
+        {{-- Pending Fuel Requests Card --}}
         <div class="bg-white border border-slate-200 border-l-4 border-l-violet-500 rounded-xl p-4 shadow-sm hover:shadow transition-all">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Transactions</span>
-                <span class="px-2 py-0.5 text-[10px] font-semibold bg-violet-50 text-violet-700 rounded">Records</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Fuel Requests</span>
+                <span class="px-2 py-0.5 text-[10px] font-semibold bg-violet-50 text-violet-700 rounded">Slip Requests</span>
             </div>
             <div class="mt-3 flex items-center justify-between">
-                <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $transactionCount }}</span>
+                <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $pendingFuelCount }}</span>
                 <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #ede9fe !important; color: #7c3aed !important;">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -107,6 +107,7 @@
 </div>
 
 {{-- Record Status Row --}}
+@if(false)
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
     <div class="bg-white border border-slate-200 border-l-4 border-l-emerald-500 rounded-xl p-5 shadow-sm flex items-center justify-between">
         <div>
@@ -142,63 +143,64 @@
 </div>
 
 {{-- Lower Section: Tables & Cards --}}
+@endif
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    {{-- Assets by Category Card --}}
+    {{-- Department Vehicles Card --}}
     <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div class="px-5 py-4 flex items-center justify-between navy-card-header">
             <div class="flex items-center gap-2.5">
-                <h3 class="text-sm font-bold text-white">Assets by Category</h3>
-                <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #3b82f6 !important; color: #ffffff !important;">{{ count($categoryCounts) }} Categories</span>
+                <h3 class="text-sm font-bold text-white">{{ $isDriver ? 'My Assigned Vehicles' : 'Department Vehicles' }}</h3>
+                <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #3b82f6 !important; color: #ffffff !important;">{{ $managedAssets->count() }} Vehicles</span>
             </div>
             <a href="{{ route('fuel.assets.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">Manage &rarr;</a>
         </div>
         <div class="p-5 divide-y divide-slate-100">
-            @forelse($categoryCounts as $category => $count)
+            @forelse($managedAssets as $vehicle)
                 <div class="flex justify-between items-center py-3 first:pt-0 last:pb-0">
-                    <span class="text-sm font-semibold text-slate-700">{{ $category ?: 'Uncategorized' }}</span>
-                    <span class="px-2.5 py-1 text-xs font-bold bg-blue-50 text-blue-700 rounded-full border border-blue-100">{{ $count }} Assets</span>
+                    <span class="text-sm font-semibold text-slate-700">{{ $vehicle->fuel_identifier ?: $vehicle->plate_number ?: 'Unidentified vehicle' }}</span>
+                    <span class="px-2.5 py-1 text-xs font-bold bg-blue-50 text-blue-700 rounded-full border border-blue-100">{{ $vehicle->status }}</span>
                 </div>
             @empty
                 <div class="py-8 text-center">
                     <svg class="w-8 h-8 text-slate-300 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
-                    <p class="text-sm text-slate-500">No managed assets yet. <a href="{{ route('fuel.assets.index') }}" class="text-blue-600 font-bold hover:underline">Add assets</a></p>
+                    <p class="text-sm text-slate-500">{{ $isDriver ? 'No vehicles are assigned to you.' : 'No vehicles are assigned to your department.' }}</p>
                 </div>
             @endforelse
         </div>
     </div>
 
-    {{-- Recent Fuel Records --}}
+    {{-- Recent Department Requests --}}
     <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div class="px-5 py-4 flex items-center justify-between navy-card-header">
             <div class="flex items-center gap-2.5">
-                <h3 class="text-sm font-bold text-white">Recent Fuel Records</h3>
-                <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #10b981 !important; color: #ffffff !important;">{{ count($recentRecords) }} Logged</span>
+                <h3 class="text-sm font-bold text-white">{{ $isDriver ? 'Recent My Requests' : 'Recent Department Requests' }}</h3>
+                <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #10b981 !important; color: #ffffff !important;">{{ count($recentRequests) }} Recent</span>
             </div>
-            <a href="{{ route('fuel.records.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
+            <a href="{{ route('fuel.withdrawal-slip.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 border-b border-slate-200">
                     <tr>
                         <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Date</th>
-                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Asset</th>
-                        <th class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-slate-500">Liters</th>
-                        <th class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-slate-500">Expense</th>
+                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Request</th>
+                        <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Vehicle</th>
+                        <th class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-slate-500">Status</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                    @forelse($recentRecords as $record)
-                        <tr class="hover:bg-slate-50 transition-colors">
-                            <td class="px-5 py-3.5 text-slate-600 font-medium">{{ $record->transaction_date ? $record->transaction_date->format('M d, Y') : $record->period_label }}</td>
-                            <td class="px-5 py-3.5 font-semibold text-slate-900">{{ $record->vehicle?->fuel_identifier }}</td>
-                            <td class="px-5 py-3.5 text-right font-medium text-slate-700">{{ number_format($record->liters, 2) }} L</td>
-                            <td class="px-5 py-3.5 text-right font-bold text-emerald-600">₱{{ number_format($record->expense_amount, 2) }}</td>
+                    @forelse($recentRequests as $requestItem)
+                        <tr class="hover:bg-slate-50 transition-colors {{ $requestItem['external'] ? 'bg-violet-50 border-l-4 border-violet-500' : '' }}">
+                            <td class="px-5 py-3.5 text-slate-600 font-medium">{{ $requestItem['date']?->format('M d, Y') }}</td>
+                            <td class="px-5 py-3.5 font-semibold text-slate-900">{{ $requestItem['type'] }} @if($requestItem['external'])<span class="block text-xs text-violet-700">Requested by: {{ $requestItem['requested_by'] }}</span>@endif</td>
+                            <td class="px-5 py-3.5 font-medium text-slate-700">{{ $requestItem['vehicle'] ?: '—' }}</td>
+                            <td class="px-5 py-3.5 text-right font-bold text-emerald-600">{{ ucfirst($requestItem['status']) }}</td>
                         </tr>
                     @empty
                         <tr>
                             <td colspan="4" class="px-5 py-10 text-center">
                                 <svg class="w-8 h-8 text-slate-300 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                <p class="text-sm text-slate-500">No fuel records yet.</p>
+                                <p class="text-sm text-slate-500">No requests yet.</p>
                             </td>
                         </tr>
                     @endforelse
