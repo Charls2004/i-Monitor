@@ -207,10 +207,10 @@
                             placeholder="e.g. 2NZ-0123456">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-500">Chassis No.</label>
+                        <label class="block text-xs font-medium text-gray-500">{{ $vehicle->vehicle_type === 'floater' ? 'Serial No.' : 'Chassis No.' }}</label>
                         <input type="text" name="chassis_number" value="{{ $vehicle->chassis_number }}"
                             class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border"
-                            placeholder="e.g. MHF0123456789">
+                            placeholder="{{ $vehicle->vehicle_type === 'floater' ? 'e.g. KOMD65C-260005' : 'e.g. MHF0123456789' }}">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-gray-500">Color</label>

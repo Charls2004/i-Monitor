@@ -175,6 +175,19 @@ class Vehicle extends Model
         return $specs;
     }
 
+    public function getSerialOrEngineIdentifierAttribute(): string
+    {
+        if (! empty($this->chassis_number)) {
+            return $this->chassis_number;
+        }
+
+        if (! empty($this->engine_number)) {
+            return $this->engine_number;
+        }
+
+        return 'N/A';
+    }
+
     public function getMaintenanceIdentifierAttribute(): string
     {
         if ($this->vehicle_type !== 'floater') {

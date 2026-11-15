@@ -322,7 +322,7 @@
                 @include('partials.list-filter-open', [
                     'action' => route('vehicles.index'),
                     'search' => $search ?? '',
-                    'searchPlaceholder' => 'Search plate, chassis, type...',
+                    'searchPlaceholder' => 'Search plate, serial, chassis, type...',
                     'wide' => false,
                     'liveSearch' => true,
                     'liveSearchResults' => '#vehiclesLiveResults',
@@ -372,7 +372,7 @@
             <thead>
                 <tr>
                     <th scope="col" class="vehicle-file-no-cell px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">File No.</th>
-                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plate No.</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plate / Serial No.</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Model</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type of Vehicle</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reg. Issue</th>
@@ -409,7 +409,7 @@
                                     </div>
                                 @endif
                                 <span class="text-sm font-medium text-gray-900">
-                                    {{ $isFloater ? 'N/A' : $vehicle->plate_number }}
+                                    {{ $isFloater ? $vehicle->serial_or_engine_identifier : $vehicle->plate_number }}
                                 </span>
                             </div>
                         </td>

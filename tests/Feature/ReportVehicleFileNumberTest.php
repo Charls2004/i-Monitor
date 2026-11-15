@@ -89,4 +89,46 @@ class ReportVehicleFileNumberTest extends TestCase
             ]))->assertOk()->assertJsonPath('rows.0.0', $expectedFirstFileNumber);
         }
     }
+
+    public function test_floater_preview_uses_serial_number_then_engine_number(): void
+    {
+        $staff = User::create([
+            'name' => 'Registration Staff',
+            'email' => 'floater-reports@test.com',
+            'password' => bcrypt('password'),
+            'role' => 'staff1',
+        ]);
+
+        Vehicle::create([
+            'file_no' => '18',
+            'vehicle_type' => 'floater',
+            'specific_vehicle_type' => 'Backhoe',
+            'classification_model' => 'Caterpillar 428F2',
+            'assigned_to' => 'Engineering Office',
+            'engine_number' => 'ENGINE-018',
+            'chassis_number' => 'SERIAL-018',
+            'status' => 'serviceable',
+        ]);
+
+        Vehicle::create([
+            'file_no' => '19',
+            'vehicle_type' => 'floater',
+            'specific_vehicle_type' => 'Roller',
+            'classification_model' => 'Komatsu WA100',
+            'assigned_to' => 'Public Works Office',
+            'engine_number' => 'ENGINE-019',
+            'status' => 'serviceable',
+        ]);
+
+        $response = $this->actingAs($staff)->getJson(route('reports.preview', [
+            'type' => 'vehicle',
+            'period' => 'all',
+            'category' => 'floater',
+        ]));
+
+        $response->assertOk()
+            ->assertJsonPath('headings.3', 'Serial Number / Engine Number')
+            ->assertJsonPath('rows.0.3', 'SERIAL-018')
+            ->assertJsonPath('rows.1.3', 'ENGINE-019');
+    }
 }

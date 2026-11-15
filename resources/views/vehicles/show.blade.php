@@ -78,7 +78,7 @@
                         <p class="vehicle-profile__spec mt-1"><strong>Engine No:</strong> {{ $vehicle->engine_number }}</p>
                     @endif
                     @if($vehicle->chassis_number)
-                        <p class="vehicle-profile__spec mt-1"><strong>Chassis No:</strong> {{ $vehicle->chassis_number }}</p>
+                        <p class="vehicle-profile__spec mt-1"><strong>{{ $vehicle->vehicle_type === 'floater' ? 'Serial No:' : 'Chassis No:' }}</strong> {{ $vehicle->chassis_number }}</p>
                     @endif
                 </div>
 
