@@ -910,6 +910,8 @@ if (!function_exists('numberToWords')) {
             width: 100%;
             min-height: 0.15in;
             border-bottom: 0.75pt solid #000;
+            text-align: center;
+            font-weight: 700;
         }
 
         .trip-ticket__certification--vehicle {

@@ -43,7 +43,7 @@
         <div class="trip-ticket__row">
             <span class="trip-ticket__number">5.</span>
             <span>Purpose</span>
-            <span class="trip-ticket__line"></span>
+            <span class="trip-ticket__line trip-ticket__line--value">{{ strtoupper($slip->purpose ?? '') }}</span>
         </div>
     </div>
 
@@ -125,14 +125,14 @@
 
     <p class="trip-ticket__certification">I hereby and certify to the correctness of the above statement of record of travel.</p>
     <div class="trip-ticket__signature trip-ticket__signature--driver">
-        <span class="trip-ticket__signature-line"></span>
+        <span class="trip-ticket__signature-line">{{ strtoupper($slip->driver_name ?? '') }}</span>
         <span>Driver</span>
     </div>
 
     <p class="trip-ticket__certification trip-ticket__certification--vehicle">I hereby certify that this vehicle used for official business as stated above.</p>
     <div class="trip-ticket__noted">
         <span>Noted:</span>
-        <span class="trip-ticket__signature-line"></span>
+        <span class="trip-ticket__signature-line">{{ strtoupper($slip->departmentHead?->name ?? '') }}</span>
         <span class="trip-ticket__noted-title">Department Head / Superior</span>
     </div>
 

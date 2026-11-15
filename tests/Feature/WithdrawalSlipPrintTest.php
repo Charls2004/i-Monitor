@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\FuelWithdrawalSlip;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -15,7 +16,13 @@ class WithdrawalSlipPrintTest extends TestCase
     {
         $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
         $driver = User::factory()->create(['role' => 'driver', 'is_active' => true]);
+        $head = User::factory()->create([
+            'role' => 'department_head',
+            'name' => 'Maria Department Head',
+            'is_active' => true,
+        ]);
         $slip = $this->slip($driver);
+        $slip->update(['dept_head_id' => $head->user_id]);
 
         $response = $this->actingAs($fuelStaff)->get(route('fuel.withdrawal-slip.print', $slip));
 
@@ -25,6 +32,9 @@ class WithdrawalSlipPrintTest extends TestCase
         $response->assertSee('MUNICIPALITY OF CARMEN');
         $response->assertSee('Juan Dela Cruz');
         $response->assertSee('ABC-1234');
+        $response->assertSee('FUEL STAFF APPROVER');
+        $response->assertSee('OFFICIAL FIELD INSPECTION');
+        $response->assertSee('MARIA DEPARTMENT HEAD');
         $response->assertSee(asset('images/main-report.png'), false);
     }
 
@@ -48,6 +58,28 @@ class WithdrawalSlipPrintTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_legacy_slip_recovers_fuel_staff_approver_from_activity_log(): void
+    {
+        $fuelStaff = User::factory()->create([
+            'role' => 'fuel_staff',
+            'name' => 'Actual Fuel Staff',
+            'is_active' => true,
+        ]);
+        $driver = User::factory()->create(['role' => 'driver', 'is_active' => true]);
+        $slip = $this->slip($driver);
+        $slip->update(['approved_by' => null]);
+        ActivityLog::create([
+            'user_id' => $fuelStaff->user_id,
+            'action' => 'withdrawal_slip_approve',
+            'description' => 'Approved withdrawal slip #0123',
+        ]);
+
+        $this->actingAs($fuelStaff)
+            ->get(route('fuel.withdrawal-slip.print', $slip))
+            ->assertOk()
+            ->assertSee('ACTUAL FUEL STAFF');
+    }
+
     private function slip(User $driver): FuelWithdrawalSlip
     {
         return FuelWithdrawalSlip::create([
@@ -56,12 +88,12 @@ class WithdrawalSlipPrintTest extends TestCase
             'charged_to' => 'M.O',
             'driver_name' => 'Juan Dela Cruz',
             'plate_number' => 'ABC-1234',
-            'approved_by' => 'Leonidas R. Bahague',
+            'approved_by' => 'Fuel Staff Approver',
             'issued_by' => 'Fuel Staff',
             'quantity' => 25,
             'unit' => 'LITERS',
             'particulars' => 'XCS',
-            'purpose' => 'Official travel',
+            'purpose' => 'Official field inspection',
             'user_id' => $driver->user_id,
             'status' => 'approved',
         ]);

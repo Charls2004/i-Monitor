@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\FuelWithdrawalSlip;
+use App\Models\FuelRecord;
 use App\Models\Department;
 use App\Models\Notification;
 use App\Models\User;
@@ -130,6 +131,40 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->assertSame($gso->department_id, $slip->requesting_department_id);
         $this->assertSame($head->user_id, $slip->dept_head_id);
         $this->assertSame('pending_staff', $slip->status);
+    }
+
+    public function test_approved_unused_slip_remains_visible_to_department_head_until_fuel_record_is_linked(): void
+    {
+        $head = $this->user('department_head', 'Engineering');
+        $driver = $this->user('driver', 'Engineering');
+        $slip = $this->slip($driver, $head, $head, 'department_head');
+        $slip->update([
+            'status' => 'approved',
+            'purpose' => 'VISIBLE UNTIL FUEL RECORD',
+        ]);
+
+        $this->actingAs($head)
+            ->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertSee(route('fuel.withdrawal-slip.print', $slip), false);
+
+        $vehicle = Vehicle::factory()->create(['department' => 'Engineering']);
+        $record = FuelRecord::create([
+            'user_id' => $driver->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'record_year' => 2026,
+            'record_month' => 11,
+            'liters' => 10,
+            'expense_amount' => 500,
+            'slip_id' => $slip->getKey(),
+            'charged_to' => 'M.O',
+        ]);
+        $slip->update(['fuel_record_id' => $record->getKey()]);
+
+        $this->actingAs($head)
+            ->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertDontSee(route('fuel.withdrawal-slip.print', $slip), false);
     }
 
     public function test_staff_or_admin_created_slip_head_can_be_changed_by_staff_or_admin(): void

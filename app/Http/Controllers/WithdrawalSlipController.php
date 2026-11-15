@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DriverVehicleAssignment;
 use App\Models\Department;
+use App\Models\ActivityLog;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\FuelWithdrawalSlipRevision;
 use App\Models\User;
@@ -115,16 +116,35 @@ class WithdrawalSlipController extends FuelController
         $search = $request->input('ws_search', '');
         $sort   = $request->input('ws_sort', 'latest');
 
-        // Keep completed slips in the dedicated Approved Slips screen so this is an active queue.
         $query = FuelWithdrawalSlip::query()->standalone()->active()
-            ->where('status', '!=', 'approved')
             ->with(['fuelRecord', 'creator', 'departmentHead', 'createdBy', 'homeDepartment', 'requestingDepartment']);
+
+        // Department Heads retain approved slips in their working list until
+        // Fuel Staff converts them into a linked fuel record. Other roles keep
+        // using the dedicated Approved Slips screen for completed requests.
+        if ($user->hasRole('department_head')) {
+            $query->where(function ($statusQuery): void {
+                $statusQuery->where('status', '!=', 'approved')
+                    ->orWhere(function ($approvedQuery): void {
+                        $approvedQuery->where('status', 'approved')
+                            ->whereNull('fuel_record_id');
+                    });
+            });
+        } else {
+            $query->where('status', '!=', 'approved');
+        }
 
         if ($user->hasRole('driver')) {
             $query->where('user_id', $user->user_id);
         } elseif ($user->hasRole('department_head')) {
             $deptUserIds = User::where('department', $user->department)->pluck('user_id')->toArray();
-            $query->whereIn('user_id', $deptUserIds);
+            $query->where(function ($departmentQuery) use ($user, $deptUserIds): void {
+                $departmentQuery->where('created_by', $user->user_id)
+                    ->orWhereIn('user_id', $deptUserIds);
+                if ($user->department_id) {
+                    $departmentQuery->orWhere('requesting_department_id', $user->department_id);
+                }
+            });
         }
 
         if (filled($search)) {
@@ -292,6 +312,7 @@ class WithdrawalSlipController extends FuelController
         $slip = FuelWithdrawalSlip::create([
             ...$validated,
             'issued_by' => $user->name,
+            'approved_by' => $status === 'approved' ? $user->name : null,
             'user_id'   => $targetDriver?->user_id ?? $user->user_id,
             'dept_head_id' => $selectedHead?->user_id,
             'created_by' => $user->user_id,
@@ -758,8 +779,40 @@ class WithdrawalSlipController extends FuelController
     {
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
 
+        $withdrawalSlip->load([
+            'homeDepartment',
+            'requestingDepartment',
+            'departmentHead',
+            'creator',
+            'createdBy',
+        ]);
+
+        // Older approved slips may not have persisted the final approver name.
+        // Recover the Fuel Staff actor from the audit log, then fall back to
+        // the Fuel Staff creator for slips that were approved on creation.
+        if ($withdrawalSlip->isApproved() && blank($withdrawalSlip->approved_by)) {
+            $slipNumber = $withdrawalSlip->slip_number ?: $withdrawalSlip->getKey();
+            $approvalLog = ActivityLog::query()
+                ->with('user')
+                ->where('action', 'withdrawal_slip_approve')
+                ->where('description', 'like', "%#{$slipNumber}%")
+                ->whereHas('user', fn ($query) => $query->where('role', 'fuel_staff'))
+                ->latest('created_at')
+                ->latest('activity_id')
+                ->first();
+
+            $fuelStaffName = $approvalLog?->user?->name;
+            if (! $fuelStaffName && $withdrawalSlip->created_by_role === 'fuel_staff') {
+                $fuelStaffName = $withdrawalSlip->createdBy?->name;
+            }
+
+            if ($fuelStaffName) {
+                $withdrawalSlip->setAttribute('approved_by', $fuelStaffName);
+            }
+        }
+
         return view('fuel.withdrawal-slip.print', [
-            'slip' => $withdrawalSlip->load(['homeDepartment', 'requestingDepartment']),
+            'slip' => $withdrawalSlip,
         ]);
     }
 
