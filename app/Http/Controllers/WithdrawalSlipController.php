@@ -93,15 +93,9 @@ class WithdrawalSlipController extends FuelController
                 ->values();
         }
 
-        // Auto-generate next slip number
-        $lastSlip = FuelWithdrawalSlip::whereNotNull('slip_number')
-            ->orderByDesc('fuel_withdrawal_slip_id')
-            ->first();
-
-        $nextSlipNumber = 1;
-        if ($lastSlip && is_numeric($lastSlip->slip_number)) {
-            $nextSlipNumber = (int) $lastSlip->slip_number + 1;
-        }
+        // Preview only. The final number is generated again on submission so
+        // users cannot control it and a stale open form does not decide it.
+        $nextSlipNumber = $this->nextSlipNumber();
 
         // Dropdown options
         $savedChargedTo = FuelWithdrawalSlip::whereNotNull('charged_to')
@@ -186,7 +180,7 @@ class WithdrawalSlipController extends FuelController
 
         return view('fuel.withdrawal-slip.index', [
             'managedAssets'       => $managedAssets,
-            'nextSlipNumber'      => str_pad($nextSlipNumber, 4, '0', STR_PAD_LEFT),
+            'nextSlipNumber'      => $nextSlipNumber,
             'chargedToOptions'    => $chargedToOptions,
             'driverOptions'       => $driverOptions,
             'unitOptions'         => $unitOptions,
@@ -210,6 +204,19 @@ class WithdrawalSlipController extends FuelController
      */
     public function store(Request $request)
     {
+        $request->merge([
+            'slip_number' => $this->nextSlipNumber(),
+            'charged_to' => 'M.O',
+        ]);
+
+        // Drivers may only submit requests for their own department. Replace
+        // the client value so a modified form cannot route to another one.
+        if ($request->user()->hasAnyRole(['driver', 'department_head'])) {
+            $request->merge([
+                'requesting_department_id' => $request->user()->department_id,
+            ]);
+        }
+
         $validated = $request->validate([
             'slip_number' => ['nullable', 'string', 'max:50'],
             'date'        => ['required', 'date'],
@@ -246,12 +253,14 @@ class WithdrawalSlipController extends FuelController
             : ($user->hasAnyRole(['admin', 'fuel_staff']) && ($validated['department_head_id'] ?? null)
                 ? User::find($validated['department_head_id'])
                 : null);
-        $requestingDepartmentId = (int) (($validated['requesting_department_id'] ?? null)
-            ?: $selectedHead?->department_id ?: $user->department_id ?: $targetDriver->department_id);
+        $requestingDepartmentId = $user->hasAnyRole(['driver', 'department_head'])
+            ? (int) $user->department_id
+            : (int) (($validated['requesting_department_id'] ?? null)
+                ?: $selectedHead?->department_id ?: $user->department_id ?: $targetDriver->department_id);
         if (! $requestingDepartmentId) {
             throw ValidationException::withMessages(['requesting_department_id' => 'Select a requesting department.']);
         }
-        if (! $user->hasRole('driver') && (int) $targetDriver->department_id !== $requestingDepartmentId) {
+        if (! $user->hasAnyRole(['driver', 'department_head']) && (int) $targetDriver->department_id !== $requestingDepartmentId) {
             throw ValidationException::withMessages(['driver_id' => 'Select a driver registered in the requesting department.']);
         }
         if ($user->hasAnyRole(['admin', 'fuel_staff']) && isset($validated['department_head_id'])) {
@@ -492,6 +501,18 @@ class WithdrawalSlipController extends FuelController
             $this->ensureCanResubmitDeclinedSlip($request, $withdrawalSlip);
         }
 
+        // These values are system-controlled for every role.
+        $request->merge([
+            'slip_number' => $withdrawalSlip->slip_number,
+            'charged_to' => 'M.O',
+        ]);
+
+        if ($request->user()->hasRole('driver')) {
+            $request->merge([
+                'requesting_department_id' => $request->user()->department_id,
+            ]);
+        }
+
         $validated = $request->validate([
             'slip_number' => ['nullable', 'string', 'max:50'],
             'date'        => ['required', 'date'],
@@ -534,9 +555,13 @@ class WithdrawalSlipController extends FuelController
                 $this->ensureCanResubmitDeclinedSlip($request, $lockedSlip);
             }
 
+            // Fuel Staff may correct request details, but must not reassign the
+            // original date, driver, vehicle, or department routing.
+            $staffEditIdentityLocked = $user->hasRole('fuel_staff');
+            $routingIsLocked = $lockedSlip->isDepartmentHeadLocked() || $staffEditIdentityLocked;
             $targetDriver = $lockedSlip->creator;
 
-            if ($isDeclinedResubmission || $user->hasRole('driver')) {
+            if ($routingIsLocked || $isDeclinedResubmission || $user->hasRole('driver')) {
                 $targetDriver = $lockedSlip->creator;
             } elseif ($validated['driver_id'] ?? null) {
                 $targetDriver = User::query()
@@ -555,9 +580,11 @@ class WithdrawalSlipController extends FuelController
                 throw ValidationException::withMessages(['driver_id' => 'The request owner could not be determined.']);
             }
 
-            $requestingDepartmentId = (int) (($validated['requesting_department_id'] ?? null)
-                ?: $lockedSlip->requesting_department_id ?: $targetDriver->department_id);
-            if (! $user->hasRole('driver') && (int) $targetDriver->department_id !== $requestingDepartmentId) {
+            $requestingDepartmentId = $routingIsLocked
+                ? (int) ($lockedSlip->requesting_department_id ?: $targetDriver->department_id)
+                : (int) (($validated['requesting_department_id'] ?? null)
+                    ?: $lockedSlip->requesting_department_id ?: $targetDriver->department_id);
+            if (! $routingIsLocked && ! $user->hasRole('driver') && (int) $targetDriver->department_id !== $requestingDepartmentId) {
                 throw ValidationException::withMessages(['driver_id' => 'Select a driver registered in the requesting department.']);
             }
             $eligibleHeads = app(FuelDepartmentRouter::class)->eligibleHeads($requestingDepartmentId, $lockedSlip->created_by, $targetDriver->user_id);
@@ -586,6 +613,11 @@ class WithdrawalSlipController extends FuelController
             $updateData['requesting_department_id'] = $requestingDepartmentId;
             $updateData['admin_fallback'] = $eligibleHeads->isEmpty();
             $updateData['dept_head_id'] = $selectedHead?->user_id;
+
+            if ($staffEditIdentityLocked) {
+                $updateData['date'] = $lockedSlip->date;
+                $updateData['plate_number'] = $lockedSlip->plate_number;
+            }
 
             if ($isDeclinedResubmission) {
                 $updateData['slip_number'] = $lockedSlip->slip_number;
@@ -644,6 +676,18 @@ class WithdrawalSlipController extends FuelController
         }
 
         $this->ensureCanAccessWithdrawalSlip($request, $slip);
+    }
+
+    private function nextSlipNumber(): string
+    {
+        $highestNumber = FuelWithdrawalSlip::query()
+            ->whereNotNull('slip_number')
+            ->pluck('slip_number')
+            ->filter(fn ($number) => is_numeric($number))
+            ->map(fn ($number) => (int) $number)
+            ->max() ?? 0;
+
+        return str_pad((string) ($highestNumber + 1), 4, '0', STR_PAD_LEFT);
     }
 
     private function resolveDepartmentHead(

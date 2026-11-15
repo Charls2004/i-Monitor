@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Expense;
 use App\Models\FuelRecord;
 use App\Models\FuelWithdrawalSlip;
@@ -192,29 +193,29 @@ class DashboardController extends Controller
         $combinedTotalExpenses = Expense::sum('amount') + $totalFuelExpenses;
         $lastUpdated = now()->format('Y-m-d H:i:s');
 
-        // Recent Activity Feed compilation
-        $recentActivityFeed = collect();
-        foreach ($recentFuelRecords as $fuel) {
-            $recentActivityFeed->push([
-                'type' => 'fuel',
-                'title' => 'Fuel Issued: '.($fuel->vehicle->display_identifier ?? 'Asset'),
-                'subtitle' => number_format($fuel->liters, 1).'L • ₱'.number_format($fuel->expense_amount, 2).' by '.($fuel->user->name ?? 'Staff'),
-                'timestamp' => $fuel->transaction_date ? Carbon::parse($fuel->transaction_date) : $fuel->created_at,
-                'badge' => ucfirst($fuel->approval_status ?? 'Approved'),
-                'badge_color' => ($fuel->approval_status === 'approved' ? 'emerald' : 'amber'),
-            ]);
-        }
-        foreach ($pendingMaintenances as $maint) {
-            $recentActivityFeed->push([
-                'type' => 'maintenance',
-                'title' => 'Maintenance Request: '.($maint->vehicle->display_identifier ?? 'Vehicle'),
-                'subtitle' => Str::limit($maint->description ?? 'For Repair', 45),
-                'timestamp' => $maint->created_at,
-                'badge' => 'For Repair',
-                'badge_color' => 'amber',
-            ]);
-        }
-        $recentActivityFeed = $recentActivityFeed->sortByDesc('timestamp')->take(6)->values();
+        // Use the same source as the full Activity Logs screen so every logged
+        // system action can appear in the dashboard feed.
+        $recentActivityFeed = ActivityLog::query()
+            ->with('user')
+            ->latest('created_at')
+            ->latest('activity_id')
+            ->limit(6)
+            ->get()
+            ->map(function (ActivityLog $activity): array {
+                $normalizedAction = Str::lower($activity->action);
+                $type = Str::contains($normalizedAction, ['fuel', 'withdrawal'])
+                    ? 'fuel'
+                    : (Str::contains($normalizedAction, 'maintenance') ? 'maintenance' : 'activity');
+
+                return [
+                    'type' => $type,
+                    'title' => Str::headline($activity->action),
+                    'subtitle' => Str::limit($activity->description ?: 'System activity recorded.', 80),
+                    'timestamp' => $activity->created_at,
+                    'badge' => Str::headline($activity->user?->currentRole() ?? 'System'),
+                    'badge_color' => $type === 'fuel' ? 'emerald' : 'amber',
+                ];
+            });
 
         return view('dashboard.index', [
             'user' => $user,

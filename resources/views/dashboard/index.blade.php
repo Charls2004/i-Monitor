@@ -55,6 +55,10 @@
         overflow-y: auto;
         overscroll-behavior: contain;
     }
+    /* Keep six compact compliance rows visible; extra rows scroll. */
+    .dash-six-row-panel {
+        max-height: 294px;
+    }
     .dash-scroll-panel::-webkit-scrollbar {
         width: 4px;
     }
@@ -500,7 +504,7 @@
                             <span class="text-xs font-bold text-white">Expiring Registrations</span>
                             <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ $expiringRegistrations->count() > 0 ? 'bg-rose-500 text-white' : 'bg-slate-700 text-slate-200' }}">{{ $expiringRegistrations->count() }}</span>
                         </div>
-                        <div class="divide-y divide-slate-100 dash-scroll-panel">
+                        <div class="divide-y divide-slate-100 dash-scroll-panel dash-six-row-panel">
                             @forelse($expiringRegistrations as $reg)
                                 @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
                                 <div class="p-3 flex items-center justify-between hover:bg-slate-50 transition-colors">
@@ -533,7 +537,7 @@
                             <span class="text-xs font-bold text-white">Expiring Insurances</span>
                             <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ $expiringInsurances->count() > 0 ? 'bg-amber-500 text-white' : 'bg-slate-700 text-slate-200' }}">{{ $expiringInsurances->count() }}</span>
                         </div>
-                        <div class="divide-y divide-slate-100 dash-scroll-panel">
+                        <div class="divide-y divide-slate-100 dash-scroll-panel dash-six-row-panel">
                             @forelse($expiringInsurances as $ins)
                                 @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp
                                 <div class="p-3 flex items-center justify-between hover:bg-slate-50 transition-colors">

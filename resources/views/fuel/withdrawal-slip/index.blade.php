@@ -938,7 +938,8 @@
                     <div class="ws-field">
                         <label for="slip_number">No.</label>
                         <input id="slip_number" type="text" name="slip_number" class="ws-input"
-                            value="{{ old('slip_number', $nextSlipNumber) }}"
+                            value="{{ $nextSlipNumber }}" readonly
+                            style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;"
                             oninput="document.getElementById('slipNoDisplay').textContent = this.value || '—'">
                     </div>
                     <div class="ws-field">
@@ -953,14 +954,26 @@
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
                     <div class="ws-field" @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff'])) style="display:none" @endif>
                         <label for="requesting_department_id">Requesting Department</label>
-                        <select id="requesting_department_id" name="requesting_department_id" class="ws-input" required>
-                            @foreach($departments as $department)
-                                <option value="{{ $department->department_id }}" data-name="{{ $department->name }}"
-                                    @selected((string) old('requesting_department_id', auth()->user()->department_id) === (string) $department->department_id)>
-                                    {{ $department->name }}
+                        @if(auth()->user()->hasAnyRole(['driver', 'department_head']))
+                            <input type="text" class="ws-input"
+                                   value="{{ auth()->user()->department ?: 'No department assigned' }}"
+                                   readonly
+                                   style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;">
+                            <select id="requesting_department_id" name="requesting_department_id" hidden required>
+                                <option value="{{ auth()->user()->department_id }}" data-name="{{ auth()->user()->department }}" selected>
+                                    {{ auth()->user()->department }}
                                 </option>
-                            @endforeach
-                        </select>
+                            </select>
+                        @else
+                            <select id="requesting_department_id" name="requesting_department_id" class="ws-input" required>
+                                @foreach($departments as $department)
+                                    <option value="{{ $department->department_id }}" data-name="{{ $department->name }}"
+                                        @selected((string) old('requesting_department_id', auth()->user()->department_id) === (string) $department->department_id)>
+                                        {{ $department->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        @endif
                     </div>
                     <div class="ws-field" @if(auth()->user()->hasAnyRole(['driver', 'department_head'])) style="display:none" @else style="order:1" @endif>
                         <label for="department_head_select_field">Department Head</label>
@@ -986,14 +999,9 @@
                     </div>
                     <div class="ws-field" style="order:3">
                         <label>Charged To</label>
-                        <input type="text" name="charged_to" id="charged_to_val" value="{{ old('charged_to', 'M.O') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
-                        @include('fuel.withdrawal-slip._dropdown', [
-                            'dropId'   => 'chargedToDropdown',
-                            'options'  => $chargedToOptions,
-                            'selected' => old('charged_to', 'M.O'),
-                            'placeholder' => 'Select charged to...',
-                            'hiddenId' => 'charged_to_val',
-                        ])
+                        <input type="text" name="charged_to" id="charged_to_val" class="ws-input"
+                               value="M.O" readonly required
+                               style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;">
                     </div>
                     <div class="ws-field" style="order:2">
                         <label>Driver / Operator</label>
@@ -1283,6 +1291,7 @@ function resetModalToCreate() {
     document.getElementById('date').value = "{{ $today }}";
     document.getElementById('ws_quantity').value = '';
     document.getElementById('purpose').value = '';
+    setFuelStaffEditLocks(false);
 
     const driverSelect = document.getElementById('driver_select_field');
     if (driverSelect) {
@@ -1360,11 +1369,16 @@ function renderFuelDriverPicker(preferredDepartmentId = '') {
     list.innerHTML = '';
     const selectedGroup = document.createElement('div');
     selectedGroup.className = 'ws-driver-group';
-    selectedGroup.innerHTML = '<strong class="ws-driver-group-label">Selected Department</strong>';
+    selectedGroup.innerHTML = `<strong class="ws-driver-group-label">${fuelCurrentUserRole === 'department_head' ? 'Your Department' : 'Selected Department'}</strong>`;
     list.append(selectedGroup);
 
+    const otherGroup = document.createElement('div');
+    otherGroup.className = 'ws-driver-group';
+    otherGroup.innerHTML = '<strong class="ws-driver-group-label">Other Departments</strong>';
+    list.append(otherGroup);
+
     [...select.querySelectorAll('option[value]')].forEach(option => {
-        if (String(option.dataset.departmentId) !== String(preferredDepartmentId)) return;
+        const isPreferred = String(option.dataset.departmentId) === String(preferredDepartmentId);
         const item = document.createElement('button');
         item.type = 'button';
         item.className = 'ws-dropdown-item ws-driver-option';
@@ -1378,8 +1392,13 @@ function renderFuelDriverPicker(preferredDepartmentId = '') {
             document.getElementById('driverPickerToggle').setAttribute('aria-expanded', 'false');
             onDriverSelectChange(select);
         });
-        selectedGroup.appendChild(item);
+        (isPreferred ? selectedGroup : otherGroup).appendChild(item);
     });
+
+    if (!selectedGroup.querySelector('.ws-driver-option')) {
+        selectedGroup.insertAdjacentHTML('beforeend', '<p class="ws-dropdown-empty">No drivers in this department.</p>');
+    }
+    if (!otherGroup.querySelector('.ws-driver-option')) otherGroup.style.display = 'none';
 }
 
 function syncFuelDriverPickerSelection() {
@@ -1514,6 +1533,7 @@ function openEditWsModal(slip) {
     document.getElementById('slip_number').value = slipNumber;
     document.getElementById('slipNoDisplay').textContent = slipNumber || '—';
     document.getElementById('date').value = dateVal;
+    setFuelStaffEditLocks(true);
     document.getElementById('ws_quantity').value = quantity;
     if (typeof updateQtyWords === 'function') updateQtyWords(quantity);
 
@@ -1561,6 +1581,32 @@ function openEditWsModal(slip) {
     }, fuelHeadLockedForRequest);
 
     openModal();
+}
+
+function setFuelStaffEditLocks(isEditing) {
+    if (fuelCurrentUserRole !== 'fuel_staff') return;
+
+    const locked = Boolean(isEditing);
+    const dateInput = document.getElementById('date');
+    if (dateInput) {
+        dateInput.readOnly = locked;
+        dateInput.style.background = locked ? '#f3f4f6' : '';
+        dateInput.style.cursor = locked ? 'not-allowed' : '';
+    }
+
+    const driverToggle = document.getElementById('driverPickerToggle');
+    if (driverToggle) {
+        driverToggle.disabled = locked;
+        driverToggle.style.background = locked ? '#f3f4f6' : '';
+        driverToggle.style.cursor = locked ? 'not-allowed' : '';
+    }
+
+    const plateToggle = document.querySelector('#plateDropdown .ws-dropdown-toggle');
+    if (plateToggle) {
+        plateToggle.disabled = locked;
+        plateToggle.style.background = locked ? '#f3f4f6' : '';
+        plateToggle.style.cursor = locked ? 'not-allowed' : '';
+    }
 }
 
 const fuelHeadSelect = document.getElementById('department_head_select_field');

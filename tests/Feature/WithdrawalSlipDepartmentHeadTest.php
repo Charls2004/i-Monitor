@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\FuelWithdrawalSlip;
+use App\Models\Department;
 use App\Models\Notification;
 use App\Models\User;
+use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -45,6 +47,47 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->assertSame($savedHead->user_id, $slip->fresh()->dept_head_id);
     }
 
+    public function test_fuel_staff_edit_preserves_request_identity_and_notifies_driver_and_department_head(): void
+    {
+        $fuelStaff = $this->user('fuel_staff', 'GSO');
+        $driver = $this->user('driver', 'Engineering');
+        $otherDriver = $this->user('driver', 'GSO');
+        $head = $this->user('department_head', 'Engineering');
+        $slip = $this->slip($driver, $head, $driver, 'driver');
+        $originalNumber = $slip->slip_number;
+
+        $this->actingAs($fuelStaff)
+            ->putJson(route('fuel.withdrawal-slip.update', $slip), $this->payload($slip, [
+                'slip_number' => '9999',
+                'charged_to' => 'OTHER',
+                'driver_id' => $otherDriver->user_id,
+                'driver_name' => $otherDriver->name,
+                'date' => '2026-12-31',
+                'plate_number' => 'FORGED-999',
+                'quantity' => 15,
+            ]))
+            ->assertOk();
+
+        $slip->refresh();
+        $this->assertSame($originalNumber, $slip->slip_number);
+        $this->assertSame('M.O', $slip->charged_to);
+        $this->assertSame($driver->user_id, $slip->user_id);
+        $this->assertSame($driver->name, $slip->driver_name);
+        $this->assertSame('2026-11-12', $slip->date->toDateString());
+        $this->assertSame('ABC-1234', $slip->plate_number);
+        $this->assertSame('15.00', $slip->quantity);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $driver->user_id,
+            'fuel_withdrawal_slip_id' => $slip->getKey(),
+            'expiry_type' => 'fuel_edited',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $head->user_id,
+            'fuel_withdrawal_slip_id' => $slip->getKey(),
+            'expiry_type' => 'fuel_edited',
+        ]);
+    }
+
     public function test_department_head_created_slip_is_locked(): void
     {
         $admin = $this->user('admin');
@@ -60,6 +103,33 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             ->assertOk();
 
         $this->assertSame($creator->user_id, $slip->fresh()->dept_head_id);
+    }
+
+    public function test_department_head_creates_for_another_department_driver_while_request_department_stays_locked(): void
+    {
+        $gso = Department::firstOrCreate(['name' => 'GSO'], ['is_active' => true]);
+        $engineering = Department::firstOrCreate(['name' => 'Engineering'], ['is_active' => true]);
+        $head = $this->user('department_head', 'GSO');
+        $head->update(['department_id' => $gso->department_id]);
+        $otherDriver = $this->user('driver', 'Engineering');
+        $otherDriver->update(['department_id' => $engineering->department_id]);
+        Vehicle::factory()->create(['plate_number' => 'GSO-100', 'department' => 'GSO']);
+
+        $this->actingAs($head)
+            ->post(route('fuel.withdrawal-slip.store'), $this->createPayload([
+                'driver_id' => $otherDriver->user_id,
+                'driver_name' => $otherDriver->name,
+                'plate_number' => 'GSO-100',
+                'requesting_department_id' => $engineering->department_id,
+            ]))
+            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+
+        $slip = FuelWithdrawalSlip::latest('fuel_withdrawal_slip_id')->firstOrFail();
+        $this->assertSame($otherDriver->user_id, $slip->user_id);
+        $this->assertSame($engineering->department_id, $slip->driver_home_department_id);
+        $this->assertSame($gso->department_id, $slip->requesting_department_id);
+        $this->assertSame($head->user_id, $slip->dept_head_id);
+        $this->assertSame('pending_staff', $slip->status);
     }
 
     public function test_staff_or_admin_created_slip_head_can_be_changed_by_staff_or_admin(): void
