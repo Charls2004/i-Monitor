@@ -151,11 +151,6 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
             'assets to have worn-out due to fair wear and tear.'
         );
 
-        $notes = trim((string) $this->defect->additional_notes);
-        if ($notes !== '') {
-            $this->setText($sheet, "A{$notesStartRow}", $notes);
-        }
-
         $sheet->mergeCells("A{$signatureNameRow}:C{$signatureNameRow}");
         $sheet->mergeCells("A{$signatureTitleRow}:C{$signatureTitleRow}");
         $sheet->mergeCells("D{$approvedByRow}:E{$approvedByRow}");
@@ -320,9 +315,8 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
         $sheet->getRowDimension($recommendationTextStartRow)->setRowHeight(15);
         $sheet->getRowDimension($recommendationTextEndRow)->setRowHeight(15);
 
-        $notesHeight = max(34, $this->wrappedHeight((string) $this->defect->additional_notes, 105));
-        $sheet->getRowDimension($notesStartRow)->setRowHeight($notesHeight / 2);
-        $sheet->getRowDimension($notesEndRow)->setRowHeight($notesHeight / 2);
+        $sheet->getRowDimension($notesStartRow)->setRowHeight(17);
+        $sheet->getRowDimension($notesEndRow)->setRowHeight(17);
         $sheet->getRowDimension($approvedByRow)->setRowHeight(16);
         $sheet->getRowDimension($signatureNameRow)->setRowHeight(16);
         $sheet->getRowDimension($signatureTitleRow)->setRowHeight(16);

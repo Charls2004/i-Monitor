@@ -208,16 +208,28 @@ class DefectReportController extends Controller
      */
     public function archivedList(Request $request)
     {
-        $driver = auth()->user();
+        $user = $request->user();
 
-        $myReports = DefectReport::with(['vehicle', 'items'])
-            ->where('reported_by', $driver->user_id)
-            ->where('is_archived', true)
+        $query = DefectReport::with(['vehicle', 'reporter', 'items'])
+            ->where('is_archived', true);
+
+        if ($user->hasRole('department_head')) {
+            $query->where(function ($departmentQuery) use ($user): void {
+                $departmentQuery->where('department', $user->department)
+                    ->orWhereHas('reporter', fn ($reporterQuery) => $reporterQuery
+                        ->where('department', $user->department));
+            });
+        } else {
+            $query->where('reported_by', $user->user_id);
+        }
+
+        $myReports = $query
             ->orderByDesc('created_at')
             ->get();
 
         return view('driver.defects.archived', [
             'myReports' => $myReports,
+            'isDepartmentHead' => $user->hasRole('department_head'),
         ]);
     }
 
@@ -226,13 +238,27 @@ class DefectReportController extends Controller
      */
     public function archive(DefectReport $defect)
     {
-        if (! auth()->user()->hasRole('driver') || $defect->reported_by !== auth()->id()) {
+        if (! $defect->canBeArchivedBy(auth()->user())) {
             abort(403);
         }
 
         $defect->update(['is_archived' => true]);
 
         return back()->with('success', "Report {$defect->ref_number} archived successfully.");
+    }
+
+    /**
+     * Driver & Department Head: restore an archived defect report.
+     */
+    public function restore(DefectReport $defect)
+    {
+        if (! $defect->canBeRestoredBy(auth()->user())) {
+            abort(403);
+        }
+
+        $defect->update(['is_archived' => false]);
+
+        return back()->with('success', "Report {$defect->ref_number} restored successfully.");
     }
 
     /**

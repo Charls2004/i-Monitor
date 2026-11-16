@@ -227,6 +227,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/defects/driver-vehicles/{driver}', [DefectReportController::class, 'driverVehicles'])->name('defects.driver-vehicles');
         Route::get('/defects/archived', [DefectReportController::class, 'archivedList'])->name('defects.archived');
         Route::patch('/defects/{defect}/archive', [DefectReportController::class, 'archive'])->name('defects.archive');
+        Route::patch('/defects/{defect}/restore', [DefectReportController::class, 'restore'])->name('defects.restore');
         Route::post('/defects', [DefectReportController::class, 'store'])->name('defects.store');
         Route::get('/defects/{defect}', [DefectReportController::class, 'show'])->name('defects.show');
         Route::get('/defects/{defect}/edit', [DefectReportController::class, 'edit'])->name('defects.edit');

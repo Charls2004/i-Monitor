@@ -122,6 +122,48 @@ class DefectReport extends Model
         return $this->status === 'rejected';
     }
 
+    public function isArchivable(): bool
+    {
+        return in_array($this->status, ['maintenance_created', 'retracted'], true)
+            && ! $this->is_archived;
+    }
+
+    public function canBeArchivedBy(User $user): bool
+    {
+        if (! $this->isArchivable()) {
+            return false;
+        }
+
+        if ($user->hasRole('driver')) {
+            return (int) $this->reported_by === (int) $user->user_id;
+        }
+
+        if ($user->hasRole('department_head')) {
+            return $this->department === $user->department
+                || $this->reporter?->department === $user->department;
+        }
+
+        return false;
+    }
+
+    public function canBeRestoredBy(User $user): bool
+    {
+        if (! $this->is_archived) {
+            return false;
+        }
+
+        if ($user->hasRole('driver')) {
+            return (int) $this->reported_by === (int) $user->user_id;
+        }
+
+        if ($user->hasRole('department_head')) {
+            return $this->department === $user->department
+                || $this->reporter?->department === $user->department;
+        }
+
+        return false;
+    }
+
     public function isRevised(): bool
     {
         return $this->resubmitted_at !== null;
