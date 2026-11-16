@@ -188,7 +188,7 @@ button, input { font: inherit; }
 
 @media (max-width: 520px) {
     .agreement-shell { padding: 0; place-items: stretch; }
-    .agreement-card { min-height: 100vh; border: 0; border-radius: 0; }
+    .agreement-card { min-height: 100vh; min-height: 100dvh; border: 0; border-radius: 0; }
     .agreement-header { flex-direction: column; }
     .agreement-logo { width: 68px; height: 68px; }
     .document-tabs { display: grid; grid-template-columns: 1fr 1fr; }

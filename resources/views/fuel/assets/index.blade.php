@@ -157,7 +157,7 @@
                         <tr @if($isUnserviceable) style="background-color: #fff7ed; border-left: 4px solid #f97316; opacity: 0.85;" title="Marked as Unserviceable" @elseif($isUncategorized) style="background-color: #fef2f2; border-left: 4px solid #ef4444;" title="Uncategorized Asset" @endif>
                             <td class="px-4 py-3">
                                 @if($asset->image_url)
-                                    <img src="{{ $asset->image_url }}" alt="Vehicle Image" class="w-12 h-12 object-cover rounded" />
+                                    <img src="{{ $asset->image_url }}" alt="Vehicle Image" width="48" height="48" loading="lazy" class="w-12 h-12 object-cover rounded" />
                                 @else
                                     <span class="inline-block w-12 h-12 bg-gray-200 rounded flex items-center justify-center text-xs text-gray-500">No Image</span>
                                 @endif
@@ -516,7 +516,7 @@ function closeAssetDetail() {
                                 <tr class="uncat-row" data-vehicle-id="{{ $asset->vehicle_id }}" id="uncat_row_{{ $asset->vehicle_id }}">
                                     <td class="px-3 py-3">
                                         @if($asset->image_url)
-                                            <img src="{{ $asset->image_url }}" alt="Vehicle" class="w-12 h-12 object-cover rounded" />
+                                            <img src="{{ $asset->image_url }}" alt="Vehicle" width="48" height="48" loading="lazy" class="w-12 h-12 object-cover rounded" />
                                         @else
                                             <span class="inline-flex w-12 h-12 bg-gray-100 rounded items-center justify-center text-[10px] text-gray-400">No Img</span>
                                         @endif
@@ -678,7 +678,7 @@ function closeAssetDetail() {
                                         </td>
                                         <td class="px-4 py-3">
                                             @if($asset->image_url)
-                                                <img src="{{ $asset->image_url }}" alt="Vehicle Image" class="w-10 h-10 object-cover rounded" />
+                                                <img src="{{ $asset->image_url }}" alt="Vehicle Image" width="40" height="40" loading="lazy" class="w-10 h-10 object-cover rounded" />
                                             @else
                                                 <span class="inline-block w-10 h-10 bg-gray-200 rounded flex items-center justify-center text-[10px] text-gray-500">No Img</span>
                                             @endif

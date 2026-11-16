@@ -676,6 +676,7 @@ document.addEventListener('keydown', function(e) {
 
     <!-- SIDEBAR (role‑based, with LARGER ICONS) -->
     <aside id="sidebar" class="w-64 text-white flex-shrink-0 flex flex-col min-h-0 h-full transition-all duration-300 ease-in-out" style="background: linear-gradient(180deg, #0f172a 0%, #0c1222 100%);">
+        <button type="button" class="im-drawer-close" onclick="closeSidebar()" aria-label="Close navigation menu">&times;</button>
 
         <!-- LOGO -->
         <div class="sidebar-logo">
@@ -1033,8 +1034,15 @@ document.addEventListener('keydown', function(e) {
     <!-- MAIN CONTENT AREA -->
     <div class="flex-1 flex flex-col">
         @hasSection('hide_app_header')
+        <header class="im-app-topbar im-app-topbar--profile bg-white shadow-sm flex items-center justify-between px-4 py-2">
+            <button type="button" id="mobileMenuBtn" class="p-2 rounded-lg text-gray-600" aria-label="Open navigation menu">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <span class="im-app-topbar__user">{{ auth()->user()->name }}</span>
+            <img src="{{ asset('images/orglogo.png') }}" alt="GSO Logo" width="32" height="32" class="h-8 w-8 rounded-full object-cover">
+        </header>
         @else
-        <header class="bg-white shadow-sm h-16 flex items-center justify-between px-6 z-10 py-2">
+        <header class="im-app-topbar bg-white shadow-sm h-16 flex items-center justify-between px-6 z-10 py-2">
             <div class="flex items-center">
                 <button id="mobileMenuBtn"
                         class="lg:hidden mr-3 flex-shrink-0 p-2 -ml-1 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors"
@@ -1048,9 +1056,10 @@ document.addEventListener('keydown', function(e) {
                     <span class="sm:hidden">i-Monitor</span>
                 </h1>
             </div>
-            <div class="flex items-center gap-3 ml-auto">
+            <div class="im-app-topbar__identity flex items-center gap-3 ml-auto">
+                <span class="im-app-topbar__user">{{ auth()->user()->name }}</span>
                 <div class="text-sm text-slate-700 font-semibold whitespace-nowrap">GSO Carmen</div>
-                <img src="{{ asset('images/orglogo.png') }}" alt="GSO Logo" class="h-8 w-8 rounded-full object-cover shadow-sm border border-gray-200">
+                <img src="{{ asset('images/orglogo.png') }}" alt="GSO Logo" width="32" height="32" class="h-8 w-8 rounded-full object-cover shadow-sm border border-gray-200">
             </div>
         </header>
         @endif

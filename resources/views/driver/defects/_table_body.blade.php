@@ -1,10 +1,10 @@
 @forelse($myReports as $report)
 <tr class="hover:bg-gray-50/80 transition-colors cursor-pointer {{ $report->isDeclined() ? 'defect-row--declined' : ($report->isRevised() ? 'defect-row--revised' : '') }}"
     onclick="if(!event.target.closest('button, a, input, form, select, textarea')) { openPreviewDefectModal({{ $report->defect_report_id }}); }">
-    <td class="px-4 py-4 whitespace-nowrap text-sm font-bold text-gray-900">{{ $report->ref_number }}</td>
+    <td data-label="Ref No." class="px-4 py-4 whitespace-nowrap text-sm font-bold text-gray-900">{{ $report->ref_number }}</td>
 
     @if(!empty($isDepartmentHead))
-    <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">
+    <td data-label="Driver" class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">
         <div class="font-medium text-gray-900">{{ $report->reporter->name ?? '—' }}</div>
         @if($report->is_on_behalf)
             <div class="text-[11px] text-gray-400">Filed on behalf</div>
@@ -12,7 +12,7 @@
     </td>
     @endif
 
-    <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">
+    <td data-label="Vehicle" class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">
         <div class="font-medium text-gray-900">{{ $report->vehicle->display_identifier ?? '—' }}</div>
         @if($report->items && $report->items->count())
             <div class="text-xs text-gray-500 mt-0.5">
@@ -27,7 +27,7 @@
         @endif
     </td>
 
-    <td class="px-4 py-4 whitespace-nowrap">
+    <td data-label="Severity" class="px-4 py-4 whitespace-nowrap">
         @php
             $rawSev = strtolower($report->severity ?? 'low');
         @endphp
@@ -42,9 +42,9 @@
         @endif
     </td>
 
-    <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">{{ $report->defect_date->format('M d, Y') }}</td>
+    <td data-label="Date Observed" class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">{{ $report->defect_date->format('M d, Y') }}</td>
 
-    <td class="px-4 py-4 whitespace-nowrap text-center">
+    <td data-label="Status" class="px-4 py-4 whitespace-nowrap text-center">
         @if($report->isRevised())
             <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #f59e0b;">Revised</span>
             <span class="defect-status-detail defect-status-detail--revised">Resubmitted {{ $report->resubmitted_at->format('M d, Y g:i A') }}</span>
@@ -67,7 +67,7 @@
         @endif
     </td>
 
-    <td class="px-4 py-4 whitespace-nowrap text-right">
+    <td data-label="Actions" class="px-4 py-4 whitespace-nowrap text-right">
         <div class="maint-row-actions">
             @if(!empty($isDepartmentHead))
                 {{-- DEPARTMENT HEAD ACTIONS --}}

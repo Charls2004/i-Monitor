@@ -18,7 +18,7 @@
 <div class="w-full">
     <div class="maint-table-card">
         <div class="maint-table-card__scroll overflow-x-auto w-full">
-            <table class="min-w-full divide-y divide-gray-200">
+            <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
                 <thead>
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Ref No.</th>
@@ -35,12 +35,12 @@
                 <tbody class="bg-white divide-y divide-gray-200">
                     @forelse($myReports as $report)
                     <tr class="hover:bg-gray-50/80 transition-colors">
-                        <td class="px-4 py-4 whitespace-nowrap text-sm font-bold text-gray-900">{{ $report->ref_number }}</td>
+                        <td data-label="Ref No." class="px-4 py-4 whitespace-nowrap text-sm font-bold text-gray-900">{{ $report->ref_number }}</td>
                         @if($isDepartmentHead)
-                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">{{ $report->reporter?->name ?? '—' }}</td>
+                            <td data-label="Driver" class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">{{ $report->reporter?->name ?? '—' }}</td>
                         @endif
-                        <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">{{ $report->vehicle->display_identifier ?? '—' }}</td>
-                        <td class="px-4 py-4 whitespace-nowrap">
+                        <td data-label="Vehicle" class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">{{ $report->vehicle->display_identifier ?? '—' }}</td>
+                        <td data-label="Severity" class="px-4 py-4 whitespace-nowrap">
                             @if($report->severity === 'critical')
                                 <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">🔴 Critical</span>
                             @elseif($report->severity === 'moderate')
@@ -49,11 +49,11 @@
                                 <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">🟢 Minor</span>
                             @endif
                         </td>
-                        <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">{{ $report->defect_date->format('M d, Y') }}</td>
-                        <td class="px-4 py-4 whitespace-nowrap text-center">
+                        <td data-label="Date Observed" class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">{{ $report->defect_date->format('M d, Y') }}</td>
+                        <td data-label="Status" class="px-4 py-4 whitespace-nowrap text-center">
                             <span class="maint-badge" style="background:#f3f4f6; color:#374151; border:1px solid #d1d5db;">Archived</span>
                         </td>
-                        <td class="px-4 py-4 whitespace-nowrap text-right">
+                        <td data-label="Actions" class="px-4 py-4 whitespace-nowrap text-right">
                             @if($report->isMaintenanceCreated())
                                 <a href="{{ route('driver.defects.print-form', $report) }}"
                                    class="maint-icon-btn maint-icon-btn--download"

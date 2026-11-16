@@ -86,7 +86,7 @@
         <span class="maint-badge maint-badge--info">{{ $maintenances->total() }} archived</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
-        <table class="min-w-full divide-y divide-gray-200">
+        <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
@@ -98,16 +98,16 @@
             <tbody class="bg-white divide-y divide-gray-200 text-gray-500">
                 @foreach($maintenances as $row)
                     <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="px-6 py-4 whitespace-nowrap">
+                        <td data-label="Vehicle" class="px-6 py-4 whitespace-nowrap">
                             <div class="text-sm font-semibold text-gray-900">{{ $row->vehicle->maintenance_identifier ?? '—' }}</div>
                         </td>
-                        <td class="px-6 py-4 im-table-wrap-cell">
+                        <td data-label="Details" class="px-6 py-4 im-table-wrap-cell">
                             <div class="text-sm text-gray-900 line-clamp-2 max-w-xs" title="{{ $row->description }}">{{ Str::limit($row->description, 60) }}</div>
                             @if($row->is_paid)
                                 <div class="text-xs font-medium text-emerald-700 mt-0.5">₱{{ number_format($row->total_cost, 2) }}</div>
                             @endif
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <td data-label="Status" class="px-6 py-4 whitespace-nowrap text-center">
                             @if($row->is_paid)
                                 <span class="maint-badge maint-badge--paid">
                                     <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
@@ -120,7 +120,7 @@
                                 </span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right">
+                        <td data-label="Actions" class="px-6 py-4 whitespace-nowrap text-right">
                             <div class="maint-row-actions">
                                 <button type="button"
                                         class="maint-icon-btn maint-icon-btn--view"

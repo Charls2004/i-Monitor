@@ -76,7 +76,7 @@
         <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a;">{{ $activeRequests->count() }} ACTIVE</span>
     </div>
     <div class="maint-table-card__scroll defect-queue-scroll w-full">
-        <table class="defect-queue-table divide-y divide-gray-200">
+        <table class="defect-queue-table im-mobile-cards divide-y divide-gray-200">
             <colgroup>
                 <col style="width:9%;">   {{-- Ref No. --}}
                 <col style="width:10%;">  {{-- Driver --}}
@@ -102,10 +102,10 @@
             <tbody class="bg-white divide-y divide-gray-200">
                 @forelse($activeRequests as $req)
                 <tr class="hover:bg-amber-50/40 transition-colors" @if($req->isRevised()) style="background:#FFF8E1; border-left:4px solid #F59E0B;" @endif>
-                    <td class="px-3 py-4 text-sm font-bold text-gray-900 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->ref_number }}</td>
-                    <td class="px-3 py-4 text-sm text-gray-700 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->reporter->name ?? '&mdash;' }}</td>
-                    <td class="px-3 py-4 text-sm text-gray-700 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->vehicle->display_identifier ?? '&mdash;' }}</td>
-                    <td class="px-3 py-4">
+                    <td data-label="Ref No." class="px-3 py-4 text-sm font-bold text-gray-900 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->ref_number }}</td>
+                    <td data-label="Driver" class="px-3 py-4 text-sm text-gray-700 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->reporter->name ?? '&mdash;' }}</td>
+                    <td data-label="Vehicle" class="px-3 py-4 text-sm text-gray-700 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->vehicle->display_identifier ?? '&mdash;' }}</td>
+                    <td data-label="Severity" class="px-3 py-4">
                         @if($req->severity === 'critical')
                             <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Critical</span>
                         @elseif($req->severity === 'high')
@@ -116,8 +116,8 @@
                             <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Low</span>
                         @endif
                     </td>
-                    <td class="px-3 py-4 text-sm text-gray-600 whitespace-nowrap">{{ $req->defect_date->format('M d, Y') }}</td>
-                    <td class="defect-queue-description px-3 py-4 text-sm text-gray-700">
+                    <td data-label="Date" class="px-3 py-4 text-sm text-gray-600 whitespace-nowrap">{{ $req->defect_date->format('M d, Y') }}</td>
+                    <td data-label="Description" class="defect-queue-description px-3 py-4 text-sm text-gray-700">
                         @if(filled($req->description))
                             <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;" title="{{ $req->description }}">{{ $req->description }}</div>
                         @endif
@@ -127,7 +127,7 @@
                             </span>
                         @endif
                     </td>
-                    <td class="defect-queue-status px-3 py-4">
+                    <td data-label="Status" class="defect-queue-status px-3 py-4">
                         @if($req->isRevised())
                             <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-400">Revised</span>
                             <div class="defect-revision-meta mt-1 text-amber-800">
@@ -139,7 +139,7 @@
                             <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">Awaiting Signature</span>
                         @endif
                     </td>
-                    <td class="px-2 py-4 whitespace-nowrap text-right">
+                    <td data-label="Actions" class="px-2 py-4 whitespace-nowrap text-right">
                         <div class="maint-row-actions">
 
                             {{-- 1. Confirm Signature --}}
@@ -222,7 +222,7 @@
         <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">{{ $declinedRequests->count() }} DECLINED</span>
     </div>
     <div class="maint-table-card__scroll w-full" style="overflow-x:auto;">
-        <table class="min-w-full divide-y divide-gray-200">
+        <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
             <thead><tr>
                 <th class="px-3 py-3 text-left text-xs font-medium uppercase">Ref No.</th>
                 <th class="px-3 py-3 text-left text-xs font-medium uppercase">Driver</th>
@@ -233,14 +233,14 @@
             <tbody class="divide-y divide-gray-200">
             @forelse($declinedRequests as $req)
                 <tr style="background:#FFF5F5;">
-                    <td class="px-3 py-4 text-sm font-bold">{{ $req->ref_number }}</td>
-                    <td class="px-3 py-4 text-sm">{{ $req->reporter->name ?? '—' }}</td>
-                    <td class="px-3 py-4 text-sm">{{ $req->vehicle->display_identifier ?? '—' }}</td>
-                    <td class="px-3 py-4 text-sm">
+                    <td data-label="Ref No." class="px-3 py-4 text-sm font-bold">{{ $req->ref_number }}</td>
+                    <td data-label="Driver" class="px-3 py-4 text-sm">{{ $req->reporter->name ?? '—' }}</td>
+                    <td data-label="Vehicle" class="px-3 py-4 text-sm">{{ $req->vehicle->display_identifier ?? '—' }}</td>
+                    <td data-label="Status" class="px-3 py-4 text-sm">
                         <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Declined</span>
                         @if($req->feedback)<div class="mt-1 text-xs font-semibold text-red-700">Feedback: {!! e($req->feedback) !!}</div>@endif
                     </td>
-                    <td class="px-3 py-4 text-right">
+                    <td data-label="Action" class="px-3 py-4 text-right">
                         <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
                                 data-id="{{ $req->defect_report_id }}" data-status="rejected" data-ref_number="{{ $req->ref_number }}"
                                 data-driver_name="{{ $req->reporter->name ?? '' }}" data-vehicle_id="{{ $req->vehicle_id }}"

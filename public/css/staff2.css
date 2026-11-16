@@ -1,6 +1,7 @@
 body {
     margin: 0;
     min-height: 100vh;
+    min-height: 100dvh;
     display: grid;
     place-items: center;
     background: #F5F7FA;
@@ -17,3 +18,8 @@ body {
 
 h1 { color: #0B3C6D; }
 a { color: #0F6E8C; }
+
+@media (max-width: 639px) {
+    .role-card { width: calc(100% - 2rem); box-sizing: border-box; }
+    .role-card a { display: inline-flex; align-items: center; min-height: 44px; }
+}

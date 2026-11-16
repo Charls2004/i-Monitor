@@ -202,7 +202,7 @@
             </div>
 
             {{-- Footer --}}
-            <div style="padding:.9rem 1.25rem; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; align-items:center; justify-content:flex-end; gap:.75rem; flex-shrink:0;">
+            <div class="im-modal-footer" style="padding:.9rem 1.25rem; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; align-items:center; justify-content:flex-end; gap:.75rem; flex-shrink:0;">
                 <button type="button" onclick="closeAddModal()"
                         style="padding:.5rem 1.3rem; border:1.5px solid #cbd5e1; border-radius:8px; font-size:.84rem; font-weight:600; color:#475569; background:#fff; cursor:pointer;">
                     Cancel

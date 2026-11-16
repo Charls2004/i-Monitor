@@ -522,6 +522,15 @@ if (!function_exists('numberToWords')) {
             break-inside: avoid-page;
         }
 
+        @media screen and (max-width: 767px) {
+            html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+            body { min-width: 0; padding: 0.5rem; }
+            .print-preview { width: 100%; min-width: 0; overflow-x: auto; align-items: flex-start; -webkit-overflow-scrolling: touch; }
+            .print-sheet { flex: 0 0 auto; }
+            .print-actions { max-width: 100%; flex-wrap: wrap; }
+            .print-btn { min-height: 44px; }
+        }
+
         .slip-panel {
             min-width: 0;
             overflow: hidden;

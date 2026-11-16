@@ -101,7 +101,7 @@
 ])
 
 {{-- Small Filter Chips Above Table --}}
-<div class="flex items-center gap-2 mb-4 flex-wrap">
+<div class="im-status-filter-row flex items-center gap-2 mb-4 flex-wrap">
     <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'all'])) }}"
        class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? 'all') === 'all' ? 'bg-slate-800 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
         All
@@ -138,7 +138,7 @@
 <div id="defectsLiveResults" class="w-full">
     <div class="maint-table-card">
         <div class="maint-table-card__scroll overflow-x-auto w-full">
-            <table class="defect-list-table min-w-full divide-y divide-gray-200">
+            <table class="defect-list-table im-mobile-cards min-w-full divide-y divide-gray-200">
                 @if(!empty($isDepartmentHead))
                     <colgroup>
                         <col style="width:10%"><col style="width:14%"><col style="width:16%"><col style="width:10%">

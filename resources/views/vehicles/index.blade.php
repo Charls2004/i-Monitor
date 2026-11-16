@@ -487,7 +487,7 @@
                         <td class="px-4 py-3 whitespace-nowrap">
                             <div class="flex items-center gap-2">
                                 @if($vehicle->image_url)
-                                    <img src="{{ $vehicle->image_url }}" alt="" class="h-8 w-8 object-cover rounded flex-shrink-0">
+                                    <img src="{{ $vehicle->image_url }}" alt="" width="32" height="32" loading="lazy" class="h-8 w-8 object-cover rounded flex-shrink-0">
                                 @else
                                     <div class="h-8 w-8 bg-gray-100 rounded flex items-center justify-center flex-shrink-0">
                                         <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
@@ -551,7 +551,7 @@
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-center">
                             @if($vehicle->qr_code_url)
-                                <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->plate_number }}" class="h-10 w-10 mx-auto inline-block border border-gray-200 p-0.5 rounded bg-white object-contain" loading="lazy">
+                                <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->plate_number }}" width="40" height="40" class="h-10 w-10 mx-auto inline-block border border-gray-200 p-0.5 rounded bg-white object-contain" loading="lazy">
                             @else
                                 <span class="text-xs text-gray-400">No QR</span>
                             @endif

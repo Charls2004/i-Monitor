@@ -635,7 +635,7 @@
             <div class="ws-empty__text">There are no Approved Slips at the moment.</div>
         </div>
         @else
-        <table class="ws-slip-table">
+        <table class="ws-slip-table im-mobile-cards">
             <thead>
                 <tr>
                     <th>Slip #</th>
@@ -652,26 +652,26 @@
             <tbody>
                 @foreach($approvedSlips as $slip)
                 <tr class="{{ $slip->isUsedInRecord() ? 'ws-slip-row--used' : '' }}">
-                    <td>
+                    <td data-label="Slip #">
                         <span class="ws-slip-badge">
                             <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
                             {{ $slip->slip_number ?? '—' }}
                         </span>
                     </td>
-                    <td>{{ $slip->date ? $slip->date->format('m/d/Y') : '—' }}</td>
-                    <td>{{ $slip->driver_name ?? '—' }}</td>
-                    <td>{{ $slip->plate_number ?? '—' }}</td>
-                    <td style="font-weight:600;">{{ $slip->quantity ? number_format($slip->quantity, 2) : '—' }}</td>
-                    <td>{{ $slip->unit ?? '—' }}</td>
-                    <td>{{ $slip->particulars ?? '—' }}</td>
-                    <td>
+                    <td data-label="Date">{{ $slip->date ? $slip->date->format('m/d/Y') : '—' }}</td>
+                    <td data-label="Driver / Operator">{{ $slip->driver_name ?? '—' }}</td>
+                    <td data-label="Plate / Body No.">{{ $slip->plate_number ?? '—' }}</td>
+                    <td data-label="Qty" style="font-weight:600;">{{ $slip->quantity ? number_format($slip->quantity, 2) : '—' }}</td>
+                    <td data-label="Unit">{{ $slip->unit ?? '—' }}</td>
+                    <td data-label="Particulars">{{ $slip->particulars ?? '—' }}</td>
+                    <td data-label="Status">
                         @if($slip->isPending())
                             <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#fef3c7;color:#92400e;font-size:0.75rem;font-weight:600;border-radius:999px;">Pending</span>
                         @else
                             <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#dcfce7;color:#166534;font-size:0.75rem;font-weight:600;border-radius:999px;">Approved</span>
                         @endif
                     </td>
-                    <td style="text-align:right; white-space:nowrap;">
+                    <td data-label="Actions" style="text-align:right; white-space:nowrap;">
                         <div class="maint-row-actions">
                             @if(!$slip->isUsedInRecord())
                                 <a href="{{ route('fuel.records.create', [

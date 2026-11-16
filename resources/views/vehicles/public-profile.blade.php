@@ -10,14 +10,18 @@
         body.public-vehicle-profile {
             margin: 0;
             min-height: 100vh;
+            min-height: 100dvh;
             font-family: system-ui, -apple-system, sans-serif;
             background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
             color: #1e293b;
         }
         .public-profile-wrap {
             max-width: 40rem;
+            width: 100%;
+            box-sizing: border-box;
             margin: 0 auto;
             padding: 1.5rem 1rem 2rem;
+            overflow-wrap: anywhere;
         }
         .public-profile-brand {
             text-align: center;

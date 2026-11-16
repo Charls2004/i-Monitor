@@ -169,7 +169,7 @@
         <span class="maint-badge maint-badge--info" @if(auth()->user()->hasRole('driver')) data-driver-unread-count @endif>{{ $unreadCount }} unread</span>
     </div>
     <div class="maint-table-card__scroll w-full" style="overflow-x:auto;">
-        <table style="width:100%; border-collapse:collapse; table-layout:fixed;" class="divide-y divide-gray-200">
+        <table style="width:100%; border-collapse:collapse; table-layout:fixed;" class="im-mobile-cards divide-y divide-gray-200">
             <colgroup>
                 <col style="width:auto;">   {{-- Activity --}}
                 <col style="width:150px;">  {{-- Date & Time --}}
@@ -185,7 +185,7 @@
             <tbody class="bg-white divide-y divide-gray-200" @if(auth()->user()->hasRole('driver')) data-driver-notification-list @endif>
                 @forelse($driverNotifications as $notification)
                     <tr class="hover:bg-blue-50/50 transition-colors {{ !$notification->is_read ? 'bg-blue-50/40' : 'bg-white' }}" @if(auth()->user()->hasRole('driver')) data-driver-notification-row @endif>
-                        <td class="px-4 py-4 overflow-hidden">
+                        <td data-label="Activity" class="px-4 py-4 overflow-hidden">
                             <div class="flex items-start gap-3">
                                 <div class="flex-shrink-0 mt-0.5 p-2 rounded-lg {{ $notification->expiry_type === 'withdrawal_slip_created' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
                                     @if($notification->expiry_type === 'withdrawal_slip_created')
@@ -213,11 +213,11 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600" style="width:150px;">
+                        <td data-label="Date &amp; Time" class="px-4 py-4 whitespace-nowrap text-sm text-gray-600" style="width:150px;">
                             <div>{{ $notification->created_at ? $notification->created_at->format('M d, Y') : '—' }}</div>
                             <div class="text-xs text-gray-400 mt-0.5">{{ $notification->created_at ? $notification->created_at->format('h:i A') : '' }}</div>
                         </td>
-                        <td class="px-4 py-4 whitespace-nowrap text-right text-sm" style="width:90px;">
+                        <td data-label="Action" class="px-4 py-4 whitespace-nowrap text-right text-sm" style="width:90px;">
                             <div class="maint-row-actions">
                                 @if(auth()->user()->hasRole('driver'))
                                     @if(($notification->expiry_type === 'defect_declined' && $notification->defect_report_id) || ($notification->expiry_type === 'fuel_declined' && $notification->fuel_withdrawal_slip_id))
@@ -291,7 +291,7 @@
         <span class="maint-badge maint-badge--danger" data-reminder-count="registration">{{ $registrationNotifications->count() }} alert{{ $registrationNotifications->count() !== 1 ? 's' : '' }}</span>
     </div>
     <div class="dashboard-expiring-documents-scroll w-full">
-        <table class="dashboard-expiring-documents-table divide-y divide-gray-200">
+        <table class="dashboard-expiring-documents-table im-mobile-cards divide-y divide-gray-200">
             <thead>
                 <tr>
                     <th scope="col" class="vehicle-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
@@ -307,20 +307,20 @@
                         $registrationStatus = \Carbon\Carbon::parse($notification->due_date)->startOfDay()->isAfter(now()->startOfDay()) ? 'upcoming' : 'overdue';
                     @endphp
                     <tr class="hover:bg-gray-50 transition-colors" data-reminder-row data-expiry="{{ $registrationDue }}" data-status="{{ $registrationStatus }}">
-                        <td class="vehicle-cell">
+                        <td data-label="Vehicle" class="vehicle-cell">
                             <span class="text-sm font-semibold text-gray-900 truncate block" title="{{ $vehicleLabel($notification->vehicle) }}">{{ $vehicleLabel($notification->vehicle) }}</span>
                         </td>
-                        <td class="expiry-cell text-sm text-gray-600">
+                        <td data-label="Expiry Date" class="expiry-cell text-sm text-gray-600">
                             @if($notification->due_date)
                                 {{ \Carbon\Carbon::parse($notification->due_date)->format('M d, Y') }}
                             @else
                                 <span class="text-gray-400">—</span>
                             @endif
                         </td>
-                        <td class="time-left-cell text-sm">
+                        <td data-label="Time Left" class="time-left-cell text-sm">
                             {!! $daysLeftBadge($notification->due_date) !!}
                         </td>
-                        <td class="action-cell text-right">
+                        <td data-label="Action" class="action-cell text-right">
                             <div class="maint-row-actions justify-end">
                                 @if($notification->vehicle_id)
                                     <a href="{{ route('notifications.update-document', $notification) }}"
@@ -356,7 +356,7 @@
         <span class="maint-badge maint-badge--danger" data-reminder-count="insurance">{{ $insuranceNotifications->count() }} alert{{ $insuranceNotifications->count() !== 1 ? 's' : '' }}</span>
     </div>
     <div class="dashboard-expiring-documents-scroll w-full">
-        <table class="dashboard-expiring-documents-table divide-y divide-gray-200">
+        <table class="dashboard-expiring-documents-table im-mobile-cards divide-y divide-gray-200">
             <thead>
                 <tr>
                     <th scope="col" class="vehicle-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
@@ -372,20 +372,20 @@
                         $insuranceStatus = \Carbon\Carbon::parse($notification->due_date)->startOfDay()->isAfter(now()->startOfDay()) ? 'upcoming' : 'overdue';
                     @endphp
                     <tr class="hover:bg-gray-50 transition-colors" data-reminder-row data-expiry="{{ $insuranceDue }}" data-status="{{ $insuranceStatus }}">
-                        <td class="vehicle-cell">
+                        <td data-label="Vehicle" class="vehicle-cell">
                             <span class="text-sm font-semibold text-gray-900 truncate block" title="{{ $vehicleLabel($notification->vehicle) }}">{{ $vehicleLabel($notification->vehicle) }}</span>
                         </td>
-                        <td class="expiry-cell text-sm text-gray-600">
+                        <td data-label="Expiry Date" class="expiry-cell text-sm text-gray-600">
                             @if($notification->due_date)
                                 {{ \Carbon\Carbon::parse($notification->due_date)->format('M d, Y') }}
                             @else
                                 <span class="text-gray-400">—</span>
                             @endif
                         </td>
-                        <td class="time-left-cell text-sm">
+                        <td data-label="Time Left" class="time-left-cell text-sm">
                             {!! $daysLeftBadge($notification->due_date) !!}
                         </td>
-                        <td class="action-cell text-right">
+                        <td data-label="Action" class="action-cell text-right">
                             <div class="maint-row-actions justify-end">
                                 @if($notification->vehicle_id)
                                     <a href="{{ route('notifications.update-document', $notification) }}"
@@ -423,7 +423,7 @@
         <span class="maint-badge maint-badge--info">{{ $unreadCount }} unread</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
-        <table class="min-w-full divide-y divide-gray-200">
+        <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
             <thead>
                 <tr>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reminder</th>
@@ -435,7 +435,7 @@
             <tbody class="bg-white divide-y divide-gray-200">
                 @foreach($notifications as $notification)
                     <tr class="hover:bg-gray-50 transition-colors bg-blue-50/30">
-                        <td class="px-6 py-4 w-1/3">
+                        <td data-label="Reminder" class="px-6 py-4 w-1/3">
                             <div class="text-sm font-bold text-gray-900">{{ $notification->title }}</div>
                             @if(($notification->data['template'] ?? null) === 'fuel_workflow')
                                 @include('notifications._fuel-workflow-message', ['notification' => $notification])
@@ -445,17 +445,17 @@
                                 <div class="text-sm text-gray-500 mt-1 whitespace-normal break-words">{{ $notification->message }}</div>
                             @endif
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                        <td data-label="Due Date" class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                             @if($notification->due_date)
                                 {{ \Carbon\Carbon::parse($notification->due_date)->format('M d, Y') }}
                             @else
                                 <span class="text-gray-400">—</span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <td data-label="Time Left" class="px-6 py-4 whitespace-nowrap text-sm">
                             {!! $daysLeftBadge($notification->due_date) !!}
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right">
+                        <td data-label="Action" class="px-6 py-4 whitespace-nowrap text-right">
                             <div class="maint-row-actions justify-end">
                                 <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
                                     @csrf
@@ -481,7 +481,7 @@
         <span class="maint-badge maint-badge--danger">{{ $unreadCount }} unread</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
-        <table class="min-w-full divide-y divide-gray-200">
+        <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
             <thead>
                 <tr>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
@@ -504,11 +504,11 @@
                         $slipPlateNumber = $slip?->plate_number ?? ($notification->data['details']['vehicle'] ?? null);
                     @endphp
                     <tr class="hover:bg-gray-50 transition-colors {{ $isExternalDepartmentRequest ? 'bg-violet-50 border-l-4 border-violet-500' : 'bg-red-50/30' }}">
-                        <td class="px-6 py-4 whitespace-nowrap">
+                        <td data-label="Vehicle" class="px-6 py-4 whitespace-nowrap">
                             <span class="text-sm font-semibold text-gray-900">{{ $slipPlateNumber ?: $vehicleLabel($notification->vehicle) }}</span>
                             @if($isExternalDepartmentRequest)<span class="mt-1 block text-xs font-semibold text-violet-700">Requested by: {{ $slip->requestingDepartment?->name ?? 'Another department' }}</span>@endif
                         </td>
-                        <td class="px-6 py-4 w-1/2">
+                        <td data-label="Message" class="px-6 py-4 w-1/2">
                             <div class="text-sm font-bold text-gray-900">{{ $notification->title }}</div>
                             @if(($notification->data['template'] ?? null) === 'fuel_workflow')
                                 @include('notifications._fuel-workflow-message', ['notification' => $notification])
@@ -518,10 +518,10 @@
                                 <div class="text-sm text-gray-500 mt-1 whitespace-normal break-words">{{ $notification->message }}</div>
                             @endif
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                        <td data-label="Date" class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                             {{ $notification->created_at->format('M d, Y h:i A') }}
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right">
+                        <td data-label="Action" class="px-6 py-4 whitespace-nowrap text-right">
                             <div class="maint-row-actions justify-end">
                                 <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
                                     @csrf
