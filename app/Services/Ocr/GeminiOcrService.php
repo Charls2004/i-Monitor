@@ -14,16 +14,21 @@ class GeminiOcrService
      *
      * @return array{text: string, lines: list<string>, key_values: list<array{key: string, value: string}>}
      */
-    public function extract(UploadedFile $file, string $documentType): array
+    public function extract(UploadedFile $file, string $documentType, ?string $model = null): array
     {
         if (! config('ocr.enabled')) {
             throw new RuntimeException('OCR is disabled.');
         }
 
         $apiKey = config('ocr.gemini.api_key');
+        $model ??= config('ocr.gemini.model');
 
         if (! is_string($apiKey) || $apiKey === '') {
             throw new RuntimeException('Gemini OCR is not configured.');
+        }
+
+        if (! is_string($model) || $model === '') {
+            throw new RuntimeException('Gemini OCR model is not configured.');
         }
 
         $contents = base64_encode((string) file_get_contents($file->getRealPath()));
@@ -35,7 +40,7 @@ class GeminiOcrService
             ->post(sprintf(
                 '%s/models/%s:generateContent',
                 config('ocr.gemini.base_url'),
-                config('ocr.gemini.model'),
+                $model,
             ), [
                 'contents' => [[
                     'parts' => [
