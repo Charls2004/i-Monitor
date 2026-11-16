@@ -90,19 +90,19 @@
                     {{-- View (eye) --}}
                     <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
                             onclick="openPreviewDefectModal({{ $report->defect_report_id }})">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        @include('partials.action-icons', ['name' => 'view'])
                     </button>
 
                     {{-- Edit (pencil) --}}
                     <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit" title="Edit"
                             onclick="openEditDefectModal({{ $report->defect_report_id }})">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                        @include('partials.action-icons', ['name' => 'edit'])
                     </button>
 
                     {{-- Download Job Order Request --}}
                     <a href="{{ route('driver.defects.print-form', $report) }}"
-                       class="maint-icon-btn maint-icon-btn--print" aria-label="Download Job Order Request (Excel)" title="Download Job Order Request (Excel)">
-                        <x-icon name="export-excel" />
+                       class="maint-icon-btn maint-icon-btn--download" aria-label="Download Job Order Request (Excel)" title="Download Job Order Request (Excel)">
+                        @include('partials.action-icons', ['name' => 'download'])
                     </a>
 
                     {{-- Delete (trash) --}}
@@ -123,7 +123,7 @@
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     </button>
                     <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit and resubmit" title="Edit and resubmit"
-                        <x-icon name="resubmit" />
+                            onclick="openEditDefectModal({{ $report->defect_report_id }})">
                         @include('partials.action-icons', ['name' => 'edit'])
                     </button>
                 @else
@@ -135,8 +135,8 @@
 
                     @if($report->status !== 'rejected')
                         <a href="{{ route('driver.defects.print-form', $report) }}"
-                           class="maint-icon-btn maint-icon-btn--print" title="Download Job Order Request (Excel)" aria-label="Download Job Order Request (Excel)">
-                            <x-icon name="export-excel" />
+                           class="maint-icon-btn maint-icon-btn--download" title="Download Job Order Request (Excel)" aria-label="Download Job Order Request (Excel)">
+                            @include('partials.action-icons', ['name' => 'download'])
                         </a>
                     @endif
                 @endif

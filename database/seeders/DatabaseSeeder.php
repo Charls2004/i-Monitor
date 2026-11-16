@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -16,32 +17,22 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Default demo users for Phase 1 testing.
+        // Initial administrator account. Create staff accounts through User Management.
+        $email = config('initial-admin.email');
+        $password = config('initial-admin.password');
+
+        if (! is_string($email) || $email === '' || ! is_string($password) || $password === '') {
+            throw new RuntimeException('Set INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD before seeding the database.');
+        }
+
         User::updateOrCreate(
-            ['email' => 'imonitor2026@gmail.com'],
+            ['email' => $email],
             [
                 'name' => 'System Admin',
-                'password' => Hash::make('charlscanillo2004'),
+                'password' => Hash::make($password),
                 'role' => 'admin',
             ]
         );
 
-        User::updateOrCreate(
-            ['email' => 'staff1@imonitor.local'],
-            [
-                'name' => 'Staff One',
-                'password' => Hash::make('password123'),
-                'role' => 'staff1',
-            ]
-        );
-
-        User::updateOrCreate(
-            ['email' => 'staff2@imonitor.local'],
-            [
-                'name' => 'Staff Two',
-                'password' => Hash::make('password123'),
-                'role' => 'staff2',
-            ]
-        );
     }
 }

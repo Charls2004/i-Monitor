@@ -1581,11 +1581,11 @@
 }
 
 .maint-icon-btn--edit {
-    --action-accent: #4f46e5;
-    --action-accent-hover: #4338ca;
-    --action-tint: #eef2ff;
-    --action-tint-hover: #e0e7ff;
-    --action-border: #c7d2fe;
+    --action-accent: #2563eb;
+    --action-accent-hover: #1d4ed8;
+    --action-tint: #eff6ff;
+    --action-tint-hover: #dbeafe;
+    --action-border: #bfdbfe;
 }
 
 .maint-icon-btn--delete,
@@ -1643,6 +1643,24 @@
     --action-tint: #f8fafc;
     --action-tint-hover: #f1f5f9;
     --action-border: #cbd5e1;
+}
+
+.maint-icon-btn--view,
+.maint-icon-btn--edit,
+.maint-icon-btn--print,
+.maint-icon-btn--download {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+}
+
+.maint-icon-btn--view svg,
+.maint-icon-btn--edit svg,
+.maint-icon-btn--print svg,
+.maint-icon-btn--download svg {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 2;
 }
 
 .maint-icon-btn--archive {
@@ -2546,6 +2564,7 @@
 .defect-form-group {
     display: flex;
     flex-direction: column;
+    min-width: 0;
 }
 
 .defect-form-group--full {
@@ -2592,6 +2611,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
+    min-width: 0;
 }
 
 .defect-searchable-select__box {
@@ -2629,6 +2649,8 @@
 
 .defect-searchable-select__native {
     width: 100%;
+    min-width: 0;
+    height: 8.5rem;
     padding: 0.35rem;
     font-size: 0.8125rem;
     border: 1px solid #e2e8f0;
@@ -2643,11 +2665,19 @@
     border-radius: 0.375rem;
     margin-bottom: 2px;
     font-size: 0.8125rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .defect-searchable-select__native option:checked {
     background: #1e3a5f !important;
     color: #ffffff !important;
+}
+
+/* The driver search already provides context; keep its disabled placeholder out of the list. */
+#defectDriverSelect option[value=""][disabled] {
+    display: none;
 }
 
 /* Severity Pills */

@@ -193,8 +193,8 @@
 
                             {{-- 4. Download Job Order Request --}}
                             <a href="{{ route('defects.print-form', $req) }}"
-                               class="maint-icon-btn maint-icon-btn--print" aria-label="Download Job Order Request (Excel)" title="Download Job Order Request (Excel)">
-                                <x-icon name="export-excel" />
+                               class="maint-icon-btn maint-icon-btn--download" aria-label="Download Job Order Request (Excel)" title="Download Job Order Request (Excel)">
+                                @include('partials.action-icons', ['name' => 'download'])
                             </a>
 
                             {{-- 5. Delete (Decline) --}}

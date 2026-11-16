@@ -75,7 +75,7 @@
                         <div class="defect-grid">
                             @if(auth()->user()->role === 'department_head')
                             {{-- 0. Driver (Required for Department Head) --}}
-                            <div class="defect-form-group defect-form-group--full" id="defectDriverGroup">
+                            <div class="defect-form-group" id="defectDriverGroup">
                                 <label for="defectDriverSelect" class="defect-label">
                                     Driver <span class="defect-required">*</span>
                                 </label>
@@ -97,7 +97,7 @@
                                                 <option value="{{ $dDriver->user_id }}"
                                                         data-name="{{ $dDriver->name }}"
                                                         data-plates="{{ $dPlates }}">
-                                                    {{ $dDriver->name }}@if($dPlates) — ({{ $dPlates }})@endif
+                                                    {{ $dDriver->name }}
                                                 </option>
                                             @endforeach
                                         @endif
@@ -113,7 +113,7 @@
                             @endif
 
                             {{-- 1. Plate No. (required searchable dropdown) --}}
-                            <div class="defect-form-group defect-form-group--full">
+                            <div class="defect-form-group {{ auth()->user()->role === 'department_head' ? '' : 'defect-form-group--full' }}">
                                 <label for="defectVehicleSelect" class="defect-label">
                                     Plate No. <span class="defect-required">*</span>
                                 </label>
