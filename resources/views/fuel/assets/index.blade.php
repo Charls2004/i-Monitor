@@ -193,9 +193,7 @@
                                             data-confirm-text="Archive" data-cancel-text="Cancel" data-confirm-variant="warning">
                                             @csrf @method('PATCH')
                                             <button type="submit" class="maint-icon-btn maint-icon-btn--archive" title="Archive this machinery" aria-label="Archive this machinery">
-                                                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
-                                                </svg>
+                                                @include('partials.action-icons', ['name' => 'archive'])
                                             </button>
                                         </form>
                                     @else

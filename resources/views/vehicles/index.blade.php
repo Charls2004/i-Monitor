@@ -395,6 +395,16 @@
             <h2 class="text-2xl font-bold text-gray-900">Vehicles Directory</h2>
             <p class="text-sm text-gray-500">Manage fleet vehicles, classifications, and view statuses.</p>
         </div>
+        <div class="im-page-header__actions">
+            <a href="{{ route('vehicles.archived') }}" class="maint-btn-action">
+                @include('partials.action-icons', ['name' => 'archive'])
+                <span>Archived</span>
+            </a>
+            <button type="button" id="openAddVehicleModal" class="maint-btn-inline whitespace-nowrap flex-shrink-0">
+                @include('partials.action-icons', ['name' => 'add'])
+                Add New Vehicle
+            </button>
+        </div>
     </div>
 
     <div class="im-page-action-row">
@@ -430,13 +440,7 @@
                     'search' => $search ?? '',
                     'clearUrl' => route('vehicles.index'),
                     'liveSearch' => true,
-                    'showArchiveButton' => true,
-                    'extraButtons' => '
-                        <button type="button" id="openAddVehicleModal" class="maint-btn-inline whitespace-nowrap flex-shrink-0" style="padding: 0.35rem 0.75rem;">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                            Add New Vehicle
-                        </button>
-                    '
+                    'showArchiveButton' => false,
                 ])
             </div>
         </div>
@@ -565,8 +569,8 @@
                                     )">
                                     @include('partials.action-icons', ['name' => 'unserviceable'])
                                 </button>
-                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                 <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'view'])</a>
+                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                             </div>
                         </td>
                     </tr>

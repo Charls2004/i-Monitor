@@ -179,6 +179,8 @@
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
                             <div class="maint-row-actions">
+                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'view'])</a>
+                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                 <button type="button"
                                     class="maint-icon-btn maint-icon-btn--restore"
                                     title="Restore (Mark serviceable)"
@@ -190,8 +192,6 @@
                                     )">
                                     @include('partials.action-icons', ['name' => 'serviceable'])
                                 </button>
-                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'edit'])</a>
-                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'view'])</a>
                             </div>
                         </td>
                     </tr>

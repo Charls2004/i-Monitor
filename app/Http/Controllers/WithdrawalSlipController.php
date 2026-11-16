@@ -115,6 +115,9 @@ class WithdrawalSlipController extends FuelController
 
         $search = $request->input('ws_search', '');
         $sort   = $request->input('ws_sort', 'latest');
+        $status = in_array($request->input('ws_status'), ['all', 'pending_dept_head', 'pending_staff', 'approved', 'declined'], true)
+            ? $request->input('ws_status')
+            : 'all';
 
         $query = FuelWithdrawalSlip::query()->standalone()->active()
             ->with(['fuelRecord', 'creator', 'departmentHead', 'createdBy', 'homeDepartment', 'requestingDepartment']);
@@ -146,6 +149,46 @@ class WithdrawalSlipController extends FuelController
                 }
             });
         }
+
+        $statusCounts = [
+            'all' => (clone $query)->count(),
+            'pending_dept_head' => (clone $query)->where(function ($statusQuery): void {
+                $statusQuery->where('status', 'pending_dept_head')
+                    ->orWhere(function ($legacyQuery): void {
+                        $legacyQuery->where('status', 'pending')
+                            ->whereHas('creator', fn ($creatorQuery) => $creatorQuery->where('role', 'driver'));
+                    });
+            })->count(),
+            'pending_staff' => (clone $query)->where(function ($statusQuery): void {
+                $statusQuery->where('status', 'pending_staff')
+                    ->orWhere(function ($legacyQuery): void {
+                        $legacyQuery->where('status', 'pending')
+                            ->whereDoesntHave('creator', fn ($creatorQuery) => $creatorQuery->where('role', 'driver'));
+                    });
+            })->count(),
+            'approved' => (clone $query)->where('status', 'approved')->count(),
+            'declined' => (clone $query)->whereIn('status', ['declined', 'rejected'])->count(),
+        ];
+
+        match ($status) {
+            'pending_dept_head' => $query->where(function ($statusQuery): void {
+                $statusQuery->where('status', 'pending_dept_head')
+                    ->orWhere(function ($legacyQuery): void {
+                        $legacyQuery->where('status', 'pending')
+                            ->whereHas('creator', fn ($creatorQuery) => $creatorQuery->where('role', 'driver'));
+                    });
+            }),
+            'pending_staff' => $query->where(function ($statusQuery): void {
+                $statusQuery->where('status', 'pending_staff')
+                    ->orWhere(function ($legacyQuery): void {
+                        $legacyQuery->where('status', 'pending')
+                            ->whereDoesntHave('creator', fn ($creatorQuery) => $creatorQuery->where('role', 'driver'));
+                    });
+            }),
+            'approved' => $query->where('status', 'approved'),
+            'declined' => $query->whereIn('status', ['declined', 'rejected']),
+            default => null,
+        };
 
         if (filled($search)) {
             $query->where(function ($q) use ($search) {
@@ -210,6 +253,8 @@ class WithdrawalSlipController extends FuelController
             'today'               => now()->format('Y-m-d'),
             'wsSearch'            => $search,
             'wsSort'              => $sort,
+            'wsStatus'            => $status,
+            'statusCounts'        => $statusCounts,
             'selectableDrivers'   => $selectableDrivers,
             'selectableDepartmentHeads' => $selectableDepartmentHeads,
             'departmentHeadMap'   => $departmentHeadMap,

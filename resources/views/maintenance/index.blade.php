@@ -22,6 +22,18 @@
         <h2 class="text-2xl font-bold text-gray-900">Vehicle Maintenance</h2>
         <p class="text-sm text-gray-500">Record and monitor service requests, inspections, and repairs.</p>
     </div>
+    <div class="im-page-header__actions">
+        <button type="button" id="openStaffDefectModalBtn" class="maint-btn-inline">
+            @include('partials.action-icons', ['name' => 'add'])
+            <span>Report Defect</span>
+        </button>
+        <a href="{{ route('maintenance.archive') }}" class="maint-btn-action">
+            @include('partials.action-icons', ['name' => 'archive'])
+            <span>Archived</span>
+        </a>
+    </div>
+</div>
+<div class="im-page-action-row">
     @include('partials.list-filter-open', [
         'action' => route('maintenance.index'),
         'search' => $search ?? '',
@@ -53,16 +65,6 @@
         'liveSearch' => true,
         'hasActiveFilters' => filled($serviceProvider ?? '') || (($sort ?? 'latest') !== 'latest'),
         'showArchiveButton' => false,
-        'extraButtons' => '
-            <button type="button" id="openStaffDefectModalBtn" class="im-filter-btn maint-search-btn inline-flex items-center justify-center rounded-md border border-transparent px-3 py-2 text-sm font-medium text-white shadow-sm gap-1.5 flex-shrink-0 whitespace-nowrap" style="background: #2563EB !important;">
-                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                <span>Report Defect</span>
-            </button>
-            <a href="'.route('maintenance.archive').'" class="im-filter-btn inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 gap-1.5 flex-shrink-0 whitespace-nowrap">
-                <svg class="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8"/></svg>
-                <span>Archive</span>
-            </a>
-        '
     ])
 </div>
 

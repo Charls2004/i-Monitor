@@ -660,6 +660,7 @@
 
 {{-- ===== SEARCH / SORT BAR ===== --}}
 <form method="GET" action="{{ route('fuel.withdrawal-slip.index') }}" class="ws-filter-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:1rem;" data-live-search data-live-search-results="#withdrawalSlipsLiveResults" data-live-search-defaults="{{ json_encode(['ws_sort' => 'latest']) }}">
+    <input type="hidden" name="ws_status" value="{{ $wsStatus ?? 'all' }}">
     <div style="position:relative;flex:1;min-width:180px;">
         <svg style="position:absolute;left:0.6rem;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#9ca3af;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         <input type="text" name="ws_search" value="{{ $wsSearch ?? '' }}" placeholder="Search slip #, driver, plate..." data-manual-live-search="true"
@@ -674,6 +675,26 @@
     <button type="submit" style="padding:0.45rem 1rem;background:#2563eb;color:#fff;border:none;border-radius:0.5rem;font-size:0.82rem;font-weight:600;cursor:pointer;">Search</button>
     <a href="{{ route('fuel.withdrawal-slip.index') }}" data-live-search-clear class="{{ filled($wsSearch ?? '') || (($wsSort ?? 'latest') !== 'latest') ? '' : 'hidden' }}" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;color:#374151;text-decoration:none;background:#fff;">Clear</a>
 </form>
+
+@php
+    $withdrawalStatusPills = [
+        'all' => ['All', 'neutral'],
+        'pending_dept_head' => ['Pending Dept Head', 'purple'],
+        'pending_staff' => ['Pending Fuel Staff', 'warning'],
+        'approved' => ['Approved', 'success'],
+        'declined' => ['Declined', 'danger'],
+    ];
+@endphp
+<nav class="im-status-filter-row" aria-label="Withdrawal slip status filters">
+    @foreach($withdrawalStatusPills as $statusValue => [$statusLabel, $statusTone])
+        <a href="{{ route('fuel.withdrawal-slip.index', array_merge(request()->except(['page', 'ws_status']), ['ws_status' => $statusValue])) }}"
+           class="im-status-filter im-status-filter--{{ $statusTone }} {{ ($wsStatus ?? 'all') === $statusValue ? 'is-active' : '' }}"
+           @if(($wsStatus ?? 'all') === $statusValue) aria-current="page" @endif>
+            <span>{{ $statusLabel }}</span>
+            <span class="im-status-filter__count">{{ $statusCounts[$statusValue] ?? 0 }}</span>
+        </a>
+    @endforeach
+</nav>
 
 {{-- ===== SAVED SLIPS LIST ===== --}}
 <div id="withdrawalSlipsLiveResults" class="ws-list-card">
