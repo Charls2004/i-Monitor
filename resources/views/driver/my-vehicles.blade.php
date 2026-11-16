@@ -55,7 +55,7 @@
                 <tbody class="bg-white divide-y divide-gray-200">
                     @forelse($myVehicles as $v)
                     <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="px-4 py-3 text-sm font-semibold text-gray-900">{{ $v->display_identifier }}</td>
+                        <td class="px-4 py-3 text-sm font-semibold text-gray-900 break-words">{{ $v->vehicle_display_identifier }}</td>
                         <td class="px-4 py-3 text-sm text-gray-600">{{ $v->specific_vehicle_type ?? ucfirst($v->vehicle_type) }}</td>
                         <td class="px-4 py-3">
                             @if($v->status === 'serviceable')
@@ -73,7 +73,7 @@
                                   data-confirm-text="Remove"
                                   data-cancel-text="Cancel"
                                   data-confirm-variant="danger"
-                                  data-record="{{ $v->display_identifier }}">
+                                  data-record="{{ $v->vehicle_display_identifier }}">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="maint-icon-btn maint-icon-btn--delete" title="Remove from my assets" aria-label="Remove from my assets">
@@ -165,7 +165,7 @@
                         @php $isAdded = in_array($v->vehicle_id, $myVehicleIds); @endphp
                         @if(!$isAdded)
                         <tr class="vehicle-row"
-                            data-search="{{ strtolower($v->display_identifier . ' ' . $v->classification_model . ' ' . $v->specific_vehicle_type) }}"
+                            data-search="{{ strtolower($v->vehicle_display_identifier . ' ' . $v->classification_model . ' ' . $v->specific_vehicle_type) }}"
                             style="border-bottom:1px solid #e2e8f0; cursor:pointer;"
                             onclick="toggleRow(this, {{ $v->vehicle_id }})">
                             <td style="padding:.65rem 1rem;">
@@ -176,7 +176,7 @@
                             </td>
                             <td style="padding:.65rem 1rem;">
                                 @if($v->image_url)
-                                    <img src="{{ $v->image_url }}" alt="{{ $v->display_identifier }}"
+                                    <img src="{{ $v->image_url }}" alt="{{ $v->vehicle_display_identifier }}"
                                          style="width:52px;height:42px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0;display:block;">
                                 @else
                                     <div style="width:52px;height:42px;background:#f1f5f9;border-radius:6px;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;">
@@ -184,7 +184,7 @@
                                     </div>
                                 @endif
                             </td>
-                            <td style="padding:.65rem 1rem; font-size:.85rem; font-weight:600; color:#1e293b;">{{ $v->display_identifier }}</td>
+                            <td style="padding:.65rem 1rem; font-size:.85rem; font-weight:600; color:#1e293b; overflow-wrap:anywhere;">{{ $v->vehicle_display_identifier }}</td>
                             <td style="padding:.65rem 1rem; font-size:.83rem; color:#475569;">{{ $v->classification_model ?? '—' }}</td>
                             <td style="padding:.65rem 1rem; font-size:.83rem; color:#475569;">{{ $v->specific_vehicle_type ?? ucfirst($v->vehicle_type) }}</td>
                         </tr>

@@ -13,7 +13,7 @@
     @endif
 
     <td data-label="Vehicle" class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">
-        <div class="font-medium text-gray-900">{{ $report->vehicle->display_identifier ?? '—' }}</div>
+        <div class="font-medium text-gray-900 break-words">{{ $report->vehicle->vehicle_display_identifier ?? '—' }}</div>
         @if($report->items && $report->items->count())
             <div class="text-xs text-gray-500 mt-0.5">
                 <span class="inline-flex items-center gap-1 font-medium text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded text-[11px]">
@@ -112,7 +112,7 @@
                                 actionUrl: '{{ route('department-head.defects.decline', $report) }}',
                                 minLength: 5,
                                 refNumber: '{{ $report->ref_number }}',
-                                vehiclePlate: '{{ $report->vehicle->display_identifier ?? '—' }}'
+                                vehiclePlate: @js($report->vehicle->vehicle_display_identifier ?? '—')
                             })"
                             aria-label="Delete Request" title="Delete request">
                         @include('partials.action-icons', ['name' => 'delete'])
@@ -186,7 +186,7 @@
                                 actionType: 'delete',
                                 actionUrl: '{{ route('driver.defects.reject', $report) }}',
                                 refNumber: '{{ $report->ref_number }}',
-                                vehiclePlate: '{{ $report->vehicle->display_identifier ?? '—' }}'
+                                vehiclePlate: @js($report->vehicle->vehicle_display_identifier ?? '—')
                             })">
                         @include('partials.action-icons', ['name' => 'delete'])
                     </button>

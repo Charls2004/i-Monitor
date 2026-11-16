@@ -331,7 +331,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Reset plate selection & clear previous vehicle
         if (vehicleSearch) vehicleSearch.value = '';
-        vehicleSelect.innerHTML = '<option value="" disabled selected>Select a plate number</option>';
+        vehicleSelect.innerHTML = '<option value="" disabled selected>Select a plate / serial number</option>';
         headerPlateChip.classList.add('hidden');
 
         const vehicles = driverVehicleMap[driverId] || [];
@@ -352,9 +352,11 @@ document.addEventListener('DOMContentLoaded', function () {
             list.forEach(v => {
                 const opt = document.createElement('option');
                 opt.value = v.vehicle_id;
-                opt.dataset.plate = v.plate_number || v.display;
+                const identifier = v.identifier || v.display || 'No identifier available';
+                opt.dataset.plate = identifier;
                 const desc = v.model || v.brand || '';
-                opt.textContent = `${v.plate_number || v.display}${desc ? ' — ' + desc : ''}`;
+                opt.dataset.search = [v.plate_number, v.serial_number, v.engine_number, v.model, v.brand].filter(Boolean).join(' ').toLowerCase();
+                opt.textContent = `${identifier}${desc ? ' — ' + desc : ''}`;
                 vehicleSelect.appendChild(opt);
             });
 
@@ -392,7 +394,7 @@ document.addEventListener('DOMContentLoaded', function () {
             for (let i = 0; i < vehicleSelect.options.length; i++) {
                 const opt = vehicleSelect.options[i];
                 if (!opt.value) continue;
-                const match = opt.textContent.toLowerCase().includes(query);
+                const match = `${opt.textContent} ${opt.dataset.search || ''}`.toLowerCase().includes(query);
                 opt.style.display = match ? '' : 'none';
             }
         });
@@ -945,7 +947,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Vehicle is shown read-only in edit mode
         if (vehicleSelect && defect.vehicle_id) {
-            const vPlate = defect.vehicle ? (defect.vehicle.plate_number || defect.vehicle.display_identifier) : 'Assigned Vehicle';
+            const vPlate = defect.vehicle_display || (defect.vehicle ? defect.vehicle.plate_number : null) || 'Assigned Vehicle';
             vehicleSelect.innerHTML = `<option value="${defect.vehicle_id}" data-plate="${vPlate}" selected>${vPlate}</option>`;
             vehicleSelect.disabled = true;
             if (vehicleSearch) vehicleSearch.disabled = true;
@@ -1232,7 +1234,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
 
-            document.getElementById('previewDefectVehicle').textContent = defect.vehicle_display || (defect.vehicle ? defect.vehicle.display_identifier : '—');
+            document.getElementById('previewDefectVehicle').textContent = defect.vehicle_display || '—';
             document.getElementById('previewDefectSeverity').innerHTML = renderDefectSeverityPill(defect.severity);
             document.getElementById('previewDefectDate').textContent = defect.date_display || (defect.defect_date ? String(defect.defect_date).split('T')[0] : '—');
             document.getElementById('previewDefectDescription').textContent = defect.description || 'None';
@@ -1279,7 +1281,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             actionUrl: '/department-head/defects/' + defect.defect_report_id + '/decline',
                             minLength: 5,
                             refNumber: defect.ref_number || ('MRF-' + String(defect.defect_report_id).padStart(4, '0')),
-                            vehiclePlate: defect.vehicle_display || (defect.vehicle ? defect.vehicle.display_identifier : '—')
+                            vehiclePlate: defect.vehicle_display || '—'
                         });
                     };
                 } else {

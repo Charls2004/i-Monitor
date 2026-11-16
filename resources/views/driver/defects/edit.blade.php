@@ -41,7 +41,7 @@
                 <select name="vehicle_id" id="vehicleSelect" required size="5">
                     @foreach($myVehicles as $vehicle)
                         <option value="{{ $vehicle->vehicle_id }}" {{ old('vehicle_id', $defect->vehicle_id) == $vehicle->vehicle_id ? 'selected' : '' }}>
-                            {{ $vehicle->display_identifier }}
+                            {{ $vehicle->vehicle_display_identifier }}
                         </option>
                     @endforeach
                 </select>

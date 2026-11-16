@@ -583,7 +583,7 @@ class VehicleController extends Controller
 
         $markedBy = auth()->user()->name ?? 'Staff';
         $title    = 'Department Vehicle Unserviceable';
-        $message  = "Vehicle <strong>{$vehicle->display_identifier}</strong> belonging to your department (<strong>{$vehicle->department}</strong>) has been marked as <strong>unserviceable</strong> by <strong>{$markedBy}</strong>.";
+        $message  = "Vehicle <strong>{$vehicle->vehicle_display_identifier}</strong> belonging to your department (<strong>{$vehicle->department}</strong>) has been marked as <strong>unserviceable</strong> by <strong>{$markedBy}</strong>.";
 
         foreach ($deptHeads as $head) {
             \App\Models\Notification::create([
@@ -652,7 +652,7 @@ class VehicleController extends Controller
 
         $markedBy = auth()->user()->name ?? 'Staff';
         $title    = 'Department Vehicle Restored';
-        $message  = "Vehicle <strong>{$vehicle->display_identifier}</strong> belonging to your department (<strong>{$vehicle->department}</strong>) has been marked as <strong>serviceable</strong> by <strong>{$markedBy}</strong>.";
+        $message  = "Vehicle <strong>{$vehicle->vehicle_display_identifier}</strong> belonging to your department (<strong>{$vehicle->department}</strong>) has been marked as <strong>serviceable</strong> by <strong>{$markedBy}</strong>.";
 
         foreach ($deptHeads as $head) {
             \App\Models\Notification::create([

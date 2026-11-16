@@ -112,10 +112,10 @@
                             </div>
                             @endif
 
-                            {{-- 1. Plate No. (required searchable dropdown) --}}
+                            {{-- 1. Plate / Serial No. (required searchable dropdown) --}}
                             <div class="defect-form-group {{ auth()->user()->role === 'department_head' ? '' : 'defect-form-group--full' }}">
                                 <label for="defectVehicleSelect" class="defect-label">
-                                    Plate No. <span class="defect-required">*</span>
+                                    Plate / Serial No. <span class="defect-required">*</span>
                                 </label>
                                 <div class="defect-searchable-select" id="defectSearchableSelect">
                                     <div class="defect-searchable-select__box">
@@ -123,20 +123,21 @@
                                             <circle cx="8.5" cy="8.5" r="5.5"></circle>
                                             <path d="M13 13l4 4"></path>
                                         </svg>
-                                        <input type="text" id="defectVehicleSearch" class="defect-searchable-select__search" placeholder="Search plate number or vehicle model…" autocomplete="off">
+                                        <input type="text" id="defectVehicleSearch" class="defect-searchable-select__search" placeholder="Search plate, serial, engine, or vehicle model…" autocomplete="off">
                                     </div>
                                     <select name="vehicle_id" id="defectVehicleSelect" class="defect-searchable-select__native" size="4" required {{ auth()->user()->role === 'department_head' ? 'disabled' : '' }}>
-                                        <option value="" disabled selected>{{ auth()->user()->role === 'department_head' ? 'Select a driver first' : 'Select a plate number' }}</option>
+                                        <option value="" disabled selected>{{ auth()->user()->role === 'department_head' ? 'Select a driver first' : 'Select a plate / serial number' }}</option>
                                         @if(auth()->user()->role !== 'department_head' && isset($myVehicles))
                                             @foreach($myVehicles as $vehicle)
                                                 @php
-                                                    $plate = $vehicle->plate_number ?: $vehicle->display_identifier;
+                                                    $plate = $vehicle->vehicle_display_identifier;
                                                     $desc = trim(($vehicle->brand ? $vehicle->brand . ' ' : '') . ($vehicle->model ?: ($vehicle->classification_model ?: $vehicle->vehicle_type)));
                                                 @endphp
                                                 <option value="{{ $vehicle->vehicle_id }}"
                                                         data-plate="{{ $plate }}"
                                                         data-desc="{{ $desc }}"
-                                                        data-model="{{ $vehicle->classification_model ?? $vehicle->specific_vehicle_type }}">
+                                                        data-model="{{ $vehicle->model ?? $vehicle->classification_model ?? $vehicle->specific_vehicle_type }}"
+                                                        data-search="{{ strtolower(implode(' ', array_filter([$vehicle->plate_number, $vehicle->serial_number, $vehicle->engine_number, $vehicle->model, $vehicle->classification_model]))) }}">
                                                     {{ $plate }} @if($desc) — {{ $desc }} @endif
                                                 </option>
                                             @endforeach

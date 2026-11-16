@@ -255,7 +255,7 @@ class DepartmentUserManagementController extends Controller
 
         \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle);
 
-        return back()->with('success', "Vehicle {$vehicle->display_identifier} assigned to {$validated['department']} department.");
+        return back()->with('success', "Vehicle {$vehicle->vehicle_display_identifier} assigned to {$validated['department']} department.");
     }
 
     public function removeVehicle(Vehicle $vehicle)
@@ -266,6 +266,6 @@ class DepartmentUserManagementController extends Controller
 
         \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle, $oldDepartment);
 
-        return back()->with('success', "Vehicle {$vehicle->display_identifier} removed from {$oldDepartment} department.");
+        return back()->with('success', "Vehicle {$vehicle->vehicle_display_identifier} removed from {$oldDepartment} department.");
     }
 }

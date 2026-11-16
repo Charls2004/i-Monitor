@@ -52,7 +52,7 @@ class DepartmentHeadDefectController extends Controller
         ActivityLog::create([
             'user_id' => $head->user_id,
             'action' => 'defect_report_approved',
-            'description' => "Approved defect request {$defect->ref_number} for vehicle " . ($defect->vehicle->display_identifier ?? 'unknown vehicle') . '.',
+            'description' => "Approved defect request {$defect->ref_number} for vehicle " . ($defect->vehicle->vehicle_display_identifier ?? 'unknown vehicle') . '.',
         ]);
 
         return redirect()->route('driver.defects.index')->with('success', "Report {$defect->ref_number} approved successfully. It has been forwarded to maintenance staff.");
@@ -110,7 +110,7 @@ class DepartmentHeadDefectController extends Controller
         ActivityLog::create([
             'user_id' => $head->user_id,
             'action' => 'defect_report_declined_by_department_head',
-            'description' => "Declined defect request {$defect->ref_number} for vehicle " . ($defect->vehicle->display_identifier ?? 'unknown vehicle') . '.',
+            'description' => "Declined defect request {$defect->ref_number} for vehicle " . ($defect->vehicle->vehicle_display_identifier ?? 'unknown vehicle') . '.',
         ]);
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -261,7 +261,7 @@ class DepartmentHeadDefectController extends Controller
         $data['ref_number'] = $defect->ref_number;
         $data['date_display'] = $defect->defect_date ? $defect->defect_date->format('M d, Y') : '—';
         $data['driver_name'] = $defect->reporter->name ?? '—';
-        $data['vehicle_display'] = $defect->vehicle->display_identifier ?? ($defect->vehicle->plate_number ?? '—');
+        $data['vehicle_display'] = $defect->vehicle->vehicle_display_identifier ?? '—';
         $data['creator_name'] = $defect->creator->name ?? null;
         $data['is_on_behalf'] = (bool) $defect->is_on_behalf;
 

@@ -127,6 +127,11 @@ class MaintenanceController extends Controller
                 ->map(fn (Vehicle $vehicle) => [
                     'vehicle_id' => $vehicle->vehicle_id,
                     'display' => $vehicle->display_identifier ?? $vehicle->plate_number,
+                    'identifier' => $vehicle->vehicle_display_identifier,
+                    'plate_number' => $vehicle->plate_number,
+                    'serial_number' => $vehicle->serial_number,
+                    'engine_number' => $vehicle->engine_number,
+                    'model' => $vehicle->model ?? $vehicle->classification_model,
                 ])->values()->all()];
         });
 
@@ -293,7 +298,7 @@ class MaintenanceController extends Controller
                     'user_id'    => $defect->reported_by,
                     'vehicle_id' => $defect->vehicle_id,
                     'title'      => 'Maintenance Started',
-                    'message'    => "Maintenance work has started for your reported issue on vehicle " . ($defect->vehicle->display_identifier ?? '—') . ".",
+                    'message'    => "Maintenance work has started for your reported issue on vehicle " . ($defect->vehicle->vehicle_display_identifier ?? '—') . ".",
                     'sent_at'    => now(),
                 ]);
             }
@@ -470,7 +475,7 @@ class MaintenanceController extends Controller
                 'user_id'    => $defect->reported_by,
                 'vehicle_id' => $defect->vehicle_id,
                 'title'      => 'Vehicle Ready',
-                'message'    => "Vehicle " . ($maintenance->vehicle->display_identifier ?? '—') . " has been serviced and is ready for use.",
+                'message'    => "Vehicle " . ($maintenance->vehicle->vehicle_display_identifier ?? '—') . " has been serviced and is ready for use.",
                 'sent_at'    => now(),
             ]);
         }
@@ -512,7 +517,7 @@ class MaintenanceController extends Controller
     {
         $maintenance->loadMissing('vehicle');
 
-        return $maintenance->vehicle?->display_identifier
+        return $maintenance->vehicle?->vehicle_display_identifier
             ?? $maintenance->vehicle?->plate_number
             ?? 'unknown vehicle';
     }

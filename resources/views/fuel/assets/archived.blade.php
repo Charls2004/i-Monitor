@@ -73,7 +73,7 @@
                                     <span class="inline-block w-12 h-12 bg-gray-200 rounded flex items-center justify-center text-xs text-gray-500">No Image</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-sm font-medium text-gray-500">{{ $asset->fuel_identifier }}</td>
+                            <td class="px-4 py-3 text-sm font-medium text-gray-500 break-words">{{ $asset->vehicle_display_identifier }}</td>
                             <td class="px-4 py-3 text-sm text-gray-500">{{ $asset->classification_model ?? '—' }}</td>
                             <td class="px-4 py-3 text-sm capitalize text-gray-500">{{ $asset->specific_vehicle_type ?? $asset->vehicle_type ?? '—' }}</td>
                             <td class="px-4 py-3 text-sm text-gray-500">{{ $asset->assigned_to ?? '—' }}</td>

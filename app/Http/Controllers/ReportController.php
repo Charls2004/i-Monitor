@@ -271,13 +271,13 @@ class ReportController extends Controller
             if ($column === 'index') {
                 $flat[] = $idx + 1;
             } elseif ($column === 'vehicle_id' && isset($row->vehicle)) {
-                $flat[] = $row->vehicle->plate_number;
+                $flat[] = $row->vehicle->vehicle_display_identifier;
             } elseif ($config['type'] === 'expense') {
                 $m = $row->maintenance;
                 $v = $m ? $m->vehicle : null;
                 $val = match ($column) {
                     'vehicle' => $v ? ucfirst(str_replace('_', ' ', $v->vehicle_type)) : '',
-                    'plate_or_serial' => $v ? ($v->vehicle_type === 'floater' ? trim($v->specifications) : $v->plate_number) : '',
+                    'plate_or_serial' => $v?->vehicle_display_identifier ?? '',
                     'maintenance_activity' => $m ? $m->description : '',
                     'part_name' => $row->part_name,
                     'quantity' => $row->quantity,
@@ -295,7 +295,7 @@ class ReportController extends Controller
                     'reg_expiry_date' => optional($row->latestRegistration)->expiry_date ? \Carbon\Carbon::parse($row->latestRegistration->expiry_date)->format('Y-m-d') : '',
                     'ins_expiry_date' => optional($row->latestInsurance)->expiry_date ? \Carbon\Carbon::parse($row->latestInsurance->expiry_date)->format('Y-m-d') : '',
                     'plate_number' => $row->plate_number,
-                    'serial_engine' => $row->serial_or_engine_identifier,
+                    'serial_engine' => $row->vehicle_display_identifier,
                     'remarks' => $row->status === 'unserviceable' ? 'Unserviceable' : ($row->remarks ?: ''),
                     default => $row->{$column} ?? '',
                 };

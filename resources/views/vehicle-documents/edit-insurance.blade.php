@@ -5,7 +5,7 @@
 <div class="mb-6 flex justify-between items-center">
     <div>
         <h2 class="text-2xl font-bold text-gray-900">Edit Insurance</h2>
-        <p class="text-sm text-gray-500 mt-1">Update policy details for {{ $insurance->vehicle->display_identifier ?? 'Unknown Vehicle' }}</p>
+        <p class="text-sm text-gray-500 mt-1">Update policy details for {{ $insurance->vehicle->vehicle_display_identifier ?? 'Unknown Vehicle' }}</p>
     </div>
     <a href="{{ route('vehicle-documents.index') }}" class="maint-btn-action">← Back to Vehicle Documents</a>
 </div>
@@ -14,7 +14,7 @@
     <div class="maint-panel-card__header">
         <div>
             <h3>Edit Insurance Policy</h3>
-            <p>{{ $insurance->vehicle->display_identifier ?? 'Unknown' }} ({{ $insurance->vehicle->specific_vehicle_type ?: $insurance->vehicle->vehicle_type ?? 'Unknown Type' }})</p>
+            <p>{{ $insurance->vehicle->vehicle_display_identifier ?? 'Unknown' }} ({{ $insurance->vehicle->specific_vehicle_type ?: $insurance->vehicle->vehicle_type ?? 'Unknown Type' }})</p>
         </div>
     </div>
     <form method="POST" action="{{ route('vehicle-documents.insurance.update', $insurance) }}" enctype="multipart/form-data">
@@ -23,7 +23,7 @@
         @method('PUT')
         <div class="maint-field">
             <label class="maint-field__label">Vehicle</label>
-            <div class="maint-field__box"><input type="text" disabled value="{{ $insurance->vehicle->display_identifier ?? 'Unknown' }} ({{ $insurance->vehicle->specific_vehicle_type ?: $insurance->vehicle->vehicle_type ?? 'Unknown Type' }})"></div>
+            <div class="maint-field__box"><input type="text" disabled value="{{ $insurance->vehicle->vehicle_display_identifier ?? 'Unknown' }} ({{ $insurance->vehicle->specific_vehicle_type ?: $insurance->vehicle->vehicle_type ?? 'Unknown Type' }})"></div>
         </div>
         <div class="maint-field">
             <label class="maint-field__label">Provider</label>

@@ -46,7 +46,7 @@ class MaintenanceInspectionSheetExport implements FromCollection, WithEvents, Wi
         $rows = collect([
             ['Field', 'Value'],
             ['Report Type', $this->reportLabel],
-            ['Plate Number', $vehicle?->plate_number ?? '—'],
+            ['Vehicle Identifier', $vehicle?->vehicle_display_identifier ?? '—'],
             ['Vehicle Type', $vehicle ? ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) : '—'],
             ['Classification / Model', $vehicle?->classification_model ?? '—'],
             ['Assigned To', $vehicle?->assigned_to ?? '—'],
@@ -970,7 +970,7 @@ class MaintenanceInspectionSheetExport implements FromCollection, WithEvents, Wi
         ])->filter(fn ($value) => filled($value))
             ->unique(fn ($value) => mb_strtolower(trim((string) $value), 'UTF-8'))
             ->implode(' ');
-        $plate = trim((string) $vehicle->maintenance_identifier);
+        $plate = trim((string) $vehicle->vehicle_display_identifier);
 
         return trim(ucwords($description).($plate !== '' ? " Plate# {$plate}" : ''));
     }

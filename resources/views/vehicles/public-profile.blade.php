@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $vehicle->plate_number }} — i-Monitor</title>
+    <title>{{ $vehicle->vehicle_display_identifier }} — i-Monitor</title>
     <link rel="stylesheet" href="{{ asset('css/imonitor-theme.css') }}">
     <link rel="stylesheet" href="{{ asset('css/vehicle-profile.css') }}">
     <style>
@@ -47,7 +47,7 @@
                 </div>
             </div>
             <div class="maint-panel-card__body">
-                <h1 class="vehicle-profile__plate">{{ $vehicle->plate_number }}</h1>
+                <h1 class="vehicle-profile__plate">{{ $vehicle->vehicle_display_identifier }}</h1>
                 <p class="vehicle-profile__meta">
                     {{ ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }} · {{ $vehicle->classification_model }}<br>
                     Assigned to <strong>{{ $vehicle->assigned_to }}</strong>

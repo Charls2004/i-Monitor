@@ -37,7 +37,7 @@
         <div class="maint-panel-card__body">
             <div class="vehicle-profile__hero">
                 @if($vehicle->image_url)
-                    <img src="{{ $vehicle->image_url }}" alt="{{ $vehicle->plate_number }}" class="vehicle-profile__photo">
+                    <img src="{{ $vehicle->image_url }}" alt="{{ $vehicle->vehicle_display_identifier }}" class="vehicle-profile__photo">
                 @else
                     <div class="vehicle-profile__photo vehicle-profile__photo--placeholder">
                         <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
@@ -45,7 +45,7 @@
                 @endif
 
                 <div>
-                    <h1 class="vehicle-profile__plate">{{ $vehicle->plate_number ?: ($vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type))) }}</h1>
+                    <h1 class="vehicle-profile__plate">{{ $vehicle->vehicle_display_identifier }}</h1>
                     <p class="vehicle-profile__meta">
                         Type: {{ $vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }} &middot; Model: {{ $vehicle->classification_model }}<br>
                         Assigned to <strong>{{ $vehicle->assigned_to }}</strong>
@@ -84,7 +84,7 @@
 
                 @if($vehicle->qr_code_url)
                     <div class="vehicle-profile__qr">
-                        <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->plate_number }}">
+                        <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->vehicle_display_identifier }}">
                         <p class="vehicle-profile__qr-label">Scan profile</p>
                         <div class="vehicle-profile__qr-actions">
                             <a href="{{ route('vehicle.qr.download', $vehicle) }}" class="vehicle-profile__qr-download">Download</a>
@@ -249,7 +249,7 @@
             <div class="maint-modal__header-top">
                 <div>
                     <h3 id="vehicleDocumentsModalTitle" class="maint-modal__title">Uploaded Documents</h3>
-                    <p class="maint-modal__subtitle">{{ $vehicle->plate_number }} — OR/CR, insurance, and maintenance files</p>
+                    <p class="maint-modal__subtitle">{{ $vehicle->vehicle_display_identifier }} — OR/CR, insurance, and maintenance files</p>
                 </div>
                 <button type="button" id="closeVehicleDocumentsModal" class="maint-modal__close" aria-label="Close">
                     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>

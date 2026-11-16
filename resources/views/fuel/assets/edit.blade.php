@@ -4,7 +4,7 @@
 @section('content')
 @php
     $plateIsRequired = ! $vehicle->isMachinery();
-    $assetIdentifier = $vehicle->fuel_identifier ?: ($vehicle->plate_number ?: 'Asset #' . $vehicle->vehicle_id);
+    $assetIdentifier = $vehicle->vehicle_display_identifier;
 @endphp
 
 <style>

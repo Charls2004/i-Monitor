@@ -38,7 +38,7 @@
                             DEFECT DETAILS
                         </h4>
                         <div class="defect-grid">
-                            <div class="defect-form-group defect-form-group--full">
+                            <div class="defect-form-group">
                                 <label for="staffHeadSelect" class="defect-label">Department Head <span class="defect-required">*</span></label>
                                 <div class="defect-searchable-select">
                                     <div class="defect-searchable-select__box">
@@ -58,7 +58,7 @@
                                 <p class="defect-hint">Driver and department-head approval will be recorded automatically; maintenance processing remains pending.</p>
                             </div>
 
-                            <div class="defect-form-group defect-form-group--full">
+                            <div class="defect-form-group">
                                 <label for="staffDriverSelect" class="defect-label">Driver <span class="defect-required">*</span></label>
                                 <div class="defect-searchable-select">
                                     <div class="defect-searchable-select__box">
@@ -74,11 +74,11 @@
                             </div>
 
                             <div class="defect-form-group defect-form-group--full">
-                                <label for="staffVehicleSelect" class="defect-label">Plate No. <span class="defect-required">*</span></label>
+                                <label for="staffVehicleSelect" class="defect-label">Plate / Serial No. <span class="defect-required">*</span></label>
                                 <div class="defect-searchable-select">
                                     <div class="defect-searchable-select__box">
                                         <svg class="defect-searchable-select__icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg>
-                                        <input type="text" id="staffVehicleSearch" class="defect-searchable-select__search" placeholder="Search plate number or vehicle model..." autocomplete="off" disabled>
+                                        <input type="text" id="staffVehicleSearch" class="defect-searchable-select__search" placeholder="Search plate, serial, engine, or vehicle model..." autocomplete="off" disabled>
                                     </div>
                                     <select name="vehicle_id" id="staffVehicleSelect" class="defect-searchable-select__native" size="4" data-old="{{ old('vehicle_id') }}" disabled required>
                                         <option value="" disabled selected>Select a driver first</option>
@@ -211,6 +211,15 @@ document.addEventListener('DOMContentLoaded', function () {
         select.disabled = rows.length === 0;
     }
 
+    function vehicleIdentifier(vehicle) {
+        return vehicle.identifier || vehicle.display || 'No identifier available';
+    }
+
+    function vehicleLabel(vehicle) {
+        const identifier = vehicleIdentifier(vehicle);
+        return vehicle.model ? `${identifier} — ${vehicle.model}` : identifier;
+    }
+
     function loadDrivers() {
         const headOption = headSelect.options[headSelect.selectedIndex];
         document.getElementById('staffOfficeInput').value = headOption?.dataset.department || 'Select a department head';
@@ -223,7 +232,18 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function loadVehicles() {
-        fillSelect(vehicleSelect, driverVehicles[driverSelect.value] || [], 'Select a plate number', 'vehicle_id', 'display', vehicleSelect.dataset.old);
+        const vehicles = driverVehicles[driverSelect.value] || [];
+        vehicleSelect.innerHTML = '<option value="" disabled selected>Select a plate / serial number</option>';
+        vehicles.forEach(vehicle => {
+            const option = document.createElement('option');
+            option.value = vehicle.vehicle_id;
+            option.textContent = vehicleLabel(vehicle);
+            option.dataset.identifier = vehicleIdentifier(vehicle);
+            option.dataset.search = [vehicle.plate_number, vehicle.serial_number, vehicle.engine_number, vehicle.model].filter(Boolean).join(' ').toLowerCase();
+            option.selected = String(vehicle.vehicle_id) === String(vehicleSelect.dataset.old || '');
+            vehicleSelect.appendChild(option);
+        });
+        vehicleSelect.disabled = vehicles.length === 0;
         vehicleSelect.dataset.old = '';
         vehicleSearch.disabled = vehicleSelect.disabled;
         vehicleSearch.value = '';
@@ -235,7 +255,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function updatePlateChip() {
         const chip = document.getElementById('staffDefectPlateChip');
         if (vehicleSelect.value) {
-            document.getElementById('staffDefectPlateChipText').textContent = selectedText(vehicleSelect);
+            document.getElementById('staffDefectPlateChipText').textContent = vehicleSelect.options[vehicleSelect.selectedIndex]?.dataset.identifier || selectedText(vehicleSelect);
             chip.classList.remove('hidden');
         } else {
             chip.classList.add('hidden');
@@ -340,7 +360,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     headSearch.addEventListener('input', () => filterSelect(headSearch, headSelect));
     driverSearch.addEventListener('input', () => filterSelect(driverSearch, driverSelect));
-    vehicleSearch.addEventListener('input', () => filterSelect(vehicleSearch, vehicleSelect));
+    vehicleSearch.addEventListener('input', () => {
+        const query = vehicleSearch.value.toLowerCase().trim();
+        Array.from(vehicleSelect.options).forEach(option => {
+            if (option.value) option.style.display = !query || `${option.textContent} ${option.dataset.search || ''}`.toLowerCase().includes(query) ? '' : 'none';
+        });
+    });
     headSelect.addEventListener('change', loadDrivers);
     driverSelect.addEventListener('change', loadVehicles);
     vehicleSelect.addEventListener('change', function () { updatePlateChip(); validateDetails(); });

@@ -110,14 +110,10 @@
 @php
     /**
      * Helper: given a vehicle model, return the best identifier label.
-     * Priority: plate_number → engine_number → chassis_number → "N/A"
+     * Consistent display-only vehicle identifier.
      */
     $vehicleLabel = function ($vehicle) {
-        if (!$vehicle) return 'N/A';
-        if (!empty($vehicle->plate_number))   return $vehicle->plate_number;
-        if (!empty($vehicle->engine_number))  return $vehicle->engine_number;
-        if (!empty($vehicle->chassis_number)) return $vehicle->chassis_number;
-        return 'N/A';
+        return $vehicle?->vehicle_display_identifier ?? 'N/A';
     };
 
     /**
@@ -160,7 +156,7 @@
     };
 @endphp
 
-@if(auth()->user()->hasAnyRole(['driver', 'staff2', 'admin']))
+@if(auth()->user()->hasAnyRole(['driver', 'staff2', 'admin', 'fuel_staff']))
 
 {{-- ===== DRIVER: ACTIVITY FEED ===== --}}
 <div class="maint-table-card">

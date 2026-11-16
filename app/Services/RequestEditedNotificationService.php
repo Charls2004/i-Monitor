@@ -62,7 +62,7 @@ class RequestEditedNotificationService
 
         $defect->loadMissing(['reporter', 'vehicle']);
         $department = $defect->department ?: $defect->reporter?->department;
-        $vehicle = $defect->vehicle?->display_identifier
+        $vehicle = $defect->vehicle?->vehicle_display_identifier
             ?? $defect->vehicle?->plate_number
             ?? 'N/A';
 
@@ -222,7 +222,7 @@ class RequestEditedNotificationService
         if ($isVehicle) {
             $vehicle = Vehicle::find($value);
 
-            return $vehicle?->display_identifier ?? $vehicle?->plate_number ?? "Vehicle #{$value}";
+            return $vehicle?->vehicle_display_identifier ?? "Vehicle #{$value}";
         }
 
         if ($isDate) {

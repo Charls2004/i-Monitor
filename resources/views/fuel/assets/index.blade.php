@@ -126,7 +126,7 @@
                                 ->take(5)
                                 ->get();
                             $assetJson = json_encode([
-                                'identifier'   => $asset->fuel_identifier,
+                                'identifier'   => $asset->vehicle_display_identifier,
                                 'model'        => $asset->classification_model ?? '—',
                                 'type'         => ucwords(str_replace('_', ' ', $asset->specific_vehicle_type ?? $asset->vehicle_type ?? '—')),
                                 'category'     => $asset->fuel_service_category ?? '—',
@@ -163,7 +163,7 @@
                                 @endif
                             </td>
                             <td class="px-4 py-3 text-sm font-medium">
-                                {{ $asset->fuel_identifier }}
+                                {{ $asset->vehicle_display_identifier }}
                                 @if($asset->status === 'unserviceable')
                                     <span style="display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding:1px 6px;background:#fed7aa;color:#9a3412;font-size:0.65rem;font-weight:700;border-radius:999px;vertical-align:middle;">
                                         <svg width="8" height="8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -521,7 +521,7 @@ function closeAssetDetail() {
                                             <span class="inline-flex w-12 h-12 bg-gray-100 rounded items-center justify-center text-[10px] text-gray-400">No Img</span>
                                         @endif
                                     </td>
-                                    <td class="px-3 py-3 text-sm font-semibold text-gray-800">{{ $asset->fuel_identifier }}</td>
+                                    <td class="px-3 py-3 text-sm font-semibold text-gray-800 break-words">{{ $asset->vehicle_display_identifier }}</td>
                                     <td class="px-3 py-3 text-sm text-gray-600">{{ $asset->classification_model ?? '—' }}</td>
                                     <td class="px-3 py-3 text-sm text-gray-600 capitalize">{{ $asset->specific_vehicle_type ?? $asset->vehicle_type ?? '—' }}</td>
                                     <td class="px-3 py-3 text-sm text-gray-600">{{ $asset->assigned_to ?? '—' }}</td>
@@ -672,7 +672,7 @@ function closeAssetDetail() {
                             </thead>
                             <tbody class="divide-y divide-gray-100">
                                 @forelse($availableAssets as $asset)
-                                    <tr data-search="{{ strtolower($asset->fuel_identifier . ' ' . ($asset->fuel_service_category ?? '') . ' ' . $asset->classification_model . ' ' . ($asset->specific_vehicle_type ?? $asset->vehicle_type) . ' ' . $asset->assigned_to) }}">
+                                    <tr data-search="{{ strtolower($asset->vehicle_display_identifier . ' ' . ($asset->fuel_service_category ?? '') . ' ' . $asset->classification_model . ' ' . ($asset->specific_vehicle_type ?? $asset->vehicle_type) . ' ' . $asset->assigned_to) }}">
                                         <td class="px-4 py-3 text-center align-middle">
                                             <input type="checkbox" name="vehicle_ids[]" value="{{ $asset->vehicle_id }}" class="asset-checkbox w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
                                         </td>
@@ -683,7 +683,7 @@ function closeAssetDetail() {
                                                 <span class="inline-block w-10 h-10 bg-gray-200 rounded flex items-center justify-center text-[10px] text-gray-500">No Img</span>
                                             @endif
                                         </td>
-                                        <td class="px-4 py-3 text-sm font-medium">{{ $asset->fuel_identifier }}</td>
+                                        <td class="px-4 py-3 text-sm font-medium break-words">{{ $asset->vehicle_display_identifier }}</td>
                                         <td class="px-4 py-3 text-sm">{{ $asset->classification_model ?? '—' }}</td>
                                         <td class="px-4 py-3 text-sm capitalize">{{ $asset->specific_vehicle_type ?? $asset->vehicle_type ?? '—' }}</td>
                                     </tr>

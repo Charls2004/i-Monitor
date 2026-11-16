@@ -67,7 +67,7 @@
 @section('content')
 <div class="mb-6 flex justify-between items-center">
     <div>
-        <h2 class="text-2xl font-bold text-gray-900">Edit Vehicle: {{ $vehicle->plate_number ?: 'Floater' }}</h2>
+        <h2 class="text-2xl font-bold text-gray-900">Edit Vehicle: {{ $vehicle->vehicle_display_identifier }}</h2>
         <p class="text-sm text-gray-500 mt-1">Update vehicle status, assignment, and documents.</p>
     </div>
     <a href="{{ route('vehicles.index') }}" class="maint-btn-action">← Back to Directory</a>
@@ -77,7 +77,7 @@
     <div class="maint-panel-card__header">
         <div>
             <h3>Edit Vehicle</h3>
-            <p>{{ $vehicle->plate_number ?: ($vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type))) }}</p>
+            <p>{{ $vehicle->vehicle_display_identifier }}</p>
         </div>
     </div>
     <form method="POST" action="{{ route('vehicles.update', $vehicle) }}" enctype="multipart/form-data" id="editVehicleForm">

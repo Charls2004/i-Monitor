@@ -133,7 +133,7 @@
                                     </div>
                                 @endif
                                 <span class="text-sm font-medium text-gray-700">
-                                    {{ $isFloater ? $vehicle->serial_or_engine_identifier : $vehicle->plate_number }}
+                                    {{ $vehicle->vehicle_display_identifier }}
                                 </span>
                             </div>
                         </td>
@@ -172,22 +172,22 @@
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-center">
                             @if($vehicle->qr_code_url)
-                                <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->plate_number }}" class="h-10 w-10 mx-auto inline-block border border-gray-200 p-0.5 rounded bg-gray-50 object-contain grayscale" loading="lazy">
+                                <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->vehicle_display_identifier }}" class="h-10 w-10 mx-auto inline-block border border-gray-200 p-0.5 rounded bg-gray-50 object-contain grayscale" loading="lazy">
                             @else
                                 <span class="text-xs text-gray-400">No QR</span>
                             @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
                             <div class="maint-row-actions">
-                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'view'])</a>
-                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'view'])</a>
+                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                 <button type="button"
                                     class="maint-icon-btn maint-icon-btn--restore"
                                     title="Restore (Mark serviceable)"
-                                    aria-label="Mark {{ $vehicle->plate_number }} serviceable"
+                                    aria-label="Mark {{ $vehicle->vehicle_display_identifier }} serviceable"
                                     onclick="openStatusModal(
                                         '{{ route('vehicles.mark-serviceable', $vehicle) }}',
-                                        '{{ $vehicle->plate_number }}',
+                                        @js($vehicle->vehicle_display_identifier),
                                         'serviceable'
                                     )">
                                     @include('partials.action-icons', ['name' => 'serviceable'])

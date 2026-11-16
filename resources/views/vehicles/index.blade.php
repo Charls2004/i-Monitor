@@ -494,7 +494,7 @@
                                     </div>
                                 @endif
                                 <span class="text-sm font-medium text-gray-900">
-                                    {{ $isFloater ? $vehicle->serial_or_engine_identifier : $vehicle->plate_number }}
+                                    {{ $vehicle->vehicle_display_identifier }}
                                 </span>
                             </div>
                         </td>
@@ -551,7 +551,7 @@
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-center">
                             @if($vehicle->qr_code_url)
-                                <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->plate_number }}" width="40" height="40" class="h-10 w-10 mx-auto inline-block border border-gray-200 p-0.5 rounded bg-white object-contain" loading="lazy">
+                                <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->vehicle_display_identifier }}" width="40" height="40" class="h-10 w-10 mx-auto inline-block border border-gray-200 p-0.5 rounded bg-white object-contain" loading="lazy">
                             @else
                                 <span class="text-xs text-gray-400">No QR</span>
                             @endif
@@ -561,16 +561,16 @@
                                 <button type="button"
                                     class="maint-icon-btn maint-icon-btn--unserviceable"
                                     title="Mark unserviceable"
-                                    aria-label="Mark {{ $vehicle->plate_number }} unserviceable"
+                                    aria-label="Mark {{ $vehicle->vehicle_display_identifier }} unserviceable"
                                     onclick="openStatusModal(
                                         '{{ route('vehicles.mark-unserviceable', $vehicle) }}',
-                                        '{{ $vehicle->plate_number }}',
+                                        @js($vehicle->vehicle_display_identifier),
                                         'unserviceable'
                                     )">
                                     @include('partials.action-icons', ['name' => 'unserviceable'])
                                 </button>
-                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'view'])</a>
-                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->plate_number }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'view'])</a>
+                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                             </div>
                         </td>
                     </tr>

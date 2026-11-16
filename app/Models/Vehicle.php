@@ -175,6 +175,26 @@ class Vehicle extends Model
         return $specs;
     }
 
+    /**
+     * Consistent display-only identifier used throughout the UI and documents.
+     */
+    public function getVehicleDisplayIdentifierAttribute(): string
+    {
+        if (! empty($this->plate_number)) {
+            return $this->plate_number;
+        }
+
+        if (! empty($this->serial_number)) {
+            return 'SN: '.$this->serial_number;
+        }
+
+        if (! empty($this->engine_number)) {
+            return 'Engine: '.$this->engine_number;
+        }
+
+        return 'No identifier available';
+    }
+
     public function getSerialOrEngineIdentifierAttribute(): string
     {
         if (! empty($this->chassis_number)) {

@@ -242,7 +242,7 @@
                                                                     </div>
                                                                 </td>
                                                                 <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-600">{{ $v->specific_vehicle_type ?: ucfirst($v->vehicle_type) }}</td>
-                                                                <td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-slate-700">{{ $v->display_identifier }}</td>
+                                                                <td class="px-4 py-3 text-sm font-semibold text-slate-700 break-words">{{ $v->vehicle_display_identifier }}</td>
                                                                 <td class="px-4 py-3 whitespace-nowrap">
                                                                     @if(strtolower($v->status) === 'available' || strtolower($v->status) === 'active')
                                                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60">
@@ -259,9 +259,9 @@
                                                                     @endif
                                                                 </td>
                                                                 <td class="px-4 py-3 whitespace-nowrap text-right">
-                                                                    <form method="POST" action="{{ route('department-users.remove-vehicle', $v->vehicle_id) }}" class="inline confirm-action" data-confirm-title="Remove this vehicle?" data-confirm-message="It will be removed from the department's vehicle list." data-confirm-text="Remove" data-cancel-text="Cancel" data-confirm-variant="danger" data-record="{{ $v->display_identifier }}">
+                                                                    <form method="POST" action="{{ route('department-users.remove-vehicle', $v->vehicle_id) }}" class="inline confirm-action" data-confirm-title="Remove this vehicle?" data-confirm-message="It will be removed from the department's vehicle list." data-confirm-text="Remove" data-cancel-text="Cancel" data-confirm-variant="danger" data-record="{{ $v->vehicle_display_identifier }}">
                                                                         @csrf @method('DELETE')
-                                                                        <button type="submit" class="maint-icon-btn maint-icon-btn--delete maint-icon-btn--labeled" title="Remove vehicle" aria-label="Remove {{ $v->display_identifier }} from department">
+                                                                        <button type="submit" class="maint-icon-btn maint-icon-btn--delete maint-icon-btn--labeled" title="Remove vehicle" aria-label="Remove {{ $v->vehicle_display_identifier }} from department">
                                                                             Remove
                                                                         </button>
                                                                     </form>
@@ -316,7 +316,7 @@
                     <option value="">-- Choose a vehicle --</option>
                     @foreach($allVehicles as $v)
                         <option value="{{ $v->vehicle_id }}">
-                            {{ $v->specific_vehicle_type ?: ucfirst($v->vehicle_type) }} ({{ $v->display_identifier }}) {{ $v->department ? '— Currently: ' . $v->department : '— Unassigned' }}
+                            {{ $v->specific_vehicle_type ?: ucfirst($v->vehicle_type) }} ({{ $v->vehicle_display_identifier }}) {{ $v->department ? '— Currently: ' . $v->department : '— Unassigned' }}
                         </option>
                     @endforeach
                 </select>

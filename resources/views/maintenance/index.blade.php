@@ -83,7 +83,7 @@
                         @foreach($maintenances as $row)
                             <tr class="hover:bg-gray-50/80 transition-colors">
                                 <td data-label="Vehicle" class="px-6 py-4 whitespace-nowrap">
-                                    <div class="text-sm font-semibold text-gray-900">{{ $row->vehicle->plate_number ?? '—' }}</div>
+                                    <div class="text-sm font-semibold text-gray-900">@include('partials.vehicle-identifier', ['vehicle' => $row->vehicle])</div>
                                 </td>
                                 <td data-label="Details" class="px-6 py-4 im-table-wrap-cell">
                                     <div class="text-sm text-gray-900 line-clamp-2 max-w-xs" title="{{ $row->description }}">{{ Str::limit($row->description, 60) }}</div>
@@ -109,7 +109,7 @@
                                         <button type="button"
                                                 class="maint-icon-btn maint-icon-btn--view"
                                                 title="View details"
-                                                aria-label="View details for {{ $row->vehicle->plate_number ?? 'Unknown' }}"
+                                                aria-label="View details for @include('partials.vehicle-identifier', ['vehicle' => $row->vehicle])"
                                                 onclick="openMaintenanceDetailsModal({{ $row->maintenance_id }})">
                                             @include('partials.action-icons', ['name' => 'view'])
                                         </button>
@@ -117,8 +117,8 @@
                                         <button type="button"
                                                 class="maint-icon-btn maint-icon-btn--pay"
                                                 title="Mark as paid"
-                                                aria-label="Mark paid — {{ $row->vehicle->plate_number ?? 'Unknown' }}"
-                                                onclick="openPaidModal({{ $row->maintenance_id }}, @js($row->vehicle->plate_number ?? 'Unknown'))">
+                                                aria-label="Mark paid"
+                                                onclick="openPaidModal({{ $row->maintenance_id }}, @js($row->vehicle->vehicle_display_identifier))">
                                             @include('partials.action-icons', ['name' => 'pay'])
                                         </button>
                                         <button type="button" class="maint-icon-btn maint-icon-btn--archive" title="Only paid records can be archived" aria-label="Archive unavailable until paid" disabled>
@@ -126,7 +126,7 @@
                                         </button>
                                     @else
                                         <a href="{{ route('maintenance.export', $row) }}" class="maint-icon-btn maint-icon-btn--download" title="Download all 4 reports (Excel)" aria-label="Download all reports">@include('partials.action-icons', ['name' => 'download'])</a>
-                                        <form method="POST" action="{{ route('maintenance.archiveRecord', $row) }}" class="confirm-action inline" data-confirm-title="Archive this report?" data-confirm-message="You can find it later under Archived." data-confirm-text="Archive" data-cancel-text="Cancel" data-confirm-variant="warning" data-record="{{ $row->vehicle->plate_number ?? 'Record' }}">
+                                        <form method="POST" action="{{ route('maintenance.archiveRecord', $row) }}" class="confirm-action inline" data-confirm-title="Archive this report?" data-confirm-message="You can find it later under Archived." data-confirm-text="Archive" data-cancel-text="Cancel" data-confirm-variant="warning" data-record="{{ $row->vehicle->vehicle_display_identifier }}">
                                             @csrf
                                             @method('PATCH')
                                             <button type="submit" class="maint-icon-btn maint-icon-btn--archive" title="Archive record" aria-label="Archive record">
@@ -424,7 +424,7 @@
 
         return [
             $m->maintenance_id => [
-                'vehiclePlate'    => $m->vehicle->plate_number ?? 'Unknown',
+                'vehiclePlate'    => $m->vehicle->vehicle_display_identifier,
                 'serviceProvider' => $m->service_provider ?? '',
                 'totalCost'       => (float) ($m->total_cost ?? 0),
                 'parts' => $m->parts->map(function ($p) {

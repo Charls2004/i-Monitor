@@ -60,6 +60,10 @@ class DefectReportController extends Controller
                     'vehicle_id' => $v->vehicle_id,
                     'plate_number' => $v->plate_number,
                     'display' => $v->display_identifier ?? $v->plate_number,
+                    'identifier' => $v->vehicle_display_identifier,
+                    'serial_number' => $v->serial_number,
+                    'engine_number' => $v->engine_number,
+                    'model' => $v->model ?? $v->classification_model,
                 ])->toArray();
             }
 
@@ -197,6 +201,9 @@ class DefectReportController extends Controller
                 'vehicle_id' => $v->vehicle_id,
                 'plate_number' => $v->plate_number,
                 'display' => $v->display_identifier ?? $v->plate_number,
+                'identifier' => $v->vehicle_display_identifier,
+                'serial_number' => $v->serial_number,
+                'engine_number' => $v->engine_number,
                 'model' => $v->model ?? $v->classification_model ?? '',
             ]);
 
@@ -361,7 +368,7 @@ class DefectReportController extends Controller
             }
 
             $refNo = $report->ref_number;
-            $vehicleIdent = $report->vehicle->display_identifier ?? $report->vehicle->plate_number ?? 'vehicle';
+            $vehicleIdent = $report->vehicle->vehicle_display_identifier ?? 'vehicle';
 
             if ($isOnBehalf) {
                 // Auto-send notification to selected driver:
@@ -812,7 +819,7 @@ class DefectReportController extends Controller
         $data['ref_number'] = $defect->ref_number;
         $data['date_display'] = $defect->defect_date ? $defect->defect_date->format('M d, Y') : '—';
         $data['driver_name'] = $defect->reporter->name ?? '—';
-        $data['vehicle_display'] = $defect->vehicle->display_identifier ?? ($defect->vehicle->plate_number ?? '—');
+        $data['vehicle_display'] = $defect->vehicle->vehicle_display_identifier ?? '—';
         $data['creator_name'] = $defect->creator->name ?? null;
         $data['is_on_behalf'] = (bool) $defect->is_on_behalf;
 
@@ -916,7 +923,7 @@ class DefectReportController extends Controller
                 ]);
             }
 
-            $vehicle = $report->vehicle->display_identifier ?? $report->vehicle->plate_number ?? 'vehicle';
+            $vehicle = $report->vehicle->vehicle_display_identifier ?? 'vehicle';
             Notification::create([
                 'user_id' => $head->user_id,
                 'vehicle_id' => $report->vehicle_id,
@@ -1049,7 +1056,7 @@ class DefectReportController extends Controller
             return [$maintenance, $lockedDefect];
         });
 
-        $vehicleIdentifier = $defect->vehicle->display_identifier ?? 'unknown vehicle';
+        $vehicleIdentifier = $defect->vehicle->vehicle_display_identifier ?? 'unknown vehicle';
 
         ActivityLog::create([
             'user_id' => auth()->id(),
@@ -1069,7 +1076,7 @@ class DefectReportController extends Controller
             'vehicle_id' => $defect->vehicle_id,
             'title' => 'Maintenance Started',
             'message' => "Maintenance staff has received your signed request ({$defect->ref_number}) and the maintenance record has been created for vehicle ".
-                            ($defect->vehicle->display_identifier ?? '—').
+                            ($defect->vehicle->vehicle_display_identifier ?? '—').
                             '.',
             'sent_at' => now(),
         ]);
@@ -1173,7 +1180,7 @@ class DefectReportController extends Controller
         ActivityLog::create([
             'user_id' => $decliner->user_id,
             'action' => 'defect_report_declined_by_maintenance',
-            'description' => "Declined defect request {$defect->ref_number} for vehicle ".($defect->vehicle->display_identifier ?? 'unknown vehicle').'.',
+            'description' => "Declined defect request {$defect->ref_number} for vehicle ".($defect->vehicle->vehicle_display_identifier ?? 'unknown vehicle').'.',
         ]);
 
         if ($request->wantsJson() || $request->ajax()) {

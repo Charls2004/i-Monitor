@@ -157,7 +157,7 @@
         <div class="p-5 divide-y divide-slate-100">
             @forelse($managedAssets as $vehicle)
                 <div class="flex justify-between items-center py-3 first:pt-0 last:pb-0">
-                    <span class="text-sm font-semibold text-slate-700">{{ $vehicle->fuel_identifier ?: $vehicle->plate_number ?: 'Unidentified vehicle' }}</span>
+                    <span class="text-sm font-semibold text-slate-700">{{ $vehicle->vehicle_display_identifier }}</span>
                     <span class="px-2.5 py-1 text-xs font-bold bg-blue-50 text-blue-700 rounded-full border border-blue-100">{{ $vehicle->status }}</span>
                 </div>
             @empty

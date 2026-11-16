@@ -39,7 +39,7 @@
                         @if($isDepartmentHead)
                             <td data-label="Driver" class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">{{ $report->reporter?->name ?? '—' }}</td>
                         @endif
-                        <td data-label="Vehicle" class="px-4 py-4 whitespace-nowrap text-sm text-gray-700">{{ $report->vehicle->display_identifier ?? '—' }}</td>
+                        <td data-label="Vehicle" class="px-4 py-4 text-sm text-gray-700 break-words">{{ $report->vehicle->vehicle_display_identifier ?? '—' }}</td>
                         <td data-label="Severity" class="px-4 py-4 whitespace-nowrap">
                             @if($report->severity === 'critical')
                                 <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">🔴 Critical</span>

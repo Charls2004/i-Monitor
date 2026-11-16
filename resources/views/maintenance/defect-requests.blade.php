@@ -104,7 +104,7 @@
                 <tr class="hover:bg-amber-50/40 transition-colors" @if($req->isRevised()) style="background:#FFF8E1; border-left:4px solid #F59E0B;" @endif>
                     <td data-label="Ref No." class="px-3 py-4 text-sm font-bold text-gray-900 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->ref_number }}</td>
                     <td data-label="Driver" class="px-3 py-4 text-sm text-gray-700 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->reporter->name ?? '&mdash;' }}</td>
-                    <td data-label="Vehicle" class="px-3 py-4 text-sm text-gray-700 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->vehicle->display_identifier ?? '&mdash;' }}</td>
+                    <td data-label="Vehicle" class="px-3 py-4 text-sm text-gray-700 break-words">{{ $req->vehicle->vehicle_display_identifier ?? '&mdash;' }}</td>
                     <td data-label="Severity" class="px-3 py-4">
                         @if($req->severity === 'critical')
                             <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Critical</span>
@@ -165,7 +165,7 @@
                                     data-ref_number="{{ $req->ref_number }}"
                                     data-driver_name="{{ $req->reporter->name ?? '' }}"
                                     data-vehicle_id="{{ $req->vehicle_id }}"
-                                    data-vehicle="{{ $req->vehicle->display_identifier ?? '' }}"
+                                    data-vehicle="{{ $req->vehicle->vehicle_display_identifier ?? '' }}"
                                     data-severity="{{ $req->severity }}"
                                     data-date="{{ $req->defect_date ? $req->defect_date->format('Y-m-d') : '' }}"
                                     data-date_display="{{ $req->defect_date ? $req->defect_date->format('M d, Y') : '' }}"
@@ -182,7 +182,7 @@
                                     data-ref_number="{{ $req->ref_number }}"
                                     data-driver_name="{{ $req->reporter->name ?? '' }}"
                                     data-vehicle_id="{{ $req->vehicle_id }}"
-                                    data-vehicle="{{ $req->vehicle->display_identifier ?? '' }}"
+                                    data-vehicle="{{ $req->vehicle->vehicle_display_identifier ?? '' }}"
                                     data-severity="{{ $req->severity }}"
                                     data-date="{{ $req->defect_date ? $req->defect_date->format('Y-m-d') : '' }}"
                                     data-date_display="{{ $req->defect_date ? $req->defect_date->format('M d, Y') : '' }}"
@@ -199,7 +199,7 @@
 
                             {{-- 5. Delete (Decline) --}}
                             <button type="button" class="maint-icon-btn maint-icon-btn--delete" aria-label="Decline" title="Decline request"
-                                    onclick="openAdminDeclineDefectModal({{ $req->defect_report_id }}, '{{ $req->ref_number }}', '{{ $req->vehicle->display_identifier ?? '—' }}')">
+                                    onclick="openAdminDeclineDefectModal({{ $req->defect_report_id }}, @js($req->ref_number), @js($req->vehicle->vehicle_display_identifier ?? '—'))">
                                 @include('partials.action-icons', ['name' => 'delete'])
                             </button>
                         </div>
@@ -235,7 +235,7 @@
                 <tr style="background:#FFF5F5;">
                     <td data-label="Ref No." class="px-3 py-4 text-sm font-bold">{{ $req->ref_number }}</td>
                     <td data-label="Driver" class="px-3 py-4 text-sm">{{ $req->reporter->name ?? '—' }}</td>
-                    <td data-label="Vehicle" class="px-3 py-4 text-sm">{{ $req->vehicle->display_identifier ?? '—' }}</td>
+                    <td data-label="Vehicle" class="px-3 py-4 text-sm break-words">{{ $req->vehicle->vehicle_display_identifier ?? '—' }}</td>
                     <td data-label="Status" class="px-3 py-4 text-sm">
                         <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Declined</span>
                         @if($req->feedback)<div class="mt-1 text-xs font-semibold text-red-700">Feedback: {!! e($req->feedback) !!}</div>@endif
@@ -244,7 +244,7 @@
                         <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
                                 data-id="{{ $req->defect_report_id }}" data-status="rejected" data-ref_number="{{ $req->ref_number }}"
                                 data-driver_name="{{ $req->reporter->name ?? '' }}" data-vehicle_id="{{ $req->vehicle_id }}"
-                                data-vehicle="{{ $req->vehicle->display_identifier ?? '' }}" data-severity="{{ $req->severity }}"
+                                data-vehicle="{{ $req->vehicle->vehicle_display_identifier ?? '' }}" data-severity="{{ $req->severity }}"
                                 data-date="{{ $req->defect_date?->format('Y-m-d') }}" data-date_display="{{ $req->defect_date?->format('M d, Y') }}"
                                 data-description="{{ $req->description }}" data-additional_notes="{{ $req->additional_notes ?? '' }}"
                                 data-items="{{ json_encode($req->items ?? []) }}" onclick="openPreviewAdminDefectModal(this.dataset)">
@@ -444,7 +444,7 @@
                         <label class="ad-field-label">Vehicle</label>
                         <select name="vehicle_id" id="adminEditDefectVehicleSelect" required class="w-full rounded-md border border-gray-300 p-2 text-sm focus:ring-blue-500 focus:border-blue-500">
                             @foreach($allVehicles as $vehicle)
-                                <option value="{{ $vehicle->vehicle_id }}">{{ $vehicle->display_identifier }}</option>
+                                <option value="{{ $vehicle->vehicle_id }}">{{ $vehicle->vehicle_display_identifier }}</option>
                             @endforeach
                         </select>
                     </div>

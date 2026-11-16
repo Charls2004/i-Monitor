@@ -194,7 +194,7 @@
                         <select name="vehicle_id" id="vehicleSelectIns" required size="5" onchange="updateInsVehicleFields()">
                             @foreach($vehicles as $vehicle)
                                 @php
-                                    $label = $vehicle->display_identifier;
+                                    $label = $vehicle->vehicle_display_identifier;
                                     if ($vehicle->vehicle_type === 'floater') {
                                         $label .= ' (' . str_replace('_', ' ', $vehicle->specific_vehicle_type ?: 'floater') . ')';
                                     } else {
@@ -310,7 +310,7 @@
                             @php $isSelectedVehicle = (string)($selectedVehicleId ?? '') === (string)$doc->vehicle_id; @endphp
                             <tr data-vehicle-row="{{ $doc->vehicle_id }}" class="hover:bg-gray-50/80 transition-colors {{ $isSelectedVehicle ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-200' : '' }}">
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    <div class="text-sm font-semibold text-gray-900">{{ $doc->vehicle->display_identifier ?? '—' }}</div>
+                                    <div class="text-sm font-semibold text-gray-900 break-words">{{ $doc->vehicle->vehicle_display_identifier ?? '—' }}</div>
                                     <div class="text-xs text-gray-500">
                                         {{ str_replace('_', ' ', $doc->vehicle->specific_vehicle_type ?: $doc->vehicle->vehicle_type ?? '') }}
                                     </div>

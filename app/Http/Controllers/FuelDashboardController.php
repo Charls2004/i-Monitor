@@ -86,7 +86,7 @@ class FuelDashboardController extends FuelController
                 'requested_by' => $slip->requestingDepartment?->name,
             ])->concat(
                 $defects->latest()->limit(8)->get()->map(fn (DefectReport $defect) => [
-                    'type' => 'Defect request', 'date' => $defect->created_at, 'vehicle' => $defect->vehicle?->display_identifier,
+                    'type' => 'Defect request', 'date' => $defect->created_at, 'vehicle' => $defect->vehicle?->vehicle_display_identifier,
                     'status' => str_replace('_', ' ', $defect->status), 'external' => false, 'requested_by' => null,
                 ])
             )->sortByDesc('date')->take(8)->values();

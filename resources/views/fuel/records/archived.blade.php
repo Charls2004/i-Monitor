@@ -159,7 +159,7 @@
                             <div class="text-xs text-gray-500">Rep: {{ $record->period_label }}</div>
                         </td>
                         <td class="px-3 py-3 text-sm">
-                            <div class="font-medium text-gray-900">{{ $record->vehicle?->fuel_identifier }}</div>
+                            <div class="font-medium text-gray-900 break-words">{{ $record->vehicle?->vehicle_display_identifier }}</div>
                             <div class="text-xs text-gray-500">{{ $record->vehicle?->fuel_service_category }}</div>
                         </td>
                         <td class="px-3 py-3 text-sm text-right font-medium text-blue-600">{{ number_format($record->liters, 2) }} L</td>

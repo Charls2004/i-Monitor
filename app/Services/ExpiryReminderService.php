@@ -104,7 +104,7 @@ class ExpiryReminderService
             ->get()
             ->map(function (Registration $registration): array {
                 $dueDate = CarbonImmutable::parse($registration->expiry_date)->toDateString();
-                $vehicle = e($registration->vehicle?->display_identifier ?? ('Vehicle ID '.$registration->vehicle_id));
+                $vehicle = e($registration->vehicle?->vehicle_display_identifier ?? ('Vehicle ID '.$registration->vehicle_id));
 
                 return [
                     'vehicle_id' => (int) $registration->vehicle_id,
@@ -127,7 +127,7 @@ class ExpiryReminderService
             ->get()
             ->map(function (Insurance $insurance): array {
                 $dueDate = CarbonImmutable::parse($insurance->expiry_date)->toDateString();
-                $vehicle = e($insurance->vehicle?->display_identifier ?? ('Vehicle ID '.$insurance->vehicle_id));
+                $vehicle = e($insurance->vehicle?->vehicle_display_identifier ?? ('Vehicle ID '.$insurance->vehicle_id));
                 $policy = e($insurance->policy_number ?? 'N/A');
 
                 return [

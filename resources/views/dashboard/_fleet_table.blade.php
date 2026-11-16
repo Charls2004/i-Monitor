@@ -65,7 +65,7 @@
                                 @endif
                             </div>
                             <div class="ml-3 min-w-0">
-                                <div class="text-xs font-bold text-slate-900 truncate">{{ $vehicle->display_identifier }}</div>
+                                <div class="text-xs font-bold text-slate-900 truncate">{{ $vehicle->vehicle_display_identifier }}</div>
                                 <div class="text-[11px] text-slate-500 truncate">{{ $vehicle->specific_vehicle_type ?: $vehicle->classification_model }}</div>
                             </div>
                         </div>
@@ -89,7 +89,7 @@
                     </td>
                     <td class="px-5 py-3.5 whitespace-nowrap text-center">
                         <div class="flex justify-center items-center">
-                            <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View vehicle profile" aria-label="View {{ $vehicle->display_identifier }}">@include('partials.action-icons', ['name' => 'view'])</a>
+                            <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View vehicle profile" aria-label="View {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'view'])</a>
                         </div>
                     </td>
                 </tr>

@@ -104,7 +104,7 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
             ?: $this->defect->vehicle?->department
         ));
         $this->setText($sheet, 'C8', mb_strtoupper($department, 'UTF-8'));
-        $this->setText($sheet, 'C9', (string) ($this->defect->vehicle?->plate_number ?? ''));
+        $this->setText($sheet, 'C9', (string) ($this->defect->vehicle?->vehicle_display_identifier ?? ''));
         $this->setText($sheet, 'E9', 'DATE');
 
         if ($this->defect->defect_date) {

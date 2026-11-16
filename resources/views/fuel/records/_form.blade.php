@@ -150,7 +150,7 @@
                                 <option value="{{ $v->vehicle_id }}"
                                     data-match="{{ $vehicleMatchKeys->implode('|') }}"
                                     {{ old('vehicle_id', $record->vehicle_id ?? ($prefillVehicleId ?? '')) == $v->vehicle_id ? 'selected' : '' }}>
-                                    {{ $v->fuel_identifier }} ({{ $v->isMachinery() ? 'Machinery' : 'Vehicle' }}) {{ $v->status === 'unserviceable' ? ' [Archived]' : '' }}
+                                    {{ $v->vehicle_display_identifier }} ({{ $v->isMachinery() ? 'Machinery' : 'Vehicle' }}) {{ $v->status === 'unserviceable' ? ' [Archived]' : '' }}
                                 </option>
                             @endforeach
                         </select>

@@ -509,7 +509,7 @@
                                 @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
                                 <div class="p-3 flex items-center justify-between hover:bg-slate-50 transition-colors">
                                     <div>
-                                        <p class="text-xs font-semibold text-slate-900 truncate max-w-[140px]">{{ $reg->vehicle->display_identifier ?? 'N/A' }}</p>
+                                        <p class="text-xs font-semibold text-slate-900 truncate max-w-[140px]">{{ $reg->vehicle->vehicle_display_identifier ?? 'N/A' }}</p>
                                         <p class="text-[11px] text-slate-500">Exp: {{ \Carbon\Carbon::parse($reg->expiry_date)->format('M d, Y') }}</p>
                                     </div>
                                     <div class="text-right">
@@ -542,7 +542,7 @@
                                 @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp
                                 <div class="p-3 flex items-center justify-between hover:bg-slate-50 transition-colors">
                                     <div>
-                                        <p class="text-xs font-semibold text-slate-900 truncate max-w-[140px]">{{ $ins->vehicle->display_identifier ?? 'N/A' }}</p>
+                                        <p class="text-xs font-semibold text-slate-900 truncate max-w-[140px]">{{ $ins->vehicle->vehicle_display_identifier ?? 'N/A' }}</p>
                                         <p class="text-[11px] text-slate-500">Exp: {{ \Carbon\Carbon::parse($ins->expiry_date)->format('M d, Y') }}</p>
                                     </div>
                                     <div class="text-right">
@@ -751,7 +751,7 @@
                                         {{ $fuelRec->transaction_date ? \Carbon\Carbon::parse($fuelRec->transaction_date)->format('M d, Y') : $fuelRec->created_at->format('M d, Y') }}
                                     </td>
                                     <td class="px-5 py-3.5 whitespace-nowrap text-xs font-bold text-slate-900">
-                                        {{ $fuelRec->vehicle->display_identifier ?? 'N/A' }}
+                                        {{ $fuelRec->vehicle->vehicle_display_identifier ?? 'N/A' }}
                                     </td>
                                     <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-600">
                                         {{ $fuelRec->user->name ?? 'N/A' }}
@@ -818,7 +818,7 @@
                             @foreach($pendingMaintenances as $maintenance)
                                 <tr class="hover:bg-slate-50 transition-colors">
                                     <td class="px-5 py-3.5 whitespace-nowrap">
-                                        <div class="text-xs font-bold text-slate-900">{{ $maintenance->vehicle->display_identifier ?? 'N/A' }}</div>
+                                        <div class="text-xs font-bold text-slate-900">{{ $maintenance->vehicle->vehicle_display_identifier ?? 'N/A' }}</div>
                                     </td>
                                     <td class="px-5 py-3.5">
                                         <div class="text-xs text-slate-700 line-clamp-2" title="{{ $maintenance->description }}">{{ $maintenance->description }}</div>
@@ -1004,7 +1004,7 @@
                 <tbody id="tbody-staff2-maintenance" data-paginated="true" class="divide-y divide-slate-100">
                     @forelse($pendingMaintenances as $maintenance)
                         <tr class="hover:bg-slate-50 transition-colors">
-                            <td class="px-5 py-3.5 font-semibold text-slate-900">{{ $maintenance->vehicle->display_identifier ?? 'N/A' }}</td>
+                            <td class="px-5 py-3.5 font-semibold text-slate-900">{{ $maintenance->vehicle->vehicle_display_identifier ?? 'N/A' }}</td>
                             <td class="px-5 py-3.5 text-slate-600 max-w-xs truncate" title="{{ $maintenance->description }}">{{ $maintenance->description }}</td>
                             <td class="px-5 py-3.5">
                                 <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-amber-100 text-amber-800 border border-amber-200">For Repair</span>
@@ -1147,7 +1147,7 @@
                     @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
                     <div class="px-4 py-3 flex items-center justify-between hover:bg-amber-50/60 transition-colors">
                         <div>
-                            <p class="text-xs font-semibold text-slate-900 truncate max-w-[160px]">{{ $reg->vehicle->display_identifier ?? 'N/A' }}</p>
+                            <p class="text-xs font-semibold text-slate-900 truncate max-w-[160px]">{{ $reg->vehicle->vehicle_display_identifier ?? 'N/A' }}</p>
                             <p class="text-[11px] text-slate-500">Exp: {{ \Carbon\Carbon::parse($reg->expiry_date)->format('M d, Y') }}</p>
                         </div>
                         <div class="flex items-center gap-2">
@@ -1184,7 +1184,7 @@
                     @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp
                     <div class="px-4 py-3 flex items-center justify-between hover:bg-amber-50/60 transition-colors">
                         <div>
-                            <p class="text-xs font-semibold text-slate-900 truncate max-w-[160px]">{{ $ins->vehicle->display_identifier ?? 'N/A' }}</p>
+                            <p class="text-xs font-semibold text-slate-900 truncate max-w-[160px]">{{ $ins->vehicle->vehicle_display_identifier ?? 'N/A' }}</p>
                             <p class="text-[11px] text-slate-500">Exp: {{ \Carbon\Carbon::parse($ins->expiry_date)->format('M d, Y') }}</p>
                         </div>
                         <div class="flex items-center gap-2">

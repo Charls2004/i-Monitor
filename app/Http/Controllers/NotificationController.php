@@ -55,7 +55,7 @@ class NotificationController extends Controller
             ]);
         }
 
-        if (Auth::user()->hasAnyRole(['staff2', 'admin'])) {
+        if (Auth::user()->hasAnyRole(['staff2', 'admin', 'fuel_staff'])) {
             $notifications = Notification::where('user_id', Auth::id())
                 ->where('is_read', false)
                 ->with('vehicle')

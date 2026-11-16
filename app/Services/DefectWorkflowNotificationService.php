@@ -12,7 +12,7 @@ class DefectWorkflowNotificationService
     public function notifyReadyForStaff(DefectReport $defect, User $head, bool $notifyDriver = true): void
     {
         $defect->loadMissing('vehicle');
-        $vehicle = $defect->vehicle?->display_identifier ?? $defect->vehicle?->plate_number ?? 'vehicle';
+        $vehicle = $defect->vehicle?->vehicle_display_identifier ?? 'vehicle';
 
         foreach (User::query()->whereIn('role', ['staff2', 'admin'])->get() as $staff) {
             if ((int) $staff->user_id === (int) $head->user_id) {
@@ -46,7 +46,7 @@ class DefectWorkflowNotificationService
     public function notifyDeclined(DefectReport $defect, User $decliner, string $feedback): void
     {
         $defect->loadMissing(['vehicle', 'reporter']);
-        $vehicle = $defect->vehicle?->display_identifier ?? $defect->vehicle?->plate_number ?? 'vehicle';
+        $vehicle = $defect->vehicle?->vehicle_display_identifier ?? 'vehicle';
         $role = $this->roleLabel($decliner->currentRole());
         $recipientIds = collect([$defect->reported_by]);
 

@@ -59,7 +59,7 @@ class DriverVehicleController extends Controller
             'vehicle_id' => $vehicle->vehicle_id,
         ]);
 
-        return back()->with('success', "Vehicle {$vehicle->display_identifier} added to your assets.");
+        return back()->with('success', "Vehicle {$vehicle->vehicle_display_identifier} added to your assets.");
     }
 
     /**
@@ -115,7 +115,7 @@ class DriverVehicleController extends Controller
             ->where('vehicle_id', $vehicle->vehicle_id)
             ->delete();
 
-        return back()->with('success', "Vehicle {$vehicle->display_identifier} removed from your assets.");
+        return back()->with('success', "Vehicle {$vehicle->vehicle_display_identifier} removed from your assets.");
     }
 
     private function assignableVehiclesQuery(User $driver): Builder
