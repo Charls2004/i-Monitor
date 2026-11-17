@@ -1201,7 +1201,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         wrapper.innerHTML = `
             <div class="df-items-table-wrap">
-                <table class="df-items-table">
+                <table class="df-items-table" data-sticky-table="off">
                     <thead>
                         <tr>
                             <th style="width:65px;">QTY</th>

@@ -602,7 +602,7 @@ function renderAdminDefectItemsTable(items, wrapperId, badgeId) {
     }
 
     wrapper.innerHTML = '<div class="ad-items-table-wrap">' +
-        '<table class="ad-items-table">' +
+        '<table class="ad-items-table" data-sticky-table="off">' +
             '<thead><tr>' +
                 '<th style="width:65px;">QTY</th>' +
                 '<th style="width:75px;">UNIT</th>' +
