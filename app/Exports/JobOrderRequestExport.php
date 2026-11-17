@@ -150,6 +150,11 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
             "A{$recommendationTextEndRow}",
             'assets to have worn-out due to fair wear and tear.'
         );
+        $this->setText(
+            $sheet,
+            "A{$notesStartRow}",
+            (string) ($this->defect->additional_notes ?? '')
+        );
 
         $sheet->mergeCells("A{$signatureNameRow}:C{$signatureNameRow}");
         $sheet->mergeCells("A{$signatureTitleRow}:C{$signatureTitleRow}");

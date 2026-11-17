@@ -186,7 +186,7 @@ class DefectConfirmationTest extends TestCase
             ->assertSee('data-live-search', false)
             ->assertSee('data-live-search-results="#defectsLiveResults"', false)
             ->assertSee('Search ref no. or plate no...')
-            ->assertSee('background: #2563EB !important;', false);
+            ->assertSee('im-filter-btn--primary maint-search-btn', false);
 
         $this->get(route('driver.defects.index', ['search' => 'TARGET-123']))
             ->assertSee('TARGET-123')

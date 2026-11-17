@@ -295,7 +295,7 @@ class ReportController extends Controller
                     'reg_expiry_date' => optional($row->latestRegistration)->expiry_date ? \Carbon\Carbon::parse($row->latestRegistration->expiry_date)->format('Y-m-d') : '',
                     'ins_expiry_date' => optional($row->latestInsurance)->expiry_date ? \Carbon\Carbon::parse($row->latestInsurance->expiry_date)->format('Y-m-d') : '',
                     'plate_number' => $row->plate_number,
-                    'serial_engine' => $row->vehicle_display_identifier,
+                    'serial_engine' => $row->serial_or_engine_identifier,
                     'remarks' => $row->status === 'unserviceable' ? 'Unserviceable' : ($row->remarks ?: ''),
                     default => $row->{$column} ?? '',
                 };
