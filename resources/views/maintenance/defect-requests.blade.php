@@ -250,7 +250,7 @@
 .ad-items-table-wrap { background:#ffffff; border:1px solid #e5e7eb; border-radius:0.5rem; overflow-x:auto; max-height:240px; overflow-y:auto; }
 .ad-items-table { width:100%; border-collapse:collapse; font-size:0.8125rem; text-align:left; }
 .ad-items-table thead { background:#162d4a !important; position:sticky; top:0; z-index:2; }
-.ad-items-table th { padding:0.55rem 0.75rem; font-size:0.6875rem; font-weight:700; color:rgba(255,255,255,0.92) !important; text-transform:uppercase; letter-spacing:0.04em; border-bottom:1px solid #294565; white-space:nowrap; }
+.ad-items-table th { padding:0.55rem 0.75rem; font-size:0.6875rem; font-weight:700; color:#ffffff !important; text-transform:uppercase; letter-spacing:0.04em; border-bottom:1px solid #294565; white-space:nowrap; }
 .ad-items-table td { padding:0.55rem 0.75rem; border-bottom:1px solid #f3f4f6; color:#1f2937; vertical-align:middle; }
 .ad-items-table tbody tr:last-child td { border-bottom:none; }
 .ad-items-table tfoot { background:#f8fafc; border-top:1.5px solid #e2e8f0; font-weight:600; }

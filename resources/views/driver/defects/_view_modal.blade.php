@@ -171,19 +171,20 @@
     text-align: left;
 }
 .df-items-table thead {
-    background: #f9fafb;
+    background: #162d4a;
     position: sticky;
     top: 0;
     z-index: 2;
 }
-.df-items-table th {
+.df-items-table thead tr th {
     padding: 0.55rem 0.75rem;
     font-size: 0.6875rem;
-    font-weight: 600;
-    color: #4b5563;
+    font-weight: 700;
+    color: #ffffff !important;
+    background: #162d4a !important;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid #294565;
     white-space: nowrap;
 }
 .df-items-table td {
