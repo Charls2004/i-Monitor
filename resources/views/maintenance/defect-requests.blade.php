@@ -2,48 +2,6 @@
 @section('title', 'Defect Requests')
 
 @section('content')
-<style>
-.defect-queue-scroll { overflow-x:auto; }
-.maint-table-card__scroll > table.defect-queue-table {
-    width:100%;
-    min-width:860px;
-    table-layout:fixed;
-    border-collapse:collapse;
-}
-.defect-queue-table th,
-.defect-queue-table td { min-width:0; }
-.defect-queue-table td { vertical-align:middle; }
-.defect-queue-table .defect-queue-status {
-    white-space:normal;
-    overflow-wrap:anywhere;
-    line-height:1.35;
-}
-.defect-queue-table .defect-queue-status > div {
-    display:block;
-    width:100%;
-    max-width:100%;
-    white-space:normal;
-    overflow-wrap:anywhere;
-}
-.defect-queue-table .defect-revision-meta {
-    font-size:10px;
-    line-height:1.3;
-    font-weight:600;
-}
-.defect-queue-table .defect-queue-description {
-    overflow:visible;
-    white-space:normal;
-}
-.defect-queue-table .defect-queue-description .defect-item-count {
-    max-width:100%;
-    white-space:nowrap;
-}
-.defect-queue-table .maint-row-actions { gap:.25rem; flex-wrap:nowrap; justify-content:flex-end; }
-.defect-queue-table .maint-icon-btn { width:1.85rem; height:1.85rem; padding:.32rem; }
-@media (min-width:1180px) {
-    .maint-table-card__scroll > table.defect-queue-table { min-width:0; }
-}
-</style>
 @if(session('success'))
     <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>
 @endif
@@ -61,7 +19,7 @@
 <div class="im-page-header mb-6">
     <div class="im-page-header__intro">
         <h2 class="text-2xl font-bold text-gray-900">Defect Requests</h2>
-        <p class="text-sm text-gray-500">Manage reports awaiting a physical signature before maintenance begins.</p>
+        <p class="text-sm text-gray-500">Review and approve requests before maintenance begins.</p>
     </div>
     <a href="{{ route('maintenance.index') }}" class="maint-btn-action">
         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -69,10 +27,10 @@
     </a>
 </div>
 
-{{-- AWAITING SIGNATURE — full-width --}}
-<div class="maint-table-card">
+{{-- STAFF APPROVAL (stored status: awaiting_signature) — full-width --}}
+<div class="maint-table-card defect-queue-card">
     <div class="maint-table-card__header">
-        <h3>&#128394; Awaiting Signature</h3>
+        <h3>&#128394; {{ __('statuses.staff_approval') }}</h3>
         <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a;">{{ $activeRequests->count() }} ACTIVE</span>
     </div>
     <div class="maint-table-card__scroll defect-queue-scroll w-full">
@@ -136,24 +94,24 @@
                             </div>
                             @if($req->feedback)<div class="defect-revision-meta mt-1 text-amber-800">Previous feedback: {!! e($req->feedback) !!}</div>@endif
                         @else
-                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">Awaiting Signature</span>
+                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">{{ __('statuses.staff_approval') }}</span>
                         @endif
                     </td>
                     <td data-label="Actions" class="px-2 py-4 whitespace-nowrap text-right">
                         <div class="maint-row-actions">
 
-                            {{-- 1. Confirm Signature --}}
+                            {{-- 1. Approve request --}}
                             <form method="POST" action="{{ route('defects.confirm-signed', $req) }}"
                                   class="confirm-action inline"
-                                  data-confirm-title="Confirm signed copy received?"
-                                  data-confirm-message="The maintenance record will be created from this approved request."
-                                  data-confirm-text="Yes, I Have the Signed Copy"
+                                  data-confirm-title="Approve this request?"
+                                  data-confirm-message="A maintenance record will be created with an Unpaid status."
+                                  data-confirm-text="Approve"
                                   data-cancel-text="Cancel"
                                   data-confirm-variant="success"
                                   data-record="{{ $req->ref_number }}"
                                   style="margin:0;">
                                 @csrf @method('PATCH')
-                                <button type="submit" class="maint-icon-btn maint-icon-btn--confirm" aria-label="Confirm Signature" title="Confirm signature">
+                                <button type="submit" class="maint-icon-btn maint-icon-btn--confirm" aria-label="Approve request" title="Approve request">
                                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 </button>
                             </form>
@@ -207,7 +165,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="8" class="px-6 py-10 text-center text-sm text-gray-500">No defect requests awaiting signature.</td>
+                    <td colspan="8" class="px-6 py-10 text-center text-sm text-gray-500">No defect requests awaiting staff approval.</td>
                 </tr>
                 @endforelse
             </tbody>
@@ -419,7 +377,7 @@
                         @csrf @method('PATCH')
                         <button type="submit" class="ad-btn-confirm">
                             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            Confirm Signature
+                            Approve
                         </button>
                     </form>
                 </div>

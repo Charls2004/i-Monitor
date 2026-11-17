@@ -329,6 +329,10 @@
                         <span class="df-field-label">Date Observed</span>
                         <span class="df-field-value" id="previewDefectDate">—</span>
                     </div>
+                    <div>
+                        <span class="df-field-label">Status</span>
+                        <span class="df-field-value" id="previewDefectStatus">—</span>
+                    </div>
                 </div>
                 <div style="margin-bottom:1rem;">
                     <span class="df-box-label">Description</span>

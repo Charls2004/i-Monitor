@@ -24,7 +24,7 @@ class DefectWorkflowNotificationService
                 'vehicle_id' => $defect->vehicle_id,
                 'defect_report_id' => $defect->defect_report_id,
                 'title' => 'Defect Report Update',
-                'message' => "New defect report ({$defect->ref_number}) approved for vehicle {$vehicle}. Awaiting maintenance processing.",
+                'message' => "New defect report ({$defect->ref_number}) approved for vehicle {$vehicle}. Awaiting ".__('statuses.staff_approval').'.',
                 'expiry_type' => 'defect_ready_for_staff',
                 'sent_at' => now(),
             ]);

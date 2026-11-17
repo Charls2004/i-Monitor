@@ -73,7 +73,7 @@ class DefectReportController extends Controller
                 ->toArray();
             $driverUserIds[] = $user->user_id;
 
-            $baseQuery = DefectReport::with(['vehicle', 'reporter', 'creator', 'items'])
+            $baseQuery = DefectReport::with(['vehicle', 'reporter', 'creator', 'items', 'maintenance'])
                 ->where(function ($q) use ($driverUserIds, $user) {
                     $q->whereIn('reported_by', $driverUserIds)
                         ->orWhere('department', $user->department);
@@ -89,7 +89,7 @@ class DefectReportController extends Controller
                 ->orderBy('plate_number')
                 ->get();
 
-            $baseQuery = DefectReport::with(['vehicle', 'reporter', 'creator', 'items'])
+            $baseQuery = DefectReport::with(['vehicle', 'reporter', 'creator', 'items', 'maintenance'])
                 ->where('reported_by', $user->user_id)
                 ->where('is_archived', false);
         }
@@ -217,7 +217,7 @@ class DefectReportController extends Controller
     {
         $user = $request->user();
 
-        $query = DefectReport::with(['vehicle', 'reporter', 'items'])
+        $query = DefectReport::with(['vehicle', 'reporter', 'items', 'maintenance'])
             ->where('is_archived', true);
 
         if ($user->hasRole('department_head')) {
@@ -813,7 +813,7 @@ class DefectReportController extends Controller
             abort_unless($sameDepartment, 403, 'Unauthorized action.');
         }
 
-        $defect->load(['vehicle', 'reporter', 'creator', 'items']);
+        $defect->load(['vehicle', 'reporter', 'creator', 'items', 'maintenance']);
 
         $data = $defect->toArray();
         $data['ref_number'] = $defect->ref_number;
@@ -822,6 +822,11 @@ class DefectReportController extends Controller
         $data['vehicle_display'] = $defect->vehicle->vehicle_display_identifier ?? '—';
         $data['creator_name'] = $defect->creator->name ?? null;
         $data['is_on_behalf'] = (bool) $defect->is_on_behalf;
+        $data['display_status'] = $defect->status === 'awaiting_signature'
+            ? __('statuses.staff_approval')
+            : ($defect->status === 'maintenance_created' && $defect->maintenance
+                ? ($defect->maintenance->is_paid ? 'Paid' : 'Unpaid')
+                : ($defect->status === 'maintenance_created' ? 'Maintenance Created' : null));
 
         return response()->json($data);
     }
@@ -1017,7 +1022,7 @@ class DefectReportController extends Controller
 
             if (! $lockedDefect->isAwaitingSignature()) {
                 throw ValidationException::withMessages([
-                    'status' => 'Only requests awaiting a signature may be confirmed.',
+                    'status' => 'Only requests awaiting staff approval may be approved.',
                 ]);
             }
 
@@ -1061,7 +1066,7 @@ class DefectReportController extends Controller
         ActivityLog::create([
             'user_id' => auth()->id(),
             'action' => 'defect_signed_request_confirmed',
-            'description' => "Confirmed receipt of the signed hard-copy request {$defect->ref_number} for vehicle {$vehicleIdentifier}.",
+            'description' => "Approved defect request {$defect->ref_number} for vehicle {$vehicleIdentifier}.",
         ]);
 
         ActivityLog::create([
@@ -1075,7 +1080,7 @@ class DefectReportController extends Controller
             'user_id' => $defect->reported_by,
             'vehicle_id' => $defect->vehicle_id,
             'title' => 'Maintenance Started',
-            'message' => "Maintenance staff has received your signed request ({$defect->ref_number}) and the maintenance record has been created for vehicle ".
+            'message' => "Maintenance staff approved your request ({$defect->ref_number}) and created an Unpaid maintenance record for vehicle ".
                             ($defect->vehicle->vehicle_display_identifier ?? '—').
                             '.',
             'sent_at' => now(),
@@ -1089,7 +1094,7 @@ class DefectReportController extends Controller
      */
     public function staffEdit(DefectReport $defect)
     {
-        abort_unless($defect->isAwaitingSignature(), 409, 'Only requests awaiting a signature may be edited by maintenance staff.');
+        abort_unless($defect->isAwaitingSignature(), 409, 'Only requests awaiting staff approval may be edited by maintenance staff.');
 
         $vehicles = Vehicle::orderBy('plate_number')->get();
 
@@ -1119,7 +1124,7 @@ class DefectReportController extends Controller
 
             if (! $lockedDefect->isAwaitingSignature()) {
                 throw ValidationException::withMessages([
-                    'status' => 'Only requests awaiting a signature may be edited by maintenance staff.',
+                    'status' => 'Only requests awaiting staff approval may be edited by maintenance staff.',
                 ]);
             }
 
@@ -1153,7 +1158,7 @@ class DefectReportController extends Controller
 
             if (! $lockedDefect->isAwaitingSignature()) {
                 throw ValidationException::withMessages([
-                    'status' => 'Maintenance staff may decline only requests awaiting a signature.',
+                    'status' => 'Maintenance staff may decline only requests awaiting staff approval.',
                 ]);
             }
 

@@ -329,6 +329,66 @@
     border: 1px solid #6ee7b7;
 }
 
+.defect-status-badge--staff-approval {
+    white-space: nowrap;
+}
+
+.defect-queue-scroll {
+    overflow-x: visible;
+}
+
+.maint-table-card__scroll > table.defect-queue-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.defect-queue-table th,
+.defect-queue-table td {
+    min-width: 0;
+}
+
+.defect-queue-table td {
+    vertical-align: middle;
+}
+
+.defect-queue-table .defect-queue-status,
+.defect-queue-table .defect-queue-status > div,
+.defect-queue-table .defect-queue-description {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.defect-queue-table .defect-revision-meta {
+    font-size: 10px;
+    line-height: 1.3;
+    font-weight: 600;
+}
+
+.defect-queue-table .defect-item-count {
+    max-width: 100%;
+    white-space: nowrap;
+}
+
+.defect-queue-table .maint-row-actions {
+    gap: 0.25rem;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+}
+
+.defect-queue-table .maint-icon-btn {
+    width: 1.85rem;
+    height: 1.85rem;
+    padding: 0.32rem;
+}
+
+@media (max-width: 767px) {
+    .defect-queue-scroll {
+        overflow-x: hidden;
+    }
+}
+
 .maint-btn-paid {
     display: inline-flex;
     align-items: center;
@@ -553,6 +613,7 @@
     border-radius: 0.55rem;
     font-size: 0.875rem;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }

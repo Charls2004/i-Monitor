@@ -59,11 +59,11 @@
                 <span class="defect-status-detail defect-status-detail--declined">Feedback: {!! e($report->feedback) !!}</span>
             @endif
         @elseif($report->status === 'awaiting_signature')
-            <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a;">🖊 Awaiting Signature</span>
+            @include('partials.defect-status-badge', ['report' => $report])
         @elseif($report->status === 'retracted')
             <span class="maint-badge" style="background:#f8fafc; color:#475569; border:1px solid #cbd5e1;">Retracted</span>
         @else
-            <span class="maint-badge maint-badge--paid">✅ Maintenance Created</span>
+            @include('partials.defect-status-badge', ['report' => $report])
         @endif
     </td>
 

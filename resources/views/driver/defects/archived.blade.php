@@ -51,7 +51,11 @@
                         </td>
                         <td data-label="Date Observed" class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">{{ $report->defect_date->format('M d, Y') }}</td>
                         <td data-label="Status" class="px-4 py-4 whitespace-nowrap text-center">
-                            <span class="maint-badge" style="background:#f3f4f6; color:#374151; border:1px solid #d1d5db;">Archived</span>
+                            @if(in_array($report->status, ['awaiting_signature', 'maintenance_created'], true))
+                                @include('partials.defect-status-badge', ['report' => $report])
+                            @else
+                                <span class="maint-badge" style="background:#f3f4f6; color:#374151; border:1px solid #d1d5db;">Archived</span>
+                            @endif
                         </td>
                         <td data-label="Actions" class="px-4 py-4 whitespace-nowrap text-right">
                             @if($report->isMaintenanceCreated())
