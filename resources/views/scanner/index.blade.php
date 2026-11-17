@@ -74,7 +74,6 @@
 @endsection
 
 @section('scripts')
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" type="text/javascript"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const reader = document.getElementById('reader');

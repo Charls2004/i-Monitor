@@ -80,7 +80,7 @@ class JobOrderRequestDownloadTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_driver_records_show_the_job_order_action_after_department_head_approval(): void
+    public function test_driver_records_do_not_show_the_job_order_action(): void
     {
         $driver = User::factory()->create([
             'role' => 'driver',
@@ -93,8 +93,30 @@ class JobOrderRequestDownloadTest extends TestCase
         $this->actingAs($driver)
             ->get(route('driver.defects.index'))
             ->assertOk()
-            ->assertSee(route('driver.defects.print-form', $approved), false)
+            ->assertDontSee(route('driver.defects.print-form', $approved), false)
             ->assertDontSee(route('driver.defects.print-form', $pending), false);
+    }
+
+    public function test_department_head_records_do_not_show_the_job_order_action(): void
+    {
+        $head = User::factory()->create([
+            'role' => 'department_head',
+            'department' => 'HR',
+            'is_active' => true,
+        ]);
+        $driver = User::factory()->create([
+            'role' => 'driver',
+            'department' => 'HR',
+            'is_active' => true,
+        ]);
+        $approved = $this->createDefect($driver, 'awaiting_signature');
+        $pending = $this->createDefect($driver, 'pending_approval');
+
+        $this->actingAs($head)
+            ->get(route('driver.defects.index'))
+            ->assertOk()
+            ->assertDontSee(route('department-head.defects.print-form', $approved), false)
+            ->assertDontSee(route('department-head.defects.print-form', $pending), false);
     }
 
     private function createDefect(User $driver, string $status): DefectReport

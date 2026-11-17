@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Registration;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -167,6 +168,41 @@ class VehicleControllerTest extends TestCase
             ->get(route('vehicles.index', ['sort' => 'file_no']))
             ->assertOk()
             ->assertSeeInOrder(['NAT-2', 'NAT-10']);
+    }
+
+    public function test_vehicle_with_operational_history_cannot_be_deleted(): void
+    {
+        Registration::create([
+            'vehicle_id' => $this->serviceableVehicle->vehicle_id,
+            'or_number' => 'OR-HISTORY-001',
+            'cr_number' => 'CR-HISTORY-001',
+            'issue_date' => '2026-01-01',
+            'expiry_date' => '2027-01-01',
+            'amount' => 1000,
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->delete(route('vehicles.destroy', $this->serviceableVehicle))
+            ->assertSessionHas('error', 'This vehicle cannot be deleted because it has transaction or maintenance history. Mark it unserviceable instead.');
+
+        $this->assertDatabaseHas('vehicles', [
+            'vehicle_id' => $this->serviceableVehicle->vehicle_id,
+        ]);
+        $this->assertDatabaseHas('registrations', [
+            'vehicle_id' => $this->serviceableVehicle->vehicle_id,
+            'or_number' => 'OR-HISTORY-001',
+        ]);
+    }
+
+    public function test_vehicle_without_operational_history_can_be_deleted(): void
+    {
+        $vehicleId = $this->serviceableVehicle->vehicle_id;
+
+        $this->actingAs($this->adminUser)
+            ->delete(route('vehicles.destroy', $this->serviceableVehicle))
+            ->assertSessionHas('success', 'Vehicle deleted.');
+
+        $this->assertDatabaseMissing('vehicles', ['vehicle_id' => $vehicleId]);
     }
 
     public function test_active_vehicle_list_has_numbered_pagination(): void

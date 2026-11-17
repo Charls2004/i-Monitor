@@ -702,6 +702,33 @@ class VehicleController extends Controller
 
     public function destroy(Vehicle $vehicle)
     {
+        $vehicle->loadCount([
+            'registrations',
+            'insurances',
+            'maintenances',
+            'documents',
+            'fuelRecords',
+            'fuelDocuments',
+            'defectReports',
+        ]);
+
+        $hasOperationalHistory = collect([
+            'registrations_count',
+            'insurances_count',
+            'maintenances_count',
+            'documents_count',
+            'fuel_records_count',
+            'fuel_documents_count',
+            'defect_reports_count',
+        ])->contains(fn (string $attribute): bool => (int) $vehicle->getAttribute($attribute) > 0);
+
+        if ($hasOperationalHistory) {
+            return back()->with(
+                'error',
+                'This vehicle cannot be deleted because it has transaction or maintenance history. Mark it unserviceable instead.'
+            );
+        }
+
         if ($vehicle->qr_code_path) {
             Storage::disk('public')->delete($vehicle->qr_code_path);
         }
