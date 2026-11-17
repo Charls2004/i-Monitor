@@ -5,6 +5,9 @@
 <style>
     .dashboard-expiring-documents-scroll {
         overflow-x: hidden;
+        overflow-y: auto;
+        max-height: min(65vh, 28rem);
+        scrollbar-gutter: stable;
     }
 
     .dashboard-expiring-documents-table {
@@ -16,6 +19,12 @@
     .dashboard-expiring-documents-table td {
         padding: 0.45rem 0.625rem;
         font-size: 0.8125rem;
+    }
+
+    .dashboard-expiring-documents-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
     }
 
     .dashboard-expiring-documents-table .vehicle-cell {
@@ -66,6 +75,9 @@
     @media (max-width: 767px) {
         .dashboard-expiring-documents-scroll {
             overflow-x: auto;
+            overflow-y: visible;
+            max-height: none;
+            scrollbar-gutter: auto;
         }
         .dashboard-expiring-documents-table {
             min-width: 22rem;
@@ -286,8 +298,8 @@
         <h3>Registration Expiring</h3>
         <span class="maint-badge maint-badge--danger" data-reminder-count="registration">{{ $registrationNotifications->count() }} alert{{ $registrationNotifications->count() !== 1 ? 's' : '' }}</span>
     </div>
-    <div class="maint-table-card__scroll dashboard-expiring-documents-scroll w-full">
-        <table class="dashboard-expiring-documents-table im-mobile-cards divide-y divide-gray-200">
+    <div class="dashboard-expiring-documents-scroll w-full">
+        <table class="dashboard-expiring-documents-table im-mobile-cards divide-y divide-gray-200" data-sticky-table="off">
             <thead>
                 <tr>
                     <th scope="col" class="vehicle-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
@@ -351,8 +363,8 @@
         <h3>Insurance Expiring</h3>
         <span class="maint-badge maint-badge--danger" data-reminder-count="insurance">{{ $insuranceNotifications->count() }} alert{{ $insuranceNotifications->count() !== 1 ? 's' : '' }}</span>
     </div>
-    <div class="maint-table-card__scroll dashboard-expiring-documents-scroll w-full">
-        <table class="dashboard-expiring-documents-table im-mobile-cards divide-y divide-gray-200">
+    <div class="dashboard-expiring-documents-scroll w-full">
+        <table class="dashboard-expiring-documents-table im-mobile-cards divide-y divide-gray-200" data-sticky-table="off">
             <thead>
                 <tr>
                     <th scope="col" class="vehicle-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
