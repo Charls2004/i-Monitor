@@ -1499,7 +1499,7 @@
 
         function setFormFeedback(message, type = 'success') {
             if (!feedbackContainer) return;
-            feedbackContainer.className = 'mb-4 rounded-md border px-3 py-2 text-sm';
+            feedbackContainer.className = 'mb-4 whitespace-pre-line rounded-md border px-3 py-2 text-sm';
 
             if (type === 'success') {
                 feedbackContainer.classList.add('border-green-200', 'bg-green-50', 'text-green-700');
@@ -1509,14 +1509,14 @@
                 feedbackContainer.classList.add('border-blue-200', 'bg-blue-50', 'text-blue-700');
             }
 
-            feedbackContainer.innerHTML = message;
+            feedbackContainer.textContent = message;
             feedbackContainer.classList.remove('hidden');
             feedbackContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function clearFormFeedback() {
             if (!feedbackContainer) return;
-            feedbackContainer.innerHTML = '';
+            feedbackContainer.replaceChildren();
             feedbackContainer.className = 'hidden mb-4 rounded-md border px-3 py-2 text-sm';
         }
 
@@ -1598,7 +1598,7 @@
 
                     if (!response.ok || !data.success) {
                         const errors = data.errors || {};
-                        const message = Object.values(errors).flat().filter(Boolean).join('<br>');
+                        const message = Object.values(errors).flat().filter(Boolean).join('\n');
                         setFormFeedback(message || data.message || 'Unable to save the vehicle. Please try again.', 'error');
                         // Re-enable submit button on error
                         if (submitBtn) {

@@ -1785,8 +1785,17 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
         item.className = 'ws-dropdown-item';
         item.dataset.value = val;
         item.dataset.deletable = deletable ? '1' : '0';
-        item.innerHTML = `<span class="ws-dropdown-item-label">${val}</span>` +
-            (deletable ? `<span class="ws-dropdown-item-del" title="Remove">✕</span>` : '');
+        const label = document.createElement('span');
+        label.className = 'ws-dropdown-item-label';
+        label.textContent = val;
+        item.appendChild(label);
+        if (deletable) {
+            const remove = document.createElement('span');
+            remove.className = 'ws-dropdown-item-del';
+            remove.title = 'Remove';
+            remove.textContent = '✕';
+            item.appendChild(remove);
+        }
         item.addEventListener('click', function(e) {
             if (e.target.classList.contains('ws-dropdown-item-del')) {
                 if (hidden && hidden.value === val) selectValue('');

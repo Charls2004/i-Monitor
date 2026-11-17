@@ -429,7 +429,7 @@ function openAssetDetail(btn) {
     // History
     const tbody = document.getElementById('adm_history_body');
     const empty = document.getElementById('adm_history_empty');
-    tbody.innerHTML = '';
+    tbody.replaceChildren();
 
     if (!data.history || data.history.length === 0) {
         empty.classList.remove('hidden');
@@ -438,28 +438,38 @@ function openAssetDetail(btn) {
         data.history.forEach(function(r) {
             const tr = document.createElement('tr');
             tr.className = 'hover:bg-gray-50/60 transition-colors';
-            tr.innerHTML = `
-                <td class="px-3 py-2.5">
-                    <div class="text-xs font-semibold text-gray-800">${r.date}</div>
-                    <div class="text-[10px] text-gray-400">Slip: ${r.slip_number}</div>
-                </td>
-                <td class="px-3 py-2.5">
-                    <div class="text-xs font-semibold text-blue-700">${r.driver}</div>
-                    <div class="text-[10px] text-gray-400">${r.issued_by !== '—' ? 'Issued by: ' + r.issued_by : ''}</div>
-                </td>
-                <td class="px-3 py-2.5 text-center">
-                    <span class="inline-flex items-center gap-0.5 text-xs font-bold text-emerald-700">${r.liters} L</span>
-                    <div class="text-[10px] text-gray-500">₱${r.amount}</div>
-                </td>
-                <td class="px-3 py-2.5">
-                    <div class="text-xs text-gray-700 leading-snug">${r.places}</div>
-                    <div class="text-[10px] text-gray-500 italic">${r.purpose}</div>
-                </td>
-                <td class="px-3 py-2.5">
-                    <div class="text-xs text-gray-700">${r.distance}</div>
-                    <div class="text-[10px] text-gray-400">${r.departure !== '—' ? r.departure + ' – ' + r.arrival : '—'}</div>
-                </td>
-            `;
+            const addCell = (classes, lines) => {
+                const cell = document.createElement('td');
+                cell.className = classes;
+                lines.forEach(({ classes, text, tag = 'div' }) => {
+                    const line = document.createElement(tag);
+                    line.className = classes;
+                    line.textContent = text;
+                    cell.appendChild(line);
+                });
+                tr.appendChild(cell);
+            };
+
+            addCell('px-3 py-2.5', [
+                { classes: 'text-xs font-semibold text-gray-800', text: r.date },
+                { classes: 'text-[10px] text-gray-400', text: `Slip: ${r.slip_number}` },
+            ]);
+            addCell('px-3 py-2.5', [
+                { classes: 'text-xs font-semibold text-blue-700', text: r.driver },
+                { classes: 'text-[10px] text-gray-400', text: r.issued_by !== '—' ? `Issued by: ${r.issued_by}` : '' },
+            ]);
+            addCell('px-3 py-2.5 text-center', [
+                { tag: 'span', classes: 'inline-flex items-center gap-0.5 text-xs font-bold text-emerald-700', text: `${r.liters} L` },
+                { classes: 'text-[10px] text-gray-500', text: `₱${r.amount}` },
+            ]);
+            addCell('px-3 py-2.5', [
+                { classes: 'text-xs text-gray-700 leading-snug', text: r.places },
+                { classes: 'text-[10px] text-gray-500 italic', text: r.purpose },
+            ]);
+            addCell('px-3 py-2.5', [
+                { classes: 'text-xs text-gray-700', text: r.distance },
+                { classes: 'text-[10px] text-gray-400', text: r.departure !== '—' ? `${r.departure} – ${r.arrival}` : '—' },
+            ]);
             tbody.appendChild(tr);
         });
     }
