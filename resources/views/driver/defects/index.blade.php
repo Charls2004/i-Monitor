@@ -961,7 +961,12 @@ document.addEventListener('DOMContentLoaded', function () {
         // Vehicle is shown read-only in edit mode
         if (vehicleSelect && defect.vehicle_id) {
             const vPlate = defect.vehicle_display || (defect.vehicle ? defect.vehicle.plate_number : null) || 'Assigned Vehicle';
-            vehicleSelect.innerHTML = `<option value="${defect.vehicle_id}" data-plate="${vPlate}" selected>${vPlate}</option>`;
+            const option = document.createElement('option');
+            option.value = defect.vehicle_id;
+            option.dataset.plate = vPlate;
+            option.textContent = vPlate;
+            option.selected = true;
+            vehicleSelect.replaceChildren(option);
             vehicleSelect.disabled = true;
             if (vehicleSearch) vehicleSearch.disabled = true;
 
