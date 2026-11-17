@@ -128,6 +128,42 @@
         window.location.href = `{{ url('/reports') }}/${type}?period=${period}&category=${category}&sort=${sort}`;
     }
 
+    function appendPreviewMessage(target, message, className, colspan = 1) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('th');
+        cell.colSpan = colspan;
+        cell.className = className;
+        cell.textContent = message;
+        row.appendChild(cell);
+        target.replaceChildren(row);
+    }
+
+    function appendPreviewRows(target, rows, firstColumnClass = '', compact = false) {
+        rows.forEach(rowData => {
+            const row = document.createElement('tr');
+            row.className = 'hover:bg-gray-50/80';
+
+            rowData.forEach((value, index) => {
+                const cell = document.createElement('td');
+                cell.className = `px-6 ${compact ? 'py-2' : 'py-3'} whitespace-nowrap ${index === 0 ? firstColumnClass : ''}`;
+                const isEmptyFirstColumn = index === 0 && (value === null || value === '' || value === '-');
+
+                if (isEmptyFirstColumn) {
+                    const placeholder = document.createElement('span');
+                    placeholder.className = 'text-gray-400';
+                    placeholder.textContent = '-';
+                    cell.appendChild(placeholder);
+                } else {
+                    cell.textContent = value ?? '-';
+                }
+
+                row.appendChild(cell);
+            });
+
+            target.appendChild(row);
+        });
+    }
+
     async function previewReport() {
         const type = document.getElementById('report-type').value;
         const period = document.getElementById('report-period').value;
@@ -154,35 +190,66 @@
         try {
             const response = await fetch(`{{ url('/reports/preview') }}/${type}?period=${period}&category=${category}&sort=${sort}`);
             const data = await response.json();
+            body.replaceChildren();
 
             if (data.grouped) {
-                let html = '';
+                head.replaceChildren(); // Hide global head
                 data.groups.forEach(group => {
-                    html += `<tr><td colspan="${group.headings.length}" class="px-6 py-3 text-left text-sm font-bold bg-gray-100 uppercase tracking-wider">${group.title}</td></tr>`;
-                    html += '<tr>' + group.headings.map((h, index) => `<th class="px-6 py-2 text-left text-xs font-medium bg-gray-50 uppercase tracking-wider ${index === 0 ? 'min-w-[100px] whitespace-nowrap' : ''}">${h}</th>`).join('') + '</tr>';
+                    const titleRow = document.createElement('tr');
+                    const titleCell = document.createElement('td');
+                    titleCell.colSpan = group.headings.length;
+                    titleCell.className = 'px-6 py-3 text-left text-sm font-bold bg-gray-100 uppercase tracking-wider';
+                    titleCell.textContent = group.title ?? '';
+                    titleRow.appendChild(titleCell);
+                    body.appendChild(titleRow);
+
+                    const headerRow = document.createElement('tr');
+                    group.headings.forEach((heading, index) => {
+                        const headerCell = document.createElement('th');
+                        headerCell.className = `px-6 py-2 text-left text-xs font-medium bg-gray-50 uppercase tracking-wider ${index === 0 ? 'min-w-[100px] whitespace-nowrap' : ''}`;
+                        headerCell.textContent = heading ?? '';
+                        headerRow.appendChild(headerCell);
+                    });
+                    body.appendChild(headerRow);
+
                     if (group.rows.length === 0) {
-                        html += `<tr><td colspan="${group.headings.length}" class="px-6 py-6 text-center text-gray-500">No records found.</td></tr>`;
+                        const emptyRow = document.createElement('tr');
+                        const emptyCell = document.createElement('td');
+                        emptyCell.colSpan = group.headings.length;
+                        emptyCell.className = 'px-6 py-6 text-center text-gray-500';
+                        emptyCell.textContent = 'No records found.';
+                        emptyRow.appendChild(emptyCell);
+                        body.appendChild(emptyRow);
                     } else {
-                        html += group.rows.map(row =>
-                            '<tr class="hover:bg-gray-50/80">' + row.map((cell, index) => `<td class="px-6 py-2 whitespace-nowrap ${index === 0 ? 'min-w-[100px]' : ''}">${index === 0 && (cell === null || cell === '' || cell === '-') ? '<span class="text-gray-400">-</span>' : (cell ?? '-')}</td>`).join('') + '</tr>'
-                        ).join('');
+                        appendPreviewRows(body, group.rows, 'min-w-[100px]', true);
                     }
                 });
-                head.innerHTML = ''; // Hide global head
-                body.innerHTML = html;
             } else {
-                head.innerHTML = '<tr>' + data.headings.map((h, index) => `<th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${data.fileNoColumn && index === 0 ? 'min-w-[100px] whitespace-nowrap' : ''}">${h}</th>`).join('') + '</tr>';
+                const firstColumnClass = data.fileNoColumn ? 'min-w-[100px] whitespace-nowrap' : '';
+                const headerRow = document.createElement('tr');
+                data.headings.forEach((heading, index) => {
+                    const headerCell = document.createElement('th');
+                    headerCell.className = `px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${index === 0 ? firstColumnClass : ''}`;
+                    headerCell.textContent = heading ?? '';
+                    headerRow.appendChild(headerCell);
+                });
+                head.replaceChildren(headerRow);
 
                 if (data.rows.length === 0) {
-                    body.innerHTML = `<tr><td colspan="${data.headings.length}" class="px-6 py-10 text-center text-gray-500">No records found.</td></tr>`;
+                    const emptyRow = document.createElement('tr');
+                    const emptyCell = document.createElement('td');
+                    emptyCell.colSpan = data.headings.length;
+                    emptyCell.className = 'px-6 py-10 text-center text-gray-500';
+                    emptyCell.textContent = 'No records found.';
+                    emptyRow.appendChild(emptyCell);
+                    body.appendChild(emptyRow);
                 } else {
-                    body.innerHTML = data.rows.map(row =>
-                        '<tr class="hover:bg-gray-50/80">' + row.map((cell, index) => `<td class="px-6 py-3 whitespace-nowrap ${data.fileNoColumn && index === 0 ? 'min-w-[100px]' : ''}">${data.fileNoColumn && index === 0 && (cell === null || cell === '' || cell === '-') ? '<span class="text-gray-400">-</span>' : (cell ?? '-')}</td>`).join('') + '</tr>'
-                    ).join('');
+                    appendPreviewRows(body, data.rows, firstColumnClass);
                 }
             }
         } catch (error) {
-            head.innerHTML = '<tr><th class="px-6 py-4 text-center text-sm text-red-500">Failed to load preview.</th></tr>';
+            appendPreviewMessage(head, 'Failed to load preview.', 'px-6 py-4 text-center text-sm text-red-500');
+            body.replaceChildren();
         }
     }
 </script>
