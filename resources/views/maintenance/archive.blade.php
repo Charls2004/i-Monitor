@@ -246,6 +246,57 @@
         maintenanceDetailsData = JSON.parse(refreshedDataSource.textContent || '{}');
     });
 
+    function appendArchivedMaintenancePartRow(target, part) {
+        const qty = Number(part.quantity ?? 0);
+        const cost = Number(part.cost ?? 0);
+        const pricePerItem = qty > 0 ? (cost / qty) : cost;
+        const values = [
+            part.partName ?? '—',
+            qty,
+            `₱${pricePerItem.toFixed(2)}`,
+            `₱${cost.toFixed(2)}`,
+        ];
+        const alignment = ['', ' text-right', ' text-right', ' text-right'];
+        const row = document.createElement('tr');
+
+        values.forEach((value, index) => {
+            const cell = document.createElement('td');
+            cell.className = `px-4 py-2 text-sm text-gray-900${alignment[index]}`;
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        target.appendChild(row);
+    }
+
+    function renderArchivedMaintenanceReceipt(target, receiptUrl) {
+        target.replaceChildren();
+        if (!receiptUrl) {
+            target.textContent = 'No receipt uploaded.';
+            return;
+        }
+
+        let safeUrl;
+        try {
+            safeUrl = new URL(receiptUrl, window.location.origin);
+            if (!['http:', 'https:'].includes(safeUrl.protocol)) throw new Error('Unsupported receipt URL protocol');
+        } catch (error) {
+            target.textContent = 'Receipt unavailable.';
+            return;
+        }
+
+        const link = document.createElement('a');
+        link.href = safeUrl.href;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.className = 'inline-flex items-center justify-center px-3 py-2 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50';
+        link.textContent = 'View receipt';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex items-center gap-2';
+        wrapper.appendChild(link);
+        target.appendChild(wrapper);
+    }
+
     function openMaintenanceDetailsModal(maintenanceId) {
         const modal = document.getElementById('maintenanceDetailsModal');
         if (!modal) return;
@@ -264,46 +315,19 @@
         if (totalCostEl) totalCostEl.textContent = `₱${Number(data.totalCost).toFixed(2)}`;
 
         if (partsBody) {
-            partsBody.innerHTML = '';
+            partsBody.replaceChildren();
             const parts = Array.isArray(data.parts) ? data.parts : [];
 
             if (parts.length === 0) {
-                partsBody.innerHTML = '';
+                partsBody.replaceChildren();
                 if (noPartsEl) noPartsEl.classList.remove('hidden');
             } else {
                 if (noPartsEl) noPartsEl.classList.add('hidden');
-                parts.forEach((p) => {
-                    const qty = Number(p.quantity ?? 0);
-                    const cost = Number(p.cost ?? 0);
-                    const pricePerItem = qty > 0 ? (cost / qty) : cost;
-                    const subtotal = cost;
-
-                    partsBody.insertAdjacentHTML('beforeend',
-                        `<tr>
-                            <td class="px-4 py-2 text-sm text-gray-900">${p.partName ?? '—'}</td>
-                            <td class="px-4 py-2 text-sm text-right text-gray-900">${qty}</td>
-                            <td class="px-4 py-2 text-sm text-right text-gray-900">₱${pricePerItem.toFixed(2)}</td>
-                            <td class="px-4 py-2 text-sm text-right text-gray-900">₱${subtotal.toFixed(2)}</td>
-                        </tr>`
-                    );
-                });
+                parts.forEach((part) => appendArchivedMaintenancePartRow(partsBody, part));
             }
         }
 
-        if (receiptSection) {
-            if (data.receiptUrl) {
-                receiptSection.innerHTML = `
-                    <div class="flex items-center gap-2">
-                        <a href="${data.receiptUrl}" target="_blank" rel="noopener"
-                           class="inline-flex items-center justify-center px-3 py-2 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
-                           View receipt
-                        </a>
-                    </div>
-                `;
-            } else {
-                receiptSection.textContent = 'No receipt uploaded.';
-            }
-        }
+        if (receiptSection) renderArchivedMaintenanceReceipt(receiptSection, data.receiptUrl);
 
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');

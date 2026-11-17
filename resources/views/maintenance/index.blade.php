@@ -467,6 +467,57 @@
         maintenanceDetailsData = JSON.parse(refreshedDataSource.textContent || '{}');
     });
 
+    function appendMaintenancePartRow(target, part) {
+        const qty = Number(part.quantity ?? 0);
+        const cost = Number(part.cost ?? 0);
+        const pricePerItem = qty > 0 ? (cost / qty) : cost;
+        const values = [
+            part.partName ?? '—',
+            qty,
+            `₱${pricePerItem.toFixed(2)}`,
+            `₱${cost.toFixed(2)}`,
+        ];
+        const alignment = ['', ' text-right', ' text-right', ' text-right'];
+        const row = document.createElement('tr');
+
+        values.forEach((value, index) => {
+            const cell = document.createElement('td');
+            cell.className = `px-4 py-2 text-sm text-gray-900${alignment[index]}`;
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        target.appendChild(row);
+    }
+
+    function renderMaintenanceReceipt(target, receiptUrl) {
+        target.replaceChildren();
+        if (!receiptUrl) {
+            target.textContent = 'No receipt uploaded.';
+            return;
+        }
+
+        let safeUrl;
+        try {
+            safeUrl = new URL(receiptUrl, window.location.origin);
+            if (!['http:', 'https:'].includes(safeUrl.protocol)) throw new Error('Unsupported receipt URL protocol');
+        } catch (error) {
+            target.textContent = 'Receipt unavailable.';
+            return;
+        }
+
+        const link = document.createElement('a');
+        link.href = safeUrl.href;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.className = 'inline-flex items-center justify-center px-3 py-2 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50';
+        link.textContent = 'View receipt';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex items-center gap-2';
+        wrapper.appendChild(link);
+        target.appendChild(wrapper);
+    }
+
     function openMaintenanceDetailsModal(maintenanceId) {
         const modal = document.getElementById('maintenanceDetailsModal');
         if (!modal) return;
@@ -486,46 +537,19 @@
         if (totalCostEl) totalCostEl.textContent = `₱${Number(data.totalCost).toFixed(2)}`;
 
         if (partsBody) {
-            partsBody.innerHTML = '';
+            partsBody.replaceChildren();
             const parts = Array.isArray(data.parts) ? data.parts : [];
 
             if (parts.length === 0) {
-                partsBody.innerHTML = '';
+                partsBody.replaceChildren();
                 if (noPartsEl) noPartsEl.classList.remove('hidden');
             } else {
                 if (noPartsEl) noPartsEl.classList.add('hidden');
-                parts.forEach((p) => {
-                    const qty = Number(p.quantity ?? 0);
-                    const cost = Number(p.cost ?? 0);
-                    const pricePerItem = qty > 0 ? (cost / qty) : cost;
-                    const subtotal = cost;
-
-                    partsBody.insertAdjacentHTML('beforeend',
-                        `<tr>
-                            <td class="px-4 py-2 text-sm text-gray-900">${p.partName ?? '—'}</td>
-                            <td class="px-4 py-2 text-sm text-right text-gray-900">${qty}</td>
-                            <td class="px-4 py-2 text-sm text-right text-gray-900">₱${pricePerItem.toFixed(2)}</td>
-                            <td class="px-4 py-2 text-sm text-right text-gray-900">₱${subtotal.toFixed(2)}</td>
-                        </tr>`
-                    );
-                });
+                parts.forEach((part) => appendMaintenancePartRow(partsBody, part));
             }
         }
 
-        if (receiptSection) {
-            if (data.receiptUrl) {
-                receiptSection.innerHTML = `
-                    <div class="flex items-center gap-2">
-                        <a href="${data.receiptUrl}" target="_blank" rel="noopener"
-                           class="inline-flex items-center justify-center px-3 py-2 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
-                           View receipt
-                        </a>
-                    </div>
-                `;
-            } else {
-                receiptSection.textContent = 'No receipt uploaded.';
-            }
-        }
+        if (receiptSection) renderMaintenanceReceipt(receiptSection, data.receiptUrl);
 
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
@@ -682,6 +706,16 @@
         return true;
     }
 
+    function appendPaidReviewItem(target, label, value) {
+        const wrapper = document.createElement('div');
+        const term = document.createElement('dt');
+        const description = document.createElement('dd');
+        term.textContent = label;
+        description.textContent = value;
+        wrapper.append(term, description);
+        target.appendChild(wrapper);
+    }
+
     function buildPaidReview() {
         const totalCost = document.querySelector('#paidForm input[name="total_cost"]').value;
         const receiptInput = document.getElementById('paidReceipt');
@@ -696,13 +730,27 @@
             const cost = row.querySelector('.part-cost')?.value || '0';
             parts.push(`${name} (${qty} × ₱${parseFloat(price).toFixed(2)} = ₱${parseFloat(cost).toFixed(2)})`);
         });
-        document.getElementById('paidReviewContent').innerHTML = `
-            <div><dt>Service provider</dt><dd>${serviceProvider}</dd></div>
-            <div><dt>Total cost</dt><dd>₱${parseFloat(totalCost).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd></div>
-            <div><dt>Receipt file</dt><dd>${receiptName}</dd></div>
-            <div><dt>Parts replaced</dt><dd><ul class="maint-modal__review-parts">${parts.map((p) => `<li>${p}</li>`).join('')}</ul></dd></div>
-            <div><dt>Excel reports</dt><dd>Pre-Maintenance, Post-Maintenance, Waste Material, Equipment Ledger (.xlsx)</dd></div>
-        `;
+        const review = document.getElementById('paidReviewContent');
+        review.replaceChildren();
+        appendPaidReviewItem(review, 'Service provider', serviceProvider);
+        appendPaidReviewItem(review, 'Total cost', `₱${parseFloat(totalCost).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+        appendPaidReviewItem(review, 'Receipt file', receiptName);
+
+        const partsWrapper = document.createElement('div');
+        const partsTerm = document.createElement('dt');
+        const partsDescription = document.createElement('dd');
+        const partsList = document.createElement('ul');
+        partsTerm.textContent = 'Parts replaced';
+        partsList.className = 'maint-modal__review-parts';
+        parts.forEach((part) => {
+            const item = document.createElement('li');
+            item.textContent = part;
+            partsList.appendChild(item);
+        });
+        partsDescription.appendChild(partsList);
+        partsWrapper.append(partsTerm, partsDescription);
+        review.appendChild(partsWrapper);
+        appendPaidReviewItem(review, 'Excel reports', 'Pre-Maintenance, Post-Maintenance, Waste Material, Equipment Ledger (.xlsx)');
     }
 
     function confirmPaidData() {
