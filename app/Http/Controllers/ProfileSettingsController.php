@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -98,9 +99,11 @@ class ProfileSettingsController extends Controller
 
         // Redirect to the appropriate dashboard for the newly active role.
         $route = match ($newRole) {
-            'admin'           => 'dashboard',
-            'department_head' => 'driver.defects.index',
-            default           => 'dashboard',
+            'admin' => 'dashboard',
+            'department_head' => Notification::query()->unreadForDepartmentHead($user)->exists()
+                ? 'notifications.index'
+                : 'fuel.dashboard',
+            default => 'dashboard',
         };
 
         return redirect()->route($route)

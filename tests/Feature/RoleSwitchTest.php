@@ -193,9 +193,47 @@ class RoleSwitchTest extends TestCase
         session(['active_role' => 'admin']);
 
         $this->post(route('switch-role'), ['role' => 'department_head'])
-            ->assertRedirect(route('driver.defects.index'));
+            ->assertRedirect(route('fuel.dashboard'));
 
         $this->assertSame('department_head', session('active_role'));
+    }
+
+    public function test_switching_to_department_head_opens_notifications_when_relevant_unread_exists(): void
+    {
+        $user = $this->makeDualRole();
+        $vehicle = Vehicle::factory()->create(['department' => 'Engineering']);
+        Notification::create([
+            'user_id' => $user->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'title' => 'Department alert',
+            'message' => 'Review this alert.',
+            'is_read' => false,
+            'sent_at' => now(),
+        ]);
+
+        $this->actingAs($user);
+        session(['active_role' => 'admin']);
+
+        $this->post(route('switch-role'), ['role' => 'department_head'])
+            ->assertRedirect(route('notifications.index'));
+    }
+
+    public function test_switching_to_department_head_ignores_unrelated_admin_notification(): void
+    {
+        $user = $this->makeDualRole();
+        Notification::create([
+            'user_id' => $user->user_id,
+            'title' => 'Admin-only alert',
+            'message' => 'This has no department resource.',
+            'is_read' => false,
+            'sent_at' => now(),
+        ]);
+
+        $this->actingAs($user);
+        session(['active_role' => 'admin']);
+
+        $this->post(route('switch-role'), ['role' => 'department_head'])
+            ->assertRedirect(route('fuel.dashboard'));
     }
     public function test_eligible_user_can_switch_back_to_admin(): void
     {
@@ -464,6 +502,18 @@ class RoleSwitchTest extends TestCase
             ->assertOk()
             ->assertSee('DUAL')
             ->assertSee('Switch to Department Head');
+    }
+
+    public function test_department_head_active_role_loads_sidebar_notification_count(): void
+    {
+        $dualRole = $this->makeDualRole();
+
+        $this->actingAs($dualRole);
+        session(['active_role' => 'department_head']);
+
+        $this->get(route('fuel.dashboard'))
+            ->assertOk()
+            ->assertSee("fetch('".route('notifications.unread-count')."')", false);
     }
     public function test_sidebar_does_not_show_switch_for_single_role_admin(): void
     {

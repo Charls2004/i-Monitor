@@ -256,24 +256,7 @@ class NotificationController extends Controller
 
     private function departmentHeadUnreadQuery(User $user)
     {
-        return Notification::query()
-            ->where('user_id', $user->user_id)
-            ->where('is_read', false)
-            ->where(function ($query) use ($user): void {
-                $query->whereHas('withdrawalSlip', function ($slips) use ($user): void {
-                    $slips->where(function ($departmentQuery) use ($user): void {
-                        $departmentQuery->where('requesting_department_id', $user->department_id)
-                            ->orWhere('driver_home_department_id', $user->department_id);
-                    });
-                })->orWhereHas('defectReport', function ($defects) use ($user): void {
-                    $defects->where(function ($departmentQuery) use ($user): void {
-                        $departmentQuery->where('department', $user->department)
-                            ->orWhereHas('reporter', fn ($reporter) => $reporter->where('department_id', $user->department_id));
-                    });
-                })->orWhereHas('vehicle', function ($vehicles) use ($user): void {
-                    $vehicles->whereRaw('LOWER(TRIM(department)) = ?', [mb_strtolower(trim((string) $user->department))]);
-                });
-            });
+        return Notification::query()->unreadForDepartmentHead($user);
     }
 
     private function driverFeedbackUrl(Notification $notification): ?string

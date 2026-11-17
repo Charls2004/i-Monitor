@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Vehicle;
 
 class Notification extends Model
 {
@@ -47,6 +47,28 @@ class Notification extends Model
     public function withdrawalSlip()
     {
         return $this->belongsTo(FuelWithdrawalSlip::class, 'fuel_withdrawal_slip_id', 'fuel_withdrawal_slip_id');
+    }
+
+    public function scopeUnreadForDepartmentHead(Builder $query, User $user): Builder
+    {
+        return $query
+            ->where('user_id', $user->user_id)
+            ->where('is_read', false)
+            ->where(function (Builder $query) use ($user): void {
+                $query->whereHas('withdrawalSlip', function (Builder $slips) use ($user): void {
+                    $slips->where(function (Builder $departmentQuery) use ($user): void {
+                        $departmentQuery->where('requesting_department_id', $user->department_id)
+                            ->orWhere('driver_home_department_id', $user->department_id);
+                    });
+                })->orWhereHas('defectReport', function (Builder $defects) use ($user): void {
+                    $defects->where(function (Builder $departmentQuery) use ($user): void {
+                        $departmentQuery->where('department', $user->department)
+                            ->orWhereHas('reporter', fn (Builder $reporter) => $reporter->where('department_id', $user->department_id));
+                    });
+                })->orWhereHas('vehicle', function (Builder $vehicles) use ($user): void {
+                    $vehicles->whereRaw('LOWER(TRIM(department)) = ?', [mb_strtolower(trim((string) $user->department))]);
+                });
+            });
     }
 
 }
