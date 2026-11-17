@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Expense;
 use App\Models\FuelRecord;
-use App\Models\FuelWithdrawalSlip;
 use App\Models\Insurance;
 use App\Models\Maintenance;
 use App\Models\Notification;
@@ -13,6 +12,7 @@ use App\Models\Registration;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\ExpiryReminderService;
+use App\Services\SidebarCounts;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +21,10 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __construct(private readonly ExpiryReminderService $expiryReminders) {}
+    public function __construct(
+        private readonly ExpiryReminderService $expiryReminders,
+        private readonly SidebarCounts $sidebarCounts,
+    ) {}
 
     public function index(Request $request): View|RedirectResponse
     {
@@ -81,7 +84,10 @@ class DashboardController extends Controller
         $totalFuelExpenses = FuelRecord::where('is_archived', false)->sum('expense_amount');
         $totalFuelLiters = FuelRecord::where('is_archived', false)->sum('liters');
         $pendingFuelSlips = $user->hasRole('admin')
-            ? FuelWithdrawalSlip::with('creator')->where('is_archived', false)->where('status', 'pending')->latest('created_at')->get()
+            ? $this->sidebarCounts->actionableWithdrawalSlipsQuery($user)
+                ->with('creator')
+                ->latest('created_at')
+                ->get()
             : collect();
 
         $recentFuelRecords = $user->hasRole('admin')

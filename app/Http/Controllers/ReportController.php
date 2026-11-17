@@ -6,19 +6,40 @@ use App\Exports\GenericReportExport;
 use App\Exports\MultiReportExport;
 use App\Exports\ReportConfig;
 use App\Models\Expense;
+use App\Models\FuelReceipt;
 use App\Models\Insurance;
 use App\Models\Maintenance;
 use App\Models\Registration;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Collection;
 
 class ReportController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('reports.index');
+        $overviewPeriod = $this->validatedPeriod($request->query('overview_period', 'yearly'));
+
+        return view('reports.index', [
+            'overviewPeriod' => $overviewPeriod,
+            'overview' => $request->user()->hasRole('admin')
+                ? $this->generalizedOverview($overviewPeriod)
+                : null,
+        ]);
+    }
+
+    public function generalizedPdf(Request $request)
+    {
+        abort_unless($request->user()->hasRole('admin'), 403);
+
+        $period = $this->validatedPeriod($request->query('period', 'yearly'));
+        $overview = $this->generalizedOverview($period);
+
+        return Pdf::loadView('reports.generalized-pdf', compact('overview', 'period'))
+            ->setPaper('a4', 'landscape')
+            ->download("generalized_fleet_{$period}_report.pdf");
     }
 
     public function export(string $type)
@@ -195,6 +216,132 @@ class ReportController extends Controller
         }
 
         return collect();
+    }
+
+    private function validatedPeriod(string $period): string
+    {
+        return in_array($period, ['monthly', 'quarterly', 'yearly', 'all'], true)
+            ? $period
+            : 'yearly';
+    }
+
+    private function generalizedOverview(string $period): array
+    {
+        $now = now();
+        $periodStart = match ($period) {
+            'monthly' => $now->copy()->startOfMonth(),
+            'quarterly' => $now->copy()->startOfQuarter(),
+            'yearly' => $now->copy()->startOfYear(),
+            default => null,
+        };
+        $periodEnd = $periodStart ? $now->copy()->endOfDay() : null;
+
+        $vehicles = Vehicle::with(['latestRegistration', 'latestInsurance'])->get();
+        $maintenanceQuery = Maintenance::query();
+        $fuelReceiptQuery = FuelReceipt::query();
+
+        if ($periodStart) {
+            $maintenanceQuery->whereBetween('maintenance_date', [$periodStart, $periodEnd]);
+            $fuelReceiptQuery->whereBetween('receipt_date', [$periodStart, $periodEnd]);
+        }
+
+        $maintenances = $maintenanceQuery->get();
+        $fuelReceipts = $fuelReceiptQuery->get();
+        $trendStart = $now->copy()->subMonths(5)->startOfMonth();
+        $trendMaintenances = Maintenance::whereBetween('maintenance_date', [$trendStart, $now->copy()->endOfDay()])->get();
+        $trendFuelReceipts = FuelReceipt::whereBetween('receipt_date', [$trendStart, $now->copy()->endOfDay()])->get();
+        $dueLimit = $now->copy()->addMonth()->endOfDay();
+
+        $registrationExpired = $vehicles->filter(fn (Vehicle $vehicle) =>
+            $vehicle->latestRegistration?->expiry_date
+            && \Carbon\Carbon::parse($vehicle->latestRegistration->expiry_date)->lt($now)
+        )->count();
+        $registrationDueSoon = $vehicles->filter(fn (Vehicle $vehicle) =>
+            $vehicle->latestRegistration?->expiry_date
+            && \Carbon\Carbon::parse($vehicle->latestRegistration->expiry_date)->between($now, $dueLimit)
+        )->count();
+        $insuranceExpired = $vehicles->filter(fn (Vehicle $vehicle) =>
+            $vehicle->latestInsurance?->expiry_date
+            && \Carbon\Carbon::parse($vehicle->latestInsurance->expiry_date)->lt($now)
+        )->count();
+        $insuranceDueSoon = $vehicles->filter(fn (Vehicle $vehicle) =>
+            $vehicle->latestInsurance?->expiry_date
+            && \Carbon\Carbon::parse($vehicle->latestInsurance->expiry_date)->between($now, $dueLimit)
+        )->count();
+
+        $vehicleTypes = collect([
+            'Motorcycles' => $vehicles->where('vehicle_type', 'motorcycle')->count(),
+            'Four-wheel' => $vehicles->where('vehicle_type', 'four_wheels')->count(),
+            'Heavy equipment' => $vehicles->where('vehicle_type', 'floater')->count(),
+        ]);
+        $typeMaximum = max(1, (int) $vehicleTypes->max());
+
+        $departments = $vehicles
+            ->groupBy(fn (Vehicle $vehicle) => $vehicle->assigned_to ?: $vehicle->department ?: 'Unassigned')
+            ->map->count()
+            ->sortDesc()
+            ->take(5);
+        $departmentMaximum = max(1, (int) $departments->max());
+
+        $months = collect(range(5, 0))->map(function (int $offset) use ($now, $trendMaintenances, $trendFuelReceipts) {
+            $month = $now->copy()->subMonths($offset);
+            $maintenanceCost = $trendMaintenances
+                ->filter(fn (Maintenance $item) => $item->maintenance_date?->isSameMonth($month))
+                ->sum('total_cost');
+            $fuelCost = $trendFuelReceipts
+                ->filter(fn (FuelReceipt $item) => $item->receipt_date?->isSameMonth($month))
+                ->sum('amount');
+
+            return [
+                'label' => $month->format('M'),
+                'maintenance' => (float) $maintenanceCost,
+                'fuel' => (float) $fuelCost,
+            ];
+        });
+        $trendMaximum = max(1, (float) $months->max(fn (array $month) => max($month['maintenance'], $month['fuel'])));
+
+        return [
+            'generatedAt' => $now,
+            'periodLabel' => match ($period) {
+                'monthly' => $now->format('F Y'),
+                'quarterly' => 'Q'.$now->quarter.' '.$now->year,
+                'yearly' => (string) $now->year,
+                default => 'All time',
+            },
+            'fleet' => [
+                'total' => $vehicles->count(),
+                'serviceable' => $vehicles->where('status', 'serviceable')->count(),
+                'unserviceable' => $vehicles->where('status', 'unserviceable')->count(),
+            ],
+            'maintenance' => [
+                'total' => $maintenances->count(),
+                'completed' => $maintenances->where('is_done', true)->count(),
+                'unpaid' => $maintenances->where('is_paid', false)->count(),
+                'cost' => (float) $maintenances->sum('total_cost'),
+            ],
+            'fuel' => [
+                'liters' => (float) $fuelReceipts->sum('liters'),
+                'cost' => (float) $fuelReceipts->sum('amount'),
+            ],
+            'compliance' => [
+                'registrationExpired' => $registrationExpired,
+                'registrationDueSoon' => $registrationDueSoon,
+                'insuranceExpired' => $insuranceExpired,
+                'insuranceDueSoon' => $insuranceDueSoon,
+            ],
+            'vehicleTypes' => $vehicleTypes->map(fn (int $count) => [
+                'count' => $count,
+                'percent' => round(($count / $typeMaximum) * 100, 1),
+            ]),
+            'departments' => $departments->map(fn (int $count) => [
+                'count' => $count,
+                'percent' => round(($count / $departmentMaximum) * 100, 1),
+            ]),
+            'monthlyTrend' => $months->map(fn (array $month) => $month + [
+                'maintenancePercent' => round(($month['maintenance'] / $trendMaximum) * 100, 1),
+                'fuelPercent' => round(($month['fuel'] / $trendMaximum) * 100, 1),
+            ]),
+        ];
     }
 
     private function sortVehicleRows(Collection $rows, string $sort): Collection

@@ -86,6 +86,31 @@ class SidebarCounts
         return $counts;
     }
 
+    public function actionableWithdrawalSlipsQuery(User $user): Builder
+    {
+        $role = $user->currentRole();
+        $query = $this->withdrawalSlipBaseQuery($user, $role);
+
+        return match ($role) {
+            'admin' => $query->whereIn('status', ['pending', 'pending_dept_head', 'pending_staff']),
+            'fuel_staff' => $query->where(function (Builder $statusQuery): void {
+                $statusQuery->where('status', 'pending_staff')
+                    ->orWhere(function (Builder $legacyQuery): void {
+                        $legacyQuery->where('status', 'pending')
+                            ->whereDoesntHave('creator', fn (Builder $creatorQuery) => $creatorQuery->where('role', 'driver'));
+                    });
+            }),
+            'department_head' => $query->where(function (Builder $statusQuery): void {
+                $statusQuery->where('status', 'pending_dept_head')
+                    ->orWhere(function (Builder $legacyQuery): void {
+                        $legacyQuery->where('status', 'pending')
+                            ->whereHas('creator', fn (Builder $creatorQuery) => $creatorQuery->where('role', 'driver'));
+                    });
+            }),
+            default => $query->whereRaw('1 = 0'),
+        };
+    }
+
     public static function invalidateCache(): void
     {
         $generation = (int) Cache::get(self::CACHE_GENERATION_KEY, 1);
@@ -125,15 +150,7 @@ class SidebarCounts
             return 0;
         }
 
-        $query = $this->withdrawalSlipBaseQuery($user, $role);
-        $counts = $this->withdrawalStatusCounts($query, $user);
-
-        return match ($role) {
-            'department_head' => $counts['pending_dept_head'],
-            'fuel_staff' => $counts['pending_staff'],
-            'admin' => $counts['pending_dept_head'] + $counts['pending_staff'],
-            default => 0,
-        };
+        return $this->actionableWithdrawalSlipsQuery($user)->count();
     }
 
     private function withdrawalSlipBaseQuery(User $user, string $role): Builder

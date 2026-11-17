@@ -16,7 +16,102 @@
     </div>
 </div>
 
+@if(auth()->user()->hasRole('admin') && $overview)
+<style>
+    .report-overview { max-width: 1180px; margin-bottom: 1.5rem; }
+    .report-overview__toolbar { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+    .report-overview__actions { display:flex; align-items:end; gap:.75rem; flex-wrap:wrap; }
+    .report-overview__cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; margin-top:1.25rem; }
+    .report-stat { border:1px solid #e5e7eb; border-radius:14px; padding:1rem; background:#fff; box-shadow:0 5px 18px rgba(15,23,42,.05); }
+    .report-stat__label { color:#64748b; font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+    .report-stat__value { color:#102a4c; font-size:1.65rem; font-weight:800; line-height:1.2; margin-top:.35rem; }
+    .report-stat__meta { color:#64748b; font-size:.75rem; margin-top:.35rem; }
+    .report-visuals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1rem; }
+    .report-chart { border:1px solid #e5e7eb; border-radius:14px; padding:1rem; background:#fff; }
+    .report-chart--wide { grid-column:1/-1; }
+    .report-chart__title { color:#102a4c; font-size:.9rem; font-weight:800; margin-bottom:1rem; }
+    .report-bar-row { display:grid; grid-template-columns:minmax(105px,1fr) 3fr 36px; gap:.65rem; align-items:center; margin:.65rem 0; font-size:.75rem; color:#475569; }
+    .report-bar-track { height:9px; border-radius:99px; background:#e8eef6; overflow:hidden; }
+    .report-bar-fill { height:100%; min-width:2px; border-radius:99px; background:linear-gradient(90deg,#2563eb,#38bdf8); }
+    .report-trend { display:grid; grid-template-columns:repeat(6,minmax(60px,1fr)); gap:.75rem; align-items:end; height:150px; }
+    .report-trend__month { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:.35rem; }
+    .report-trend__bars { display:flex; gap:4px; align-items:end; height:110px; }
+    .report-trend__bar { width:12px; min-height:2px; border-radius:4px 4px 0 0; }
+    .report-trend__bar--maintenance { background:#2563eb; }
+    .report-trend__bar--fuel { background:#f59e0b; }
+    .report-trend__label { font-size:.68rem; color:#64748b; }
+    .report-legend { display:flex; gap:1rem; color:#64748b; font-size:.7rem; margin-top:.75rem; }
+    .report-legend i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:.3rem; }
+    @media(max-width:900px){.report-overview__cards{grid-template-columns:repeat(2,minmax(0,1fr));}.report-visuals{grid-template-columns:1fr}.report-chart--wide{grid-column:auto}}
+    @media(max-width:520px){.report-overview__cards{grid-template-columns:1fr}.report-overview__actions{width:100%}.report-overview__actions .maint-field{flex:1}.report-trend{overflow-x:auto;justify-content:start}}
+</style>
 
+<section class="maint-panel-card report-overview" aria-labelledby="generalized-report-title">
+    <div class="maint-panel-card__header report-overview__toolbar">
+        <div>
+            <h3 id="generalized-report-title" class="text-lg font-semibold">Generalized Fleet Report</h3>
+            <p class="text-sm text-gray-500">Consolidated fleet, compliance, maintenance, and fuel performance for {{ $overview['periodLabel'] }}.</p>
+        </div>
+        <form method="GET" action="{{ route('reports.index') }}" class="report-overview__actions">
+            <div class="maint-field">
+                <label for="overview-period" class="maint-field__label">Summary period</label>
+                <div class="maint-field__box maint-field__box--plain">
+                    <select id="overview-period" name="overview_period" onchange="this.form.submit()">
+                        <option value="monthly" @selected($overviewPeriod === 'monthly')>Monthly</option>
+                        <option value="quarterly" @selected($overviewPeriod === 'quarterly')>Quarterly</option>
+                        <option value="yearly" @selected($overviewPeriod === 'yearly')>Yearly</option>
+                        <option value="all" @selected($overviewPeriod === 'all')>All Time</option>
+                    </select>
+                </div>
+            </div>
+            <a href="{{ route('reports.general.pdf', ['period' => $overviewPeriod]) }}" class="maint-btn-submit" aria-label="Download generalized report as PDF">
+                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
+                Download PDF
+            </a>
+        </form>
+    </div>
+    <div class="maint-panel-card__body">
+        <div class="report-overview__cards">
+            <article class="report-stat"><div class="report-stat__label">Fleet</div><div class="report-stat__value">{{ number_format($overview['fleet']['total']) }}</div><div class="report-stat__meta">{{ $overview['fleet']['serviceable'] }} serviceable · {{ $overview['fleet']['unserviceable'] }} unserviceable</div></article>
+            <article class="report-stat"><div class="report-stat__label">Maintenance cost</div><div class="report-stat__value">₱{{ number_format($overview['maintenance']['cost'], 2) }}</div><div class="report-stat__meta">{{ $overview['maintenance']['completed'] }} completed · {{ $overview['maintenance']['unpaid'] }} unpaid</div></article>
+            <article class="report-stat"><div class="report-stat__label">Fuel consumed</div><div class="report-stat__value">{{ number_format($overview['fuel']['liters'], 2) }} L</div><div class="report-stat__meta">₱{{ number_format($overview['fuel']['cost'], 2) }} recorded expense</div></article>
+            <article class="report-stat"><div class="report-stat__label">Compliance attention</div><div class="report-stat__value">{{ array_sum($overview['compliance']) }}</div><div class="report-stat__meta">Expired or due within one month</div></article>
+        </div>
+
+        <div class="report-visuals">
+            <article class="report-chart">
+                <h4 class="report-chart__title">Fleet by vehicle type</h4>
+                @foreach($overview['vehicleTypes'] as $label => $item)
+                    <div class="report-bar-row"><span>{{ $label }}</span><div class="report-bar-track"><div class="report-bar-fill" style="width:{{ $item['percent'] }}%"></div></div><strong>{{ $item['count'] }}</strong></div>
+                @endforeach
+            </article>
+            <article class="report-chart">
+                <h4 class="report-chart__title">Top assigned offices / departments</h4>
+                @forelse($overview['departments'] as $label => $item)
+                    <div class="report-bar-row"><span title="{{ $label }}">{{ \Illuminate\Support\Str::limit($label, 22) }}</span><div class="report-bar-track"><div class="report-bar-fill" style="width:{{ $item['percent'] }}%"></div></div><strong>{{ $item['count'] }}</strong></div>
+                @empty
+                    <p class="text-sm text-gray-500">No assigned vehicle data.</p>
+                @endforelse
+            </article>
+            <article class="report-chart report-chart--wide">
+                <h4 class="report-chart__title">Six-month operating cost trend</h4>
+                <div class="report-trend">
+                    @foreach($overview['monthlyTrend'] as $month)
+                        <div class="report-trend__month" title="Maintenance: ₱{{ number_format($month['maintenance'], 2) }}; Fuel: ₱{{ number_format($month['fuel'], 2) }}">
+                            <div class="report-trend__bars"><span class="report-trend__bar report-trend__bar--maintenance" style="height:{{ $month['maintenancePercent'] }}%"></span><span class="report-trend__bar report-trend__bar--fuel" style="height:{{ $month['fuelPercent'] }}%"></span></div>
+                            <span class="report-trend__label">{{ $month['label'] }}</span>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="report-legend"><span><i style="background:#2563eb"></i>Maintenance</span><span><i style="background:#f59e0b"></i>Fuel</span></div>
+            </article>
+        </div>
+    </div>
+</section>
+@endif
+
+
+@unless(auth()->user()->hasRole('admin'))
 <div class="maint-panel-card max-w-4xl">
     <div class="maint-panel-card__header flex items-center space-x-3">
     <div class="maint-form-card__icon" aria-hidden="true">
@@ -253,4 +348,5 @@
         }
     }
 </script>
+@endunless
 @endsection

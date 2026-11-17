@@ -214,6 +214,7 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin,staff1,staff2')->group(function (): void {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/preview/{type}', [ReportController::class, 'preview'])->middleware('throttle:60,1')->name('reports.preview');
+        Route::get('/reports/general/pdf', [ReportController::class, 'generalizedPdf'])->middleware(['role:admin', 'throttle:10,1'])->name('reports.general.pdf');
         Route::get('/reports/{type}', [ReportController::class, 'export'])->middleware('throttle:10,1')->name('reports.export');
     });
 
