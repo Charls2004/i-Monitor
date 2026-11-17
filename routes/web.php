@@ -34,15 +34,15 @@ Route::get('/storage/{category}/{path}', fn () => abort(404))
     ->where('path', '.*');
 
 Route::redirect('/', '/login');
-Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->name('vehicle.profile');
-Route::get('/vehicle/{vehicle}/qr-download', [VehicleController::class, 'downloadQr'])->name('vehicle.qr.download');
+Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->middleware('throttle:60,1')->name('vehicle.profile');
+Route::get('/vehicle/{vehicle}/qr-download', [VehicleController::class, 'downloadQr'])->middleware('throttle:30,1')->name('vehicle.qr.download');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
-    Route::post('/login', [LoginController::class, 'login'])->name('login.attempt');
+    Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:10,1')->name('login.attempt');
 
     Route::get('/forgot-password', [\App\Http\Controllers\Auth\ForgotPasswordController::class, 'showForm'])->name('password.request');
-    Route::post('/forgot-password', [\App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendResetLink'])->name('password.email');
+    Route::post('/forgot-password', [\App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
 });
 
 Route::middleware('auth')->group(function (): void {
@@ -93,7 +93,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
         Route::get('/vehicles/archived', [VehicleController::class, 'archived'])->name('vehicles.archived');
         Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
-        Route::post('/vehicles/ocr/extract', [OcrController::class, 'extractRegistration'])->name('vehicles.ocr.extract');
+        Route::post('/vehicles/ocr/extract', [OcrController::class, 'extractRegistration'])->middleware('throttle:10,1')->name('vehicles.ocr.extract');
         Route::get('/vehicles/{vehicle}/edit', [VehicleController::class, 'edit'])->name('vehicles.edit');
         Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
         Route::delete('/vehicles/{vehicle}', [VehicleController::class, 'destroy'])->name('vehicles.destroy');
@@ -201,8 +201,8 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/assets/{vehicle}', [FuelAssetController::class, 'update'])->name('assets.update');
 
         Route::get('/reports', [FuelReportController::class, 'index'])->name('reports.index');
-        Route::get('/reports/preview', [FuelReportController::class, 'preview'])->name('reports.preview');
-        Route::get('/reports/excel', [FuelReportController::class, 'excel'])->name('reports.excel');
+        Route::get('/reports/preview', [FuelReportController::class, 'preview'])->middleware('throttle:60,1')->name('reports.preview');
+        Route::get('/reports/excel', [FuelReportController::class, 'excel'])->middleware('throttle:10,1')->name('reports.excel');
 
         Route::get('/withdrawal-slip/{withdrawalSlip}/review', [WithdrawalSlipController::class, 'review'])->name('withdrawal-slip.review');
         Route::patch('/withdrawal-slip/{withdrawalSlip}/approve', [WithdrawalSlipController::class, 'approve'])->name('withdrawal-slip.approve');
@@ -213,8 +213,8 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('role:admin,staff1,staff2')->group(function (): void {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
-        Route::get('/reports/preview/{type}', [ReportController::class, 'preview'])->name('reports.preview');
-        Route::get('/reports/{type}', [ReportController::class, 'export'])->name('reports.export');
+        Route::get('/reports/preview/{type}', [ReportController::class, 'preview'])->middleware('throttle:60,1')->name('reports.preview');
+        Route::get('/reports/{type}', [ReportController::class, 'export'])->middleware('throttle:10,1')->name('reports.export');
     });
 
     // ── Driver: self-service vehicle assets ──────────────────────────────────
