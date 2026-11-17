@@ -71,6 +71,12 @@
             const controller = new AbortController();
             const requestUrl = buildRequestUrl();
             activeRequest = controller;
+            const loadingResults = document.querySelector(resultsSelector);
+
+            if (loadingResults) {
+                loadingResults.classList.add('im-async-loading');
+                loadingResults.setAttribute('aria-busy', 'true');
+            }
 
             try {
                 const response = await fetch(requestUrl.toString(), {
@@ -115,7 +121,14 @@
                     console.error('Live search could not update the results.', error);
                 }
             } finally {
-                if (currentRequest === requestNumber) activeRequest = null;
+                if (currentRequest === requestNumber) {
+                    activeRequest = null;
+                    const loadingResults = document.querySelector(resultsSelector);
+                    if (loadingResults) {
+                        loadingResults.classList.remove('im-async-loading');
+                        loadingResults.removeAttribute('aria-busy');
+                    }
+                }
             }
         }
 

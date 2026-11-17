@@ -395,20 +395,10 @@
             <h2 class="text-2xl font-bold text-gray-900">Vehicles Directory</h2>
             <p class="text-sm text-gray-500">Manage fleet vehicles, classifications, and view statuses.</p>
         </div>
-        <div class="im-page-header__actions">
-            <a href="{{ route('vehicles.archived') }}" class="maint-btn-action">
-                @include('partials.action-icons', ['name' => 'archive'])
-                <span>Archived</span>
-            </a>
-            <button type="button" id="openAddVehicleModal" class="maint-btn-inline whitespace-nowrap flex-shrink-0">
-                @include('partials.action-icons', ['name' => 'add'])
-                Add New Vehicle
-            </button>
-        </div>
     </div>
 
     <div class="im-page-action-row">
-        <div class="flex flex-col sm:flex-row flex-wrap items-start sm:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row flex-wrap items-start sm:items-center justify-start gap-3">
             <div class="w-full sm:w-auto flex-1 sm:flex-none">
                 @include('partials.list-filter-open', [
                     'action' => route('vehicles.index'),
@@ -442,6 +432,16 @@
                     'liveSearch' => true,
                     'showArchiveButton' => false,
                 ])
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <a href="{{ route('vehicles.archived') }}" class="maint-btn-action whitespace-nowrap flex-shrink-0">
+                    @include('partials.action-icons', ['name' => 'archive'])
+                    <span>Archived</span>
+                </a>
+                <button type="button" id="openAddVehicleModal" class="maint-btn-inline whitespace-nowrap flex-shrink-0">
+                    @include('partials.action-icons', ['name' => 'add'])
+                    Add New Vehicle
+                </button>
             </div>
         </div>
     </div>

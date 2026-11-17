@@ -16,9 +16,6 @@ class MonthlyFuelConsumptionWorkbookExport implements WithMultipleSheets
         return [
             new MonthlyFuelConsumptionSheet($this->report, 'liters'),
             new MonthlyFuelConsumptionSheet($this->report, 'cost'),
-            new FuelDepartmentSummarySheet('Cost by Charged To', $this->report['cost_by_charged_to'] ?? []),
-            new FuelDepartmentSummarySheet('Requesting Dept Activity', $this->report['activity_by_requesting_department'] ?? []),
-            new FuelDepartmentSummarySheet('Driver Lending', $this->report['driver_lending_by_home_department'] ?? []),
         ];
     }
 }

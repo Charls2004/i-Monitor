@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\FuelStaffAsset;
+use App\Models\FuelServiceCategory;
 use App\Models\Vehicle;
 use App\Services\VehicleAssignmentService;
 use App\Support\FuelServiceCategories;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class FuelAssetController extends FuelController
@@ -102,15 +104,14 @@ class FuelAssetController extends FuelController
             ->sortBy(fn (Vehicle $v) => $v->fuel_identifier)
             ->values();
 
-        $dbCategories = Vehicle::query()->whereNotNull('fuel_service_category')->pluck('fuel_service_category')->toArray();
-        $allCategories = array_unique(array_merge(FuelServiceCategories::all(), $dbCategories));
-        sort($allCategories);
+        $allCategories = FuelServiceCategory::query()->orderBy('name')->get();
 
         return view('fuel.assets.index', [
             'managedAssets' => $managedAssets,
             'availableAssets' => $availableAssets,
             'categoryCounts' => $categoryCounts,
-            'categories' => $allCategories,
+            'categories' => $allCategories->pluck('name')->all(),
+            'categoryRecords' => $allCategories,
             'search' => $search ?? '',
             'sort' => $sort,
             'categoryFilter' => $categoryFilter,
@@ -223,6 +224,49 @@ class FuelAssetController extends FuelController
         return back()->with('success', $message);
     }
 
+    public function storeCategory(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+        ]);
+
+        $name = preg_replace('/\s+/u', ' ', trim($validated['name']));
+        $exists = FuelServiceCategory::query()
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+            ->exists();
+
+        if ($exists) {
+            return back()
+                ->withErrors(['name' => 'That fuel service category already exists.'])
+                ->with('open_uncategorized_modal', true);
+        }
+
+        FuelServiceCategory::create(['name' => $name]);
+
+        return back()
+            ->with('success', "Fuel service category {$name} added.")
+            ->with('open_uncategorized_modal', true);
+    }
+
+    public function destroyCategory(FuelServiceCategory $fuelServiceCategory)
+    {
+        if ($fuelServiceCategory->name === FuelServiceCategories::MACHINERY) {
+            return back()->with('error', 'The Machinery category is required by the system and cannot be removed.');
+        }
+
+        DB::transaction(function () use ($fuelServiceCategory): void {
+            Vehicle::query()
+                ->where('fuel_service_category', $fuelServiceCategory->name)
+                ->update(['fuel_service_category' => null]);
+
+            $fuelServiceCategory->delete();
+        });
+
+        return back()
+            ->with('success', 'Fuel service category removed. Affected assets are now uncategorized.')
+            ->with('open_uncategorized_modal', true);
+    }
+
     /**
      * Check if the current user manages a given vehicle (without throwing).
      */
@@ -234,7 +278,7 @@ class FuelAssetController extends FuelController
     public function create()
     {
         return view('fuel.assets.create', [
-            'categories' => FuelServiceCategories::all(),
+            'categories' => FuelServiceCategory::query()->orderBy('name')->pluck('name')->all(),
         ]);
     }
 
@@ -304,7 +348,7 @@ class FuelAssetController extends FuelController
         $this->ensureManagesVehicle($request, $vehicle->vehicle_id);
 
         $canEditAll = $request->user()->hasRole('admin');
-        $allCategories = FuelServiceCategories::all();
+        $allCategories = FuelServiceCategory::query()->orderBy('name')->pluck('name')->all();
 
         if ($canEditAll) {
             $dbCategories = Vehicle::query()->whereNotNull('fuel_service_category')->pluck('fuel_service_category')->toArray();
@@ -330,7 +374,7 @@ class FuelAssetController extends FuelController
                     'fuel_service_category' => [
                         'required',
                         'string',
-                        Rule::in(FuelServiceCategories::all()),
+                        Rule::exists('fuel_service_categories', 'name'),
                     ],
                 ]
             )->validate();

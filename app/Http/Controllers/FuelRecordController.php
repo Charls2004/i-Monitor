@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\FuelRecord;
 use App\Models\FuelDocument;
+use App\Models\FuelReceipt;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\Vehicle;
 use App\Models\ActivityLog;
@@ -38,7 +39,7 @@ class FuelRecordController extends FuelController
         $search = $request->input('search');
         $sort = $request->input('sort', 'newest');
 
-        $query = FuelRecord::with(['vehicle', 'documents'])
+        $query = FuelRecord::with(['vehicle', 'documents', 'receipt'])
             ->where('is_archived', $archived);
 
         if ($user->hasRole('driver')) {
@@ -47,14 +48,22 @@ class FuelRecordController extends FuelController
 
         if ($user->hasRole('department_head')) {
             $deptUserIds = \App\Models\User::where('department', $user->department)->pluck('user_id')->all();
-            $query->whereIn('user_id', $deptUserIds);
+            $query->where(function ($departmentRecords) use ($user, $deptUserIds): void {
+                $departmentRecords->whereIn('user_id', $deptUserIds);
+
+                if ($user->department_id) {
+                    $departmentRecords->orWhereHas('sourceSlip', function ($slipQuery) use ($user): void {
+                        $slipQuery->where('requesting_department_id', $user->department_id);
+                    });
+                }
+            });
         }
 
-        if ($year) $query->where('record_year', $year);
-        if ($month) $query->where('record_month', (int) $month);
+        if ($year) $query->whereHas('receipt', fn ($receipt) => $receipt->whereYear('receipt_date', $year));
+        if ($month) $query->whereHas('receipt', fn ($receipt) => $receipt->whereMonth('receipt_date', (int) $month));
         
-        if ($startDate) $query->where('transaction_date', '>=', $startDate);
-        if ($endDate) $query->where('transaction_date', '<=', $endDate);
+        if ($startDate) $query->whereHas('receipt', fn ($receipt) => $receipt->where('receipt_date', '>=', $startDate));
+        if ($endDate) $query->whereHas('receipt', fn ($receipt) => $receipt->where('receipt_date', '<=', $endDate));
 
         if ($vehicleId) {
             $this->ensureManagesVehicle($request, (int) $vehicleId);
@@ -78,18 +87,19 @@ class FuelRecordController extends FuelController
         }
 
         if ($statusFilter === 'complete') {
-            $query->where('liters', '>', 0)->whereNotNull('vehicle_id');
+            $query->whereHas('receipt', fn ($receipt) => $receipt->where('liters', '>', 0));
         } elseif ($statusFilter === 'incomplete') {
             $query->where(function ($statusQuery) {
-                $statusQuery->where('liters', '<=', 0)->orWhereNull('vehicle_id');
+                $statusQuery->whereDoesntHave('receipt')
+                    ->orWhereHas('receipt', fn ($receipt) => $receipt->whereNull('liters')->orWhere('liters', '<=', 0));
             });
         }
 
         switch ($sort) {
-            case 'oldest': $query->orderBy('transaction_date', 'asc')->orderBy('created_at', 'asc'); break;
-            case 'liters': $query->orderBy('liters', 'desc'); break;
-            case 'amount': $query->orderBy('expense_amount', 'desc'); break;
-            case 'date': $query->orderBy('transaction_date', 'desc'); break;
+            case 'oldest': $query->orderBy(FuelReceipt::select('receipt_date')->whereColumn('fuel_receipts.fuel_record_id', 'fuel_records.fuel_record_id'), 'asc')->orderBy('created_at', 'asc'); break;
+            case 'liters': $query->orderBy(FuelReceipt::select('liters')->whereColumn('fuel_receipts.fuel_record_id', 'fuel_records.fuel_record_id'), 'desc'); break;
+            case 'amount': $query->orderBy(FuelReceipt::select('amount')->whereColumn('fuel_receipts.fuel_record_id', 'fuel_records.fuel_record_id'), 'desc'); break;
+            case 'date': $query->orderBy(FuelReceipt::select('receipt_date')->whereColumn('fuel_receipts.fuel_record_id', 'fuel_records.fuel_record_id'), 'desc'); break;
             case 'identifier':
                 $query->orderBy(
                     Vehicle::selectRaw("COALESCE(NULLIF(plate_number, ''), NULLIF(engine_number, ''), NULLIF(serial_number, ''), NULLIF(body_number, ''), NULLIF(specifications, ''), '')")
@@ -102,7 +112,7 @@ class FuelRecordController extends FuelController
                         ->whereColumn('vehicles.vehicle_id', 'fuel_records.vehicle_id')
                 );
                 break;
-            default: $query->orderBy('transaction_date', 'desc')->orderBy('created_at', 'desc'); break;
+            default: $query->orderBy(FuelReceipt::select('receipt_date')->whereColumn('fuel_receipts.fuel_record_id', 'fuel_records.fuel_record_id'), 'desc')->orderBy('created_at', 'desc'); break;
         }
 
         $records = $query->paginate(20)->withQueryString();
@@ -171,11 +181,24 @@ class FuelRecordController extends FuelController
         }
 
         if (!empty($wsPrefill['id'])) {
-            $sourceSlip = FuelWithdrawalSlip::find($wsPrefill['id']);
-            if ($sourceSlip?->fuel_record_id) {
+            $sourceSlip = FuelWithdrawalSlip::availableForRecord()->find($wsPrefill['id']);
+            if (! $sourceSlip) {
                 return redirect()->route('fuel.withdrawal-slip.index')
-                    ->with('error', 'This withdrawal slip has already been used in a fuel record.');
+                    ->with('error', 'This withdrawal slip must be approved and unused.');
             }
+
+            $wsPrefill = [
+                'id' => $sourceSlip->getKey(),
+                'slip_number' => $sourceSlip->slip_number,
+                'date' => $sourceSlip->date?->format('Y-m-d'),
+                'charged_to' => $sourceSlip->charged_to,
+                'driver_name' => $sourceSlip->driver_name,
+                'plate_number' => $sourceSlip->plate_number,
+                'quantity' => $sourceSlip->quantity,
+                'unit' => $sourceSlip->unit,
+                'particulars' => $sourceSlip->particulars,
+                'approved_by' => $sourceSlip->approved_by,
+            ];
         }
 
         $prefillVehicleId = null;
@@ -196,6 +219,13 @@ class FuelRecordController extends FuelController
     {
         if ($request->user()->hasRole('driver') || $request->user()->hasRole('department_head')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        $sourceSlip = null;
+        if ($request->filled('source_withdrawal_slip_id')) {
+            $sourceSlip = FuelWithdrawalSlip::availableForRecord()
+                ->findOrFail($request->integer('source_withdrawal_slip_id'));
+            $this->applySourceSlipConstraints($request, $sourceSlip, includeVehicle: true);
         }
 
         $wsDate = $request->input('withdrawal_slip.date') ?: ($request->input('receipt.receipt_date') ?: now()->format('Y-m-d'));
@@ -308,6 +338,11 @@ class FuelRecordController extends FuelController
     {
         $this->ensureOwnsFuelRecord($request, $fuelRecord);
         $this->ensureManagesVehicle($request, $fuelRecord->vehicle_id);
+
+        $fuelRecord->loadMissing('sourceSlip');
+        if ($fuelRecord->sourceSlip) {
+            $this->applySourceSlipConstraints($request, $fuelRecord->sourceSlip, includeVehicle: false);
+        }
 
         $wsDate = $request->input('withdrawal_slip.date') ?: ($request->input('receipt.receipt_date') ?: now()->format('Y-m-d'));
         try {
@@ -554,5 +589,50 @@ class FuelRecordController extends FuelController
         }
 
         return null;
+    }
+
+    private function applySourceSlipConstraints(Request $request, FuelWithdrawalSlip $slip, bool $includeVehicle): void
+    {
+        $slipData = array_merge($request->input('withdrawal_slip', []), [
+            'slip_number' => $slip->slip_number,
+            'date' => $slip->date?->format('Y-m-d'),
+            'charged_to' => $slip->charged_to,
+            'driver_name' => $slip->driver_name,
+            'plate_number' => $slip->plate_number,
+            'approved_by' => $slip->approved_by,
+            'quantity' => $slip->quantity,
+            'unit' => $slip->unit,
+            'particulars' => $slip->particulars,
+        ]);
+        $tripData = array_merge($request->input('trip_ticket', []), [
+            'driver_name' => $slip->driver_name,
+            'plate_number' => $slip->plate_number,
+            'gas_issued_b' => $slip->quantity,
+        ]);
+
+        $authoritative = [
+            'source_withdrawal_slip_id' => $slip->getKey(),
+            'withdrawal_slip' => $slipData,
+            'trip_ticket' => $tripData,
+            'liters' => $slip->quantity,
+            'transaction_date' => $slip->date?->format('Y-m-d'),
+        ];
+
+        if ($includeVehicle) {
+            $managedVehicles = $request->user()->hasRole('admin')
+                ? Vehicle::query()->get()
+                : $request->user()->managedFuelAssets()->get();
+            $vehicleId = $this->resolveVehicleIdFromPlate($slip->plate_number, $managedVehicles);
+
+            if (! $vehicleId) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'vehicle_id' => 'The approved withdrawal slip vehicle could not be matched to a managed asset.',
+                ]);
+            }
+
+            $authoritative['vehicle_id'] = $vehicleId;
+        }
+
+        $request->merge($authoritative);
     }
 }

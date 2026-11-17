@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DriverVehicleAssignment;
 use App\Models\Department;
 use App\Models\ActivityLog;
+use App\Models\FuelStaffAsset;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\FuelWithdrawalSlipRevision;
 use App\Models\User;
@@ -150,6 +151,10 @@ class WithdrawalSlipController extends FuelController
             });
         }
 
+        $approvedCount = $user->hasAnyRole(['admin', 'fuel_staff'])
+            ? FuelWithdrawalSlip::query()->standalone()->active()->where('status', 'approved')->count()
+            : (clone $query)->where('status', 'approved')->count();
+
         $statusCounts = [
             'all' => (clone $query)->count(),
             'pending_dept_head' => (clone $query)->where(function ($statusQuery): void {
@@ -166,7 +171,7 @@ class WithdrawalSlipController extends FuelController
                             ->whereDoesntHave('creator', fn ($creatorQuery) => $creatorQuery->where('role', 'driver'));
                     });
             })->count(),
-            'approved' => (clone $query)->where('status', 'approved')->count(),
+            'approved' => $approvedCount,
             'declined' => (clone $query)->whereIn('status', ['declined', 'rejected'])->count(),
         ];
 
@@ -470,6 +475,25 @@ class WithdrawalSlipController extends FuelController
             'approved_by' => $user->name,
             'resubmitted_at' => null,
         ]);
+
+        if ($user->hasRole('fuel_staff')) {
+            $vehicle = Vehicle::query()
+                ->where('plate_number', $withdrawalSlip->plate_number)
+                ->orWhere('engine_number', $withdrawalSlip->plate_number)
+                ->orWhere('serial_number', $withdrawalSlip->plate_number)
+                ->orWhere('body_number', $withdrawalSlip->plate_number)
+                ->first();
+
+            if ($vehicle) {
+                FuelStaffAsset::firstOrCreate(
+                    [
+                        'user_id' => $user->user_id,
+                        'vehicle_id' => $vehicle->vehicle_id,
+                    ],
+                    ['assigned_by_user_id' => $user->user_id],
+                );
+            }
+        }
 
         app(FuelWorkflowNotificationService::class)->final($withdrawalSlip->fresh(), 'approved', $user);
 

@@ -17,7 +17,7 @@
         <button type="button" id="openAssignAssetModal" class="maint-btn-submit" style="background-color: #0369a1; border-color: #0369a1; white-space: nowrap;">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="inline-block mr-1"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg> Add to Managed List
         </button>
-        <button type="button" id="openAddAssetModal" class="maint-btn-submit" style="white-space: nowrap;">Add Vehicle / Machinery</button>
+        <button type="button" id="openAddAssetModal" class="maint-btn-submit" style="white-space: nowrap;">Add Machinery</button>
     </div>
 </div>
 
@@ -491,6 +491,32 @@ function closeAssetDetail() {
                 <button type="button" id="closeUncategorizedModal" class="maint-modal__close" aria-label="Close">
                     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
+            </div>
+        </div>
+
+        <div class="border-b border-gray-200 bg-gray-50 px-5 py-3">
+            <div class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-600">Manage Fuel Service Categories</div>
+            <form method="POST" action="{{ route('fuel.assets.categories.store') }}" class="flex items-center gap-2">
+                @csrf
+                <input type="text" name="name" maxlength="255" required placeholder="Add a new category"
+                       class="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                <button type="submit" class="maint-btn-confirm whitespace-nowrap">Add Category</button>
+            </form>
+            <div class="mt-3 flex flex-wrap gap-2">
+                @foreach($categoryRecords as $categoryRecord)
+                    <span class="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700">
+                        {{ $categoryRecord->name }}
+                        @if($categoryRecord->name !== \App\Support\FuelServiceCategories::MACHINERY)
+                            <form method="POST" action="{{ route('fuel.assets.categories.destroy', $categoryRecord) }}"
+                                  class="confirm-action inline-flex"
+                                  data-confirm="Remove this category? Assets currently using it will become uncategorized.">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="ml-0.5 text-red-500 hover:text-red-700" title="Remove {{ $categoryRecord->name }}" aria-label="Remove {{ $categoryRecord->name }}">&times;</button>
+                            </form>
+                        @endif
+                    </span>
+                @endforeach
             </div>
         </div>
 

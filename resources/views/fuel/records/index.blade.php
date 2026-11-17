@@ -155,7 +155,9 @@
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount (₱)</th>
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Price/L</th>
                     <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Docs Status</th>
-                    <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Approval</th>
+                    @unless(auth()->user()->hasRole('department_head'))
+                        <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Approval</th>
+                    @endunless
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
             </thead>
@@ -163,16 +165,17 @@
                 @forelse($records as $record)
                     <tr>
                         <td class="px-3 py-3 text-sm">
-                            <div class="font-medium">{{ $record->transaction_date ? $record->transaction_date->format('M d, Y') : 'N/A' }}</div>
+                            <div class="font-medium">{{ $record->receipt?->receipt_date?->format('M d, Y') ?? 'N/A' }}</div>
                             <div class="text-xs text-gray-500">Rep: {{ $record->period_label }}</div>
                         </td>
                         <td class="px-3 py-3 text-sm">
                             <div class="font-medium text-gray-900 break-words">{{ $record->vehicle?->vehicle_display_identifier }}</div>
                             <div class="text-xs text-gray-500">{{ $record->vehicle?->fuel_service_category }}</div>
                         </td>
-                        <td class="px-3 py-3 text-sm text-right font-medium text-blue-600">{{ number_format($record->liters, 2) }} L</td>
-                        <td class="px-3 py-3 text-sm text-right font-medium text-green-600">₱{{ number_format($record->expense_amount, 2) }}</td>
+                        <td class="px-3 py-3 text-sm text-right font-medium text-blue-600">{{ number_format($record->receipt_liters, 2) }} L</td>
+                        <td class="px-3 py-3 text-sm text-right font-medium text-green-600">₱{{ number_format($record->receipt_amount, 2) }}</td>
                         <td class="px-3 py-3 text-sm text-right text-gray-600">₱{{ number_format($record->price_per_liter, 2) }}</td>
+                        @unless(auth()->user()->hasRole('department_head'))
                         <td class="px-3 py-3 text-sm text-center">
                             @php
                                 $status = $record->record_status;
@@ -182,6 +185,7 @@
                                 {{ $status }}
                             </span>
                         </td>
+                        @endunless
                         <td class="px-3 py-3 text-sm text-center">
                             @php
                                 $appStatus = $record->approval_status ?? 'pending';
@@ -208,7 +212,7 @@
                                 </a>
                                 @endif
                                 
-                                @if(auth()->user()->hasRole('fuel_staff') || (auth()->user()->hasRole('driver') && !$record->isApproved() && !$record->isPending()))
+                                @if(auth()->user()->hasAnyRole(['fuel_staff', 'department_head']) || (auth()->user()->hasRole('driver') && !$record->isApproved() && !$record->isPending()))
                                 <form method="POST" action="{{ route('fuel.records.archive', $record) }}" class="inline-block confirm-action"
                                       data-confirm-title="Archive this report?"
                                       data-confirm-message="You can find it later under Archived."
@@ -223,7 +227,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-6 py-8 text-sm text-gray-500 text-center">No fuel records match your filters.</td></tr>
+                    <tr><td colspan="{{ auth()->user()->hasRole('department_head') ? 7 : 8 }}" class="px-6 py-8 text-sm text-gray-500 text-center">No fuel records match your filters.</td></tr>
                 @endforelse
             </tbody>
         </table>

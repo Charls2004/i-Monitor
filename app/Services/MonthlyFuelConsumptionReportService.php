@@ -80,8 +80,6 @@ class MonthlyFuelConsumptionReportService
         $count = (int) $rows->sum('transaction_count');
         $completeCount = (int) $rows->sum('complete_count');
 
-        $departmentBreakdowns = $this->departmentBreakdowns($user, $filters);
-
         return [
             'filters' => $filters,
             'categories' => $categories,
@@ -100,37 +98,6 @@ class MonthlyFuelConsumptionReportService
             'has_uncategorized' => collect($categories)->contains(
                 fn (array $category): bool => $category['name'] === 'UNCATEGORIZED'
             ),
-            ...$departmentBreakdowns,
-        ];
-    }
-
-    private function departmentBreakdowns(User $user, array $filters): array
-    {
-        $base = DB::table('fuel_records')
-            ->leftJoin('fuel_withdrawal_slips', 'fuel_withdrawal_slips.fuel_withdrawal_slip_id', '=', 'fuel_records.slip_id')
-            ->leftJoin('departments as requesting_departments', 'requesting_departments.department_id', '=', 'fuel_withdrawal_slips.requesting_department_id')
-            ->leftJoin('departments as home_departments', 'home_departments.department_id', '=', 'fuel_withdrawal_slips.driver_home_department_id')
-            ->where('fuel_records.user_id', $user->user_id)->where('fuel_records.is_archived', false);
-
-        if (! $filters['has_date_range']) {
-            if ($filters['year']) $base->where('fuel_records.record_year', $filters['year']);
-            if ($filters['month']) $base->where('fuel_records.record_month', $filters['month']);
-        }
-        if ($filters['start_date']) $base->where('fuel_records.transaction_date', '>=', $filters['start_date']);
-        if ($filters['end_date']) $base->where('fuel_records.transaction_date', '<=', $filters['end_date']);
-
-        $group = function ($query, string $expression): array {
-            return $query->selectRaw("COALESCE({$expression}, 'UNRESOLVED') as label")
-                ->selectRaw('COUNT(fuel_records.fuel_record_id) as activity_count')
-                ->selectRaw('COALESCE(SUM(fuel_records.expense_amount), 0) as cost')
-                ->groupByRaw($expression)->orderBy('label')->get()
-                ->map(fn ($row) => ['label' => $row->label, 'activity_count' => (int) $row->activity_count, 'cost' => (float) $row->cost])->all();
-        };
-
-        return [
-            'cost_by_charged_to' => $group(clone $base, 'fuel_records.charged_to'),
-            'activity_by_requesting_department' => $group(clone $base, 'requesting_departments.name'),
-            'driver_lending_by_home_department' => $group(clone $base, 'home_departments.name'),
         ];
     }
 
@@ -173,6 +140,10 @@ class MonthlyFuelConsumptionReportService
      */
     private function aggregateQuery(User $user, array $filters): Builder
     {
+        $monthExpression = DB::getDriverName() === 'sqlite'
+            ? "CAST(strftime('%m', fuel_receipts.receipt_date) AS INTEGER)"
+            : 'MONTH(fuel_receipts.receipt_date)';
+
         $query = Vehicle::query()
             ->join('fuel_staff_assets', function (JoinClause $join) use ($user): void {
                 $join->on('fuel_staff_assets.vehicle_id', '=', 'vehicles.vehicle_id')
@@ -182,22 +153,16 @@ class MonthlyFuelConsumptionReportService
                 $join->on('fuel_records.vehicle_id', '=', 'vehicles.vehicle_id')
                     ->where('fuel_records.user_id', '=', $user->user_id)
                     ->where('fuel_records.is_archived', '=', false);
+            })
+            ->leftJoin('fuel_receipts', function (JoinClause $join) use ($filters): void {
+                $join->on('fuel_receipts.fuel_record_id', '=', 'fuel_records.fuel_record_id');
 
                 if (! $filters['has_date_range']) {
-                    if ($filters['year']) {
-                        $join->where('fuel_records.record_year', '=', $filters['year']);
-                    }
-                    if ($filters['month']) {
-                        $join->where('fuel_records.record_month', '=', $filters['month']);
-                    }
+                    if ($filters['year']) $join->whereYear('fuel_receipts.receipt_date', '=', $filters['year']);
+                    if ($filters['month']) $join->whereMonth('fuel_receipts.receipt_date', '=', $filters['month']);
                 }
-
-                if ($filters['start_date']) {
-                    $join->where('fuel_records.transaction_date', '>=', $filters['start_date']);
-                }
-                if ($filters['end_date']) {
-                    $join->where('fuel_records.transaction_date', '<=', $filters['end_date']);
-                }
+                if ($filters['start_date']) $join->where('fuel_receipts.receipt_date', '>=', $filters['start_date']);
+                if ($filters['end_date']) $join->where('fuel_receipts.receipt_date', '<=', $filters['end_date']);
             });
 
         if ($filters['category']) {
@@ -225,12 +190,12 @@ class MonthlyFuelConsumptionReportService
                 'vehicles.body_number',
                 'vehicles.specifications',
                 'vehicles.classification_model',
-                'fuel_records.record_month as report_month',
             ])
-            ->selectRaw('COALESCE(SUM(fuel_records.liters), 0) as liters_total')
-            ->selectRaw('COALESCE(SUM(fuel_records.expense_amount), 0) as expense_total')
-            ->selectRaw('COUNT(fuel_records.fuel_record_id) as transaction_count')
-            ->selectRaw('SUM(CASE WHEN fuel_records.liters > 0 AND fuel_records.vehicle_id IS NOT NULL THEN 1 ELSE 0 END) as complete_count')
+            ->selectRaw("{$monthExpression} as report_month")
+            ->selectRaw('COALESCE(SUM(fuel_receipts.liters), 0) as liters_total')
+            ->selectRaw('COALESCE(SUM(fuel_receipts.amount), 0) as expense_total')
+            ->selectRaw('COUNT(fuel_receipts.fuel_receipt_id) as transaction_count')
+            ->selectRaw('SUM(CASE WHEN fuel_receipts.liters > 0 THEN 1 ELSE 0 END) as complete_count')
             ->groupBy([
                 'vehicles.vehicle_id',
                 'vehicles.fuel_service_category',
@@ -241,10 +206,10 @@ class MonthlyFuelConsumptionReportService
                 'vehicles.body_number',
                 'vehicles.specifications',
                 'vehicles.classification_model',
-                'fuel_records.record_month',
             ])
+            ->groupByRaw($monthExpression)
             ->orderBy('vehicles.vehicle_id')
-            ->orderBy('fuel_records.record_month');
+            ->orderByRaw($monthExpression);
     }
 
     private function dateOrNull(mixed $value): ?string

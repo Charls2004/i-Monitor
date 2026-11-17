@@ -183,6 +183,39 @@ class FuelManagementTest extends TestCase
         $this->assertEquals(60.0, $record->price_per_liter);
     }
 
+    public function test_fuel_records_listing_uses_receipt_values(): void
+    {
+        $fuelStaff = $this->createFuelStaff();
+        $vehicle = Vehicle::factory()->create();
+        FuelStaffAsset::create([
+            'user_id' => $fuelStaff->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'assigned_by_user_id' => $fuelStaff->user_id,
+        ]);
+        $record = FuelRecord::create([
+            'user_id' => $fuelStaff->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'record_year' => 2026,
+            'record_month' => 11,
+            'transaction_date' => '2026-11-15',
+            'liters' => 3,
+            'expense_amount' => 100,
+            'approval_status' => 'approved',
+        ]);
+        $record->receipt()->create([
+            'receipt_date' => '2026-10-20',
+            'liters' => 7.5,
+            'amount' => 300,
+        ]);
+
+        $this->actingAs($fuelStaff)->get(route('fuel.records.index'))
+            ->assertOk()
+            ->assertSee('Oct 20, 2026')
+            ->assertSee('7.50 L')
+            ->assertSee('300.00')
+            ->assertSee('40.00');
+    }
+
     public function test_fuel_staff_creating_on_behalf_notifies_head_and_driver(): void
     {
         $fuelStaff = $this->createFuelStaff();

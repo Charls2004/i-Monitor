@@ -227,6 +227,49 @@
             box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4) !important;
             transform: translateY(-1px);
         }
+
+        /* Shared loading feedback */
+        #im-page-progress {
+            position: fixed;
+            inset: 0 auto auto 0;
+            z-index: 10000;
+            width: 0;
+            height: 3px;
+            opacity: 0;
+            pointer-events: none;
+            background: linear-gradient(90deg, #2563eb, #60a5fa, #2563eb);
+            box-shadow: 0 0 10px rgba(37, 99, 235, .55);
+            transition: width .22s ease, opacity .18s ease;
+        }
+        #im-page-progress.is-active { opacity: 1; }
+        #im-page-progress.is-complete { width: 100% !important; opacity: 0; transition: width .16s ease, opacity .25s ease .12s; }
+        .im-loading-spinner {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            flex: 0 0 auto;
+            border: 2px solid currentColor;
+            border-right-color: transparent;
+            border-radius: 999px;
+            animation: im-loading-spin .7s linear infinite;
+        }
+        .im-is-submitting { cursor: wait !important; opacity: .78; }
+        .im-async-loading { position: relative; min-height: 6rem; pointer-events: none; }
+        .im-async-loading::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            background: linear-gradient(105deg, rgba(248,250,252,.72) 20%, rgba(219,234,254,.82) 40%, rgba(248,250,252,.72) 60%);
+            background-size: 220% 100%;
+            animation: im-loading-shimmer 1.15s linear infinite;
+        }
+        @keyframes im-loading-spin { to { transform: rotate(360deg); } }
+        @keyframes im-loading-shimmer { to { background-position: -220% 0; } }
+        @media (prefers-reduced-motion: reduce) {
+            #im-page-progress, #im-page-progress.is-complete { transition-duration: .01ms; }
+            .im-loading-spinner, .im-async-loading::after { animation: none; }
+        }
     </style>
 
     <link rel="stylesheet" href="{{ asset('css/imonitor-theme.css') }}?v={{ time() }}">
@@ -235,6 +278,7 @@
 </head>
 
 <body class="@yield('body_class', 'bg-[#F5F6F8]') text-gray-900 antialiased h-screen overflow-y-auto">
+<div id="im-page-progress" role="progressbar" aria-label="Loading page" aria-hidden="true"></div>
 
 <!-- Scripts for modals -->
 
@@ -893,6 +937,10 @@ document.addEventListener('keydown', function(e) {
         </svg>
         Registry
     </a>
+    <a href="{{ route('scanner.index') }}" class="{{ $navLink(request()->routeIs('scanner.*')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1v-2a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+        QR Code Scanner
+    </a>
     @endif
 
     {{-- ── Maintenance ──────────────────────────── --}}
@@ -947,13 +995,6 @@ document.addEventListener('keydown', function(e) {
     <a href="{{ route('notifications.index') }}" class="{{ $navLink(request()->routeIs('notifications.*')) }} relative">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
         <span class="flex-1 flex items-center justify-between">Reminders <span id="sidebar-notif-badge" class="text-white font-bold hidden ml-2"></span></span>
-    </a>
-    @endif
-
-    @if($role === 'staff1')
-    <a href="{{ route('scanner.index') }}" class="{{ $navLink(request()->routeIs('scanner.*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1v-2a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-        QR Code Scanner
     </a>
     @endif
 
@@ -1283,5 +1324,86 @@ document.addEventListener('keydown', function(e) {
     </div>
 </div>
 <script src="{{ asset('js/sticky-tables.js') }}"></script>
+<script>
+(function () {
+    'use strict';
+
+    const progress = document.getElementById('im-page-progress');
+    let progressTimer = null;
+
+    function startProgress() {
+        if (!progress) return;
+        window.clearTimeout(progressTimer);
+        progress.classList.remove('is-complete');
+        progress.classList.add('is-active');
+        progress.setAttribute('aria-hidden', 'false');
+        progress.style.width = '18%';
+        window.requestAnimationFrame(function () { progress.style.width = '72%'; });
+        progressTimer = window.setTimeout(function () { progress.style.width = '88%'; }, 900);
+    }
+
+    function finishProgress() {
+        if (!progress) return;
+        window.clearTimeout(progressTimer);
+        progress.classList.add('is-complete');
+        window.setTimeout(function () {
+            progress.classList.remove('is-active', 'is-complete');
+            progress.style.width = '0';
+            progress.setAttribute('aria-hidden', 'true');
+        }, 420);
+    }
+
+    function loadingText(button) {
+        if (button.dataset.loadingText) return button.dataset.loadingText;
+        const text = button.textContent.trim().toLowerCase();
+        if (text.includes('save') || text.includes('update')) return 'Saving...';
+        if (text.includes('delete') || text.includes('remove') || text.includes('archive')) return 'Processing...';
+        if (text.includes('download') || text.includes('export') || text.includes('generate')) return 'Generating...';
+        if (text.includes('login') || text.includes('sign in')) return 'Signing in...';
+        if (text.includes('add') || text.includes('create') || text.includes('submit')) return 'Submitting...';
+        return 'Processing...';
+    }
+
+    function markSubmitting(form) {
+        const button = form.querySelector('button[type="submit"], input[type="submit"]');
+        if (!button || button.dataset.noLoading !== undefined) return;
+
+        const label = loadingText(button);
+        button.disabled = true;
+        button.classList.add('im-is-submitting');
+        button.setAttribute('aria-busy', 'true');
+
+        if (button.tagName === 'INPUT') {
+            button.dataset.originalValue = button.value;
+            button.value = label;
+        } else {
+            button.dataset.originalHtml = button.innerHTML;
+            button.innerHTML = '<span class="im-loading-spinner" aria-hidden="true"></span><span>' + label + '</span>';
+        }
+    }
+
+    document.addEventListener('click', function (event) {
+        const link = event.target.closest('a[href]');
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (link.target === '_blank' || link.hasAttribute('download') || link.dataset.noLoading !== undefined) return;
+
+        const url = new URL(link.href, window.location.href);
+        if (!['http:', 'https:'].includes(url.protocol) || url.origin !== window.location.origin) return;
+        if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+        startProgress();
+    });
+
+    document.addEventListener('submit', function (event) {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || event.defaultPrevented || form.dataset.noLoading !== undefined || form.hasAttribute('data-live-search')) return;
+        markSubmitting(form);
+        startProgress();
+    });
+
+    window.addEventListener('pageshow', finishProgress);
+    window.addEventListener('pagehide', startProgress);
+    window.iMonitorLoading = { start: startProgress, finish: finishProgress };
+})();
+</script>
 </body>
 </html>

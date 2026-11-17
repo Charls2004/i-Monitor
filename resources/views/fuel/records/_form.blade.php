@@ -134,8 +134,11 @@
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Asset / Vehicle <span class="text-red-500">*</span></label>
-                    <div class="maint-field__box">
-                        <select name="vehicle_id" id="fuel_summary_vehicle_id" required>
+                    <div class="maint-field__box {{ $lockClass }}">
+                        @if($isWsLocked)
+                            <input type="hidden" name="vehicle_id" value="{{ old('vehicle_id', $record->vehicle_id ?? ($prefillVehicleId ?? '')) }}">
+                        @endif
+                        <select name="vehicle_id" id="fuel_summary_vehicle_id" required {{ $isWsLocked ? 'disabled' : '' }}>
                             <option value="">Select asset</option>
                             @foreach($managedVehicles as $v)
                                 @php
@@ -170,14 +173,14 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Name of Driver</label>
-                    <div class="maint-field__box">
-                        <input type="text" name="trip_ticket[driver_name]" value="{{ old('trip_ticket.driver_name', $record->tripTicket?->driver_name ?? ($wsPrefill['driver_name'] ?? '')) }}">
+                    <div class="maint-field__box {{ $lockClass }}">
+                        <input type="text" name="trip_ticket[driver_name]" value="{{ old('trip_ticket.driver_name', $record->tripTicket?->driver_name ?? ($wsPrefill['driver_name'] ?? '')) }}" {{ $lockAttr }}>
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Plate / Body / Engine Number</label>
-                    <div class="maint-field__box">
-                        <input type="text" name="trip_ticket[plate_number]" value="{{ old('trip_ticket.plate_number', $record->tripTicket?->plate_number ?? ($wsPrefill['plate_number'] ?? '')) }}">
+                    <div class="maint-field__box {{ $lockClass }}">
+                        <input type="text" name="trip_ticket[plate_number]" value="{{ old('trip_ticket.plate_number', $record->tripTicket?->plate_number ?? ($wsPrefill['plate_number'] ?? '')) }}" {{ $lockAttr }}>
                     </div>
                 </div>
             </div>
@@ -199,8 +202,8 @@
 
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Issued by office from stock (L)</label>
-                    <div class="maint-field__box">
-                        <input type="number" id="gas_b" name="trip_ticket[gas_issued_b]" value="{{ old('trip_ticket.gas_issued_b', $record->tripTicket?->gas_issued_b ?? ($wsPrefill['quantity'] ?? '')) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
+                    <div class="maint-field__box {{ $lockClass }}">
+                        <input type="number" id="gas_b" name="trip_ticket[gas_issued_b]" value="{{ old('trip_ticket.gas_issued_b', $record->tripTicket?->gas_issued_b ?? ($wsPrefill['quantity'] ?? '')) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00" {{ $lockAttr }}>
                     </div>
                 </div>
                 <div class="maint-field mb-0">

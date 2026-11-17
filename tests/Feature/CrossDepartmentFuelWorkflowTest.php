@@ -74,6 +74,115 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->assertDatabaseHas('fuel_records', ['slip_id' => $slip->getKey(), 'charged_to' => 'M.O']);
     }
 
+    public function test_staff_approval_adds_uncategorized_vehicle_to_managed_assets(): void
+    {
+        $staff = $this->user('fuel_staff');
+        $driver = $this->user('driver', 'HR');
+        $vehicle = Vehicle::factory()->create([
+            'department' => 'HR',
+            'plate_number' => 'ABC 123',
+            'fuel_service_category' => null,
+        ]);
+        $slip = FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'plate_number' => $vehicle->plate_number,
+            'status' => 'pending_staff',
+        ]));
+
+        $this->actingAs($staff)
+            ->patch(route('fuel.withdrawal-slip.approve', $slip))
+            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+
+        $this->assertDatabaseHas('fuel_staff_assets', [
+            'user_id' => $staff->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'assigned_by_user_id' => $staff->user_id,
+        ]);
+        $this->assertNull($vehicle->fresh()->fuel_service_category);
+    }
+
+    public function test_fuel_staff_withdrawal_list_counts_dedicated_approved_slips(): void
+    {
+        $staff = $this->user('fuel_staff');
+        $driver = $this->user('driver', 'HR');
+        FuelWithdrawalSlip::create($this->slipAttributes($driver, ['status' => 'approved']));
+
+        $this->actingAs($staff)
+            ->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertViewHas('statusCounts', fn (array $counts) => $counts['approved'] === 1);
+    }
+
+    public function test_approved_slip_values_override_tampered_fuel_record_input(): void
+    {
+        $staff = $this->user('fuel_staff');
+        $driver = $this->user('driver', 'HR');
+        $approvedVehicle = Vehicle::factory()->create(['plate_number' => 'TEST-01']);
+        $otherVehicle = Vehicle::factory()->create(['plate_number' => 'FAKE-99']);
+        foreach ([$approvedVehicle, $otherVehicle] as $vehicle) {
+            FuelStaffAsset::create([
+                'user_id' => $staff->user_id,
+                'vehicle_id' => $vehicle->vehicle_id,
+                'assigned_by_user_id' => $staff->user_id,
+            ]);
+        }
+        $slip = FuelWithdrawalSlip::create($this->slipAttributes($driver));
+
+        $payload = $this->recordPayload($otherVehicle, $slip);
+        $payload['liters'] = 999;
+        $payload['withdrawal_slip'] = ['quantity' => 999, 'driver_name' => 'Fake Driver', 'plate_number' => 'FAKE-99'];
+        $payload['trip_ticket'] = ['driver_name' => 'Fake Driver', 'plate_number' => 'FAKE-99', 'gas_issued_b' => 999];
+
+        $this->actingAs($staff)->post(route('fuel.records.store'), $payload)->assertRedirect();
+
+        $record = FuelRecord::with('tripTicket')->firstOrFail();
+        $this->assertSame($approvedVehicle->vehicle_id, $record->vehicle_id);
+        $this->assertSame('10.00', $record->liters);
+        $this->assertSame($driver->name, $record->tripTicket->driver_name);
+        $this->assertSame('TEST-01', $record->tripTicket->plate_number);
+        $this->assertSame('10.00', $record->tripTicket->gas_issued_b);
+    }
+
+    public function test_department_head_sees_fuel_records_requested_by_their_department(): void
+    {
+        $staff = $this->user('fuel_staff');
+        $head = $this->user('department_head', 'HR');
+        $driver = $this->user('driver', 'HR');
+        $vehicle = Vehicle::factory()->create(['plate_number' => 'HR-100']);
+        $slip = FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'plate_number' => $vehicle->plate_number,
+            'requesting_department_id' => $head->department_id,
+        ]));
+        $record = FuelRecord::create([
+            'user_id' => $staff->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'record_year' => 2026,
+            'record_month' => 11,
+            'transaction_date' => '2026-11-15',
+            'liters' => 10,
+            'expense_amount' => 500,
+            'approval_status' => 'approved',
+            'slip_id' => $slip->getKey(),
+        ]);
+        $record->receipt()->create([
+            'receipt_date' => '2026-11-15',
+            'liters' => 10,
+            'amount' => 500,
+        ]);
+
+        $this->actingAs($head)
+            ->get(route('fuel.records.index'))
+            ->assertOk()
+            ->assertSee('HR-100')
+            ->assertSee('10.00 L')
+            ->assertDontSee('>Approval<', false)
+            ->assertSee('Archive record');
+
+        $this->actingAs($head)
+            ->patch(route('fuel.records.archive', $record))
+            ->assertRedirect();
+        $this->assertTrue($record->fresh()->is_archived);
+    }
+
     public function test_decline_and_delete_release_slip_and_write_audit(): void
     {
         $staff = $this->user('fuel_staff');

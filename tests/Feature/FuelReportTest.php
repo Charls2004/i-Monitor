@@ -97,6 +97,26 @@ class FuelReportTest extends TestCase
         $this->assertStringContainsString('2025 (Jan 01 - Jan 31)', $report['title']);
     }
 
+    public function test_report_uses_receipt_values_and_date_instead_of_approved_record_values(): void
+    {
+        $user = User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
+        $vehicle = Vehicle::factory()->create(['fuel_service_category' => 'Patrol Car']);
+        $record = $this->record($user, $vehicle, '2026-11-15', 3, 100);
+        $record->update(['liters' => 99, 'expense_amount' => 9999]);
+        $record->receipt->update([
+            'receipt_date' => '2026-10-20',
+            'liters' => 5.5,
+            'amount' => 250,
+        ]);
+
+        $report = app(MonthlyFuelConsumptionReportService::class)->build($user, ['year' => 2026]);
+
+        $this->assertSame(5.5, $report['totals']['liters']);
+        $this->assertSame(250.0, $report['totals']['expense']);
+        $this->assertSame(5.5, $report['month_totals'][10]['liters']);
+        $this->assertNull($report['month_totals'][11]['liters']);
+    }
+
     public function test_preview_and_excel_routes_are_limited_to_admin_and_fuel_staff(): void
     {
         $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
@@ -128,6 +148,7 @@ class FuelReportTest extends TestCase
 
         $binary = Excel::raw(new MonthlyFuelConsumptionWorkbookExport($report), \Maatwebsite\Excel\Excel::XLSX);
         $this->assertSame('PK', substr($binary, 0, 2));
+        $this->assertCount(2, (new MonthlyFuelConsumptionWorkbookExport($report))->sheets());
 
         foreach (['liters', 'cost'] as $metric) {
             $workbook = new Spreadsheet();
@@ -168,7 +189,7 @@ class FuelReportTest extends TestCase
             'assigned_by_user_id' => $user->user_id,
         ]);
 
-        return FuelRecord::create([
+        $record = FuelRecord::create([
             'user_id' => $user->user_id,
             'vehicle_id' => $vehicle->vehicle_id,
             'record_year' => $year,
@@ -179,5 +200,13 @@ class FuelReportTest extends TestCase
             'is_archived' => $archived,
             'approval_status' => 'approved',
         ]);
+
+        $record->receipt()->create([
+            'receipt_date' => $date,
+            'liters' => $liters,
+            'amount' => $expense,
+        ]);
+
+        return $record;
     }
 }

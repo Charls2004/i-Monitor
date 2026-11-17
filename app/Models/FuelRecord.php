@@ -96,23 +96,34 @@ class FuelRecord extends Model
 
     public function getPeriodLabelAttribute(): string
     {
-        return date('F Y', mktime(0, 0, 0, $this->record_month, 1, $this->record_year));
+        return $this->receipt?->receipt_date?->format('F Y') ?? 'No receipt date';
     }
 
     public function getPricePerLiterAttribute(): float
     {
-        if ((float) $this->liters <= 0) {
+        $liters = (float) ($this->receipt?->liters ?? 0);
+        if ($liters <= 0) {
             return 0.0;
         }
-        return round($this->expense_amount / $this->liters, 2);
+        return round((float) ($this->receipt?->amount ?? 0) / $liters, 2);
     }
 
     public function getRecordStatusAttribute(): string
     {
-        if ((float) $this->liters <= 0 || !$this->vehicle_id) {
+        if ((float) ($this->receipt?->liters ?? 0) <= 0 || ! $this->vehicle_id) {
             return 'Draft';
         }
 
         return 'Complete';
+    }
+
+    public function getReceiptLitersAttribute(): float
+    {
+        return (float) ($this->receipt?->liters ?? 0);
+    }
+
+    public function getReceiptAmountAttribute(): float
+    {
+        return (float) ($this->receipt?->amount ?? 0);
     }
 }

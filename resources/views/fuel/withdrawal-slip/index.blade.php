@@ -687,7 +687,12 @@
 @endphp
 <nav class="im-status-filter-row" aria-label="Withdrawal slip status filters">
     @foreach($withdrawalStatusPills as $statusValue => [$statusLabel, $statusTone])
-        <a href="{{ route('fuel.withdrawal-slip.index', array_merge(request()->except(['page', 'ws_status']), ['ws_status' => $statusValue])) }}"
+        @php
+            $statusUrl = $statusValue === 'approved' && auth()->user()->hasAnyRole(['admin', 'fuel_staff'])
+                ? route('fuel.withdrawal-slip.approved')
+                : route('fuel.withdrawal-slip.index', array_merge(request()->except(['page', 'ws_status']), ['ws_status' => $statusValue]));
+        @endphp
+        <a href="{{ $statusUrl }}"
            class="im-status-filter im-status-filter--{{ $statusTone }} {{ ($wsStatus ?? 'all') === $statusValue ? 'is-active' : '' }}"
            @if(($wsStatus ?? 'all') === $statusValue) aria-current="page" @endif>
             <span>{{ $statusLabel }}</span>

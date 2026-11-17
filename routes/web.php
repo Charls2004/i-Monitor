@@ -193,6 +193,8 @@ Route::middleware('auth')->group(function (): void {
         Route::patch('/assets/{vehicle}/archive', [FuelAssetController::class, 'archive'])->name('assets.archive');
         Route::patch('/assets/{vehicle}/restore', [FuelAssetController::class, 'restore'])->name('assets.restore');
         Route::post('/assets/bulk-categorize', [FuelAssetController::class, 'bulkCategorize'])->name('assets.bulk-categorize');
+        Route::post('/assets/categories', [FuelAssetController::class, 'storeCategory'])->name('assets.categories.store');
+        Route::delete('/assets/categories/{fuelServiceCategory}', [FuelAssetController::class, 'destroyCategory'])->name('assets.categories.destroy');
         Route::get('/assets/create', [FuelAssetController::class, 'create'])->name('assets.create');
         Route::post('/assets', [FuelAssetController::class, 'store'])->name('assets.store');
         Route::get('/assets/{vehicle}/edit', [FuelAssetController::class, 'edit'])->name('assets.edit');

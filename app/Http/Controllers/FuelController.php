@@ -56,8 +56,11 @@ abstract class FuelController extends Controller
 
         if ($request->user()->hasRole('department_head')) {
             $deptUserIds = \App\Models\User::where('department', $request->user()->department)->pluck('user_id')->all();
+            $belongsToDepartment = in_array($fuelRecord->user_id, $deptUserIds, true)
+                || ($request->user()->department_id
+                    && (int) $fuelRecord->sourceSlip?->requesting_department_id === (int) $request->user()->department_id);
             abort_unless(
-                in_array($fuelRecord->user_id, $deptUserIds, true),
+                $belongsToDepartment,
                 403,
                 'You are not authorized to access this fuel record.'
             );

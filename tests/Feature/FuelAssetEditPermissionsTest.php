@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\FuelStaffAsset;
+use App\Models\FuelServiceCategory;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Support\FuelServiceCategories;
@@ -233,4 +234,25 @@ class FuelAssetEditPermissionsTest extends TestCase
             base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', true)
         );
     }
+
+    public function test_fuel_staff_can_add_and_remove_a_fuel_service_category(): void
+    {
+        $fuelStaff = User::factory()->create(['role' => 'fuel_staff']);
+
+        $this->actingAs($fuelStaff)
+            ->post(route('fuel.assets.categories.store'), ['name' => 'Medical Response'])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $category = FuelServiceCategory::where('name', 'Medical Response')->firstOrFail();
+        $vehicle = Vehicle::factory()->create(['fuel_service_category' => $category->name]);
+
+        $this->actingAs($fuelStaff)
+            ->delete(route('fuel.assets.categories.destroy', $category))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('fuel_service_categories', ['name' => 'Medical Response']);
+        $this->assertNull($vehicle->fresh()->fuel_service_category);
+    }
+
 }

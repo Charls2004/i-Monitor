@@ -5,7 +5,7 @@
 <style>
     .qr-scanner-shell { width: 100%; max-width: 34rem; margin: 0 auto; }
     #reader { position: relative; min-height: 20rem; overflow: hidden; border: 1px solid #cbd5e1; border-radius: 0.75rem; background: #0f172a; }
-    #reader video, #reader canvas { display: block; width: 100% !important; min-height: 20rem; object-fit: cover; }
+    #reader video, #reader canvas { display: block; width: 100% !important; min-height: 20rem; object-fit: cover; transform: none !important; }
     .qr-scanner-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; padding: 2rem; color: #cbd5e1; text-align: center; pointer-events: none; }
     .qr-scanner-placeholder.is-hidden { display: none; }
     .qr-scanner-placeholder svg { width: 3rem; height: 3rem; color: #93c5fd; }
@@ -167,7 +167,7 @@
 
         function scannerConfig() {
             const size = Math.max(180, Math.min(280, Math.floor(reader.clientWidth * 0.68)));
-            return { fps: 10, qrbox: { width: size, height: size }, aspectRatio: 1.333333, disableFlip: false };
+            return { fps: 10, qrbox: { width: size, height: size }, aspectRatio: 1.333333, disableFlip: true };
         }
 
         async function startWithAvailableCamera() {
