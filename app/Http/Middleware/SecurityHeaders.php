@@ -12,6 +12,8 @@ class SecurityHeaders
     {
         $response = $next($request);
 
+        $response->headers->remove('Server');
+        $response->headers->remove('X-Powered-By');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
