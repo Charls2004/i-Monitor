@@ -751,16 +751,16 @@
                 <p class="text-sm font-medium text-gray-700 mb-2">Specification:</p>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="maint-field" data-ocr-field="engine_number" style="margin-bottom: 0;">
-                        <label class="maint-field__label">Engine No.</label>
-                        <div class="maint-field__box"><input type="text" name="engine_number" id="addVehicleEngineNumberInput" value="{{ old('engine_number') }}" placeholder="e.g. 2NZ-0123456"></div>
+                        <label class="maint-field__label">Engine No. <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box"><input type="text" name="engine_number" id="addVehicleEngineNumberInput" value="{{ old('engine_number') }}" placeholder="e.g. 2NZ-0123456" required></div>
                     </div>
                     <div class="maint-field" data-ocr-field="chassis_number" style="margin-bottom: 0;">
-                        <label class="maint-field__label" id="addVehicleChassisLabel">Chassis No.</label>
-                        <div class="maint-field__box"><input type="text" name="chassis_number" id="addVehicleChassisNumberInput" value="{{ old('chassis_number') }}" placeholder="e.g. MHF0123456789"></div>
+                        <label class="maint-field__label" id="addVehicleChassisLabel">Chassis No. <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box"><input type="text" name="chassis_number" id="addVehicleChassisNumberInput" value="{{ old('chassis_number') }}" placeholder="e.g. MHF0123456789" required></div>
                     </div>
                     <div class="maint-field" style="margin-bottom: 0;">
-                        <label class="maint-field__label">Color</label>
-                        <div class="maint-field__box"><input type="text" name="color" value="{{ old('color') }}" placeholder="Color"></div>
+                        <label class="maint-field__label">Color <span class="text-red-500">*</span></label>
+                        <div class="maint-field__box"><input type="text" name="color" value="{{ old('color') }}" placeholder="Color" required></div>
                     </div>
                 </div>
             </div>
@@ -1479,7 +1479,10 @@
             const chassisLabel = document.getElementById('addVehicleChassisLabel');
             const chassisInput = document.getElementById('addVehicleChassisNumberInput');
             if (chassisLabel && chassisInput) {
-                chassisLabel.textContent = isFloater ? 'Serial No.' : 'Chassis No.';
+                const requiredMark = document.createElement('span');
+                requiredMark.className = 'text-red-500';
+                requiredMark.textContent = '*';
+                chassisLabel.replaceChildren(document.createTextNode(`${isFloater ? 'Serial No.' : 'Chassis No.'} `), requiredMark);
                 chassisInput.placeholder = isFloater ? 'e.g. SN-123456' : 'e.g. MHF0123456789';
             }
 

@@ -201,20 +201,23 @@
                 <p class="text-sm font-medium text-gray-700 mb-2">Specification:</p>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
-                        <label class="block text-xs font-medium text-gray-500">Engine No.</label>
+                        <label class="block text-xs font-medium text-gray-500">Engine No. <span class="text-red-500">*</span></label>
                         <input type="text" name="engine_number" value="{{ $vehicle->engine_number }}"
+                            required
                             class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border"
                             placeholder="e.g. 2NZ-0123456">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-500">{{ $vehicle->vehicle_type === 'floater' ? 'Serial No.' : 'Chassis No.' }}</label>
+                        <label class="block text-xs font-medium text-gray-500">{{ $vehicle->vehicle_type === 'floater' ? 'Serial No.' : 'Chassis No.' }} <span class="text-red-500">*</span></label>
                         <input type="text" name="chassis_number" value="{{ $vehicle->chassis_number }}"
+                            required
                             class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border"
                             placeholder="{{ $vehicle->vehicle_type === 'floater' ? 'e.g. KOMD65C-260005' : 'e.g. MHF0123456789' }}">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-500">Color</label>
+                        <label class="block text-xs font-medium text-gray-500">Color <span class="text-red-500">*</span></label>
                         <input type="text" name="color" value="{{ $vehicle->color }}"
+                            required
                             class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm px-3 py-2 border"
                             placeholder="Color">
                     </div>

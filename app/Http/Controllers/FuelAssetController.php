@@ -284,6 +284,8 @@ class FuelAssetController extends FuelController
 
     public function store(Request $request)
     {
+        $this->normalizeAssetIdentifiers($request);
+
         $isMachinery = $request->input('fuel_service_category') === FuelServiceCategories::MACHINERY
             || $request->boolean('is_machinery');
 
@@ -294,13 +296,16 @@ class FuelAssetController extends FuelController
             'specific_vehicle_type' => ['nullable', 'string', 'max:255'],
             'classification_model' => ['required', 'string', 'max:255'],
             'assigned_to' => ['required', 'string', 'max:255'],
-            'engine_number' => ['nullable', 'string', 'max:255'],
+            'engine_number' => ['nullable', 'string', 'max:255', Rule::unique('vehicles', 'engine_number')],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'body_number' => ['nullable', 'string', 'max:255'],
             'specifications' => ['nullable', 'string'],
             'status' => ['required', 'in:serviceable,unserviceable'],
             'remarks' => ['nullable', 'string'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+        ], [
+            'plate_number.unique' => 'This plate number is already assigned to another vehicle.',
+            'engine_number.unique' => 'This engine number is already assigned to another vehicle.',
         ]);
 
         if ($isMachinery) {
@@ -395,6 +400,8 @@ class FuelAssetController extends FuelController
                 ->with('success', 'Fuel service category updated successfully.');
         }
 
+        $this->normalizeAssetIdentifiers($request);
+
         $isMachinery = $request->input('fuel_service_category') === FuelServiceCategories::MACHINERY
             || $vehicle->isMachinery();
 
@@ -410,13 +417,21 @@ class FuelAssetController extends FuelController
             'specific_vehicle_type' => ['nullable', 'string', 'max:255'],
             'classification_model' => ['required', 'string', 'max:255'],
             'assigned_to' => ['required', 'string', 'max:255'],
-            'engine_number' => ['nullable', 'string', 'max:255'],
+            'engine_number' => [
+                'nullable',
+                'string',
+                'max:255',
+                Rule::unique('vehicles', 'engine_number')->ignore($vehicle->vehicle_id, 'vehicle_id'),
+            ],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'body_number' => ['nullable', 'string', 'max:255'],
             'specifications' => ['nullable', 'string'],
             'status' => ['required', 'in:serviceable,unserviceable'],
             'remarks' => ['nullable', 'string'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+        ], [
+            'plate_number.unique' => 'This plate number is already assigned to another vehicle.',
+            'engine_number.unique' => 'This engine number is already assigned to another vehicle.',
         ]);
 
         if ($request->hasFile('image')) {
@@ -528,5 +543,19 @@ class FuelAssetController extends FuelController
         );
 
         return back()->with('success', 'Asset restored to active list.');
+    }
+
+    private function normalizeAssetIdentifiers(Request $request): void
+    {
+        $identifiers = collect(['plate_number', 'engine_number'])
+            ->filter(fn (string $field) => $request->exists($field))
+            ->mapWithKeys(function (string $field) use ($request): array {
+                $value = preg_replace('/\s+/', ' ', trim((string) $request->input($field)));
+
+                return [$field => $value !== '' ? mb_strtoupper($value) : null];
+            })
+            ->all();
+
+        $request->merge($identifiers);
     }
 }

@@ -141,6 +141,29 @@ class FuelAssetEditPermissionsTest extends TestCase
         Storage::disk('public')->assertExists($updated->image_path);
     }
 
+    public function test_admin_cannot_assign_an_engine_number_used_by_another_vehicle(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $vehicle = $this->vehicle();
+        $other = Vehicle::factory()->create(['engine_number' => 'ENGINE-ALREADY-USED']);
+
+        $response = $this->actingAs($admin)->put(route('fuel.assets.update', $vehicle), [
+            'fuel_service_category' => FuelServiceCategories::PATROL_CAR,
+            'specific_vehicle_type' => 'Service Van',
+            'classification_model' => 'Updated Model',
+            'plate_number' => $vehicle->plate_number,
+            'assigned_to' => 'Updated Office',
+            'engine_number' => ' engine-already-used ',
+            'serial_number' => 'UPDATED-SERIAL',
+            'body_number' => 'UPDATED-BODY',
+            'status' => 'serviceable',
+        ]);
+
+        $response->assertSessionHasErrors(['engine_number']);
+        $this->assertSame('ORIGINAL-ENGINE', $vehicle->fresh()->engine_number);
+        $this->assertSame('ENGINE-ALREADY-USED', $other->fresh()->engine_number);
+    }
+
     public function test_fuel_staff_edit_page_has_one_editable_field_and_no_notes_or_photo_upload(): void
     {
         [$fuelStaff, $vehicle] = $this->managedVehicle([

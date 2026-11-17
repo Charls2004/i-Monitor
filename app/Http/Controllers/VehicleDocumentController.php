@@ -12,6 +12,8 @@ use App\Services\VehicleDocumentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Unique;
 
 class VehicleDocumentController extends Controller
 {
@@ -141,10 +143,13 @@ class VehicleDocumentController extends Controller
 
     public function storeRegistration(Request $request)
     {
+        $this->normalizeDocumentIdentifiers($request);
+        $vehicleId = (int) $request->input('vehicle_id');
+
         $validated = $request->validate([
             'vehicle_id' => ['required', 'exists:vehicles,vehicle_id'],
-            'or_number' => ['required', 'string', 'max:255'],
-            'cr_number' => ['required', 'string', 'max:255'],
+            'or_number' => ['required', 'string', 'max:255', $this->uniqueToOtherVehicles('registrations', 'or_number', $vehicleId)],
+            'cr_number' => ['required', 'string', 'max:255', $this->uniqueToOtherVehicles('registrations', 'cr_number', $vehicleId)],
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'amount' => ['required', 'numeric', 'min:0'],
@@ -157,6 +162,8 @@ class VehicleDocumentController extends Controller
             'cr_document.mimes' => 'The CR image must be a valid image file (JPG, JPEG, or PNG). PDFs are not allowed.',
             'cr_document.max' => 'The CR image may not be greater than 5MB.',
             'expiry_date.after' => 'The expiry date must be a date after the issue date.',
+            'or_number.unique' => 'This OR number is already assigned to another vehicle.',
+            'cr_number.unique' => 'This CR number is already assigned to another vehicle.',
         ]);
 
         $vehicle = Vehicle::findOrFail($validated['vehicle_id']);
@@ -212,14 +219,19 @@ class VehicleDocumentController extends Controller
 
     public function updateRegistration(Request $request, Registration $registration)
     {
+        $this->normalizeDocumentIdentifiers($request);
+
         $validated = $request->validate([
-            'or_number' => ['required', 'string', 'max:255'],
-            'cr_number' => ['required', 'string', 'max:255'],
+            'or_number' => ['required', 'string', 'max:255', $this->uniqueToOtherVehicles('registrations', 'or_number', $registration->vehicle_id)],
+            'cr_number' => ['required', 'string', 'max:255', $this->uniqueToOtherVehicles('registrations', 'cr_number', $registration->vehicle_id)],
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'amount' => ['required', 'numeric', 'min:0'],
             'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ], [
+            'or_number.unique' => 'This OR number is already assigned to another vehicle.',
+            'cr_number.unique' => 'This CR number is already assigned to another vehicle.',
         ]);
 
         $registration->update([
@@ -251,10 +263,13 @@ class VehicleDocumentController extends Controller
 
     public function storeInsurance(Request $request)
     {
+        $this->normalizeDocumentIdentifiers($request);
+        $vehicleId = (int) $request->input('vehicle_id');
+
         $validated = $request->validate([
             'vehicle_id' => ['required', 'exists:vehicles,vehicle_id'],
             'provider' => ['required', 'string', 'max:255'],
-            'policy_number' => ['required', 'string', 'max:255'],
+            'policy_number' => ['required', 'string', 'max:255', $this->uniqueToOtherVehicles('insurances', 'policy_number', $vehicleId)],
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'amount' => ['required', 'numeric', 'min:0'],
@@ -264,6 +279,7 @@ class VehicleDocumentController extends Controller
             'insurance_document.mimes' => 'The insurance document must be a valid image file (JPG, JPEG, or PNG). PDFs are not allowed.',
             'insurance_document.max' => 'The insurance document must not exceed 5MB.',
             'expiry_date.after' => 'The expiry date must be a date after the issue date.',
+            'policy_number.unique' => 'This policy number is already assigned to another vehicle.',
         ]);
 
         $vehicle = Vehicle::findOrFail($validated['vehicle_id']);
@@ -312,13 +328,17 @@ class VehicleDocumentController extends Controller
 
     public function updateInsurance(Request $request, Insurance $insurance)
     {
+        $this->normalizeDocumentIdentifiers($request);
+
         $validated = $request->validate([
             'provider' => ['required', 'string', 'max:255'],
-            'policy_number' => ['required', 'string', 'max:255'],
+            'policy_number' => ['required', 'string', 'max:255', $this->uniqueToOtherVehicles('insurances', 'policy_number', $insurance->vehicle_id)],
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'amount' => ['required', 'numeric', 'min:0'],
             'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ], [
+            'policy_number.unique' => 'This policy number is already assigned to another vehicle.',
         ]);
 
         $insurance->update(collect($validated)->only([
@@ -336,5 +356,25 @@ class VehicleDocumentController extends Controller
     {
         $insurance->delete();
         return back()->with('success', 'Insurance deleted.');
+    }
+
+    private function normalizeDocumentIdentifiers(Request $request): void
+    {
+        $identifiers = collect(['or_number', 'cr_number', 'policy_number'])
+            ->filter(fn (string $field) => $request->exists($field))
+            ->mapWithKeys(function (string $field) use ($request): array {
+                $value = preg_replace('/\s+/', ' ', trim((string) $request->input($field)));
+
+                return [$field => $value !== '' ? mb_strtoupper($value) : null];
+            })
+            ->all();
+
+        $request->merge($identifiers);
+    }
+
+    private function uniqueToOtherVehicles(string $table, string $column, int $vehicleId): Unique
+    {
+        return Rule::unique($table, $column)
+            ->where(fn ($query) => $query->where('vehicle_id', '!=', $vehicleId));
     }
 }

@@ -196,10 +196,10 @@ class VehicleController extends Controller
             'classification_model' => ['required', 'string', 'max:255'],
             'assigned_to' => ['required', 'string', 'max:255'],
             'specifications' => ['nullable', 'string'],
-            'engine_number' => ['nullable', 'string', 'max:255'],
-            'chassis_number' => ['nullable', 'string', 'max:255'],
+            'engine_number' => ['required', 'string', 'max:255', Rule::unique('vehicles', 'engine_number')],
+            'chassis_number' => ['required', 'string', 'max:255', Rule::unique('vehicles', 'chassis_number')],
             'department' => ['nullable', 'string', 'max:255'],
-            'color' => ['nullable', 'string', 'max:255'],
+            'color' => ['required', 'string', 'max:255'],
             'status' => ['required', 'in:serviceable,unserviceable'],
             'remarks' => ['nullable', 'string', 'max:255'],
             'vehicle_image' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
@@ -207,14 +207,14 @@ class VehicleController extends Controller
             'cr_document'   => [Rule::requiredIf(! $isFloater), 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'insurance_provider' => ['nullable', 'string', 'max:255'],
-            'insurance_policy_number' => ['nullable', 'string', 'max:255'],
-            'or_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
-            'cr_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
+            'insurance_policy_number' => ['nullable', 'string', 'max:255', Rule::unique('insurances', 'policy_number')],
+            'or_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255', Rule::unique('registrations', 'or_number')],
+            'cr_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255', Rule::unique('registrations', 'cr_number')],
             'registration_issue_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date'],
             'registration_expiry_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date', 'after:registration_issue_date'],
             'insurance_issue_date' => ['nullable', 'date'],
             'insurance_expiry_date' => ['nullable', 'date', 'after:insurance_issue_date'],
-        ]);
+        ], $this->vehicleIdentifierValidationMessages());
 
         if ($request->filled('registration_expiry_date') && $validated['vehicle_type'] === 'floater') {
             return back()
@@ -377,25 +377,42 @@ class VehicleController extends Controller
             'classification_model' => ['required', 'string', 'max:255'],
             'assigned_to' => ['required', 'string', 'max:255'],
             'specifications' => ['nullable', 'string'],
-            'engine_number' => ['nullable', 'string', 'max:255'],
-            'chassis_number' => ['nullable', 'string', 'max:255'],
+            'engine_number' => ['required', 'string', 'max:255', Rule::unique('vehicles', 'engine_number')->ignore($vehicle->vehicle_id, 'vehicle_id')],
+            'chassis_number' => ['required', 'string', 'max:255', Rule::unique('vehicles', 'chassis_number')->ignore($vehicle->vehicle_id, 'vehicle_id')],
             'department' => ['nullable', 'string', 'max:255'],
-            'color' => ['nullable', 'string', 'max:255'],
+            'color' => ['required', 'string', 'max:255'],
             'status' => ['required', 'in:serviceable,unserviceable'],
             'remarks' => ['nullable', 'string', 'max:255'],
             'vehicle_image' => ['nullable', 'image', 'max:2048'],
             'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
             'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
             'insurance_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
-            'or_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
-            'cr_number' => [Rule::requiredIf(! $isFloater), 'nullable', 'string', 'max:255'],
+            'or_number' => [
+                Rule::requiredIf(! $isFloater),
+                'nullable',
+                'string',
+                'max:255',
+                Rule::unique('registrations', 'or_number')->where(fn ($query) => $query->where('vehicle_id', '!=', $vehicle->vehicle_id)),
+            ],
+            'cr_number' => [
+                Rule::requiredIf(! $isFloater),
+                'nullable',
+                'string',
+                'max:255',
+                Rule::unique('registrations', 'cr_number')->where(fn ($query) => $query->where('vehicle_id', '!=', $vehicle->vehicle_id)),
+            ],
             'registration_issue_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date'],
             'registration_expiry_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date', 'after:registration_issue_date'],
             'insurance_provider' => ['nullable', 'string', 'max:255'],
-            'insurance_policy_number' => ['nullable', 'string', 'max:255'],
+            'insurance_policy_number' => [
+                'nullable',
+                'string',
+                'max:255',
+                Rule::unique('insurances', 'policy_number')->where(fn ($query) => $query->where('vehicle_id', '!=', $vehicle->vehicle_id)),
+            ],
             'insurance_issue_date' => ['nullable', 'date'],
             'insurance_expiry_date' => ['nullable', 'date', 'after:insurance_issue_date'],
-        ]);
+        ], $this->vehicleIdentifierValidationMessages());
 
         if ($request->filled('registration_expiry_date') && $validated['vehicle_type'] === 'floater') {
             return back()
@@ -731,7 +748,33 @@ class VehicleController extends Controller
             'assigned_to' => $this->normalizeVehicleFormOptionValue($request->input('assigned_to')),
             'department' => $this->normalizeVehicleFormOptionValue($request->input('department')),
             'remarks' => $this->normalizeVehicleFormOptionValue($request->input('remarks')),
+            'plate_number' => $this->normalizeIdentifier($request->input('plate_number')),
+            'engine_number' => $this->normalizeIdentifier($request->input('engine_number')),
+            'chassis_number' => $this->normalizeIdentifier($request->input('chassis_number')),
+            'or_number' => $this->normalizeIdentifier($request->input('or_number')),
+            'cr_number' => $this->normalizeIdentifier($request->input('cr_number')),
+            'insurance_policy_number' => $this->normalizeIdentifier($request->input('insurance_policy_number')),
+            'color' => $this->normalizeVehicleFormOptionValue($request->input('color')),
         ]);
+    }
+
+    private function normalizeIdentifier(mixed $value): ?string
+    {
+        $normalized = $this->normalizeVehicleFormOptionValue($value);
+
+        return $normalized !== null ? mb_strtoupper($normalized) : null;
+    }
+
+    private function vehicleIdentifierValidationMessages(): array
+    {
+        return [
+            'plate_number.unique' => 'This plate number is already assigned to another vehicle.',
+            'engine_number.unique' => 'This engine number is already assigned to another vehicle.',
+            'chassis_number.unique' => 'This chassis number is already assigned to another vehicle.',
+            'or_number.unique' => 'This OR number is already assigned to another vehicle.',
+            'cr_number.unique' => 'This CR number is already assigned to another vehicle.',
+            'insurance_policy_number.unique' => 'This policy number is already assigned to another vehicle.',
+        ];
     }
 
     private function normalizeVehicleFormOptionValue(mixed $value): ?string
