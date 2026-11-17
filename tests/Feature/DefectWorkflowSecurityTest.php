@@ -143,6 +143,20 @@ class DefectWorkflowSecurityTest extends TestCase
         $this->assertSame('maintenance_created', $defect->fresh()->status);
     }
 
+    public function test_defect_request_flash_message_is_rendered_once_as_a_toast(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff2']);
+        $message = 'Report MRF-0007 confirmed. A maintenance record has been automatically created.';
+
+        $response = $this->actingAs($staff)
+            ->withSession(['success' => $message])
+            ->get(route('maintenance.defect-requests'))
+            ->assertOk()
+            ->assertSee('im-toast--success', false);
+
+        $this->assertSame(1, substr_count($response->getContent(), $message));
+    }
+
     public function test_driver_retract_keeps_the_request_and_audit_fields(): void
     {
         $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);

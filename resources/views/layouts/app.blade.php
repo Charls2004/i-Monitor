@@ -609,16 +609,40 @@ document.addEventListener('keydown', function(e) {
         const container = document.getElementById('appToastContainer');
         if (!container) return;
 
-        const isError = type === 'error';
+        const variants = {
+            success: {
+                className: 'im-toast--success',
+                role: 'status',
+                fallback: 'Action completed.',
+                icon: '<svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>'
+            },
+            error: {
+                className: 'im-toast--error',
+                role: 'alert',
+                fallback: 'Something went wrong.',
+                icon: '<svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>'
+            },
+            warning: {
+                className: 'im-toast--warning',
+                role: 'alert',
+                fallback: 'Please review this information.',
+                icon: '<svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9.303 3.376c.866 1.5-.217 3.374-1.948 3.374H4.645c-1.73 0-2.813-1.874-1.948-3.374L10.052 3.38c.865-1.5 3.03-1.5 3.896 0l7.355 12.746ZM12 16.5h.008v.008H12V16.5Z"/></svg>'
+            },
+            info: {
+                className: 'im-toast--info',
+                role: 'status',
+                fallback: 'Information updated.',
+                icon: '<svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25 12 10.5m0 0 .75.75M12 10.5v4.5m0 6a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm.008-13.5H12v.008h.008V7.5Z"/></svg>'
+            }
+        };
+        const variant = variants[type] || variants.info;
         const toast = document.createElement('div');
-        toast.className = `im-toast ${isError ? 'im-toast--error' : 'im-toast--success'}`;
-        toast.setAttribute('role', isError ? 'alert' : 'status');
-        toast.innerHTML = isError
-            ? '<svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>'
-            : '<svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>';
+        toast.className = `im-toast ${variant.className}`;
+        toast.setAttribute('role', variant.role);
+        toast.innerHTML = variant.icon;
 
         const text = document.createElement('span');
-        text.textContent = String(message || (isError ? 'Something went wrong.' : 'Action completed.'));
+        text.textContent = String(message || variant.fallback);
         toast.appendChild(text);
         container.appendChild(toast);
 
@@ -1113,23 +1137,30 @@ document.addEventListener('keydown', function(e) {
     </div>
 </div>
 
-<div id="appToastContainer" class="im-toast-container" aria-live="polite" aria-atomic="true"></div>
-
-@if(session('success'))
-    <div id="im-toast" class="im-toast im-toast--success" role="status" aria-live="polite">
-        <svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-        </svg>
-        <span>{{ session('success') }}</span>
-    </div>
-@elseif(session('error'))
-    <div id="im-toast" class="im-toast im-toast--error" role="alert" aria-live="assertive">
-        <svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-        </svg>
-        <span>{{ session('error') }}</span>
-    </div>
-@endif
+@php
+    $flashType = collect(['success', 'error', 'warning', 'info', 'status'])
+        ->first(fn (string $type) => session()->has($type));
+    $flashMessage = $flashType ? session($flashType) : null;
+    $toastType = $flashType === 'status' ? 'info' : $flashType;
+@endphp
+<div id="appToastContainer" class="im-toast-container" aria-live="polite" aria-atomic="true">
+    @if($flashMessage)
+        <div id="im-toast"
+             class="im-toast im-toast--{{ $toastType }}"
+             role="{{ in_array($toastType, ['error', 'warning'], true) ? 'alert' : 'status' }}">
+            @if($toastType === 'success')
+                <svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            @elseif($toastType === 'error')
+                <svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            @elseif($toastType === 'warning')
+                <svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9.303 3.376c.866 1.5-.217 3.374-1.948 3.374H4.645c-1.73 0-2.813-1.874-1.948-3.374L10.052 3.38c.865-1.5 3.03-1.5 3.896 0l7.355 12.746ZM12 16.5h.008v.008H12V16.5Z"/></svg>
+            @else
+                <svg class="im-toast__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25 12 10.5m0 0 .75.75M12 10.5v4.5m0 6a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm.008-13.5H12v.008h.008V7.5Z"/></svg>
+            @endif
+            <span>{{ $flashMessage }}</span>
+        </div>
+    @endif
+</div>
 
 <script>
     // ===================== NOTIFICATION COUNT =====================

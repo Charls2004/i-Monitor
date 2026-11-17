@@ -26,18 +26,6 @@
     <a href="{{ route('fuel.assets.archived') }}" data-live-search-clear class="{{ filled($search) ? '' : 'hidden' }}" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;color:#374151;text-decoration:none;background:#fff;">Clear</a>
 </form>
 
-@if(session('success'))
-<div class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-    {{ session('success') }}
-</div>
-@endif
-
-@if(session('error'))
-<div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-    {{ session('error') }}
-</div>
-@endif
-
 <div class="w-full">
     <div id="archivedFuelAssetsLiveResults" class="maint-table-card" style="border: 1px solid #e2e8f0;">
         <div class="maint-table-card__header" style="display:flex;align-items:center;gap:8px;background:#475569 !important;color:#fff;border-radius:0.5rem 0.5rem 0 0;">

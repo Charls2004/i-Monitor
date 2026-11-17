@@ -8,12 +8,6 @@
     </div>
 @endif
 
-@if(session('success'))
-    <div class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-        {{ session('success') }}
-    </div>
-@endif
-
 <div class="im-page-header mb-6 flex flex-col md:flex-row md:items-center justify-between">
     <div class="im-page-header__intro mb-4 md:mb-0">
         <div class="flex items-center gap-2 mb-1">

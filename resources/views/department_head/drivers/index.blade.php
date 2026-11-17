@@ -11,12 +11,6 @@
         </ul>
     </div>
 @endif
-@if(session('success'))
-    <div class="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-        {{ session('success') }}
-    </div>
-@endif
-
 <div class="im-page-header mb-6">
     <div class="im-page-header__intro">
         <h2 class="text-2xl font-bold text-gray-900">My Department Drivers</h2>

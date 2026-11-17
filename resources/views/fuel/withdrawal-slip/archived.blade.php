@@ -560,19 +560,6 @@
 }
 
 /* Alert */
-.ws-alert-success {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.75rem 1rem;
-    background: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    border-radius: 0.75rem;
-    color: #166534;
-    font-size: 0.875rem;
-    font-weight: 500;
-    margin-bottom: 1.25rem;
-}
 </style>
 @endsection
 
@@ -596,20 +583,6 @@
         </a>
     </div>
 </div>
-
-{{-- Success alert --}}
-@if(session('success'))
-<div class="ws-alert-success" id="wsSuccessAlert">
-    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-    {{ session('success') }}
-</div>
-@endif
-
-@if(session('error'))
-<div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-    {{ session('error') }}
-</div>
-@endif
 
 @if($errors->any())
 <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
