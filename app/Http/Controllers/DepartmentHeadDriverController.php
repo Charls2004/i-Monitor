@@ -73,6 +73,7 @@ class DepartmentHeadDriverController extends Controller
             'role'                 => 'driver',
             'department'           => $head->department,
             'must_change_password' => true,
+            'temporary_password_expires_at' => now()->addDay(),
             'is_active'            => true,
         ]);
 

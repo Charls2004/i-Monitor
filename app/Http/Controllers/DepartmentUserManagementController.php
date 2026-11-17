@@ -115,6 +115,7 @@ class DepartmentUserManagementController extends Controller
             'role'                 => $validated['role'],
             'department'           => $validated['department'],
             'must_change_password' => true,
+            'temporary_password_expires_at' => now()->addDay(),
             'is_active'            => true,
         ]);
 

@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class ForgotPasswordController extends Controller
@@ -46,18 +48,31 @@ class ForgotPasswordController extends Controller
             $temporaryPassword = temporary_password();
 
             if (! send_temporary_password_mail($user->email, $temporaryPassword, 'forgot_password')) {
-                return back()
-                    ->withErrors(['email' => 'We could not send the email right now. Check mail settings or try again later.'])
-                    ->onlyInput('email');
+                return back()->with('status', self::STATUS_MESSAGE);
             }
 
-            $user->previous_password = $user->password;
+            $user->previous_password = null;
             $user->password = Hash::make($temporaryPassword);
             $user->must_change_password = true;
             $user->temporary_password_expires_at = now()->addMinutes(10);
+            $user->setRememberToken(Str::random(60));
             $user->save();
+
+            $this->invalidateDatabaseSessions($user);
         }
 
         return back()->with('status', self::STATUS_MESSAGE);
+    }
+
+    private function invalidateDatabaseSessions(User $user): void
+    {
+        if (config('session.driver') !== 'database') {
+            return;
+        }
+
+        $table = (string) config('session.table', 'sessions');
+        if ($table !== '' && Schema::hasTable($table)) {
+            DB::table($table)->where('user_id', $user->getAuthIdentifier())->delete();
+        }
     }
 }

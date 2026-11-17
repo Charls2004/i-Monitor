@@ -47,9 +47,9 @@ if (! function_exists('send_temporary_password_mail')) {
             return true;
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Temporary password email failed', [
-                'email' => $email,
+                'email_fingerprint' => hash('sha256', mb_strtolower(trim($email))),
                 'context' => $context,
-                'exception' => $e->getMessage(),
+                'exception_class' => $e::class,
             ]);
 
             return false;

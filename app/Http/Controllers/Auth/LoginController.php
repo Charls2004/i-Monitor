@@ -38,24 +38,19 @@ class LoginController extends Controller
                 ->onlyInput('email');
         }
 
-        // Handle temporary password logic
+        // Expired temporary passwords must never fall back to an older password.
+        // The user must request a fresh temporary password instead.
         $user = \App\Models\User::where('email', $credentials['email'])->first();
-        if ($user && $user->must_change_password && $user->previous_password) {
-            if (\Illuminate\Support\Facades\Hash::check($credentials['password'], $user->previous_password)) {
-                // They entered their old password! Revert to it.
-                $user->password = $user->previous_password;
-                $user->must_change_password = false;
-                $user->temporary_password_expires_at = null;
-                $user->previous_password = null;
-                $user->save();
-            } elseif ($user->temporary_password_expires_at && $user->temporary_password_expires_at->isPast()) {
-                // Temporary password expired, revert to previous password
-                $user->password = $user->previous_password;
-                $user->must_change_password = false;
-                $user->temporary_password_expires_at = null;
-                $user->previous_password = null;
-                $user->save();
-            }
+        if ($user?->must_change_password && $user->temporary_password_expires_at?->isPast()) {
+            RateLimiter::hit($limiterKey, $decaySeconds);
+            Log::warning('Expired temporary password login blocked', [
+                'user_id' => $user->getAuthIdentifier(),
+                'ip' => $request->ip(),
+            ]);
+
+            return back()
+                ->withErrors(['email' => 'Invalid email or password.'])
+                ->onlyInput('email');
         }
 
         // Attempt login

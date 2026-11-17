@@ -66,6 +66,7 @@ class UserManagementController extends Controller
             'secondary_role' => $isAdmin ? 'department_head' : null,
             'department' => $isAdmin ? 'GSO' : null,
             'must_change_password' => true,
+            'temporary_password_expires_at' => now()->addDay(),
             'is_active' => true,
         ]);
 
