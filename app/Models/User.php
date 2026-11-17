@@ -20,6 +20,26 @@ class User extends Authenticatable
     protected static function booted(): void
     {
         static::saving(function (User $user): void {
+            if ($user->isDirty('department')) {
+                $departmentName = trim((string) $user->department);
+
+                if ($departmentName === '') {
+                    $user->department = null;
+                    $user->department_id = null;
+
+                    return;
+                }
+
+                $department = Department::firstOrCreate(
+                    ['name' => $departmentName],
+                    ['is_active' => true],
+                );
+                $user->department_id = $department->department_id;
+                $user->department = $department->name;
+
+                return;
+            }
+
             if ($user->department_id) {
                 $name = Department::whereKey($user->department_id)->value('name');
                 if ($name) $user->department = $name;

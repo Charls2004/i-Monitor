@@ -67,7 +67,7 @@
                     <div class="maint-field">
                         <label class="maint-field__label">Role</label>
                         <div class="maint-field__box">
-                            <input type="text" disabled value="{{ $user->role === 'admin' ? 'Administrator' : ($user->role === 'staff1' ? 'Staff 1 — Registration' : 'Staff 2 — Maintenance') }}">
+                            <input type="text" disabled value="{{ match($user->currentRole()) { 'admin' => 'Administrator', 'staff1' => 'Registration', 'staff2' => 'Maintenance', 'fuel_staff' => 'Fuel Staff', 'department_head' => 'Department Head', 'driver' => 'Driver', default => ucfirst(str_replace('_', ' ', $user->currentRole())) } }}">
                         </div>
                     </div>
                 </div>

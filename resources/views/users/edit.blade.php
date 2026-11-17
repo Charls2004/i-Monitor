@@ -57,8 +57,8 @@
                 <div class="maint-field__box maint-field__box--plain">
                     <select name="role" required {{ auth()->id() === $user->user_id ? 'disabled' : '' }}>
                         <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>Administrator</option>
-                        <option value="staff1" {{ old('role', $user->role) === 'staff1' ? 'selected' : '' }}>Staff 1 (Registration)</option>
-                        <option value="staff2" {{ old('role', $user->role) === 'staff2' ? 'selected' : '' }}>Staff 2 (Maintenance)</option>
+                        <option value="staff1" {{ old('role', $user->role) === 'staff1' ? 'selected' : '' }}>Registration</option>
+                        <option value="staff2" {{ old('role', $user->role) === 'staff2' ? 'selected' : '' }}>Maintenance</option>
                         <option value="fuel_staff" {{ old('role', $user->role) === 'fuel_staff' ? 'selected' : '' }}>Fuel Staff</option>
                     </select>
                 </div>
