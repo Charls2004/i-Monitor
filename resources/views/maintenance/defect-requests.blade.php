@@ -42,8 +42,8 @@
                 <col style="width:8%;">   {{-- Severity --}}
                 <col style="width:9%;">   {{-- Date --}}
                 <col style="width:13%;">  {{-- Description --}}
-                <col style="width:25%;">  {{-- Status --}}
-                <col style="width:16%;">  {{-- Actions --}}
+                <col style="width:12%;">  {{-- Status --}}
+                <col style="width:25%;">  {{-- Actions --}}
             </colgroup>
             <thead>
                 <tr>
@@ -77,7 +77,7 @@
                     <td data-label="Date" class="px-3 py-4 text-sm text-gray-600 whitespace-nowrap">{{ $req->defect_date->format('M d, Y') }}</td>
                     <td data-label="Description" class="defect-queue-description px-3 py-4 text-sm text-gray-700">
                         @if(filled($req->description))
-                            <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;" title="{{ $req->description }}">{{ $req->description }}</div>
+                            <div style="white-space:normal; overflow-wrap:anywhere; max-width:100%;" title="{{ $req->description }}">{{ $req->description }}</div>
                         @endif
                         @if($req->items && $req->items->count())
                             <span class="defect-item-count inline-flex items-center text-[11px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 mt-1">
@@ -100,26 +100,10 @@
                     <td data-label="Actions" class="px-2 py-4 whitespace-nowrap text-right">
                         <div class="maint-row-actions">
 
-                            {{-- 1. Approve request --}}
-                            <form method="POST" action="{{ route('defects.confirm-signed', $req) }}"
-                                  class="confirm-action inline"
-                                  data-confirm-title="Approve this request?"
-                                  data-confirm-message="A maintenance record will be created with an Unpaid status."
-                                  data-confirm-text="Approve"
-                                  data-cancel-text="Cancel"
-                                  data-confirm-variant="success"
-                                  data-record="{{ $req->ref_number }}"
-                                  style="margin:0;">
-                                @csrf @method('PATCH')
-                                <button type="submit" class="maint-icon-btn maint-icon-btn--confirm" aria-label="Approve request" title="Approve request">
-                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                </button>
-                            </form>
-
-                            {{-- 2. View --}}
-                            <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
+                            {{-- Approval opens the preview; no mutation occurs until its footer confirmation. --}}
+                            <button type="button" class="maint-icon-btn maint-icon-btn--approve maint-icon-btn--labeled defect-preview-approve" aria-label="Review and approve" title="Review request"
                                     data-id="{{ $req->defect_report_id }}"
-                                     data-status="awaiting_signature"
+                                    data-status="awaiting_signature"
                                     data-ref_number="{{ $req->ref_number }}"
                                     data-driver_name="{{ $req->reporter->name ?? '' }}"
                                     data-vehicle_id="{{ $req->vehicle_id }}"
@@ -131,35 +115,23 @@
                                     data-additional_notes="{{ $req->additional_notes ?? '' }}"
                                     data-items="{{ json_encode($req->items ?? []) }}"
                                     onclick="openPreviewAdminDefectModal(this.dataset)">
-                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                Approve
                             </button>
-
-                            {{-- 3. Edit --}}
-                            <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit" title="Edit"
+                            <button type="button"
+                                    class="maint-icon-btn maint-icon-btn--cancel maint-icon-btn--labeled defect-staff-action"
                                     data-id="{{ $req->defect_report_id }}"
                                     data-ref_number="{{ $req->ref_number }}"
-                                    data-driver_name="{{ $req->reporter->name ?? '' }}"
-                                    data-vehicle_id="{{ $req->vehicle_id }}"
-                                    data-vehicle="{{ $req->vehicle->vehicle_display_identifier ?? '' }}"
-                                    data-severity="{{ $req->severity }}"
-                                    data-date="{{ $req->defect_date ? $req->defect_date->format('Y-m-d') : '' }}"
-                                    data-date_display="{{ $req->defect_date ? $req->defect_date->format('M d, Y') : '' }}"
-                                    data-description="{{ $req->description }}"
-                                    onclick="openEditAdminDefectModal(this.dataset)">
-                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                    data-vehicle="{{ $req->vehicle->plate_number ?? $req->vehicle->vehicle_name ?? '' }}"
+                                    onclick="openAdminDeclineDefectModal(this.dataset.id, this.dataset.ref_number, this.dataset.vehicle)">
+                                Decline
                             </button>
-
-                            {{-- 4. Download Job Order Request --}}
+                            {{-- Existing Download Job Order Request --}}
                             <a href="{{ route('defects.print-form', $req) }}"
-                               class="maint-icon-btn maint-icon-btn--download" aria-label="Download Job Order Request (Excel)" title="Download Job Order Request (Excel)">
+                               class="maint-icon-btn maint-icon-btn--download maint-icon-btn--labeled defect-staff-action" aria-label="Download Job Order Request (Excel)" title="Download Job Order Request (Excel)">
                                 @include('partials.action-icons', ['name' => 'download'])
+                                Download
                             </a>
 
-                            {{-- 5. Delete (Decline) --}}
-                            <button type="button" class="maint-icon-btn maint-icon-btn--delete" aria-label="Decline" title="Decline request"
-                                    onclick="openAdminDeclineDefectModal({{ $req->defect_report_id }}, @js($req->ref_number), @js($req->vehicle->vehicle_display_identifier ?? '—'))">
-                                @include('partials.action-icons', ['name' => 'delete'])
-                            </button>
                         </div>
                     </td>
                 </tr>
@@ -233,6 +205,26 @@
     overflow:hidden; display:flex; flex-direction:column;
     animation:adModalIn 0.22s ease; margin:auto;
 }
+#adminPreviewDefectModalContainer.is-editing { max-width:820px; height:min(90vh,720px); }
+#adminPreviewDefectEditPanel { min-height:0; overflow:hidden; }
+#adminEditDefectForm { flex:1 1 auto !important; min-height:0; overflow:hidden; }
+#adminEditDefectForm .ad-modal-body { flex:1 1 auto; min-height:0; overflow-y:auto !important; overscroll-behavior:contain; }
+#adminPreviewDefectEditPanel .ad-modal-footer { flex:0 0 auto; position:relative; z-index:3; }
+.ad-edit-section { padding:1rem; border:1px solid #e2e8f0; border-radius:0.75rem; background:#fff; margin-bottom:1rem; }
+.ad-edit-section:last-child { margin-bottom:0; }
+.ad-edit-section__title { display:flex; align-items:center; gap:0.45rem; margin:0 0 0.85rem; color:#1e3a5f; font-size:0.78rem; font-weight:800; letter-spacing:0.045em; text-transform:uppercase; }
+.ad-edit-section__title svg { width:1rem; height:1rem; }
+.ad-edit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.ad-edit-field--full { grid-column:1 / -1; }
+.ad-edit-field label { display:block; margin-bottom:0.35rem; color:#334155; font-size:0.75rem; font-weight:700; }
+.ad-edit-required { color:#dc2626; }
+.ad-edit-field select, .ad-edit-field input, .ad-edit-field textarea { width:100%; min-height:2.65rem; border:1px solid #cbd5e1; border-radius:0.55rem; background:#fff; padding:0.65rem 0.75rem; color:#1f2937; font-size:0.875rem; }
+.ad-edit-field textarea { min-height:5.5rem; resize:vertical; }
+.ad-edit-field select:focus, .ad-edit-field input:focus, .ad-edit-field textarea:focus { outline:none; border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.12); }
+.ad-edit-field .defect-searchable-select__search { padding-left:2.25rem; }
+.ad-edit-field .defect-searchable-select__native { height:8.5rem; padding:0.35rem; }
+.ad-edit-hint { margin-top:0.3rem; color:#64748b; font-size:0.72rem; }
+.ad-edit-readonly { padding:0.75rem; border:1px solid #e2e8f0; border-radius:0.55rem; background:#f8fafc; }
 @keyframes adModalIn {
     from { opacity:0; transform:translateY(-14px) scale(0.97); }
     to   { opacity:1; transform:translateY(0) scale(1); }
@@ -242,6 +234,7 @@
 .ad-modal-header__info { flex:1; }
 .ad-modal-header__caption { font-size:0.68rem; color:rgba(255,255,255,0.78); font-weight:500; letter-spacing:0.04em; text-transform:uppercase; margin-bottom:2px; }
 .ad-modal-header__title { font-size:1rem; font-weight:700; color:#fff; letter-spacing:0.02em; line-height:1.25; }
+.ad-modal-header__chip { display:inline-flex; align-items:center; width:max-content; padding:0.2rem 0.55rem; border:1px solid rgba(255,255,255,0.4); border-radius:9999px; background:rgba(255,255,255,0.14); color:#fff; font-size:0.72rem; font-weight:700; }
 .ad-modal-close-btn { margin-left:auto; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); border-radius:50%; width:2rem; height:2rem; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#fff; font-size:1rem; line-height:1; transition:background 0.15s; flex-shrink:0; }
 .ad-modal-close-btn:hover { background:rgba(255,255,255,0.28); }
 .ad-modal-body { padding:1.5rem; overflow-y:auto; font-size:0.875rem; color:#374151; }
@@ -256,8 +249,8 @@
 .ad-items-count-badge { display:inline-flex; align-items:center; padding:0.15rem 0.5rem; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:9999px; font-size:0.7rem; font-weight:600; }
 .ad-items-table-wrap { background:#ffffff; border:1px solid #e5e7eb; border-radius:0.5rem; overflow-x:auto; max-height:240px; overflow-y:auto; }
 .ad-items-table { width:100%; border-collapse:collapse; font-size:0.8125rem; text-align:left; }
-.ad-items-table thead { background:#f9fafb; position:sticky; top:0; z-index:2; }
-.ad-items-table th { padding:0.55rem 0.75rem; font-size:0.6875rem; font-weight:600; color:#4b5563; text-transform:uppercase; letter-spacing:0.04em; border-bottom:1px solid #e5e7eb; white-space:nowrap; }
+.ad-items-table thead { background:#162d4a !important; position:sticky; top:0; z-index:2; }
+.ad-items-table th { padding:0.55rem 0.75rem; font-size:0.6875rem; font-weight:700; color:rgba(255,255,255,0.92) !important; text-transform:uppercase; letter-spacing:0.04em; border-bottom:1px solid #294565; white-space:nowrap; }
 .ad-items-table td { padding:0.55rem 0.75rem; border-bottom:1px solid #f3f4f6; color:#1f2937; vertical-align:middle; }
 .ad-items-table tbody tr:last-child td { border-bottom:none; }
 .ad-items-table tfoot { background:#f8fafc; border-top:1.5px solid #e2e8f0; font-weight:600; }
@@ -265,19 +258,51 @@
 .ad-no-items { padding:1.25rem; text-align:center; color:#6b7280; font-size:0.8125rem; background:#f9fafb; border:1px dashed #d1d5db; border-radius:0.5rem; }
 
 .ad-modal-footer { background:#f9fafb; padding:1rem 1.5rem; border-top:1px solid #e5e7eb; display:flex; justify-content:space-between; align-items:center; gap:0.5rem; }
+.ad-modal-footer__actions { display:flex; align-items:center; justify-content:flex-end; gap:0.5rem; margin-left:auto; }
 .ad-btn-edit { display:inline-flex; align-items:center; gap:0.45rem; padding:0.575rem 1.1rem; background:#2563eb; color:#fff; border:none; border-radius:0.65rem; font-size:0.875rem; font-weight:600; cursor:pointer; box-shadow:0 2px 6px rgba(37,99,235,0.2); transition:background 0.15s; }
 .ad-btn-edit:hover { background:#1d4ed8; }
 .ad-btn-close { display:inline-flex; align-items:center; padding:0.575rem 1.1rem; background:#fff; color:#374151; border:1.5px solid #d1d5db; border-radius:0.65rem; font-size:0.875rem; font-weight:600; cursor:pointer; transition:all 0.15s; }
 .ad-btn-close:hover { background:#f9fafb; border-color:#9ca3af; }
 .ad-btn-confirm { display:inline-flex; align-items:center; gap:0.4rem; padding:0.575rem 1.1rem; background:#16a34a; color:#fff; border:none; border-radius:0.65rem; font-size:0.875rem; font-weight:600; cursor:pointer; transition:background 0.15s; }
 .ad-btn-confirm:hover { background:#15803d; }
+.ad-btn-decline { display:inline-flex; align-items:center; justify-content:center; padding:0.575rem 1.1rem; background:#dc2626; color:#fff; border:1px solid #dc2626; border-radius:0.65rem; font-size:0.875rem; font-weight:600; cursor:pointer; transition:background 0.15s; }
+.ad-btn-decline:hover { background:#b91c1c; border-color:#b91c1c; }
+.defect-queue-card .defect-queue-table .maint-row-actions > .defect-preview-approve {
+    width:auto !important;
+    min-width:max-content !important;
+    height:auto !important;
+    min-height:2.25rem;
+    padding:0.45rem 0.8rem !important;
+}
+.defect-queue-card .defect-queue-table .maint-row-actions > .defect-staff-action {
+    width:auto !important;
+    min-width:max-content !important;
+    height:auto !important;
+    min-height:2.25rem;
+    padding:0.45rem 0.8rem !important;
+}
+.defect-queue-card .defect-queue-table tr {
+    grid-template-columns:8% 8% 18% 7% 9% 13% 11% 26%;
+}
+.defect-queue-card .defect-queue-table .maint-row-actions {
+    gap:0.5rem;
+    padding-right:0.15rem;
+}
 
 /* Responsive Mobile Cards */
 @media (max-width: 640px) {
     #adminPreviewDefectModalContainer {
         width: 100%; max-width: 100%; height: 100%; max-height: 100%; border-radius: 0;
     }
+    #adminPreviewDefectModalContainer.is-editing { height:100%; max-height:100%; }
+    #adminPreviewDefectModalBackdrop { padding:0; }
+    .ad-modal-body { flex:1; min-height:0; overflow-y:auto; }
+    .ad-modal-footer { flex:none; position:sticky; bottom:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:0.75rem; }
+    .ad-modal-footer__actions { display:contents; }
+    .ad-modal-footer > button, .ad-modal-footer__actions > button, .ad-modal-footer__actions > form, .ad-modal-footer__actions > form > button { width:100%; min-width:0; min-height:44px; white-space:nowrap; justify-content:center; }
     .ad-info-card { grid-template-columns: 1fr; }
+    .ad-edit-grid { grid-template-columns:1fr; }
+    .ad-edit-field--full { grid-column:auto; }
     .ad-items-table thead { display: none; }
     .ad-items-table, .ad-items-table tbody, .ad-items-table tr, .ad-items-table td {
         display: block; width: 100%;
@@ -313,7 +338,7 @@
 
 <!-- Preview / Edit Modal -->
 <div class="hidden" id="adminPreviewDefectModalBackdrop">
-    <div id="adminPreviewDefectModalContainer">
+    <div id="adminPreviewDefectModalContainer" role="dialog" aria-modal="true" aria-labelledby="adminPreviewDefectTitle">
 
         <!-- VIEW MODE -->
         <div id="adminPreviewDefectViewPanel" style="display:flex;flex-direction:column;height:100%;">
@@ -321,7 +346,8 @@
                 <img src="{{ asset('images/orglogo.png') }}" alt="Logo">
                 <div class="ad-modal-header__info">
                     <div class="ad-modal-header__caption">MUNICIPALITY OF CARMEN &mdash; MAINTENANCE</div>
-                    <div class="ad-modal-header__title" id="adminPreviewDefectRef">Defect Request Details</div>
+                    <div class="ad-modal-header__title" id="adminPreviewDefectTitle">Defect Request Details</div>
+                    <div class="ad-modal-header__chip" id="adminPreviewDefectRef">MRF-0000</div>
                 </div>
                 <button type="button" onclick="closeAdminPreviewDefectModal()" class="ad-modal-close-btn" aria-label="Close">&#10005;</button>
             </div>
@@ -342,6 +368,10 @@
                     <div>
                         <span class="ad-field-label">Date Observed</span>
                         <span class="ad-field-value" id="adminPreviewDefectDate">&mdash;</span>
+                    </div>
+                    <div>
+                        <span class="ad-field-label">Status</span>
+                        <span class="ad-field-value" id="adminPreviewDefectStatus">&mdash;</span>
                     </div>
                 </div>
                 <div style="margin-bottom:1rem;">
@@ -366,20 +396,20 @@
                     <div class="ad-box-content" id="adminPreviewDefectNotes"></div>
                 </div>
             </div>
-            <div class="ad-modal-footer">
-                <button type="button" id="adminPreviewEditButton" onclick="switchToAdminEditDefectMode()" class="ad-btn-edit">
-                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
-                    Edit
-                </button>
-                <div style="display:flex;gap:0.5rem;align-items:center;">
-                    <button type="button" onclick="closeAdminPreviewDefectModal()" class="ad-btn-close">Close</button>
-                    <form method="POST" id="adminPreviewConfirmForm" action="" style="display:inline;margin:0;">
+            <div class="ad-modal-footer" id="adminPreviewDefectFooter">
+                <div class="ad-modal-footer__actions">
+                    <button type="button" id="adminPreviewCloseButton" onclick="closeAdminPreviewDefectModal()" class="ad-btn-close">Close</button>
+                    <form method="POST" id="adminPreviewConfirmForm" action="" class="confirm-action" style="display:inline;margin:0;"
+                          data-confirm-title="Approve this request?"
+                          data-confirm-message="A maintenance record will be created with an Unpaid status."
+                          data-confirm-text="Approve" data-cancel-text="Cancel" data-confirm-variant="success">
                         @csrf @method('PATCH')
                         <button type="submit" class="ad-btn-confirm">
                             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             Approve
                         </button>
                     </form>
+                    <button type="button" id="adminPreviewDeclineButton" onclick="declineCurrentAdminDefect()" class="ad-btn-decline">Decline</button>
                 </div>
             </div>
         </div>
@@ -391,41 +421,87 @@
                 <div class="ad-modal-header__info">
                     <div class="ad-modal-header__caption">MUNICIPALITY OF CARMEN &mdash; MAINTENANCE</div>
                     <div class="ad-modal-header__title" id="adminEditDefectTitle">Edit Defect Report</div>
+                    <div style="margin-top:2px;font-size:0.72rem;color:rgba(255,255,255,0.78);">Update the defect details, then review the requested items.</div>
                 </div>
                 <button type="button" onclick="switchToAdminViewDefectMode()" class="ad-modal-close-btn" aria-label="Close">&#10005;</button>
             </div>
             <form method="POST" id="adminEditDefectForm" action="" style="display:flex;flex-direction:column;flex:1;margin:0;">
                 @csrf @method('PUT')
-                <div class="ad-modal-body">
+                <div class="ad-modal-body" style="background:#f8fafc;">
                     <div id="adminEditDefectError" class="hidden mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"></div>
-                    <div style="margin-bottom:1rem;">
-                        <label class="ad-field-label">Vehicle</label>
-                        <select name="vehicle_id" id="adminEditDefectVehicleSelect" required class="w-full rounded-md border border-gray-300 p-2 text-sm focus:ring-blue-500 focus:border-blue-500">
-                            @foreach($allVehicles as $vehicle)
-                                <option value="{{ $vehicle->vehicle_id }}">{{ $vehicle->vehicle_display_identifier }}</option>
-                            @endforeach
-                        </select>
+                    <div class="defect-stepper" aria-label="Edit progress">
+                        <div class="defect-stepper__item is-active" id="adminEditStepPill1"><span class="defect-stepper__num">1</span><span class="defect-stepper__name">Details</span></div>
+                        <div class="defect-stepper__line" id="adminEditStepperLine"></div>
+                        <div class="defect-stepper__item" id="adminEditStepPill2"><span class="defect-stepper__num">2</span><span class="defect-stepper__name">Items</span></div>
                     </div>
-                    <div style="margin-bottom:1rem;">
-                        <label class="ad-field-label">Date Observed</label>
-                        <input type="date" name="defect_date" id="adminEditDefectDateField" max="{{ now()->toDateString() }}" required class="w-full rounded-md border border-gray-300 p-2 text-sm focus:ring-blue-500 focus:border-blue-500">
+                    <div id="adminEditDefectStep1" class="defect-step ad-edit-section">
+                        <h4 class="ad-edit-section__title">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            Defect Details
+                        </h4>
+                        <div class="ad-edit-grid">
+                            <div class="ad-edit-field ad-edit-field--full">
+                                <label for="adminEditDefectVehicleSelect">Plate / Serial No. <span class="ad-edit-required">*</span></label>
+                                <div class="defect-searchable-select" id="adminEditVehicleSearchableSelect">
+                                    <div class="defect-searchable-select__box">
+                                        <svg class="defect-searchable-select__icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="M13 13l4 4"></path></svg>
+                                        <input type="text" id="adminEditVehicleSearch" class="defect-searchable-select__search" placeholder="Search plate, serial, engine, or vehicle model&hellip;" autocomplete="off">
+                                    </div>
+                                    <select name="vehicle_id" id="adminEditDefectVehicleSelect" class="defect-searchable-select__native" size="4" required>
+                                        <option value="" disabled>Select a plate / serial number</option>
+                                        @foreach($allVehicles as $vehicle)
+                                            <option value="{{ $vehicle->vehicle_id }}"
+                                                    data-search="{{ strtolower(implode(' ', array_filter([$vehicle->plate_number, $vehicle->serial_number, $vehicle->engine_number, $vehicle->model, $vehicle->classification_model, $vehicle->specific_vehicle_type]))) }}">
+                                                {{ $vehicle->vehicle_display_identifier }}@if($vehicle->model ?? $vehicle->classification_model ?? null) &mdash; {{ $vehicle->model ?? $vehicle->classification_model }}@endif
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <p class="ad-edit-hint">Select the vehicle associated with this defect request.</p>
+                            </div>
+                            <div class="ad-edit-field">
+                                <label for="adminEditDefectDateField">Date <span class="ad-edit-required">*</span></label>
+                                <input type="date" name="defect_date" id="adminEditDefectDateField" max="{{ now()->toDateString() }}" required>
+                                <p class="ad-edit-hint">The date the defect was observed.</p>
+                            </div>
+                            <div class="ad-edit-field">
+                                <label>Office / Department</label>
+                                <input type="text" value="{{ auth()->user()->department ?: 'General Department' }}" readonly tabindex="-1" style="background:#f1f5f9;">
+                                <p class="ad-edit-hint">Auto-filled from your account.</p>
+                            </div>
+                            <div class="ad-edit-field ad-edit-field--full">
+                                <label>Severity <span class="ad-edit-required">*</span></label>
+                                <select name="severity" id="adminEditDefectSeveritySelect" required class="hidden" aria-hidden="true">
+                                    <option value="minor">Minor &mdash; Small issue, operational</option>
+                                    <option value="moderate">Moderate &mdash; Needs attention soon</option>
+                                    <option value="high">High &mdash; Affects operation</option>
+                                    <option value="critical">Critical &mdash; Unsafe, immediate repair needed</option>
+                                </select>
+                                <div class="defect-severity-pills" id="adminEditSeverityPills" role="radiogroup" aria-label="Defect severity">
+                                    <button type="button" class="defect-pill defect-pill--low" data-value="minor" role="radio" aria-checked="false"><span class="defect-pill__indicator"></span><span class="defect-pill__title">Minor</span><span class="defect-pill__desc">operational</span></button>
+                                    <button type="button" class="defect-pill defect-pill--medium" data-value="moderate" role="radio" aria-checked="false"><span class="defect-pill__indicator"></span><span class="defect-pill__title">Moderate</span><span class="defect-pill__desc">attention soon</span></button>
+                                    <button type="button" class="defect-pill defect-pill--high" data-value="high" role="radio" aria-checked="false"><span class="defect-pill__indicator"></span><span class="defect-pill__title">High</span><span class="defect-pill__desc">affects operation</span></button>
+                                    <button type="button" class="defect-pill defect-pill--critical" data-value="critical" role="radio" aria-checked="false"><span class="defect-pill__indicator"></span><span class="defect-pill__title">Critical</span><span class="defect-pill__desc">unsafe / unusable</span></button>
+                                </div>
+                            </div>
+                            <div class="ad-edit-field ad-edit-field--full">
+                                <label for="adminEditDefectDescriptionField">Description / Kind of Defect <span class="ad-edit-required">*</span></label>
+                                <textarea name="description" id="adminEditDefectDescriptionField" rows="4" required placeholder="Describe the vehicle defect"></textarea>
+                                <p class="ad-edit-hint">Short description or summary of the problem.</p>
+                            </div>
+                        </div>
                     </div>
-                    <div style="margin-bottom:1rem;">
-                        <label class="ad-field-label">Severity</label>
-                        <select name="severity" id="adminEditDefectSeveritySelect" required class="w-full rounded-md border border-gray-300 p-2 text-sm focus:ring-blue-500 focus:border-blue-500">
-                            <option value="minor">Minor &mdash; Small issue, operational</option>
-                            <option value="moderate">Moderate &mdash; Needs attention soon</option>
-                            <option value="critical">Critical &mdash; Unsafe, immediate repair needed</option>
-                        </select>
-                    </div>
-                    <div style="margin-bottom:1rem;">
-                        <label class="ad-field-label">Description</label>
-                        <textarea name="description" id="adminEditDefectDescriptionField" rows="4" required class="w-full rounded-md border border-gray-300 p-2 text-sm focus:ring-blue-500 focus:border-blue-500"></textarea>
+                    <div id="adminEditDefectStep2" class="defect-step ad-edit-section hidden">
+                        <h4 class="ad-edit-section__title">Requested Items <span style="color:#64748b;font-weight:600;text-transform:none;letter-spacing:0;">(read only)</span></h4>
+                        <p class="ad-edit-hint" style="margin:-0.45rem 0 0.8rem;">Items remain unchanged because Staff editing only updates the defect details.</p>
+                        <div class="ad-edit-readonly" id="adminEditDefectItemsWrapper"><div class="ad-no-items">No items listed</div></div>
                     </div>
                 </div>
-                <div class="ad-modal-footer" style="justify-content:flex-end;">
+                <div class="ad-modal-footer defect-modal__footer" style="justify-content:flex-end;">
                     <button type="button" onclick="switchToAdminViewDefectMode()" class="ad-btn-close">Cancel</button>
-                    <button type="submit" class="ad-btn-edit">Save Changes</button>
+                    <button type="button" id="adminEditContinueButton" onclick="adminEditGoToStep(2)" class="ad-btn-edit">Continue &rarr;</button>
+                    <button type="button" id="adminEditBackButton" onclick="adminEditGoToStep(1)" class="ad-btn-close hidden">&larr; Back</button>
+                    <button type="submit" id="adminEditSaveButton" class="ad-btn-edit hidden">Save Changes</button>
                 </div>
             </form>
         </div>
@@ -552,11 +628,12 @@ function openPreviewAdminDefectModal(data) {
     var description = data.description  || '';
     var notes       = data.additional_notes || data.additionalNotes || '';
 
-    document.getElementById('adminPreviewDefectRef').textContent         = 'Defect Request Details \u2014 #' + refNo;
+    document.getElementById('adminPreviewDefectRef').textContent         = refNo || 'MRF';
     document.getElementById('adminPreviewDefectDriver').textContent      = driver || '\u2014';
     document.getElementById('adminPreviewDefectVehicle').textContent     = vehicle || '\u2014';
     document.getElementById('adminPreviewDefectSeverity').innerHTML       = renderAdminDefectSeverityPill(severity);
     document.getElementById('adminPreviewDefectDate').textContent        = dateDisp || '\u2014';
+    document.getElementById('adminPreviewDefectStatus').textContent      = data.status === 'rejected' ? 'Declined' : 'Staff Approval';
     document.getElementById('adminPreviewDefectDescription').textContent = description || 'None';
 
     // Render Items Needed
@@ -596,18 +673,82 @@ function openPreviewAdminDefectModal(data) {
     document.getElementById('adminPreviewConfirmForm').action = '/maintenance/defect-requests/' + data.id + '/confirm-signed';
     var isDeclined = data.status === 'rejected';
     var editButton = document.getElementById('adminPreviewEditButton');
+    var closeButton = document.getElementById('adminPreviewCloseButton');
+    var declineButton = document.getElementById('adminPreviewDeclineButton');
     var confirmForm = document.getElementById('adminPreviewConfirmForm');
+    var footer = document.getElementById('adminPreviewDefectFooter');
     if (editButton) editButton.style.display = isDeclined ? 'none' : '';
+    if (closeButton) closeButton.style.display = '';
+    if (declineButton) declineButton.style.display = isDeclined ? 'none' : '';
     if (confirmForm) confirmForm.style.display = isDeclined ? 'none' : 'inline';
+    if (footer) footer.style.display = isDeclined ? 'none' : '';
     var backdrop = document.getElementById('adminPreviewDefectModalBackdrop');
     backdrop.classList.remove('hidden');
     backdrop.classList.add('is-open');
     document.body.style.overflow = 'hidden';
 }
 
+function declineCurrentAdminDefect() {
+    if (!currentAdminDefectDataset || currentAdminDefectDataset.status === 'rejected') return;
+    var data = currentAdminDefectDataset;
+    closeAdminPreviewDefectModal();
+    openAdminDeclineDefectModal(data.id, data.ref_number || data.refNumber || '', data.vehicle || '');
+}
+
 function openEditAdminDefectModal(data) {
     openPreviewAdminDefectModal(data);
     switchToAdminEditDefectMode();
+}
+
+function adminEditSelectSeverity(value) {
+    var select = document.getElementById('adminEditDefectSeveritySelect');
+    var validValue = ['minor', 'moderate', 'high', 'critical'].includes(value) ? value : '';
+    select.value = validValue;
+    document.querySelectorAll('#adminEditSeverityPills .defect-pill').forEach(function(pill) {
+        var selected = pill.dataset.value === validValue;
+        pill.classList.toggle('is-selected', selected);
+        pill.setAttribute('aria-checked', selected ? 'true' : 'false');
+    });
+}
+
+function filterAdminEditVehicles(query) {
+    var normalized = String(query || '').trim().toLowerCase();
+    document.querySelectorAll('#adminEditDefectVehicleSelect option').forEach(function(option) {
+        if (!option.value) return;
+        var searchable = (option.dataset.search || option.textContent || '').toLowerCase();
+        option.hidden = normalized !== '' && !searchable.includes(normalized);
+    });
+}
+
+function adminEditGoToStep(step) {
+    var error = document.getElementById('adminEditDefectError');
+    if (step === 2) {
+        var fields = [
+            document.getElementById('adminEditDefectVehicleSelect'),
+            document.getElementById('adminEditDefectDateField'),
+            document.getElementById('adminEditDefectDescriptionField')
+        ];
+        var invalidField = fields.find(function(field) { return !field.checkValidity(); });
+        if (invalidField) {
+            invalidField.reportValidity();
+            return;
+        }
+        if (!document.getElementById('adminEditDefectSeveritySelect').value) {
+            error.textContent = 'Please select a valid severity before continuing.';
+            error.classList.remove('hidden');
+            return;
+        }
+    }
+    error.classList.add('hidden');
+    var onItems = step === 2;
+    document.getElementById('adminEditDefectStep1').classList.toggle('hidden', onItems);
+    document.getElementById('adminEditDefectStep2').classList.toggle('hidden', !onItems);
+    document.getElementById('adminEditStepPill1').classList.toggle('is-active', !onItems);
+    document.getElementById('adminEditStepPill2').classList.toggle('is-active', onItems);
+    document.getElementById('adminEditStepperLine').classList.toggle('is-complete', onItems);
+    document.getElementById('adminEditContinueButton').classList.toggle('hidden', onItems);
+    document.getElementById('adminEditBackButton').classList.toggle('hidden', !onItems);
+    document.getElementById('adminEditSaveButton').classList.toggle('hidden', !onItems);
 }
 
 function switchToAdminEditDefectMode() {
@@ -624,16 +765,22 @@ function switchToAdminEditDefectMode() {
     document.getElementById('adminPreviewDefectViewPanel').style.display = 'none';
     document.getElementById('adminPreviewDefectEditPanel').classList.remove('hidden');
     document.getElementById('adminPreviewDefectEditPanel').style.display = 'flex';
+    document.getElementById('adminPreviewDefectModalContainer').classList.add('is-editing');
     document.getElementById('adminEditDefectTitle').textContent      = 'Edit Defect Report \u2014 #' + refNo;
     document.getElementById('adminEditDefectForm').action            = '/maintenance/defect-requests/' + id + '/admin-update';
+    document.getElementById('adminEditVehicleSearch').value          = '';
+    filterAdminEditVehicles('');
     document.getElementById('adminEditDefectVehicleSelect').value    = vehicleId;
     document.getElementById('adminEditDefectDateField').value        = dateVal;
-    document.getElementById('adminEditDefectSeveritySelect').value   = severity;
+    adminEditSelectSeverity(severity);
     document.getElementById('adminEditDefectDescriptionField').value = desc;
+    renderAdminDefectItemsTable(data.items, 'adminEditDefectItemsWrapper');
     document.getElementById('adminEditDefectError').classList.add('hidden');
+    adminEditGoToStep(1);
 }
 
 function switchToAdminViewDefectMode() {
+    document.getElementById('adminPreviewDefectModalContainer').classList.remove('is-editing');
     document.getElementById('adminPreviewDefectEditPanel').classList.add('hidden');
     document.getElementById('adminPreviewDefectEditPanel').style.display = 'none';
     document.getElementById('adminPreviewDefectViewPanel').classList.remove('hidden');
@@ -642,6 +789,7 @@ function switchToAdminViewDefectMode() {
 
 function closeAdminPreviewDefectModal() {
     var backdrop = document.getElementById('adminPreviewDefectModalBackdrop');
+    document.getElementById('adminPreviewDefectModalContainer').classList.remove('is-editing');
     backdrop.classList.add('hidden');
     backdrop.classList.remove('is-open');
     document.body.style.overflow = '';
@@ -654,6 +802,13 @@ document.addEventListener('DOMContentLoaded', function() {
         backdrop.addEventListener('click', function(e) {
             if (e.target === backdrop) closeAdminPreviewDefectModal();
         });
+    }
+    document.querySelectorAll('#adminEditSeverityPills .defect-pill').forEach(function(pill) {
+        pill.addEventListener('click', function() { adminEditSelectSeverity(this.dataset.value); });
+    });
+    var adminEditVehicleSearch = document.getElementById('adminEditVehicleSearch');
+    if (adminEditVehicleSearch) {
+        adminEditVehicleSearch.addEventListener('input', function() { filterAdminEditVehicles(this.value); });
     }
 });
 document.addEventListener('keydown', function(e) {

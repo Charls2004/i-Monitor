@@ -20,10 +20,23 @@
     white-space:normal;
     overflow-wrap:anywhere;
 }
-.defect-list-table .maint-row-actions { gap:.25rem; flex-wrap:nowrap; }
+.defect-list-table .maint-row-actions { gap:.5rem; flex-wrap:nowrap; }
 .defect-list-table .maint-icon-btn { width:1.85rem; height:1.85rem; padding:.32rem; }
+.defect-list-table .dept-head-review-action {
+    width:auto !important;
+    min-width:max-content !important;
+    min-height:2.25rem;
+    padding:.45rem .8rem !important;
+}
 @media (min-width:1180px) {
     .maint-table-card__scroll > table.defect-list-table { min-width:0; }
+}
+@media (max-width:640px) {
+    .defect-list-table.im-mobile-cards .maint-row-actions > .dept-head-review-action {
+        width:auto !important;
+        min-width:max-content !important;
+        padding:.55rem .8rem !important;
+    }
 }
 </style>
 @if(session('success'))
@@ -141,8 +154,8 @@
             <table class="defect-list-table im-mobile-cards min-w-full divide-y divide-gray-200">
                 @if(!empty($isDepartmentHead))
                     <colgroup>
-                        <col style="width:10%"><col style="width:14%"><col style="width:16%"><col style="width:10%">
-                        <col style="width:13%"><col style="width:20%"><col style="width:17%">
+                        <col style="width:9%"><col style="width:12%"><col style="width:15%"><col style="width:9%">
+                        <col style="width:12%"><col style="width:16%"><col style="width:27%">
                     </colgroup>
                 @else
                     <colgroup>
@@ -1272,7 +1285,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const approveForm = document.getElementById('previewApproveForm');
 
             if (editBtn) {
-                if (isPending || isDeclined) {
+                if (!isDeptHead && (isPending || isDeclined)) {
                     editBtn.classList.remove('hidden');
                     editBtn.onclick = function () {
                         closePreviewDefectModal();

@@ -254,6 +254,19 @@
     background: #fff;
     box-shadow: 0 4px 16px rgba(11, 60, 109, 0.06);
     overflow: hidden;
+    isolation: isolate;
+}
+
+/* The outer card is the only rounded clipping boundary. Keeping the inner
+   layers square and full-width avoids a visible gutter at either edge. */
+.maint-table-card > .maint-table-card__header,
+.maint-table-card > .maint-table-card__scroll,
+.maint-table-card > .overflow-x-auto,
+.maint-table-card > .table-responsive {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    border-radius: 0 !important;
 }
 
 

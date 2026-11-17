@@ -72,41 +72,13 @@
             @if(!empty($isDepartmentHead))
                 {{-- DEPARTMENT HEAD ACTIONS --}}
                 @if($report->isPendingApproval())
-                    {{-- Approve (green check) --}}
-                    <form method="POST" action="{{ route('department-head.defects.approve', $report) }}"
-                          class="confirm-action inline"
-                          data-confirm-title="Approve this request?"
-                          data-confirm-message="It will be sent to staff for maintenance."
-                          data-confirm-text="Approve"
-                          data-cancel-text="Cancel"
-                          data-confirm-variant="success"
-                          data-record="{{ $report->ref_number }}">
-                        @csrf @method('PATCH')
-                        <button type="submit" class="maint-icon-btn maint-icon-btn--approve" aria-label="Approve" title="Approve">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        </button>
-                    </form>
-
-                    {{-- View (eye) --}}
-                    <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
+                    {{-- Approval starts with the existing preview modal. --}}
+                    <button type="button" class="maint-icon-btn maint-icon-btn--approve maint-icon-btn--labeled dept-head-review-action" aria-label="Review and approve" title="Review request"
                             onclick="openPreviewDefectModal({{ $report->defect_report_id }})">
-                        @include('partials.action-icons', ['name' => 'view'])
+                        Approve
                     </button>
 
-                    {{-- Edit (pencil) --}}
-                    <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit" title="Edit"
-                            onclick="openEditDefectModal({{ $report->defect_report_id }})">
-                        @include('partials.action-icons', ['name' => 'edit'])
-                    </button>
-
-                    {{-- Download Job Order Request --}}
-                    <a href="{{ route('driver.defects.print-form', $report) }}"
-                       class="maint-icon-btn maint-icon-btn--download" aria-label="Download Job Order Request (Excel)" title="Download Job Order Request (Excel)">
-                        @include('partials.action-icons', ['name' => 'download'])
-                    </a>
-
-                    {{-- Delete (trash) --}}
-                    <button type="button" class="maint-icon-btn maint-icon-btn--delete"
+                    <button type="button" class="maint-icon-btn maint-icon-btn--cancel maint-icon-btn--labeled dept-head-review-action"
                             onclick="openFeedbackReasonModal({
                                 actionType: 'decline',
                                 actionUrl: '{{ route('department-head.defects.decline', $report) }}',
@@ -114,9 +86,15 @@
                                 refNumber: '{{ $report->ref_number }}',
                                 vehiclePlate: @js($report->vehicle->vehicle_display_identifier ?? '—')
                             })"
-                            aria-label="Delete Request" title="Delete request">
-                        @include('partials.action-icons', ['name' => 'delete'])
+                            aria-label="Decline request" title="Decline request">
+                        Decline
                     </button>
+                    {{-- Download Job Order Request --}}
+                    <a href="{{ route('driver.defects.print-form', $report) }}"
+                       class="maint-icon-btn maint-icon-btn--download maint-icon-btn--labeled dept-head-review-action" aria-label="Download Job Order Request (Excel)" title="Download Job Order Request (Excel)">
+                        @include('partials.action-icons', ['name' => 'download'])
+                        Download
+                    </a>
                 @elseif($report->isDeclined())
                     <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
                             onclick="openPreviewDefectModal({{ $report->defect_report_id }})">
