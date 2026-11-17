@@ -1,193 +1,139 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
+    /** @var array<int, array{table: string, column: string, referenced_table: string, referenced_column: string, on_delete: string}> */
+    private array $foreignKeys = [
+        ['table' => 'activity_logs', 'column' => 'user_id', 'referenced_table' => 'users', 'referenced_column' => 'user_id', 'on_delete' => 'SET NULL'],
+        ['table' => 'registrations', 'column' => 'vehicle_id', 'referenced_table' => 'vehicles', 'referenced_column' => 'vehicle_id', 'on_delete' => 'CASCADE'],
+        ['table' => 'insurances', 'column' => 'vehicle_id', 'referenced_table' => 'vehicles', 'referenced_column' => 'vehicle_id', 'on_delete' => 'CASCADE'],
+        ['table' => 'maintenances', 'column' => 'vehicle_id', 'referenced_table' => 'vehicles', 'referenced_column' => 'vehicle_id', 'on_delete' => 'CASCADE'],
+        ['table' => 'maintenances', 'column' => 'requested_by', 'referenced_table' => 'users', 'referenced_column' => 'user_id', 'on_delete' => 'SET NULL'],
+        ['table' => 'maintenance_parts', 'column' => 'maintenance_id', 'referenced_table' => 'maintenances', 'referenced_column' => 'maintenance_id', 'on_delete' => 'CASCADE'],
+        ['table' => 'documents', 'column' => 'maintenance_id', 'referenced_table' => 'maintenances', 'referenced_column' => 'maintenance_id', 'on_delete' => 'CASCADE'],
+        ['table' => 'documents', 'column' => 'vehicle_id', 'referenced_table' => 'vehicles', 'referenced_column' => 'vehicle_id', 'on_delete' => 'CASCADE'],
+        ['table' => 'expenses', 'column' => 'vehicle_id', 'referenced_table' => 'vehicles', 'referenced_column' => 'vehicle_id', 'on_delete' => 'SET NULL'],
+        ['table' => 'notifications', 'column' => 'user_id', 'referenced_table' => 'users', 'referenced_column' => 'user_id', 'on_delete' => 'SET NULL'],
+        ['table' => 'notifications', 'column' => 'vehicle_id', 'referenced_table' => 'vehicles', 'referenced_column' => 'vehicle_id', 'on_delete' => 'SET NULL'],
+    ];
+
+    /** @var array<string, string> */
+    private array $intColumns = [
+        'users.user_id' => 'INT NOT NULL AUTO_INCREMENT',
+        'vehicles.vehicle_id' => 'INT NOT NULL AUTO_INCREMENT',
+        'registrations.registration_id' => 'INT NOT NULL AUTO_INCREMENT',
+        'registrations.vehicle_id' => 'INT NOT NULL',
+        'insurances.insurance_id' => 'INT NOT NULL AUTO_INCREMENT',
+        'insurances.vehicle_id' => 'INT NOT NULL',
+        'maintenances.maintenance_id' => 'INT NOT NULL AUTO_INCREMENT',
+        'maintenances.vehicle_id' => 'INT NOT NULL',
+        'maintenances.requested_by' => 'INT NULL',
+        'maintenance_parts.part_id' => 'INT NOT NULL AUTO_INCREMENT',
+        'maintenance_parts.maintenance_id' => 'INT NOT NULL',
+        'documents.document_id' => 'INT NOT NULL AUTO_INCREMENT',
+        'documents.maintenance_id' => 'INT NULL',
+        'documents.vehicle_id' => 'INT NULL',
+        'expenses.expense_id' => 'INT NOT NULL AUTO_INCREMENT',
+        'expenses.vehicle_id' => 'INT NULL',
+        'notifications.notification_id' => 'INT NOT NULL AUTO_INCREMENT',
+        'notifications.user_id' => 'INT NULL',
+        'notifications.vehicle_id' => 'INT NULL',
+        'activity_logs.activity_id' => 'INT NOT NULL AUTO_INCREMENT',
+        'activity_logs.user_id' => 'INT NULL',
+    ];
+
     public function up(): void
     {
-        if (DB::getDriverName() === 'sqlite') {
+        if (DB::getDriverName() !== 'mysql') {
             return;
         }
 
-        // Disable foreign key checks temporarily
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
-
-        try {
-            // Drop all foreign key constraints that reference columns we'll be changing
-            // Drop constraints from tables that have foreign keys to users.user_id
-            DB::statement('ALTER TABLE activity_logs DROP CONSTRAINT activity_logs_user_id_foreign');
-            DB::statement('ALTER TABLE maintenances DROP CONSTRAINT maintenances_requested_by_foreign');
-            DB::statement('ALTER TABLE notifications DROP CONSTRAINT notifications_user_id_foreign');
-            DB::statement('ALTER TABLE sessions DROP CONSTRAINT sessions_user_id_index');
-        } catch (\Exception $e) {
-            // Some constraints might not exist, that's okay
-        }
-
-        try {
-            // Drop constraints from tables that reference other tables' IDs
-            DB::statement('ALTER TABLE registrations DROP CONSTRAINT registrations_vehicle_id_foreign');
-            DB::statement('ALTER TABLE insurances DROP CONSTRAINT insurances_vehicle_id_foreign');
-            DB::statement('ALTER TABLE maintenances DROP CONSTRAINT maintenances_vehicle_id_foreign');
-            DB::statement('ALTER TABLE maintenance_parts DROP CONSTRAINT maintenance_parts_maintenance_id_foreign');
-            DB::statement('ALTER TABLE documents DROP CONSTRAINT documents_maintenance_id_foreign');
-            DB::statement('ALTER TABLE documents DROP CONSTRAINT documents_vehicle_id_foreign');
-            DB::statement('ALTER TABLE expenses DROP CONSTRAINT expenses_vehicle_id_foreign');
-            DB::statement('ALTER TABLE notifications DROP CONSTRAINT notifications_vehicle_id_foreign');
-        } catch (\Exception $e) {
-            // Some constraints might not exist, that's okay
-        }
-
-        // Now modify the columns
-        // Change user_id from BIGINT to INT in users table
-        DB::statement('ALTER TABLE users MODIFY user_id INT NOT NULL AUTO_INCREMENT');
-
-        // Change vehicle_id from BIGINT to INT in vehicles table
-        DB::statement('ALTER TABLE vehicles MODIFY vehicle_id INT NOT NULL AUTO_INCREMENT');
-
-        // Change registration_id from BIGINT to INT in registrations table
-        DB::statement('ALTER TABLE registrations MODIFY registration_id INT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE registrations MODIFY vehicle_id INT NOT NULL');
-
-        // Change insurance_id from BIGINT to INT in insurances table
-        DB::statement('ALTER TABLE insurances MODIFY insurance_id INT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE insurances MODIFY vehicle_id INT NOT NULL');
-
-        // Change maintenance_id from BIGINT to INT in maintenances table
-        DB::statement('ALTER TABLE maintenances MODIFY maintenance_id INT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE maintenances MODIFY vehicle_id INT NOT NULL');
-        DB::statement('ALTER TABLE maintenances MODIFY requested_by INT DEFAULT NULL');
-
-        // Change part_id from BIGINT to INT in maintenance_parts table
-        DB::statement('ALTER TABLE maintenance_parts MODIFY part_id INT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE maintenance_parts MODIFY maintenance_id INT NOT NULL');
-
-        // Change document_id from BIGINT to INT in documents table
-        DB::statement('ALTER TABLE documents MODIFY document_id INT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE documents MODIFY maintenance_id INT DEFAULT NULL');
-        DB::statement('ALTER TABLE documents MODIFY vehicle_id INT DEFAULT NULL');
-
-        // Change expense_id from BIGINT to INT in expenses table
-        DB::statement('ALTER TABLE expenses MODIFY expense_id INT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE expenses MODIFY vehicle_id INT DEFAULT NULL');
-
-        // Change notification_id from BIGINT to INT in notifications table
-        DB::statement('ALTER TABLE notifications MODIFY notification_id INT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE notifications MODIFY user_id INT DEFAULT NULL');
-        DB::statement('ALTER TABLE notifications MODIFY vehicle_id INT DEFAULT NULL');
-
-        // Change activity_id from BIGINT to INT in activity_logs table
-        DB::statement('ALTER TABLE activity_logs MODIFY activity_id INT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE activity_logs MODIFY user_id INT DEFAULT NULL');
-
-        // Now recreate the foreign key constraints
-        DB::statement('ALTER TABLE activity_logs ADD CONSTRAINT activity_logs_user_id_foreign FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL');
-        DB::statement('ALTER TABLE registrations ADD CONSTRAINT registrations_vehicle_id_foreign FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE CASCADE');
-        DB::statement('ALTER TABLE insurances ADD CONSTRAINT insurances_vehicle_id_foreign FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE CASCADE');
-        DB::statement('ALTER TABLE maintenances ADD CONSTRAINT maintenances_vehicle_id_foreign FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE CASCADE');
-        DB::statement('ALTER TABLE maintenances ADD CONSTRAINT maintenances_requested_by_foreign FOREIGN KEY (requested_by) REFERENCES users(user_id) ON DELETE SET NULL');
-        DB::statement('ALTER TABLE maintenance_parts ADD CONSTRAINT maintenance_parts_maintenance_id_foreign FOREIGN KEY (maintenance_id) REFERENCES maintenances(maintenance_id) ON DELETE CASCADE');
-        DB::statement('ALTER TABLE documents ADD CONSTRAINT documents_maintenance_id_foreign FOREIGN KEY (maintenance_id) REFERENCES maintenances(maintenance_id) ON DELETE CASCADE');
-        DB::statement('ALTER TABLE documents ADD CONSTRAINT documents_vehicle_id_foreign FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE CASCADE');
-        DB::statement('ALTER TABLE expenses ADD CONSTRAINT expenses_vehicle_id_foreign FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE SET NULL');
-        DB::statement('ALTER TABLE notifications ADD CONSTRAINT notifications_user_id_foreign FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL');
-        DB::statement('ALTER TABLE notifications ADD CONSTRAINT notifications_vehicle_id_foreign FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE SET NULL');
-
-        // Re-enable foreign key checks
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
+        $this->changeIdentifierTypes($this->intColumns);
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        if (DB::getDriverName() === 'sqlite') {
+        if (DB::getDriverName() !== 'mysql') {
             return;
         }
 
-        // Disable foreign key checks temporarily
+        $bigIntColumns = [];
+
+        foreach ($this->intColumns as $column => $definition) {
+            $bigIntColumns[$column] = str_replace('INT', 'BIGINT', $definition);
+        }
+
+        $this->changeIdentifierTypes($bigIntColumns);
+    }
+
+    /** @param array<string, string> $columns */
+    private function changeIdentifierTypes(array $columns): void
+    {
         DB::statement('SET FOREIGN_KEY_CHECKS=0');
 
         try {
-            // Drop all foreign key constraints
-            DB::statement('ALTER TABLE activity_logs DROP CONSTRAINT activity_logs_user_id_foreign');
-            DB::statement('ALTER TABLE registrations DROP CONSTRAINT registrations_vehicle_id_foreign');
-            DB::statement('ALTER TABLE insurances DROP CONSTRAINT insurances_vehicle_id_foreign');
-            DB::statement('ALTER TABLE maintenances DROP CONSTRAINT maintenances_vehicle_id_foreign');
-            DB::statement('ALTER TABLE maintenances DROP CONSTRAINT maintenances_requested_by_foreign');
-            DB::statement('ALTER TABLE maintenance_parts DROP CONSTRAINT maintenance_parts_maintenance_id_foreign');
-            DB::statement('ALTER TABLE documents DROP CONSTRAINT documents_maintenance_id_foreign');
-            DB::statement('ALTER TABLE documents DROP CONSTRAINT documents_vehicle_id_foreign');
-            DB::statement('ALTER TABLE expenses DROP CONSTRAINT expenses_vehicle_id_foreign');
-            DB::statement('ALTER TABLE notifications DROP CONSTRAINT notifications_user_id_foreign');
-            DB::statement('ALTER TABLE notifications DROP CONSTRAINT notifications_vehicle_id_foreign');
-        } catch (\Exception $e) {
-            // Some constraints might not exist, that's okay
+            foreach ($this->foreignKeys as $foreignKey) {
+                $this->dropForeignKeysForColumn($foreignKey['table'], $foreignKey['column']);
+            }
+
+            foreach ($columns as $qualifiedColumn => $definition) {
+                [$table, $column] = explode('.', $qualifiedColumn, 2);
+
+                DB::statement(sprintf(
+                    'ALTER TABLE %s MODIFY %s %s',
+                    $this->quoteIdentifier($table),
+                    $this->quoteIdentifier($column),
+                    $definition
+                ));
+            }
+
+            foreach ($this->foreignKeys as $foreignKey) {
+                $this->addForeignKey($foreignKey);
+            }
+        } finally {
+            DB::statement('SET FOREIGN_KEY_CHECKS=1');
         }
+    }
 
-        // Reverse: Change user_id from INT back to BIGINT in users table
-        DB::statement('ALTER TABLE users MODIFY user_id BIGINT NOT NULL AUTO_INCREMENT');
+    private function dropForeignKeysForColumn(string $table, string $column): void
+    {
+        $constraints = DB::select(
+            'SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE
+             WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?
+             AND REFERENCED_TABLE_NAME IS NOT NULL',
+            [$table, $column]
+        );
 
-        // Reverse: Change vehicle_id from INT back to BIGINT in vehicles table
-        DB::statement('ALTER TABLE vehicles MODIFY vehicle_id BIGINT NOT NULL AUTO_INCREMENT');
+        foreach ($constraints as $constraint) {
+            DB::statement(sprintf(
+                'ALTER TABLE %s DROP FOREIGN KEY %s',
+                $this->quoteIdentifier($table),
+                $this->quoteIdentifier($constraint->CONSTRAINT_NAME)
+            ));
+        }
+    }
 
-        // Reverse: Change registration_id from INT back to BIGINT in registrations table
-        DB::statement('ALTER TABLE registrations MODIFY registration_id BIGINT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE registrations MODIFY vehicle_id BIGINT NOT NULL');
+    /** @param array{table: string, column: string, referenced_table: string, referenced_column: string, on_delete: string} $foreignKey */
+    private function addForeignKey(array $foreignKey): void
+    {
+        $constraint = $foreignKey['table'].'_'.$foreignKey['column'].'_foreign';
 
-        // Reverse: Change insurance_id from INT back to BIGINT in insurances table
-        DB::statement('ALTER TABLE insurances MODIFY insurance_id BIGINT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE insurances MODIFY vehicle_id BIGINT NOT NULL');
+        DB::statement(sprintf(
+            'ALTER TABLE %s ADD CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s (%s) ON DELETE %s',
+            $this->quoteIdentifier($foreignKey['table']),
+            $this->quoteIdentifier($constraint),
+            $this->quoteIdentifier($foreignKey['column']),
+            $this->quoteIdentifier($foreignKey['referenced_table']),
+            $this->quoteIdentifier($foreignKey['referenced_column']),
+            $foreignKey['on_delete']
+        ));
+    }
 
-        // Reverse: Change maintenance_id from INT back to BIGINT in maintenances table
-        DB::statement('ALTER TABLE maintenances MODIFY maintenance_id BIGINT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE maintenances MODIFY vehicle_id BIGINT NOT NULL');
-        DB::statement('ALTER TABLE maintenances MODIFY requested_by BIGINT DEFAULT NULL');
-
-        // Reverse: Change part_id from INT back to BIGINT in maintenance_parts table
-        DB::statement('ALTER TABLE maintenance_parts MODIFY part_id BIGINT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE maintenance_parts MODIFY maintenance_id BIGINT NOT NULL');
-
-        // Reverse: Change document_id from INT back to BIGINT in documents table
-        DB::statement('ALTER TABLE documents MODIFY document_id BIGINT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE documents MODIFY maintenance_id BIGINT DEFAULT NULL');
-        DB::statement('ALTER TABLE documents MODIFY vehicle_id BIGINT DEFAULT NULL');
-
-        // Reverse: Change expense_id from INT back to BIGINT in expenses table
-        DB::statement('ALTER TABLE expenses MODIFY expense_id BIGINT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE expenses MODIFY vehicle_id BIGINT DEFAULT NULL');
-
-        // Reverse: Change notification_id from INT back to BIGINT in notifications table
-        DB::statement('ALTER TABLE notifications MODIFY notification_id BIGINT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE notifications MODIFY user_id BIGINT DEFAULT NULL');
-        DB::statement('ALTER TABLE notifications MODIFY vehicle_id BIGINT DEFAULT NULL');
-
-        // Reverse: Change activity_id from INT back to BIGINT in activity_logs table
-        DB::statement('ALTER TABLE activity_logs MODIFY activity_id BIGINT NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE activity_logs MODIFY user_id BIGINT DEFAULT NULL');
-
-        // Recreate the foreign key constraints
-        DB::statement('ALTER TABLE activity_logs ADD CONSTRAINT activity_logs_user_id_foreign FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL');
-        DB::statement('ALTER TABLE registrations ADD CONSTRAINT registrations_vehicle_id_foreign FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE CASCADE');
-        DB::statement('ALTER TABLE insurances ADD CONSTRAINT insurances_vehicle_id_foreign FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE CASCADE');
-        DB::statement('ALTER TABLE maintenances ADD CONSTRAINT maintenances_vehicle_id_foreign FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE CASCADE');
-        DB::statement('ALTER TABLE maintenances ADD CONSTRAINT maintenances_requested_by_foreign FOREIGN KEY (requested_by) REFERENCES users(user_id) ON DELETE SET NULL');
-        DB::statement('ALTER TABLE maintenance_parts ADD CONSTRAINT maintenance_parts_maintenance_id_foreign FOREIGN KEY (maintenance_id) REFERENCES maintenances(maintenance_id) ON DELETE CASCADE');
-        DB::statement('ALTER TABLE documents ADD CONSTRAINT documents_maintenance_id_foreign FOREIGN KEY (maintenance_id) REFERENCES maintenances(maintenance_id) ON DELETE CASCADE');
-        DB::statement('ALTER TABLE documents ADD CONSTRAINT documents_vehicle_id_foreign FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE CASCADE');
-        DB::statement('ALTER TABLE expenses ADD CONSTRAINT expenses_vehicle_id_foreign FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE SET NULL');
-        DB::statement('ALTER TABLE notifications ADD CONSTRAINT notifications_user_id_foreign FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL');
-        DB::statement('ALTER TABLE notifications ADD CONSTRAINT notifications_vehicle_id_foreign FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE SET NULL');
-
-        // Re-enable foreign key checks
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
+    private function quoteIdentifier(string $identifier): string
+    {
+        return '`'.str_replace('`', '``', $identifier).'`';
     }
 };
-

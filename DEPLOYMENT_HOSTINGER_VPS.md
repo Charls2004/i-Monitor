@@ -33,6 +33,7 @@ git merge --no-ff security-hardening
 php artisan test
 npm ci
 npm run build
+test -s public/build/manifest.json || { echo "Vite build failed: public/build/manifest.json is missing"; exit 1; }
 git push origin main
 ```
 
@@ -326,9 +327,10 @@ Install locked PHP and JavaScript dependencies, then build assets:
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 npm ci
 npm run build
+test -s public/build/manifest.json || { echo "Vite build failed: public/build/manifest.json is missing"; exit 1; }
 ```
 
-Do not run `composer update` or `npm update` during deployment.
+Do not run `composer update` or `npm update` during deployment. `public/build` is intentionally not committed, so the manifest check is mandatory on every fresh clone and deployment. Do not continue to migration or cache commands if it fails.
 
 ## 11. Create the production environment file
 
@@ -743,6 +745,7 @@ git pull --ff-only
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 npm ci
 npm run build
+test -s public/build/manifest.json || { echo "Vite build failed: public/build/manifest.json is missing"; exit 1; }
 php artisan migrate --force
 php artisan optimize
 php artisan queue:restart
@@ -772,6 +775,7 @@ git checkout v1.0.0-production
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 npm ci
 npm run build
+test -s public/build/manifest.json || { echo "Vite build failed: public/build/manifest.json is missing"; exit 1; }
 php artisan optimize
 php artisan queue:restart
 sudo systemctl reload php8.3-fpm
@@ -820,7 +824,7 @@ sudo find storage bootstrap/cache -type f -exec chmod 660 {} \;
 cd /var/www/i-monitor
 npm ci
 npm run build
-ls -l public/build/manifest.json
+test -s public/build/manifest.json || { echo "Vite build failed: public/build/manifest.json is missing"; exit 1; }
 ```
 
 ### Login loops or CSRF 419 errors
