@@ -135,6 +135,29 @@ class DefectDeclinedResubmissionTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_department_head_can_edit_until_staff_approves_request(): void
+    {
+        [, $head, $defect] = $this->defect('awaiting_signature');
+
+        $this->actingAs($head)
+            ->putJson(route('driver.defects.update', $defect), $this->payload($defect, [
+                'description' => 'Corrected by department head before staff approval.',
+                'resubmit_declined' => 0,
+            ]))
+            ->assertOk();
+
+        $this->assertSame('awaiting_signature', $defect->fresh()->status);
+        $this->assertSame('Corrected by department head before staff approval.', $defect->fresh()->description);
+
+        $defect->update(['status' => 'maintenance_created']);
+
+        $this->actingAs($head)
+            ->putJson(route('driver.defects.update', $defect), $this->payload($defect, [
+                'resubmit_declined' => 0,
+            ]))
+            ->assertForbidden();
+    }
+
     public function test_declined_and_revised_table_states_and_filter_are_visible(): void
     {
         [$driver, $head, $declined] = $this->declinedDefect('department_head');

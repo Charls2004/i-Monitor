@@ -151,29 +151,8 @@ class WithdrawalSlipController extends FuelController
             });
         }
 
-        $approvedCount = $user->hasAnyRole(['admin', 'fuel_staff'])
-            ? FuelWithdrawalSlip::query()->standalone()->active()->where('status', 'approved')->count()
-            : (clone $query)->where('status', 'approved')->count();
-
-        $statusCounts = [
-            'all' => (clone $query)->count(),
-            'pending_dept_head' => (clone $query)->where(function ($statusQuery): void {
-                $statusQuery->where('status', 'pending_dept_head')
-                    ->orWhere(function ($legacyQuery): void {
-                        $legacyQuery->where('status', 'pending')
-                            ->whereHas('creator', fn ($creatorQuery) => $creatorQuery->where('role', 'driver'));
-                    });
-            })->count(),
-            'pending_staff' => (clone $query)->where(function ($statusQuery): void {
-                $statusQuery->where('status', 'pending_staff')
-                    ->orWhere(function ($legacyQuery): void {
-                        $legacyQuery->where('status', 'pending')
-                            ->whereDoesntHave('creator', fn ($creatorQuery) => $creatorQuery->where('role', 'driver'));
-                    });
-            })->count(),
-            'approved' => $approvedCount,
-            'declined' => (clone $query)->whereIn('status', ['declined', 'rejected'])->count(),
-        ];
+        $statusCounts = app(\App\Services\SidebarCounts::class)
+            ->withdrawalStatusCounts(clone $query, $user);
 
         match ($status) {
             'pending_dept_head' => $query->where(function ($statusQuery): void {

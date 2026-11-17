@@ -503,16 +503,16 @@ class DefectReportController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        if (! $defect->isPendingApproval() && ! $defect->isDeclined()) {
+        if (! $defect->isEditableBy($user)) {
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Only pending or declined defect requests may be edited.',
+                    'message' => 'This defect request can no longer be edited.',
                 ], 403);
             }
 
             return redirect()->route('driver.defects.index')
-                ->with('error', 'Only pending or declined defect requests may be edited.');
+                ->with('error', 'This defect request can no longer be edited.');
         }
 
         // Concurrency check
@@ -569,9 +569,9 @@ class DefectReportController extends Controller
                 ]);
             }
 
-            if (! $lockedDefect->isPendingApproval() && ! $isDeclinedResubmission) {
+            if (! $lockedDefect->isEditableBy($user) && ! $isDeclinedResubmission) {
                 throw ValidationException::withMessages([
-                    'status' => 'Only pending or declined defect requests may be edited.',
+                    'status' => 'This defect request can no longer be edited.',
                 ]);
             }
 

@@ -258,6 +258,36 @@ class NotificationControllerTest extends TestCase
         $this->getJson(route('notifications.unread-count'))->assertJson(['count' => 0]);
     }
 
+    public function test_department_head_activity_feed_renders_safe_message_emphasis(): void
+    {
+        $this->vehicle1->update(['department' => 'Engineering']);
+
+        $head = User::create([
+            'name' => 'Department Head',
+            'email' => 'head@test.com',
+            'password' => bcrypt('password'),
+            'role' => 'department_head',
+            'department' => 'Engineering',
+        ]);
+
+        Notification::create([
+            'user_id' => $head->user_id,
+            'vehicle_id' => $this->vehicle1->vehicle_id,
+            'title' => 'Vehicle Unserviceable',
+            'message' => 'Vehicle <strong>ABC-1111</strong> is <strong>unserviceable</strong>. <strong onclick="alert(1)">Unsafe</strong>',
+            'expiry_type' => 'unserviceable',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($head)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Activity Feed')
+            ->assertSee('<strong>ABC-1111</strong>', false)
+            ->assertSee('<strong>unserviceable</strong>', false)
+            ->assertDontSee('<strong onclick=', false);
+    }
+
     public function test_staff1_dashboard_resolves_expiry_reminder_dependency(): void
     {
         $this->withoutMiddleware([

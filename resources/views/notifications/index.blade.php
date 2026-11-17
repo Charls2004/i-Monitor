@@ -72,6 +72,34 @@
         outline: none;
     }
 
+    .notification-feed-scroll {
+        overflow-x: hidden !important;
+    }
+
+    .maint-table-card__scroll > table.notification-feed-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .notification-feed-table td,
+    .notification-feed-table td * {
+        min-width: 0;
+    }
+
+    .notification-feed-table .notification-feed-copy,
+    .notification-feed-table .notification-feed-title {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .notification-feed-table .notification-feed-message,
+    .notification-feed-table .notification-feed-message * {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+
     @media (max-width: 767px) {
         .dashboard-expiring-documents-scroll {
             overflow-x: auto;
@@ -166,6 +194,16 @@
             'bold' => preg_match('/^' . implode('|', $patterns) . '$/iu', $part) === 1,
         ], $parts ?: [$message]);
     };
+
+    $formatNotificationMessage = function ($message) {
+        $escaped = e(strip_tags((string) $message, '<strong><br>'));
+
+        return str_replace(
+            ['&lt;strong&gt;', '&lt;/strong&gt;', '&lt;br&gt;', '&lt;br/&gt;', '&lt;br /&gt;'],
+            ['<strong>', '</strong>', '<br>', '<br>', '<br>'],
+            $escaped
+        );
+    };
 @endphp
 
 @if(auth()->user()->hasAnyRole(['driver', 'staff2', 'admin', 'fuel_staff']))
@@ -176,34 +214,36 @@
         <h3>&#128276; Activity Feed</h3>
         <span class="maint-badge maint-badge--info" @if(auth()->user()->hasRole('driver')) data-driver-unread-count @endif>{{ $unreadCount }} unread</span>
     </div>
-    <div class="maint-table-card__scroll w-full" style="overflow-x:auto;">
-        <table style="width:100%; border-collapse:collapse; table-layout:fixed;" class="im-mobile-cards divide-y divide-gray-200">
+    <div class="maint-table-card__scroll notification-feed-scroll w-full">
+        <table data-sticky-table="off" style="width:100%; border-collapse:collapse; table-layout:fixed;" class="notification-feed-table im-mobile-cards divide-y divide-gray-200">
             <colgroup>
-                <col style="width:auto;">   {{-- Activity --}}
-                <col style="width:150px;">  {{-- Date & Time --}}
+                <col style="width:18%;">    {{-- Vehicle --}}
+                <col style="width:auto;">   {{-- Message --}}
+                <col style="width:170px;">  {{-- Date --}}
                 <col style="width:90px;">   {{-- Action --}}
             </colgroup>
             <thead>
                 <tr>
-                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Activity</th>
-                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider" style="width:150px;">Date &amp; Time</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Message</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Date</th>
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider" style="width:90px;">Action</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200" @if(auth()->user()->hasRole('driver')) data-driver-notification-list @endif>
                 @forelse($driverNotifications as $notification)
                     <tr class="hover:bg-blue-50/50 transition-colors {{ !$notification->is_read ? 'bg-blue-50/40' : 'bg-white' }}" @if(auth()->user()->hasRole('driver')) data-driver-notification-row @endif>
-                        <td data-label="Activity" class="px-4 py-4 overflow-hidden">
-                            <div class="flex items-start gap-3">
-                                <div class="flex-shrink-0 mt-0.5 p-2 rounded-lg {{ $notification->expiry_type === 'withdrawal_slip_created' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
-                                    @if($notification->expiry_type === 'withdrawal_slip_created')
-                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                    @else
-                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                                    @endif
-                                </div>
-                                <div class="flex-1 min-w-0">
-                                    <div class="text-sm flex items-center {{ !$notification->is_read ? 'font-bold text-gray-900' : 'font-semibold text-gray-700' }}">
+                        @php
+                            $notificationVehicle = $notification->withdrawalSlip?->plate_number
+                                ?? ($notification->data['details']['vehicle'] ?? null)
+                                ?? $vehicleLabel($notification->vehicle);
+                        @endphp
+                        <td data-label="Vehicle" class="px-4 py-4 align-top">
+                            <span class="text-sm font-semibold text-gray-900 break-words">{{ $notificationVehicle }}</span>
+                        </td>
+                        <td data-label="Message" class="notification-feed-message px-4 py-4 align-top overflow-hidden">
+                            <div class="notification-feed-copy min-w-0">
+                                    <div class="notification-feed-title text-sm flex items-center {{ !$notification->is_read ? 'font-bold text-gray-900' : 'font-semibold text-gray-700' }}">
                                         @if(!$notification->is_read)
                                             <span class="inline-block h-2 w-2 rounded-full bg-blue-600 mr-1.5 flex-shrink-0" title="Unread"></span>
                                         @endif
@@ -218,15 +258,14 @@
                                     @else
                                         <div class="text-sm text-gray-600 mt-0.5 whitespace-normal break-words">{{ $notification->message }}</div>
                                     @endif
-                                </div>
                             </div>
                         </td>
-                        <td data-label="Date &amp; Time" class="px-4 py-4 whitespace-nowrap text-sm text-gray-600" style="width:150px;">
+                        <td data-label="Date" class="px-4 py-4 whitespace-nowrap text-sm text-gray-600 align-top">
                             <div>{{ $notification->created_at ? $notification->created_at->format('M d, Y') : '—' }}</div>
                             <div class="text-xs text-gray-400 mt-0.5">{{ $notification->created_at ? $notification->created_at->format('h:i A') : '' }}</div>
                         </td>
                         <td data-label="Action" class="px-4 py-4 whitespace-nowrap text-right text-sm" style="width:90px;">
-                            <div class="maint-row-actions">
+                            <div class="maint-row-actions justify-end">
                                 @if(auth()->user()->hasRole('driver'))
                                     @if(($notification->expiry_type === 'defect_declined' && $notification->defect_report_id) || ($notification->expiry_type === 'fuel_declined' && $notification->fuel_withdrawal_slip_id))
                                         <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline" data-driver-notification-action data-follow="true">
@@ -257,7 +296,7 @@
                     </tr>
                 @empty
                     <tr data-driver-empty-state>
-                        <td colspan="3" class="px-6 py-12 text-center text-gray-500 text-sm">
+                        <td colspan="4" class="px-6 py-12 text-center text-gray-500 text-sm">
                             <svg class="mx-auto h-12 w-12 text-gray-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
                             <p class="font-semibold text-gray-700">No new notifications</p>
                             <p class="text-gray-400 mt-1 text-xs">You'll be notified when a transaction is made in your name.</p>
@@ -482,11 +521,11 @@
 @endif
 
 @else
-{{-- ===== FUEL STAFF: unserviceable alerts ===== --}}
+{{-- ===== DEPARTMENT HEAD: ACTIVITY FEED ===== --}}
 <div class="maint-table-card">
     <div class="maint-table-card__header">
-        <h3>Unserviceable Vehicle Alerts</h3>
-        <span class="maint-badge maint-badge--danger">{{ $unreadCount }} unread</span>
+        <h3>&#128276; Activity Feed</h3>
+        <span class="maint-badge maint-badge--info">{{ $unreadCount }} unread</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
         <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
@@ -523,7 +562,7 @@
                             @elseif(in_array($notification->expiry_type, ['defect_edited', 'fuel_edited'], true) && is_array($notification->data))
                                 @include('notifications._edited-request-message', ['notification' => $notification])
                             @else
-                                <div class="text-sm text-gray-500 mt-1 whitespace-normal break-words">{{ $notification->message }}</div>
+                                <div class="text-sm text-gray-500 mt-1 whitespace-normal break-words">{!! $formatNotificationMessage($notification->message) !!}</div>
                             @endif
                         </td>
                         <td data-label="Date" class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
@@ -544,8 +583,8 @@
                     <tr>
                         <td colspan="4" class="px-6 py-12 text-center text-gray-500 text-sm">
                             <svg class="mx-auto h-12 w-12 text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <p class="font-medium text-gray-600">No unserviceable vehicles.</p>
-                            <p class="text-gray-400 mt-1 text-xs">All good here.</p>
+                            <p class="font-medium text-gray-600">No new activity.</p>
+                            <p class="text-gray-400 mt-1 text-xs">Department notifications will appear here.</p>
                         </td>
                     </tr>
                 @endforelse

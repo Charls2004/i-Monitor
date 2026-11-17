@@ -169,20 +169,22 @@ class DefectReport extends Model
         return $this->resubmitted_at !== null;
     }
 
-    /** Report can be edited while pending approval by the driver or department head */
+    /** Report can be edited before the applicable approval boundary. */
     public function isEditableBy(User $user): bool
     {
-        if (! $this->isPendingApproval() && ! $this->isDeclined()) {
-            return false;
-        }
-
         if ($user->hasRole('driver')) {
-            return (int) $this->reported_by === (int) $user->user_id;
+            return ($this->isPendingApproval() || $this->isDeclined())
+                && (int) $this->reported_by === (int) $user->user_id;
         }
 
         if ($user->hasRole('department_head')) {
-            return $this->department === $user->department
-                || ($this->reporter && $this->reporter->department === $user->department);
+            $editableStatus = $this->isPendingApproval()
+                || $this->isDeclined()
+                || $this->isAwaitingSignature();
+
+            return $editableStatus
+                && ($this->department === $user->department
+                    || ($this->reporter && $this->reporter->department === $user->department));
         }
 
         return false;

@@ -58,14 +58,6 @@
                             @endif
                         </td>
                         <td data-label="Actions" class="px-4 py-4 whitespace-nowrap text-right">
-                            @if($report->isMaintenanceCreated())
-                                <a href="{{ route('driver.defects.print-form', $report) }}"
-                                   class="maint-icon-btn maint-icon-btn--download"
-                                   title="Download Job Order Request (Excel)"
-                                   aria-label="Download Job Order Request (Excel)">
-                                    @include('partials.action-icons', ['name' => 'download'])
-                                </a>
-                            @endif
                             @if($report->canBeRestoredBy(auth()->user()))
                                 <form method="POST" action="{{ route('driver.defects.restore', $report) }}" class="confirm-action inline"
                                       data-confirm-title="Restore this report?"

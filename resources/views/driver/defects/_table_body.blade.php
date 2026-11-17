@@ -89,33 +89,32 @@
                             aria-label="Decline request" title="Decline request">
                         Decline
                     </button>
-                    {{-- Download Job Order Request --}}
-                    <a href="{{ route('driver.defects.print-form', $report) }}"
-                       class="maint-icon-btn maint-icon-btn--download maint-icon-btn--labeled dept-head-review-action" aria-label="Download Job Order Request (Excel)" title="Download Job Order Request (Excel)">
-                        @include('partials.action-icons', ['name' => 'download'])
-                        Download
-                    </a>
+                    <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit report" title="Edit report"
+                            onclick="openEditDefectModal({{ $report->defect_report_id }})">
+                        @include('partials.action-icons', ['name' => 'edit'])
+                    </button>
                 @elseif($report->isDeclined())
                     <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
                             onclick="openPreviewDefectModal({{ $report->defect_report_id }})">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     </button>
+
                     <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit and resubmit" title="Edit and resubmit"
                             onclick="openEditDefectModal({{ $report->defect_report_id }})">
                         @include('partials.action-icons', ['name' => 'edit'])
                     </button>
                 @else
-                    {{-- Finished records: View (eye) & Download --}}
+                    {{-- Finished records: View (eye) --}}
                     <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
                             onclick="openPreviewDefectModal({{ $report->defect_report_id }})">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     </button>
 
-                    @if($report->status !== 'rejected')
-                        <a href="{{ route('driver.defects.print-form', $report) }}"
-                           class="maint-icon-btn maint-icon-btn--download" title="Download Job Order Request (Excel)" aria-label="Download Job Order Request (Excel)">
-                            @include('partials.action-icons', ['name' => 'download'])
-                        </a>
+                    @if($report->isAwaitingSignature())
+                        <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit report" title="Edit report"
+                                onclick="openEditDefectModal({{ $report->defect_report_id }})">
+                            @include('partials.action-icons', ['name' => 'edit'])
+                        </button>
                     @endif
 
                     @if($report->canBeArchivedBy(auth()->user()))
@@ -139,13 +138,6 @@
                         onclick="openPreviewDefectModal({{ $report->defect_report_id }})">
                     <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                 </button>
-
-                @if(in_array($report->status, ['awaiting_signature', 'maintenance_created'], true))
-                    <a href="{{ route('driver.defects.print-form', $report) }}"
-                       class="maint-icon-btn maint-icon-btn--download" title="Download Job Order Request (Excel)" aria-label="Download Job Order Request (Excel)">
-                        @include('partials.action-icons', ['name' => 'download'])
-                    </a>
-                @endif
 
                 @if($report->isPendingApproval() || $report->isDeclined())
                     {{-- Edit (only while pending dept head approval) --}}

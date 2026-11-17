@@ -1,0 +1,229 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\FuelWithdrawalSlip;
+use App\Models\User;
+use App\Models\DefectReport;
+use App\Models\Vehicle;
+use App\Services\SidebarCounts;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SidebarCountsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_withdrawal_slip_page_preserves_role_scoped_pill_counts(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'department' => 'GSO']);
+        $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'department' => 'GSO']);
+        $head = User::factory()->create(['role' => 'department_head', 'department' => 'Engineering']);
+        $ownDriver = User::factory()->create(['role' => 'driver', 'department' => 'Engineering']);
+        $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+
+        $this->slip('pending_dept_head', $ownDriver, $ownDriver);
+        $this->slip('pending_dept_head', $otherDriver, $otherDriver);
+        $this->slip('pending_staff', $ownDriver, $head);
+        $this->slip('pending', $ownDriver, $ownDriver);
+        $this->slip('pending', $admin, $admin);
+        $this->slip('rejected', $ownDriver, $ownDriver);
+        $this->slip('declined', $ownDriver, $head);
+        $this->slip('approved', $ownDriver, $fuelStaff);
+        $this->slip('pending_staff', $ownDriver, $admin, ['is_archived' => true]);
+        $this->slip('pending_staff', $ownDriver, $admin, ['issued_by' => null]);
+
+        $this->assertPillCounts($admin, [
+            'all' => 7,
+            'pending_dept_head' => 3,
+            'pending_staff' => 2,
+            'approved' => 1,
+            'declined' => 2,
+        ]);
+
+        $this->assertPillCounts($fuelStaff, [
+            'all' => 7,
+            'pending_dept_head' => 3,
+            'pending_staff' => 2,
+            'approved' => 1,
+            'declined' => 2,
+        ]);
+
+        $this->assertPillCounts($head, [
+            'all' => 6,
+            'pending_dept_head' => 2,
+            'pending_staff' => 1,
+            'approved' => 1,
+            'declined' => 2,
+        ]);
+
+        $this->assertPillCounts($ownDriver, [
+            'all' => 5,
+            'pending_dept_head' => 2,
+            'pending_staff' => 1,
+            'approved' => 0,
+            'declined' => 2,
+        ]);
+    }
+
+    public function test_counts_follow_each_active_role_and_department_scope(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'department' => 'GSO']);
+        $staff = User::factory()->create(['role' => 'staff2', 'department' => 'GSO']);
+        $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'department' => 'GSO']);
+        $head = User::factory()->create(['role' => 'department_head', 'department' => 'Engineering']);
+        $otherHead = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'Engineering']);
+        $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+
+        $this->defect('pending_approval', $driver, 'Engineering');
+        $this->defect('pending_approval', $otherDriver, 'HR');
+        $this->defect('awaiting_signature', $driver, 'Engineering');
+
+        $this->slip('pending_dept_head', $driver, $driver);
+        $this->slip('pending_dept_head', $otherDriver, $otherDriver);
+        $this->slip('pending_staff', $driver, $head);
+
+        $service = app(SidebarCounts::class);
+
+        $this->actingAs($admin);
+        $this->assertSame(['maintenance' => 1, 'withdrawal_slips' => 3], $service->forUser($admin));
+
+        $this->actingAs($staff);
+        $this->assertSame(['maintenance' => 1, 'withdrawal_slips' => 0], $service->forUser($staff));
+
+        $this->actingAs($fuelStaff);
+        $this->assertSame(['maintenance' => 0, 'withdrawal_slips' => 1], $service->forUser($fuelStaff));
+
+        $this->actingAs($head);
+        $this->assertSame(['maintenance' => 1, 'withdrawal_slips' => 1], $service->forUser($head));
+
+        $this->actingAs($otherHead);
+        $this->assertSame(['maintenance' => 1, 'withdrawal_slips' => 1], $service->forUser($otherHead));
+
+        $this->actingAs($driver);
+        $this->assertSame(['maintenance' => 0, 'withdrawal_slips' => 0], $service->forUser($driver));
+    }
+
+    public function test_dual_account_counts_follow_the_active_role(): void
+    {
+        $dual = User::factory()->create([
+            'role' => 'admin',
+            'secondary_role' => 'department_head',
+            'department' => 'Engineering',
+        ]);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'Engineering']);
+        $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+
+        $this->defect('pending_approval', $driver, 'Engineering');
+        $this->defect('pending_approval', $otherDriver, 'HR');
+        $this->defect('awaiting_signature', $driver, 'Engineering');
+        $this->slip('pending_dept_head', $driver, $driver);
+        $this->slip('pending_dept_head', $otherDriver, $otherDriver);
+        $this->slip('pending_staff', $driver, $dual);
+
+        $this->actingAs($dual)->withSession(['active_role' => 'admin']);
+        $this->assertSame(
+            ['maintenance' => 1, 'withdrawal_slips' => 3],
+            app(SidebarCounts::class)->forUser($dual),
+        );
+
+        $this->withSession(['active_role' => 'department_head']);
+        $this->assertSame(
+            ['maintenance' => 1, 'withdrawal_slips' => 1],
+            app(SidebarCounts::class)->forUser($dual),
+        );
+    }
+
+    public function test_sidebar_hides_zero_badges_and_caps_large_counts(): void
+    {
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'Engineering']);
+
+        $this->actingAs($driver)
+            ->get(route('fuel.dashboard'))
+            ->assertOk()
+            ->assertDontSee('pending defect requests')
+            ->assertDontSee('pending withdrawal slips');
+
+        $staff = User::factory()->create(['role' => 'staff2', 'department' => 'GSO']);
+        $vehicle = Vehicle::factory()->create(['department' => 'GSO']);
+
+        for ($index = 0; $index < 100; $index++) {
+            DefectReport::create([
+                'vehicle_id' => $vehicle->vehicle_id,
+                'reported_by' => $staff->user_id,
+                'department' => 'GSO',
+                'description' => "Pending request {$index}",
+                'severity' => 'moderate',
+                'defect_date' => '2026-11-18',
+                'status' => 'awaiting_signature',
+            ]);
+        }
+
+        $this->actingAs($staff)
+            ->get(route('maintenance.defect-requests'))
+            ->assertOk()
+            ->assertSee('100 pending maintenance requests')
+            ->assertSee('99+');
+    }
+
+    public function test_model_events_invalidate_cached_counts(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff2', 'department' => 'GSO']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'GSO']);
+        $service = app(SidebarCounts::class);
+
+        $this->actingAs($staff);
+        $this->assertSame(0, $service->forUser($staff)['maintenance']);
+
+        $this->defect('awaiting_signature', $driver, 'GSO');
+
+        $this->assertSame(1, $service->forUser($staff)['maintenance']);
+    }
+
+    private function assertPillCounts(User $user, array $expected): void
+    {
+        $response = $this->actingAs($user)->get(route('fuel.withdrawal-slip.index'));
+
+        $response->assertOk();
+        $this->assertSame($expected, $response->viewData('statusCounts'));
+    }
+
+    private function slip(string $status, User $driver, User $creator, array $overrides = []): FuelWithdrawalSlip
+    {
+        static $number = 1;
+
+        return FuelWithdrawalSlip::create(array_merge([
+            'slip_number' => str_pad((string) $number++, 4, '0', STR_PAD_LEFT),
+            'date' => '2026-11-18',
+            'driver_name' => $driver->name,
+            'issued_by' => 'Test issuer',
+            'quantity' => 10,
+            'unit' => 'LITERS',
+            'particulars' => 'XCS',
+            'is_archived' => false,
+            'status' => $status,
+            'user_id' => $driver->user_id,
+            'created_by' => $creator->user_id,
+            'created_by_role' => $creator->role,
+        ], $overrides));
+    }
+
+    private function defect(string $status, User $driver, string $department): DefectReport
+    {
+        $vehicle = Vehicle::factory()->create(['department' => $department]);
+
+        return DefectReport::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'reported_by' => $driver->user_id,
+            'created_by' => $driver->user_id,
+            'created_by_role' => $driver->role,
+            'department' => $department,
+            'description' => 'Test defect request',
+            'severity' => 'moderate',
+            'defect_date' => '2026-11-18',
+            'status' => $status,
+            'is_archived' => false,
+        ]);
+    }
+}
