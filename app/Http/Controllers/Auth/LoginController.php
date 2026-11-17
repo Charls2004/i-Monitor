@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -61,6 +62,11 @@ class LoginController extends Controller
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             // Register a failed attempt
             RateLimiter::hit($limiterKey, $decaySeconds);
+            Log::warning('Authentication failed', [
+                'email_fingerprint' => hash('sha256', $email),
+                'user_id' => $user?->getAuthIdentifier(),
+                'ip' => $request->ip(),
+            ]);
 
             // If this attempt caused lockout, show lockout message
             if (RateLimiter::tooManyAttempts($limiterKey, $maxAttempts)) {
@@ -81,6 +87,10 @@ class LoginController extends Controller
         $request->session()->regenerate();
 
         if (! $request->user()->is_active) {
+            Log::warning('Inactive account login blocked', [
+                'user_id' => $request->user()->getAuthIdentifier(),
+                'ip' => $request->ip(),
+            ]);
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
