@@ -286,7 +286,7 @@
         <h3>Registration Expiring</h3>
         <span class="maint-badge maint-badge--danger" data-reminder-count="registration">{{ $registrationNotifications->count() }} alert{{ $registrationNotifications->count() !== 1 ? 's' : '' }}</span>
     </div>
-    <div class="dashboard-expiring-documents-scroll w-full">
+    <div class="maint-table-card__scroll dashboard-expiring-documents-scroll w-full">
         <table class="dashboard-expiring-documents-table im-mobile-cards divide-y divide-gray-200">
             <thead>
                 <tr>
@@ -351,7 +351,7 @@
         <h3>Insurance Expiring</h3>
         <span class="maint-badge maint-badge--danger" data-reminder-count="insurance">{{ $insuranceNotifications->count() }} alert{{ $insuranceNotifications->count() !== 1 ? 's' : '' }}</span>
     </div>
-    <div class="dashboard-expiring-documents-scroll w-full">
+    <div class="maint-table-card__scroll dashboard-expiring-documents-scroll w-full">
         <table class="dashboard-expiring-documents-table im-mobile-cards divide-y divide-gray-200">
             <thead>
                 <tr>
