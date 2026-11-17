@@ -34,8 +34,6 @@ Route::get('/storage/{category}/{path}', fn () => abort(404))
     ->where('path', '.*');
 
 Route::redirect('/', '/login');
-Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->middleware('throttle:60,1')->name('vehicle.profile');
-Route::get('/vehicle/{vehicle}/qr-download', [VehicleController::class, 'downloadQr'])->middleware('throttle:30,1')->name('vehicle.qr.download');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
@@ -89,6 +87,8 @@ Route::middleware('auth')->group(function (): void {
     });
 
     Route::middleware('role:admin,staff1')->group(function (): void {
+        Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->middleware('throttle:60,1')->name('vehicle.profile');
+        Route::get('/vehicle/{vehicle}/qr-download', [VehicleController::class, 'downloadQr'])->middleware('throttle:30,1')->name('vehicle.qr.download');
         Route::get('/scanner', [VehicleController::class, 'scanner'])->name('scanner.index');
         Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
         Route::get('/vehicles/archived', [VehicleController::class, 'archived'])->name('vehicles.archived');

@@ -72,6 +72,18 @@ class VehicleControllerTest extends TestCase
         $this->actingAs($this->staff2User)->get(route('vehicles.archived'))->assertStatus(403);
     }
 
+    public function test_vehicle_profiles_and_qr_downloads_require_registration_access(): void
+    {
+        $profile = route('vehicle.profile', $this->serviceableVehicle);
+        $qrDownload = route('vehicle.qr.download', $this->serviceableVehicle);
+
+        $this->get($profile)->assertRedirect(route('login'));
+        $this->get($qrDownload)->assertRedirect(route('login'));
+
+        $this->actingAs($this->staff2User)->get($profile)->assertForbidden();
+        $this->actingAs($this->staff2User)->get($qrDownload)->assertForbidden();
+    }
+
     public function test_authorized_user_can_access_vehicles_index_and_sees_only_active_vehicles()
     {
         $response = $this->actingAs($this->staff1User)->get(route('vehicles.index'));

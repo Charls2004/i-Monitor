@@ -336,11 +336,7 @@ class VehicleController extends Controller
             ->sortByDesc(fn($doc) => $doc->updated_at ?? $doc->created_at)
             ->values();
 
-        if (auth()->check()) {
-            return view('vehicles.show', compact('vehicle', 'profileDocuments'));
-        }
-
-        return view('vehicles.public-profile', compact('vehicle'));
+        return view('vehicles.show', compact('vehicle', 'profileDocuments'));
     }
 
     public function downloadQr(Vehicle $vehicle)
