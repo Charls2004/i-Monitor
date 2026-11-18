@@ -43,6 +43,11 @@ docker compose build
 echo "Starting the updated containers..."
 docker compose up -d --remove-orphans
 
+# Recreate Nginx after the PHP container so its upstream address cannot remain
+# pinned to the container that was replaced during this deployment.
+echo "Refreshing the web proxy..."
+docker compose up -d --no-deps --force-recreate web
+
 echo "Applying database migrations..."
 docker compose exec --user www-data app php artisan migrate --force
 
@@ -65,7 +70,7 @@ echo "Checking the deployed commit..."
 sudo -u deploy git -C /opt/i-monitor log -1 --oneline
 
 echo "Checking the website..."
-curl -f https://i-monitor.tech/up
+curl --fail --retry 10 --retry-delay 3 --retry-all-errors https://i-monitor.tech/up
 
 echo
 echo "DEPLOYMENT COMPLETED SUCCESSFULLY"
