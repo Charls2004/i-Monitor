@@ -58,6 +58,20 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
             'driver_home_department_id' => $department->department_id,
             'requesting_department_id' => $department->department_id,
         ]);
+        FuelWithdrawalSlip::create([
+            'slip_number' => '0100',
+            'date' => '2026-11-20',
+            'driver_name' => 'PENDING DRIVER',
+            'plate_number' => 'HR-002',
+            'quantity' => 10,
+            'unit' => 'LITERS',
+            'particulars' => 'XCS',
+            'issued_by' => 'Fuel Office',
+            'status' => 'pending_staff',
+            'user_id' => $driver->user_id,
+            'driver_home_department_id' => $department->department_id,
+            'requesting_department_id' => $department->department_id,
+        ]);
         $document = Document::create([
             'vehicle_id' => $vehicle->vehicle_id,
             'document_type' => 'cr_document',
@@ -79,6 +93,8 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
             ->assertSee('HR DRIVER')
             ->assertSee('HR')
             ->assertSee('25 LITERS')
+            ->assertDontSee('PENDING DRIVER')
+            ->assertDontSee('#0100')
             ->assertDontSee(route('vehicles.edit', $vehicle), false);
 
         $this->actingAs($driver)

@@ -203,6 +203,7 @@ class DriverVehicleController extends Controller
 
         return FuelWithdrawalSlip::query()
             ->standalone()
+            ->where('status', 'approved')
             ->whereIn('plate_number', $identifiers)
             ->with(['creator', 'homeDepartment', 'requestingDepartment'])
             ->latest('date')
