@@ -393,6 +393,7 @@
             <div class="ad-modal-footer" id="adminPreviewDefectFooter">
                 <div class="ad-modal-footer__actions">
                     <button type="button" id="adminPreviewCloseButton" onclick="closeAdminPreviewDefectModal()" class="ad-btn-close">Close</button>
+                    <button type="button" id="adminPreviewEditButton" onclick="switchToAdminEditDefectMode()" class="ad-btn-edit">Edit</button>
                     <form method="POST" id="adminPreviewConfirmForm" action="" class="confirm-action" style="display:inline;margin:0;"
                           data-confirm-title="Approve this request?"
                           data-confirm-message="A maintenance record will be created with an Unpaid status."

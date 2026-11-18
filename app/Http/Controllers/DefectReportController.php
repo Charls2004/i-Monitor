@@ -973,7 +973,7 @@ class DefectReportController extends Controller
         $validated = $request->validate([
             'vehicle_id' => ['required', 'integer', 'in:'.implode(',', $allVehicleIds ?: [0])],
             'defect_date' => ['required', 'date', 'before_or_equal:today'],
-            'severity' => ['required', 'in:minor,moderate,critical'],
+            'severity' => ['required', 'in:minor,moderate,high,critical'],
             'description' => ['required', 'string', 'max:2000'],
         ]);
 

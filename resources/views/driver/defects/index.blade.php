@@ -932,7 +932,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (lockNoticeText) {
             lockNoticeText.textContent = isDeclined
                 ? (isDeptHead ? 'Your correction will count as approval and go directly to maintenance staff.' : 'Your correction will return to department-head approval.')
-                : 'Once your department head approves this report, it will be locked.';
+                : 'This request can be corrected until maintenance staff confirms it.';
         }
 
         // Department Head: Driver is shown read-only in edit mode
@@ -1279,12 +1279,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const isPending = defect.status === 'pending_approval';
             const isDeclined = defect.status === 'rejected';
+            const isAwaitingStaff = defect.status === 'awaiting_signature';
             const editBtn = document.getElementById('previewEditBtn');
             const declineBtn = document.getElementById('previewDeclineBtn');
             const approveForm = document.getElementById('previewApproveForm');
 
             if (editBtn) {
-                if (!isDeptHead && (isPending || isDeclined)) {
+                if ((!isDeptHead && (isPending || isDeclined))
+                    || (isDeptHead && (isPending || isDeclined || isAwaitingStaff))) {
                     editBtn.classList.remove('hidden');
                     editBtn.onclick = function () {
                         closePreviewDefectModal();
