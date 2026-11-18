@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Document;
 use App\Models\DriverVehicleAssignment;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -16,27 +17,42 @@ class DriverVehicleController extends Controller
      */
     public function index(Request $request)
     {
-        $driver = auth()->user();
-
-        \App\Services\VehicleAssignmentService::syncAssignmentsForUser($driver);
-
-        $myVehicleIds = DriverVehicleAssignment::where('user_id', $driver->user_id)
-            ->pluck('vehicle_id')
-            ->toArray();
-
-        $myVehicles = Vehicle::whereIn('vehicle_id', $myVehicleIds)
-            ->orderBy('plate_number')
-            ->get();
-
-        $allVehicles = $this->assignableVehiclesQuery($driver)
+        $user = $request->user();
+        $myVehicles = $this->departmentVehiclesQuery($user)
             ->orderBy('plate_number')
             ->get();
 
         return view('driver.my-vehicles', [
-            'myVehicles'   => $myVehicles,
-            'allVehicles'  => $allVehicles,
-            'myVehicleIds' => $myVehicleIds,
+            'myVehicles' => $myVehicles,
         ]);
+    }
+
+    public function show(Request $request, Vehicle $vehicle)
+    {
+        abort_unless(
+            $this->vehicleBelongsToDepartment($request->user(), $vehicle),
+            403,
+            'You can only view vehicles assigned to your department.'
+        );
+
+        $vehicle->load(['registrations', 'insurances', 'maintenances.parts', 'documents']);
+        $maintenanceIds = $vehicle->maintenances->pluck('maintenance_id');
+        $profileDocuments = Document::where(function ($query) use ($vehicle, $maintenanceIds) {
+                $query->where('vehicle_id', $vehicle->vehicle_id);
+                if ($maintenanceIds->isNotEmpty()) {
+                    $query->orWhereIn('maintenance_id', $maintenanceIds);
+                }
+            })
+            ->orderByDesc('updated_at')
+            ->orderByDesc('created_at')
+            ->orderByDesc('document_id')
+            ->get()
+            ->groupBy('document_type')
+            ->map(fn ($group) => $group->first())
+            ->sortByDesc(fn ($document) => $document->updated_at ?? $document->created_at)
+            ->values();
+
+        return view('vehicles.show', compact('vehicle', 'profileDocuments'));
     }
 
     /**
@@ -140,6 +156,32 @@ class DriverVehicleController extends Controller
         }
 
         return $query;
+    }
+
+    private function departmentVehiclesQuery(User $user): Builder
+    {
+        if (! filled($user->department)) {
+            return Vehicle::query()->whereRaw('1 = 0');
+        }
+
+        $department = mb_strtolower(trim($user->department));
+
+        return Vehicle::query()->where(function (Builder $query) use ($department): void {
+            $query->whereRaw('LOWER(TRIM(department)) = ?', [$department])
+                ->orWhereRaw('LOWER(TRIM(assigned_to)) = ?', [$department]);
+        });
+    }
+
+    private function vehicleBelongsToDepartment(User $user, Vehicle $vehicle): bool
+    {
+        if (! filled($user->department)) {
+            return false;
+        }
+
+        $department = mb_strtolower(trim($user->department));
+
+        return mb_strtolower(trim((string) $vehicle->department)) === $department
+            || mb_strtolower(trim((string) $vehicle->assigned_to)) === $department;
     }
 
     private function driverCanAssignVehicle(User $driver, Vehicle $vehicle): bool

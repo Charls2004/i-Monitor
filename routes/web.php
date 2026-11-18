@@ -221,9 +221,7 @@ Route::middleware('auth')->group(function (): void {
     // ── Driver: self-service vehicle assets ──────────────────────────────────
     Route::middleware('role:driver,department_head')->prefix('driver')->name('driver.')->group(function (): void {
         Route::get('/my-vehicles', [DriverVehicleController::class, 'index'])->name('my-vehicles');
-        Route::post('/my-vehicles/{vehicle}/add', [DriverVehicleController::class, 'add'])->name('my-vehicles.add');
-        Route::post('/my-vehicles/add-bulk', [DriverVehicleController::class, 'addBulk'])->name('my-vehicles.add-bulk');
-        Route::delete('/my-vehicles/{vehicle}/remove', [DriverVehicleController::class, 'remove'])->name('my-vehicles.remove');
+        Route::get('/my-vehicles/{vehicle}', [DriverVehicleController::class, 'show'])->name('my-vehicles.show');
 
         // Defect reports
         Route::get('/defects', [DefectReportController::class, 'index'])->name('defects.index');

@@ -1,0 +1,68 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Document;
+use App\Models\User;
+use App\Models\Vehicle;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class DepartmentVehicleReadOnlyAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_driver_and_department_head_only_see_their_department_vehicles(): void
+    {
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
+        $hrVehicle = Vehicle::factory()->create(['plate_number' => 'HR-001', 'assigned_to' => 'HR', 'department' => 'HR']);
+        Vehicle::factory()->create(['plate_number' => 'GSO-001', 'assigned_to' => 'GSO', 'department' => 'GSO']);
+
+        foreach ([$driver, $head] as $user) {
+            $this->actingAs($user)
+                ->get(route('driver.my-vehicles'))
+                ->assertOk()
+                ->assertSee('HR-001')
+                ->assertDontSee('GSO-001')
+                ->assertSee(route('driver.my-vehicles.show', $hrVehicle), false)
+                ->assertDontSee('Add Vehicle')
+                ->assertDontSee('Remove from my assets');
+        }
+    }
+
+    public function test_department_vehicle_profile_and_documents_are_read_only_and_department_scoped(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('documents/hr-registration.pdf', 'test document');
+
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'GSO']);
+        $vehicle = Vehicle::factory()->create(['plate_number' => 'HR-002', 'assigned_to' => 'HR', 'department' => 'HR']);
+        $document = Document::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'document_type' => 'cr_document',
+            'file_path' => 'documents/hr-registration.pdf',
+        ]);
+
+        $this->actingAs($driver)
+            ->get(route('driver.my-vehicles.show', $vehicle))
+            ->assertOk()
+            ->assertSee('HR-002')
+            ->assertSee('Certificate of Registration (CR)')
+            ->assertDontSee(route('vehicles.edit', $vehicle), false);
+
+        $this->actingAs($driver)
+            ->get(route('private-documents.show', $document))
+            ->assertOk();
+
+        $this->actingAs($otherDriver)
+            ->get(route('driver.my-vehicles.show', $vehicle))
+            ->assertForbidden();
+
+        $this->actingAs($otherDriver)
+            ->get(route('private-documents.show', $document))
+            ->assertForbidden();
+    }
+}

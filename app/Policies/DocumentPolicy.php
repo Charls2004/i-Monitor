@@ -13,6 +13,20 @@ class DocumentPolicy
             return true;
         }
 
+        if ($user->hasAnyRole(['driver', 'department_head'])) {
+            $document->loadMissing(['vehicle', 'maintenance.vehicle']);
+            $vehicle = $document->vehicle ?: $document->maintenance?->vehicle;
+
+            if (! $vehicle || ! filled($user->department)) {
+                return false;
+            }
+
+            $department = mb_strtolower(trim($user->department));
+
+            return mb_strtolower(trim((string) $vehicle->department)) === $department
+                || mb_strtolower(trim((string) $vehicle->assigned_to)) === $department;
+        }
+
         if (in_array($document->document_type, ['request_form', 'approved_receipt'], true)) {
             return $user->hasRole('staff2');
         }

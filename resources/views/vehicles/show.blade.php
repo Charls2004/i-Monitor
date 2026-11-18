@@ -13,8 +13,9 @@
 <div class="vehicle-profile">
     <div class="vehicle-profile__toolbar">
         @php
-            $profileBackUrl = auth()->user()->role === 'staff2' ? route('maintenance.index') : route('vehicles.index');
-            $profileBackLabel = auth()->user()->role === 'staff2' ? 'Back to Maintenance' : 'Back to Vehicles';
+            $isDepartmentViewer = auth()->user()->hasAnyRole(['driver', 'department_head']);
+            $profileBackUrl = $isDepartmentViewer ? route('driver.my-vehicles') : (auth()->user()->role === 'staff2' ? route('maintenance.index') : route('vehicles.index'));
+            $profileBackLabel = $isDepartmentViewer ? 'Back to My Vehicles' : (auth()->user()->role === 'staff2' ? 'Back to Maintenance' : 'Back to Vehicles');
         @endphp
         <a href="{{ $profileBackUrl }}" class="maint-btn-action">← {{ $profileBackLabel }}</a>
         @if(auth()->user()->hasAnyRole(['admin', 'staff1']))
@@ -82,7 +83,7 @@
                     @endif
                 </div>
 
-                @if($vehicle->qr_code_url)
+                @if($vehicle->qr_code_url && ! $isDepartmentViewer)
                     <div class="vehicle-profile__qr">
                         <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->vehicle_display_identifier }}">
                         <p class="vehicle-profile__qr-label">Scan profile</p>
