@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Document;
+use App\Models\FuelWithdrawalSlip;
 use App\Models\Insurance;
 use App\Models\Registration;
 use App\Models\Vehicle;
@@ -336,7 +337,31 @@ class VehicleController extends Controller
             ->sortByDesc(fn($doc) => $doc->updated_at ?? $doc->created_at)
             ->values();
 
-        return view('vehicles.show', compact('vehicle', 'profileDocuments'));
+        $withdrawalSlips = $this->withdrawalSlipsForVehicle($vehicle);
+
+        return view('vehicles.show', compact('vehicle', 'profileDocuments', 'withdrawalSlips'));
+    }
+
+    private function withdrawalSlipsForVehicle(Vehicle $vehicle)
+    {
+        $identifiers = collect([
+            $vehicle->plate_number,
+            $vehicle->body_number,
+            $vehicle->serial_number,
+            $vehicle->engine_number,
+        ])->filter()->map(fn ($value) => trim((string) $value))->unique()->values();
+
+        if ($identifiers->isEmpty()) {
+            return collect();
+        }
+
+        return FuelWithdrawalSlip::query()
+            ->standalone()
+            ->whereIn('plate_number', $identifiers)
+            ->with(['creator', 'homeDepartment', 'requestingDepartment'])
+            ->latest('date')
+            ->latest('fuel_withdrawal_slip_id')
+            ->get();
     }
 
     public function downloadQr(Vehicle $vehicle)

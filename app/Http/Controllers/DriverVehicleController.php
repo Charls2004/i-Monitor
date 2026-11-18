@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Document;
 use App\Models\DriverVehicleAssignment;
+use App\Models\FuelWithdrawalSlip;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Database\Eloquent\Builder;
@@ -49,10 +50,13 @@ class DriverVehicleController extends Controller
             ->get()
             ->groupBy('document_type')
             ->map(fn ($group) => $group->first())
+            ->reject(fn ($document) => $document->document_type === 'insurance_document')
             ->sortByDesc(fn ($document) => $document->updated_at ?? $document->created_at)
             ->values();
 
-        return view('vehicles.show', compact('vehicle', 'profileDocuments'));
+        $withdrawalSlips = $this->withdrawalSlipsForVehicle($vehicle);
+
+        return view('vehicles.show', compact('vehicle', 'profileDocuments', 'withdrawalSlips'));
     }
 
     /**
@@ -182,6 +186,28 @@ class DriverVehicleController extends Controller
 
         return mb_strtolower(trim((string) $vehicle->department)) === $department
             || mb_strtolower(trim((string) $vehicle->assigned_to)) === $department;
+    }
+
+    private function withdrawalSlipsForVehicle(Vehicle $vehicle)
+    {
+        $identifiers = collect([
+            $vehicle->plate_number,
+            $vehicle->body_number,
+            $vehicle->serial_number,
+            $vehicle->engine_number,
+        ])->filter()->map(fn ($value) => trim((string) $value))->unique()->values();
+
+        if ($identifiers->isEmpty()) {
+            return collect();
+        }
+
+        return FuelWithdrawalSlip::query()
+            ->standalone()
+            ->whereIn('plate_number', $identifiers)
+            ->with(['creator', 'homeDepartment', 'requestingDepartment'])
+            ->latest('date')
+            ->latest('fuel_withdrawal_slip_id')
+            ->get();
     }
 
     private function driverCanAssignVehicle(User $driver, Vehicle $vehicle): bool

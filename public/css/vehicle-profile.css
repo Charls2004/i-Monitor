@@ -273,15 +273,26 @@ body.im-profile-page main {
 }
 
 .maint-table-card__scroll.vehicle-profile__history-scroll {
-    overflow-x: hidden;
+    overflow-x: hidden !important;
 }
 
 .maint-table-card__scroll > table.vehicle-profile__history-table {
-    width: 100%;
-    min-width: 0;
-    table-layout: fixed;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
     border-collapse: collapse;
 }
+
+.vehicle-profile__history-table--maintenance col:nth-child(1) { width: 20%; }
+.vehicle-profile__history-table--maintenance col:nth-child(2) { width: 40%; }
+.vehicle-profile__history-table--maintenance col:nth-child(3) { width: 20%; }
+.vehicle-profile__history-table--maintenance col:nth-child(4) { width: 20%; }
+
+.vehicle-profile__history-table--withdrawal col:nth-child(1) { width: 18%; }
+.vehicle-profile__history-table--withdrawal col:nth-child(2) { width: 28%; }
+.vehicle-profile__history-table--withdrawal col:nth-child(3) { width: 25%; }
+.vehicle-profile__history-table--withdrawal col:nth-child(4) { width: 14%; }
+.vehicle-profile__history-table--withdrawal col:nth-child(5) { width: 15%; }
 
 .vehicle-profile__history-table .vehicle-profile__history-primary {
     width: 46%;

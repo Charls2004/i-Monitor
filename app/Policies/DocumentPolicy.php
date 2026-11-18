@@ -14,6 +14,10 @@ class DocumentPolicy
         }
 
         if ($user->hasAnyRole(['driver', 'department_head'])) {
+            if ($document->document_type === 'insurance_document') {
+                return false;
+            }
+
             $document->loadMissing(['vehicle', 'maintenance.vehicle']);
             $vehicle = $document->vehicle ?: $document->maintenance?->vehicle;
 

@@ -201,15 +201,16 @@
             </div>
         </div>
 
-        <div class="maint-table-card vehicle-profile__grid--full">
+        <div class="maint-table-card vehicle-profile__history-card">
             <div class="maint-table-card__header">
                 <h3>Maintenance History</h3>
             </div>
-            <div class="maint-table-card__scroll overflow-x-auto w-full">
+            <div class="maint-table-card__scroll vehicle-profile__history-scroll w-full">
                 @if($vehicle->maintenances->isEmpty())
                     <p class="vehicle-profile__empty">No maintenance records yet.</p>
                 @else
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table class="vehicle-profile__history-table vehicle-profile__history-table--maintenance divide-y divide-gray-200">
+                        <colgroup><col><col><col><col></colgroup>
                         <thead>
                             <tr>
                                 <th class="px-4 py-2 text-left text-xs font-medium uppercase">Date</th>
@@ -221,8 +222,8 @@
                         <tbody class="divide-y divide-gray-100">
                             @foreach($vehicle->maintenances->sortByDesc('maintenance_date') as $item)
                                 <tr class="hover:bg-gray-50/80">
-                                    <td class="px-4 py-3 text-sm whitespace-nowrap">{{ $item->maintenance_date }}</td>
-                                    <td class="px-4 py-3 text-sm text-gray-900">{{ Str::limit($item->description, 50) }}</td>
+                                    <td class="px-4 py-3 text-sm">{{ $item->maintenance_date?->format('M d, Y') }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-900 break-words">{{ Str::limit($item->description, 50) }}</td>
                                     <td class="px-4 py-3 text-center">
                                         @if($item->is_paid)
                                             <span class="maint-badge maint-badge--paid">Paid</span>
@@ -232,6 +233,54 @@
                                     </td>
                                     <td class="px-4 py-3 text-sm text-right font-medium">
                                         {{ $item->is_paid ? '₱'.number_format($item->total_cost, 2) : '—' }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </div>
+        </div>
+
+        <div class="maint-table-card vehicle-profile__history-card">
+            <div class="maint-table-card__header">
+                <h3>Withdrawal Slip History</h3>
+            </div>
+            <div class="maint-table-card__scroll vehicle-profile__history-scroll w-full">
+                @if($withdrawalSlips->isEmpty())
+                    <p class="vehicle-profile__empty">No withdrawal slip records yet.</p>
+                @else
+                    <table class="vehicle-profile__history-table vehicle-profile__history-table--withdrawal divide-y divide-gray-200">
+                        <colgroup><col><col><col><col><col></colgroup>
+                        <thead>
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium uppercase">Date / Slip</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium uppercase">Driver</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium uppercase">Department</th>
+                                <th class="px-4 py-2 text-right text-xs font-medium uppercase">Quantity</th>
+                                <th class="px-4 py-2 text-center text-xs font-medium uppercase">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach($withdrawalSlips as $slip)
+                                @php
+                                    $driverDepartment = $slip->homeDepartment?->name
+                                        ?: $slip->creator?->department
+                                        ?: $slip->requestingDepartment?->name
+                                        ?: '—';
+                                @endphp
+                                <tr class="hover:bg-gray-50/80">
+                                    <td class="px-4 py-3 text-sm">
+                                        <div class="font-medium text-gray-900">{{ $slip->date?->format('M d, Y') ?: '—' }}</div>
+                                        <div class="text-xs text-gray-500">#{{ $slip->slip_number ?: $slip->fuel_withdrawal_slip_id }}</div>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-gray-900 break-words">{{ $slip->driver_name ?: $slip->creator?->name ?: '—' }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-700 break-words">{{ $driverDepartment }}</td>
+                                    <td class="px-4 py-3 text-sm text-right font-medium">{{ rtrim(rtrim(number_format((float) $slip->quantity, 2), '0'), '.') }} {{ $slip->unit }}</td>
+                                    <td class="px-4 py-3 text-center">
+                                        <span class="maint-badge {{ $slip->status === 'approved' ? 'maint-badge--paid' : ($slip->isDeclined() ? 'maint-badge--danger' : 'maint-badge--repair') }}">
+                                            {{ ucfirst(str_replace('_', ' ', $slip->status)) }}
+                                        </span>
                                     </td>
                                 </tr>
                             @endforeach

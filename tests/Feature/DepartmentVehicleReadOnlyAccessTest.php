@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Document;
+use App\Models\Department;
+use App\Models\FuelWithdrawalSlip;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,14 +38,35 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
     {
         Storage::fake('local');
         Storage::disk('local')->put('documents/hr-registration.pdf', 'test document');
+        Storage::disk('local')->put('documents/hr-insurance.pdf', 'private insurance image');
 
         $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
         $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'GSO']);
         $vehicle = Vehicle::factory()->create(['plate_number' => 'HR-002', 'assigned_to' => 'HR', 'department' => 'HR']);
+        $department = Department::firstOrCreate(['name' => 'HR']);
+        FuelWithdrawalSlip::create([
+            'slip_number' => '0099',
+            'date' => '2026-11-19',
+            'driver_name' => 'HR DRIVER',
+            'plate_number' => 'HR-002',
+            'quantity' => 25,
+            'unit' => 'LITERS',
+            'particulars' => 'Diesel',
+            'issued_by' => 'Fuel Office',
+            'status' => 'approved',
+            'user_id' => $driver->user_id,
+            'driver_home_department_id' => $department->department_id,
+            'requesting_department_id' => $department->department_id,
+        ]);
         $document = Document::create([
             'vehicle_id' => $vehicle->vehicle_id,
             'document_type' => 'cr_document',
             'file_path' => 'documents/hr-registration.pdf',
+        ]);
+        $insuranceDocument = Document::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'document_type' => 'insurance_document',
+            'file_path' => 'documents/hr-insurance.pdf',
         ]);
 
         $this->actingAs($driver)
@@ -51,11 +74,20 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
             ->assertOk()
             ->assertSee('HR-002')
             ->assertSee('Certificate of Registration (CR)')
+            ->assertDontSee('Insurance Document')
+            ->assertSee('Withdrawal Slip History')
+            ->assertSee('HR DRIVER')
+            ->assertSee('HR')
+            ->assertSee('25 LITERS')
             ->assertDontSee(route('vehicles.edit', $vehicle), false);
 
         $this->actingAs($driver)
             ->get(route('private-documents.show', $document))
             ->assertOk();
+
+        $this->actingAs($driver)
+            ->get(route('private-documents.show', $insuranceDocument))
+            ->assertForbidden();
 
         $this->actingAs($otherDriver)
             ->get(route('driver.my-vehicles.show', $vehicle))
