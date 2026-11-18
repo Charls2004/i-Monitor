@@ -1108,14 +1108,7 @@
                     </div>
                     <div class="ws-field">
                         <label>Unit</label>
-                        <input type="text" name="unit" id="unit_val" value="{{ old('unit', 'LITERS') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
-                        @include('fuel.withdrawal-slip._dropdown', [
-                            'dropId'   => 'unitDropdown',
-                            'options'  => $unitOptions,
-                            'selected' => old('unit', 'LITERS'),
-                            'placeholder' => 'Select unit...',
-                            'hiddenId' => 'unit_val',
-                        ])
+                        <input type="text" name="unit" id="unit_val" class="ws-input" value="LITERS" readonly required>
                     </div>
                     <div class="ws-field">
                         <label>Particulars</label>
@@ -1126,6 +1119,8 @@
                             'selected' => old('particulars', 'XCS'),
                             'placeholder' => 'Select particulars...',
                             'hiddenId' => 'particulars_val',
+                            'allowAdd' => false,
+                            'allowDelete' => false,
                         ])
                     </div>
                 </div>
@@ -1314,6 +1309,11 @@ function resetModalToCreate() {
     document.getElementById('date').value = "{{ $today }}";
     document.getElementById('ws_quantity').value = '';
     document.getElementById('purpose').value = '';
+    document.getElementById('unit_val').value = 'LITERS';
+    const particularsWrap = document.getElementById('particularsDropdown');
+    if (particularsWrap) setDropdownVal(particularsWrap, 'XCS');
+    updatePreviewUnit('LITERS');
+    updatePreviewParticulars('XCS');
     setFuelStaffEditLocks(false);
 
     const driverSelect = document.getElementById('driver_select_field');
@@ -1566,8 +1566,8 @@ function openEditWsModal(slip) {
     const chargedWrap = document.getElementById('chargedToDropdown');
     if (chargedWrap) setDropdownVal(chargedWrap, chargedTo);
 
-    const unitWrap = document.getElementById('unitDropdown');
-    if (unitWrap) setDropdownVal(unitWrap, unitVal);
+    document.getElementById('unit_val').value = 'LITERS';
+    updatePreviewUnit('LITERS');
 
     const partWrap = document.getElementById('particularsDropdown');
     if (partWrap) setDropdownVal(partWrap, particularsVal);
@@ -1773,8 +1773,9 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
 
     const initOptions = JSON.parse(wrap.dataset.options || '[]');
     const initSelected = wrap.dataset.selected || '';
+    const allowDelete = wrap.dataset.allowDelete !== '0';
     initOptions.forEach(function(opt) {
-        list.appendChild(createItem(opt, true));
+        list.appendChild(createItem(opt, allowDelete));
     });
     if (initSelected) {
         toggleVal.textContent = initSelected;

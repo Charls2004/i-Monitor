@@ -1,5 +1,5 @@
 {{--
-    Reusable searchable dropdown with add/delete for withdrawal slip forms.
+    Reusable searchable dropdown for withdrawal slip forms.
     Props:
       $dropId      - unique HTML id prefix
       $options     - array of strings
@@ -8,9 +8,11 @@
       $hiddenId    - id of the hidden input to update
       $previewFn   - optional JS function name to call on select ('unit','particulars')
       $allowAdd    - bool, default true
+      $allowDelete - bool, default true
 --}}
 @php
     $allowAdd   = $allowAdd ?? true;
+    $allowDelete = $allowDelete ?? true;
     $previewFn  = $previewFn ?? '';
 @endphp
 
@@ -19,6 +21,7 @@
      data-hidden-id="{{ $hiddenId }}"
      data-options='@json(array_values($options))'
      data-selected="{{ $selected }}"
+     data-allow-delete="{{ $allowDelete ? '1' : '0' }}"
      data-preview-fn="{{ $previewFn }}">
 
     {{-- Toggle button --}}

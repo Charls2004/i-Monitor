@@ -104,14 +104,8 @@ class WithdrawalSlipController extends FuelController
             ->distinct()->pluck('charged_to')->filter()->unique()->values()->toArray();
         $savedDrivers = FuelWithdrawalSlip::whereNotNull('driver_name')
             ->distinct()->pluck('driver_name')->filter()->unique()->values()->toArray();
-        $savedUnits = FuelWithdrawalSlip::whereNotNull('unit')
-            ->distinct()->pluck('unit')->filter()->unique()->values()->toArray();
-        $savedParticulars = FuelWithdrawalSlip::whereNotNull('particulars')
-            ->distinct()->pluck('particulars')->filter()->unique()->values()->toArray();
-
         $chargedToOptions   = collect(array_merge(['M.O'], $savedChargedTo))->unique()->sort()->values()->toArray();
-        $unitOptions        = collect(array_merge(['LITERS'], $savedUnits))->unique()->sort()->values()->toArray();
-        $particularsOptions = collect(array_merge(['XCS'], $savedParticulars))->unique()->sort()->values()->toArray();
+        $particularsOptions = ['XCS', 'Diesel', 'Unleaded Gasoline', 'Premium Gasoline'];
         $driverOptions      = collect($savedDrivers)->unique()->sort()->values()->toArray();
 
         $search = $request->input('ws_search', '');
@@ -230,7 +224,6 @@ class WithdrawalSlipController extends FuelController
             'nextSlipNumber'      => $nextSlipNumber,
             'chargedToOptions'    => $chargedToOptions,
             'driverOptions'       => $driverOptions,
-            'unitOptions'         => $unitOptions,
             'particularsOptions'  => $particularsOptions,
             'recentSlips'         => $recentSlips,
             'staffName'           => $user->name,
@@ -274,8 +267,8 @@ class WithdrawalSlipController extends FuelController
             'plate_number'=> ['required', 'string', 'max:255'],
             'approved_by' => ['nullable', 'string', 'max:255'],
             'quantity'    => ['required', 'numeric', 'min:0.01'],
-            'unit'        => ['required', 'string', 'max:100'],
-            'particulars' => ['required', 'string', 'max:255'],
+            'unit'        => ['required', 'in:LITERS'],
+            'particulars' => ['required', 'in:XCS,Diesel,Unleaded Gasoline,Premium Gasoline'],
             'purpose'     => ['nullable', 'string', 'max:1000'],
             'driver_id'   => ['nullable', 'integer', 'exists:users,user_id'],
             'department_head_id' => ['nullable', 'integer', 'exists:users,user_id'],
@@ -597,8 +590,8 @@ class WithdrawalSlipController extends FuelController
             'plate_number'=> ['required', 'string', 'max:255'],
             'approved_by' => ['nullable', 'string', 'max:255'],
             'quantity'    => ['required', 'numeric', 'min:0.01'],
-            'unit'        => ['required', 'string', 'max:100'],
-            'particulars' => ['required', 'string', 'max:255'],
+            'unit'        => ['required', 'in:LITERS'],
+            'particulars' => ['required', 'in:XCS,Diesel,Unleaded Gasoline,Premium Gasoline'],
             'purpose'     => ['nullable', 'string', 'max:1000'],
             'driver_id'   => ['nullable', 'integer', 'exists:users,user_id'],
             'department_head_id' => ['nullable', 'integer', 'exists:users,user_id'],
