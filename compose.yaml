@@ -1,0 +1,73 @@
+name: imonitor
+
+x-app: &app
+  build:
+    context: .
+    target: app
+  image: imonitor-app:latest
+  env_file:
+    - .env
+  environment:
+    DB_HOST: db
+    DB_PORT: 3306
+  volumes:
+    - app-storage:/var/www/html/storage
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    healthcheck:
+      test: ["CMD-SHELL", "php artisan about --only=environment >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      target: web
+    image: imonitor-web:latest
+    ports:
+      # The public host Nginx terminates HTTPS and proxies to this loopback port.
+      # Keeping it on 127.0.0.1 prevents users from bypassing HTTPS on :8080.
+      - "127.0.0.1:${APP_HTTP_PORT:-8080}:80"
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+
+  queue:
+    <<: *app
+    command: php artisan queue:work database --sleep=3 --tries=3 --timeout=180 --max-time=3600
+    stop_grace_period: 3m
+
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: "${DB_DATABASE}"
+      MYSQL_USER: "${DB_USERNAME}"
+      MYSQL_PASSWORD: "${DB_PASSWORD}"
+      MYSQL_ROOT_PASSWORD: "${DOCKER_DB_ROOT_PASSWORD}"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  app-storage:
+  mysql-data:
+
