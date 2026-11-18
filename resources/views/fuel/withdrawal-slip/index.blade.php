@@ -1108,7 +1108,9 @@
                     </div>
                     <div class="ws-field">
                         <label>Unit</label>
-                        <input type="text" name="unit" id="unit_val" class="ws-input" value="LITERS" readonly required>
+                        <input type="text" name="unit" id="unit_val" class="ws-input"
+                               value="LITERS" readonly required
+                               style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;">
                     </div>
                     <div class="ws-field">
                         <label>Particulars</label>
@@ -1119,6 +1121,7 @@
                             'selected' => old('particulars', 'XCS'),
                             'placeholder' => 'Select particulars...',
                             'hiddenId' => 'particulars_val',
+                            'allowSearch' => false,
                             'allowAdd' => false,
                             'allowDelete' => false,
                         ])

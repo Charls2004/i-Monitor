@@ -251,19 +251,24 @@ class DepartmentUserManagementController extends Controller
         ]);
 
         $vehicle = Vehicle::findOrFail($validated['vehicle_id']);
-        $vehicle->department = $validated['department'];
-        $vehicle->save();
+        $oldDepartment = $vehicle->assigned_to ?: $vehicle->department;
+        $vehicle->update([
+            'assigned_to' => $validated['department'],
+            'department' => $validated['department'],
+        ]);
 
-        \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle);
+        \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle, $oldDepartment);
 
         return back()->with('success', "Vehicle {$vehicle->vehicle_display_identifier} assigned to {$validated['department']} department.");
     }
 
     public function removeVehicle(Vehicle $vehicle)
     {
-        $oldDepartment = $vehicle->department;
-        $vehicle->department = null;
-        $vehicle->save();
+        $oldDepartment = $vehicle->assigned_to ?: $vehicle->department;
+        $vehicle->update([
+            'assigned_to' => '',
+            'department' => null,
+        ]);
 
         \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle, $oldDepartment);
 

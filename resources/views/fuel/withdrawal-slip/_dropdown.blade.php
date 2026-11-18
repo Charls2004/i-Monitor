@@ -7,11 +7,13 @@
       $placeholder - placeholder text
       $hiddenId    - id of the hidden input to update
       $previewFn   - optional JS function name to call on select ('unit','particulars')
+      $allowSearch - bool, default true
       $allowAdd    - bool, default true
       $allowDelete - bool, default true
 --}}
 @php
     $allowAdd   = $allowAdd ?? true;
+    $allowSearch = $allowSearch ?? true;
     $allowDelete = $allowDelete ?? true;
     $previewFn  = $previewFn ?? '';
 @endphp
@@ -36,6 +38,7 @@
 
     {{-- Panel --}}
     <div class="ws-dropdown-panel">
+        @if($allowSearch)
         {{-- Search --}}
         <div class="ws-dropdown-search-wrap" style="position:relative;">
             <svg class="ws-dropdown-search-icon" viewBox="0 0 20 20" fill="none">
@@ -44,6 +47,7 @@
             </svg>
             <input type="text" class="ws-dropdown-search" placeholder="Search options..." autocomplete="off">
         </div>
+        @endif
 
         {{-- List --}}
         <div class="ws-dropdown-list" role="listbox"></div>
