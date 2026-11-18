@@ -6,7 +6,32 @@
 @section('main_padding', 'p-4 md:p-6')
 
 @section('page_css')
-<link rel="stylesheet" href="{{ asset('css/vehicle-profile.css') }}">
+<link rel="stylesheet" href="{{ asset('css/vehicle-profile.css') }}?v={{ filemtime(public_path('css/vehicle-profile.css')) }}">
+<style>
+    .vehicle-profile .maint-table-card__scroll.vehicle-profile__history-scroll {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+    }
+    .vehicle-profile .maint-table-card__scroll > table.vehicle-profile__history-table {
+        display: table !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed !important;
+    }
+    .vehicle-profile .vehicle-profile__history-table th,
+    .vehicle-profile .vehicle-profile__history-table td {
+        min-width: 0 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
+    }
+    .vehicle-profile .vehicle-profile__history-table th:last-child,
+    .vehicle-profile .vehicle-profile__history-table td:last-child {
+        white-space: normal !important;
+    }
+</style>
 @endsection
 
 @section('content')
