@@ -407,9 +407,9 @@ class RoleSwitchTest extends TestCase
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // Phase 4: Self-approval prevention
+    // Dual-role approval behavior
     // ══════════════════════════════════════════════════════════════════════════
-    public function test_dept_head_cannot_approve_own_defect_report(): void
+    public function test_dual_role_department_head_can_approve_own_defect_report(): void
     {
         $dualRole = $this->makeDualRole();
 
@@ -431,10 +431,13 @@ class RoleSwitchTest extends TestCase
 
         $this->patch(route('department-head.defects.approve', $defect))
             ->assertRedirect()
-            ->assertSessionHas('error');
+            ->assertSessionHas('success');
 
-        // Status must remain pending_approval — not changed.
-        $this->assertSame('pending_approval', $defect->fresh()->status);
+        // A dual account acting as Department Head follows the normal approval flow.
+        $defect->refresh();
+        $this->assertSame('awaiting_signature', $defect->status);
+        $this->assertSame($dualRole->user_id, $defect->approved_by);
+        $this->assertNotNull($defect->dept_head_approved_at);
     }
     public function test_dept_head_cannot_approve_own_withdrawal_slip(): void
     {

@@ -28,13 +28,6 @@ class DepartmentHeadDefectController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        // Phase 4: Self-approval prevention. A dual-role user acting as
-        // Department Head must not approve a report they filed themselves.
-        if ((int) $defect->reported_by === (int) $head->user_id) {
-            return redirect()->route('driver.defects.index')
-                ->with('error', 'You cannot approve a defect report that you submitted yourself.');
-        }
-
         if (!$defect->isPendingApproval()) {
             return redirect()->route('driver.defects.index')->with('error', 'This report cannot be approved right now.');
         }
