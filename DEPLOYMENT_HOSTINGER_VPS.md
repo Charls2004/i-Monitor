@@ -1,6 +1,3 @@
-ssh root@187.77.138.127
-
-
 cd /opt/i-monitor
 set -e
 
@@ -74,3 +71,6 @@ curl --fail --retry 10 --retry-delay 3 --retry-all-errors https://i-monitor.tech
 
 echo
 echo "DEPLOYMENT COMPLETED SUCCESSFULLY"
+
+ssh root@187.77.138.127
+

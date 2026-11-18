@@ -31,6 +31,13 @@
     .vehicle-profile .vehicle-profile__history-table td:last-child {
         white-space: normal !important;
     }
+    .vehicle-profile .vehicle-profile__history-table thead,
+    .vehicle-profile .vehicle-profile__history-table thead tr,
+    .vehicle-profile .vehicle-profile__history-table thead th {
+        position: static !important;
+        top: auto !important;
+        transform: none !important;
+    }
 </style>
 @endsection
 
@@ -130,7 +137,7 @@
                 @if($vehicle->registrations->isEmpty())
                     <p class="vehicle-profile__empty">No registration records yet.</p>
                 @else
-                    <table class="vehicle-profile__history-table divide-y divide-gray-200">
+                    <table class="vehicle-profile__history-table divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup>
                             <col class="vehicle-profile__history-primary">
                             <col class="vehicle-profile__history-validity">
@@ -184,7 +191,7 @@
                 @if($vehicle->insurances->isEmpty())
                     <p class="vehicle-profile__empty">No insurance records yet.</p>
                 @else
-                    <table class="vehicle-profile__history-table divide-y divide-gray-200">
+                    <table class="vehicle-profile__history-table divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup>
                             <col class="vehicle-profile__history-primary">
                             <col class="vehicle-profile__history-validity">
@@ -234,7 +241,7 @@
                 @if($vehicle->maintenances->isEmpty())
                     <p class="vehicle-profile__empty">No maintenance records yet.</p>
                 @else
-                    <table class="vehicle-profile__history-table vehicle-profile__history-table--maintenance divide-y divide-gray-200">
+                    <table class="vehicle-profile__history-table vehicle-profile__history-table--maintenance divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup><col><col><col><col></colgroup>
                         <thead>
                             <tr>
@@ -275,7 +282,7 @@
                 @if($withdrawalSlips->isEmpty())
                     <p class="vehicle-profile__empty">No withdrawal slip records yet.</p>
                 @else
-                    <table class="vehicle-profile__history-table vehicle-profile__history-table--withdrawal divide-y divide-gray-200">
+                    <table class="vehicle-profile__history-table vehicle-profile__history-table--withdrawal divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup><col><col><col><col><col></colgroup>
                         <thead>
                             <tr>
