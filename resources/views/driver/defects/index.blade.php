@@ -56,7 +56,7 @@
         <p class="text-sm text-gray-500">Report vehicle defects, specify required repair materials, and track resolution status.</p>
     </div>
     <div class="im-page-header__actions flex items-center gap-3">
-        @if(in_array(auth()->user()->role, ['driver', 'department_head']))
+        @if(auth()->user()->hasAnyRole(['driver', 'department_head']))
             <button type="button" id="openReportDefectBtn" class="im-filter-btn im-filter-btn--primary maint-search-btn inline-flex items-center justify-center rounded-md border border-transparent px-3 py-2 text-sm font-medium text-white shadow-sm gap-1.5 flex-shrink-0 whitespace-nowrap">
                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>

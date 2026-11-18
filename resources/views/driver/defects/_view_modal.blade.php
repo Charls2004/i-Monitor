@@ -364,7 +364,7 @@
                 </button>
                 <div style="display:flex;gap:0.5rem;align-items:center;margin-left:auto;">
                     <button type="button" onclick="closePreviewDefectModal()" class="df-btn-close">Close</button>
-                    @if(auth()->user()->role === 'department_head')
+                    @if(auth()->user()->hasRole('department_head'))
                         <form method="POST" id="previewApproveForm" action="" class="confirm-action hidden" style="display:inline;margin:0;"
                               data-confirm-title="Approve this request?"
                               data-confirm-message="It will be sent to staff for maintenance."

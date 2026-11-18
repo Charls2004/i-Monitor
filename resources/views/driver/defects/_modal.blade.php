@@ -73,7 +73,7 @@
                         </h4>
 
                         <div class="defect-grid">
-                            @if(auth()->user()->role === 'department_head')
+                            @if(auth()->user()->hasRole('department_head'))
                             {{-- 0. Driver (Required for Department Head) --}}
                             <div class="defect-form-group" id="defectDriverGroup">
                                 <label for="defectDriverSelect" class="defect-label">
@@ -113,7 +113,7 @@
                             @endif
 
                             {{-- 1. Plate / Serial No. (required searchable dropdown) --}}
-                            <div class="defect-form-group {{ auth()->user()->role === 'department_head' ? '' : 'defect-form-group--full' }}">
+                            <div class="defect-form-group {{ auth()->user()->hasRole('department_head') ? '' : 'defect-form-group--full' }}">
                                 <label for="defectVehicleSelect" class="defect-label">
                                     Plate / Serial No. <span class="defect-required">*</span>
                                 </label>
@@ -125,9 +125,9 @@
                                         </svg>
                                         <input type="text" id="defectVehicleSearch" class="defect-searchable-select__search" placeholder="Search plate, serial, engine, or vehicle model…" autocomplete="off">
                                     </div>
-                                    <select name="vehicle_id" id="defectVehicleSelect" class="defect-searchable-select__native" size="4" required {{ auth()->user()->role === 'department_head' ? 'disabled' : '' }}>
-                                        <option value="" disabled selected>{{ auth()->user()->role === 'department_head' ? 'Select a driver first' : 'Select a plate / serial number' }}</option>
-                                        @if(auth()->user()->role !== 'department_head' && isset($myVehicles))
+                                    <select name="vehicle_id" id="defectVehicleSelect" class="defect-searchable-select__native" size="4" required {{ auth()->user()->hasRole('department_head') ? 'disabled' : '' }}>
+                                        <option value="" disabled selected>{{ auth()->user()->hasRole('department_head') ? 'Select a driver first' : 'Select a plate / serial number' }}</option>
+                                        @if(!auth()->user()->hasRole('department_head') && isset($myVehicles))
                                             @foreach($myVehicles as $vehicle)
                                                 @php
                                                     $plate = $vehicle->vehicle_display_identifier;
@@ -145,7 +145,7 @@
                                     </select>
                                 </div>
                                 <p class="defect-error-msg hidden" id="errVehicle">Please select a plate number.</p>
-                                <p class="defect-hint" id="defectVehicleHint">{{ auth()->user()->role === 'department_head' ? 'Select a driver first.' : 'Select the vehicle with the defect.' }}</p>
+                                <p class="defect-hint" id="defectVehicleHint">{{ auth()->user()->hasRole('department_head') ? 'Select a driver first.' : 'Select the vehicle with the defect.' }}</p>
                             </div>
 
                             {{-- 2. Date (required) --}}
