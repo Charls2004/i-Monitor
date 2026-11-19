@@ -413,6 +413,18 @@
     outline: none;
 }
 .ws-dropdown-search:focus { border-color: #3b82f6; background: #fff; }
+.ws-dropdown-search::-webkit-search-cancel-button,
+.ws-dropdown-search::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+}
+.ws-dropdown-search::-ms-clear,
+.ws-dropdown-search::-ms-reveal {
+    display: none;
+    width: 0;
+    height: 0;
+}
 .ws-dropdown-field,
 .ws-dropdown-field:focus {
     flex: 1;

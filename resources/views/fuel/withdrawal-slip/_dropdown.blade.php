@@ -9,13 +9,13 @@
       $previewFn   - optional JS function name to call on select ('unit','particulars')
       $allowSearch - bool, default true
       $allowAdd    - bool, default true
-      $allowDelete - bool, default true
+      $allowDelete - bool, default false
       $searchAsField - bool, default false; use the visible field as search and selected display
 --}}
 @php
     $allowAdd   = $allowAdd ?? true;
     $allowSearch = $allowSearch ?? true;
-    $allowDelete = $allowDelete ?? true;
+    $allowDelete = $allowDelete ?? false;
     $searchAsField = $searchAsField ?? false;
     $previewFn  = $previewFn ?? '';
 @endphp
