@@ -781,14 +781,16 @@
                     <td data-label="Actions" style="text-align:right; white-space:nowrap;">
                         <div class="maint-row-actions">
                             @if(auth()->user()->hasRole('driver'))
-                                <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
-                                   class="maint-icon-btn maint-icon-btn--print" title="Print this request" aria-label="Print this request" target="_blank">
-                                    @include('partials.action-icons', ['name' => 'print'])
-                                </a>
-                                <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
-                                   class="maint-icon-btn maint-icon-btn--download" title="Download this request" aria-label="Download this request" target="_blank">
-                                    @include('partials.action-icons', ['name' => 'download'])
-                                </a>
+                                @if($slip->isApproved())
+                                    <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
+                                       class="maint-icon-btn maint-icon-btn--print" title="Print approved slip" aria-label="Print approved slip" target="_blank">
+                                        @include('partials.action-icons', ['name' => 'print'])
+                                    </a>
+                                    <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
+                                       class="maint-icon-btn maint-icon-btn--download" title="Download approved slip" aria-label="Download approved slip" target="_blank">
+                                        @include('partials.action-icons', ['name' => 'download'])
+                                    </a>
+                                @endif
                                 @if($canEditDeclined)
                                     <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View"
                                             data-id="{{ $slip->fuel_withdrawal_slip_id }}"

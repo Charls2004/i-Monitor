@@ -101,8 +101,13 @@ abstract class FuelController extends Controller
         }
 
         if ($user->hasRole('driver')) {
+            $slip->loadMissing(['creator', 'homeDepartment']);
+            $belongsToDriverDepartment = $user->department_id
+                ? (int) ($slip->driver_home_department_id ?: $slip->creator?->department_id) === (int) $user->department_id
+                : strcasecmp(trim((string) ($slip->homeDepartment?->name ?: $slip->creator?->department)), trim((string) $user->department)) === 0;
+
             abort_unless(
-                (int) $slip->user_id === (int) $user->user_id,
+                (int) $slip->user_id === (int) $user->user_id && $belongsToDriverDepartment,
                 403,
                 'You are not authorized to access this withdrawal slip.'
             );

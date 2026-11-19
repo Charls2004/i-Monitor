@@ -128,12 +128,24 @@ class WithdrawalSlipController extends FuelController
                             ->whereNull('fuel_record_id');
                     });
             });
-        } else {
+        } elseif (! $user->hasRole('driver')) {
             $query->where('status', '!=', 'approved');
         }
 
         if ($user->hasRole('driver')) {
-            $query->where('user_id', $user->user_id);
+            $query->where('user_id', $user->user_id)
+                ->where(function ($departmentQuery) use ($user): void {
+                    if ($user->department_id) {
+                        $departmentQuery->where('driver_home_department_id', $user->department_id)
+                            ->orWhere(function ($legacyQuery) use ($user): void {
+                                $legacyQuery->whereNull('driver_home_department_id')
+                                    ->whereHas('creator', fn ($creatorQuery) => $creatorQuery->where('department_id', $user->department_id));
+                            });
+                    } else {
+                        $departmentQuery->whereNull('driver_home_department_id')
+                            ->whereHas('creator', fn ($creatorQuery) => $creatorQuery->where('department', $user->department));
+                    }
+                });
         } elseif ($user->hasRole('department_head')) {
             $deptUserIds = User::where('department', $user->department)->pluck('user_id')->toArray();
             $query->where(function ($departmentQuery) use ($user, $deptUserIds): void {
@@ -826,6 +838,10 @@ class WithdrawalSlipController extends FuelController
     public function print(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+
+        if ($request->user()->hasRole('driver')) {
+            abort_unless($withdrawalSlip->isApproved(), 403, 'This withdrawal slip is not yet approved for printing.');
+        }
 
         $withdrawalSlip->load([
             'homeDepartment',
