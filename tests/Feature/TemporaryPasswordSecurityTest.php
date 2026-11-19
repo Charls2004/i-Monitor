@@ -14,6 +14,20 @@ class TemporaryPasswordSecurityTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_new_account_email_displays_the_registered_email_address(): void
+    {
+        $mail = new TemporaryPasswordMail(
+            'Temporary123',
+            'new_account',
+            'new.user@example.test'
+        );
+
+        $rendered = $mail->render();
+
+        $this->assertStringContainsString('Registered email:', $rendered);
+        $this->assertStringContainsString('new.user@example.test', $rendered);
+    }
+
     public function test_reset_replaces_password_clears_legacy_hash_and_invalidates_sessions(): void
     {
         config()->set('session.driver', 'database');

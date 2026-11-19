@@ -126,6 +126,12 @@
                                 <p style="font-size:15px; line-height:1.6; color:#334155; margin:0 0 26px 0;">
                                     An account has been created for you. Use Your Email and the temporary password below to sign in.
                                 </p>
+
+                                @if($registeredEmail)
+                                    <p style="font-size:14px; line-height:1.6; color:#334155; margin:0 0 18px 0;">
+                                        <strong>Registered email:</strong> {{ $registeredEmail }}
+                                    </p>
+                                @endif
                             @else
                                 <!-- Title with lock icon -->
                                 <h1 style="font-size:24px; font-weight:700; color:#1e3a8a; margin:0 0 10px 0; letter-spacing:-0.3px; display:flex; align-items:center; gap:10px;" class="heading">

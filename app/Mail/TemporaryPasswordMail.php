@@ -16,14 +16,16 @@ class TemporaryPasswordMail extends Mailable
 
     public string $temporaryPassword;
     public string $context;
+    public ?string $registeredEmail;
 
     /**
      * Create a new message instance.
      */
-    public function __construct(string $password, string $context = 'forgot_password')
+    public function __construct(string $password, string $context = 'forgot_password', ?string $registeredEmail = null)
     {
         $this->temporaryPassword = $password;
         $this->context = $context;
+        $this->registeredEmail = $registeredEmail;
     }
 
     /**

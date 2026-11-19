@@ -41,7 +41,7 @@ if (! function_exists('send_temporary_password_mail')) {
     {
         try {
             \Illuminate\Support\Facades\Mail::to($email)->send(
-                new \App\Mail\TemporaryPasswordMail($plainPassword, $context)
+                new \App\Mail\TemporaryPasswordMail($plainPassword, $context, $email)
             );
 
             return true;
