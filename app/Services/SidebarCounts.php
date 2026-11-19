@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\DefectReport;
 use App\Models\FuelWithdrawalSlip;
+use App\Models\Maintenance;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -23,6 +24,7 @@ class SidebarCounts
 
         return Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, fn (): array => [
             'maintenance' => $this->maintenanceCount($user, $role),
+            'unpaid_maintenance' => $this->unpaidMaintenanceCount($role),
             'withdrawal_slips' => $this->withdrawalSlipCount($user, $role),
         ]);
     }
@@ -151,6 +153,18 @@ class SidebarCounts
         }
 
         return $this->actionableWithdrawalSlipsQuery($user)->count();
+    }
+
+    private function unpaidMaintenanceCount(string $role): int
+    {
+        if (! in_array($role, ['admin', 'staff2'], true)) {
+            return 0;
+        }
+
+        return Maintenance::query()
+            ->where('is_paid', false)
+            ->whereNull('archived_at')
+            ->count();
     }
 
     private function withdrawalSlipBaseQuery(User $user, string $role): Builder

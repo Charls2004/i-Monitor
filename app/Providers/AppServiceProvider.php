@@ -6,6 +6,7 @@ use App\Models\Document;
 use App\Models\DefectReport;
 use App\Models\FuelDocument;
 use App\Models\FuelWithdrawalSlip;
+use App\Models\Maintenance;
 use App\Observers\SidebarCountsCacheObserver;
 use App\Policies\DocumentPolicy;
 use App\Policies\FuelDocumentPolicy;
@@ -37,11 +38,12 @@ class AppServiceProvider extends ServiceProvider
 
         DefectReport::observe(SidebarCountsCacheObserver::class);
         FuelWithdrawalSlip::observe(SidebarCountsCacheObserver::class);
+        Maintenance::observe(SidebarCountsCacheObserver::class);
 
         View::composer('layouts.app', function ($view): void {
             $view->with(
                 'sidebarCounts',
-                auth()->check() ? app(SidebarCounts::class)->forUser(auth()->user()) : ['maintenance' => 0, 'withdrawal_slips' => 0],
+                auth()->check() ? app(SidebarCounts::class)->forUser(auth()->user()) : ['maintenance' => 0, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 0],
             );
         });
 

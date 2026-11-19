@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\FuelWithdrawalSlip;
+use App\Models\Maintenance;
 use App\Models\User;
 use App\Models\DefectReport;
 use App\Models\Vehicle;
@@ -87,22 +88,22 @@ class SidebarCountsTest extends TestCase
         $service = app(SidebarCounts::class);
 
         $this->actingAs($admin);
-        $this->assertSame(['maintenance' => 1, 'withdrawal_slips' => 3], $service->forUser($admin));
+        $this->assertSame(['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 3], $service->forUser($admin));
 
         $this->actingAs($staff);
-        $this->assertSame(['maintenance' => 1, 'withdrawal_slips' => 0], $service->forUser($staff));
+        $this->assertSame(['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 0], $service->forUser($staff));
 
         $this->actingAs($fuelStaff);
-        $this->assertSame(['maintenance' => 0, 'withdrawal_slips' => 1], $service->forUser($fuelStaff));
+        $this->assertSame(['maintenance' => 0, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 1], $service->forUser($fuelStaff));
 
         $this->actingAs($head);
-        $this->assertSame(['maintenance' => 1, 'withdrawal_slips' => 1], $service->forUser($head));
+        $this->assertSame(['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 1], $service->forUser($head));
 
         $this->actingAs($otherHead);
-        $this->assertSame(['maintenance' => 1, 'withdrawal_slips' => 1], $service->forUser($otherHead));
+        $this->assertSame(['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 1], $service->forUser($otherHead));
 
         $this->actingAs($driver);
-        $this->assertSame(['maintenance' => 0, 'withdrawal_slips' => 0], $service->forUser($driver));
+        $this->assertSame(['maintenance' => 0, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 0], $service->forUser($driver));
     }
 
     public function test_dual_account_counts_follow_the_active_role(): void
@@ -124,13 +125,13 @@ class SidebarCountsTest extends TestCase
 
         $this->actingAs($dual)->withSession(['active_role' => 'admin']);
         $this->assertSame(
-            ['maintenance' => 1, 'withdrawal_slips' => 3],
+            ['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 3],
             app(SidebarCounts::class)->forUser($dual),
         );
 
         $this->withSession(['active_role' => 'department_head']);
         $this->assertSame(
-            ['maintenance' => 1, 'withdrawal_slips' => 1],
+            ['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 1],
             app(SidebarCounts::class)->forUser($dual),
         );
     }
@@ -179,6 +180,41 @@ class SidebarCountsTest extends TestCase
         $this->defect('awaiting_signature', $driver, 'GSO');
 
         $this->assertSame(1, $service->forUser($staff)['maintenance']);
+    }
+
+    public function test_maintenance_badge_counts_only_active_unpaid_records(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff2', 'department' => 'GSO']);
+        $vehicle = Vehicle::factory()->create(['department' => 'GSO']);
+
+        $unpaid = Maintenance::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'requested_by' => $staff->user_id,
+            'description' => 'Active unpaid maintenance',
+            'maintenance_date' => '2026-11-18',
+            'is_paid' => false,
+        ]);
+
+        Maintenance::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'requested_by' => $staff->user_id,
+            'description' => 'Paid maintenance',
+            'maintenance_date' => '2026-11-18',
+            'is_paid' => true,
+        ]);
+
+        $service = app(SidebarCounts::class);
+
+        $this->actingAs($staff);
+        $this->assertSame(1, $service->forUser($staff)['unpaid_maintenance']);
+
+        $this->get(route('maintenance.index'))
+            ->assertOk()
+            ->assertSee('1 unpaid maintenance records');
+
+        $unpaid->update(['is_paid' => true]);
+
+        $this->assertSame(0, $service->forUser($staff)['unpaid_maintenance']);
     }
 
     private function assertPillCounts(User $user, array $expected): void
