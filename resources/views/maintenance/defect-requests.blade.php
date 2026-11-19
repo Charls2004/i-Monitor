@@ -31,13 +31,13 @@
         <table class="defect-queue-table im-mobile-cards divide-y divide-gray-200">
             <colgroup>
                 <col style="width:9%;">   {{-- Ref No. --}}
-                <col style="width:10%;">  {{-- Driver --}}
+                <col style="width:15%;">  {{-- Driver / Department --}}
                 <col style="width:10%;">  {{-- Vehicle --}}
                 <col style="width:8%;">   {{-- Severity --}}
                 <col style="width:9%;">   {{-- Date --}}
                 <col style="width:13%;">  {{-- Description --}}
                 <col style="width:12%;">  {{-- Status --}}
-                <col style="width:25%;">  {{-- Actions --}}
+                <col style="width:20%;">  {{-- Actions --}}
             </colgroup>
             <thead>
                 <tr>
@@ -55,7 +55,7 @@
                 @forelse($activeRequests as $req)
                 <tr class="hover:bg-amber-50/40 transition-colors" @if($req->isRevised()) style="background:#FFF8E1; border-left:4px solid #F59E0B;" @endif>
                     <td data-label="Ref No." class="px-3 py-4 text-sm font-bold text-gray-900 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->ref_number }}</td>
-                    <td data-label="Driver" class="px-3 py-4 text-sm text-gray-700 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->reporter->name ?? '&mdash;' }}</td>
+                    <td data-label="Driver" class="px-3 py-4 text-sm text-gray-700 whitespace-normal break-words">{{ $req->reporter?->name ? $req->reporter->name.' - '.($req->reporter->department ?: $req->department ?: 'No Department') : '—' }}</td>
                     <td data-label="Vehicle" class="px-3 py-4 text-sm text-gray-700 break-words">{{ $req->vehicle->vehicle_display_identifier ?? '&mdash;' }}</td>
                     <td data-label="Severity" class="px-3 py-4">
                         @if($req->severity === 'critical')
@@ -99,7 +99,7 @@
                                     data-id="{{ $req->defect_report_id }}"
                                     data-status="awaiting_signature"
                                     data-ref_number="{{ $req->ref_number }}"
-                                    data-driver_name="{{ $req->reporter->name ?? '' }}"
+                                    data-driver_name="{{ $req->reporter?->name ? $req->reporter->name.' - '.($req->reporter->department ?: $req->department ?: 'No Department') : '' }}"
                                     data-vehicle_id="{{ $req->vehicle_id }}"
                                     data-vehicle="{{ $req->vehicle->vehicle_display_identifier ?? '' }}"
                                     data-severity="{{ $req->severity }}"
@@ -158,7 +158,7 @@
             @forelse($declinedRequests as $req)
                 <tr style="background:#FFF5F5;">
                     <td data-label="Ref No." class="px-3 py-4 text-sm font-bold">{{ $req->ref_number }}</td>
-                    <td data-label="Driver" class="px-3 py-4 text-sm">{{ $req->reporter->name ?? '—' }}</td>
+                    <td data-label="Driver" class="px-3 py-4 text-sm whitespace-normal break-words">{{ $req->reporter?->name ? $req->reporter->name.' - '.($req->reporter->department ?: $req->department ?: 'No Department') : '—' }}</td>
                     <td data-label="Vehicle" class="px-3 py-4 text-sm break-words">{{ $req->vehicle->vehicle_display_identifier ?? '—' }}</td>
                     <td data-label="Status" class="px-3 py-4 text-sm">
                         <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Declined</span>
@@ -167,7 +167,7 @@
                     <td data-label="Action" class="px-3 py-4 text-right">
                         <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
                                 data-id="{{ $req->defect_report_id }}" data-status="rejected" data-ref_number="{{ $req->ref_number }}"
-                                data-driver_name="{{ $req->reporter->name ?? '' }}" data-vehicle_id="{{ $req->vehicle_id }}"
+                                data-driver_name="{{ $req->reporter?->name ? $req->reporter->name.' - '.($req->reporter->department ?: $req->department ?: 'No Department') : '' }}" data-vehicle_id="{{ $req->vehicle_id }}"
                                 data-vehicle="{{ $req->vehicle->vehicle_display_identifier ?? '' }}" data-severity="{{ $req->severity }}"
                                 data-date="{{ $req->defect_date?->format('Y-m-d') }}" data-date_display="{{ $req->defect_date?->format('M d, Y') }}"
                                 data-description="{{ $req->description }}" data-additional_notes="{{ $req->additional_notes ?? '' }}"

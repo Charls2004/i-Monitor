@@ -54,6 +54,7 @@ class DefectDeclinedResubmissionTest extends TestCase
             ->assertOk()
             ->assertSee('0 ACTIVE')
             ->assertSee('Declined History')
+            ->assertSee($driver->name.' - Engineering')
             ->assertSee($defect->ref_number);
     }
 
