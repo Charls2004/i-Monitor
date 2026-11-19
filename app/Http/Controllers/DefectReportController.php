@@ -1088,7 +1088,9 @@ class DefectReportController extends Controller
             'sent_at' => now(),
         ]);
 
-        return back()->with('success', "Report {$defect->ref_number} confirmed. A maintenance record has been automatically created.");
+        return back()
+            ->with('success', "Report {$defect->ref_number} confirmed. A maintenance record has been automatically created.")
+            ->with('job_order_download_url', route('defects.print-form', $defect));
     }
 
     /**
@@ -1213,6 +1215,12 @@ class DefectReportController extends Controller
             abort(401, 'Unauthenticated.');
         }
 
+        abort_unless(
+            $defect->isMaintenanceCreated(),
+            403,
+            'The job order can only be downloaded after maintenance staff approval.'
+        );
+
         if ($user->hasRole('driver')) {
             abort_unless($defect->reported_by === $user->user_id, 403, 'Unauthorized action.');
 
@@ -1229,12 +1237,6 @@ class DefectReportController extends Controller
         }
 
         if (in_array($user->role, ['staff2', 'admin'], true)) {
-            abort_unless(
-                in_array($defect->status, ['awaiting_signature', 'maintenance_created'], true),
-                403,
-                'Only approved defect requests can be downloaded.'
-            );
-
             return;
         }
 
