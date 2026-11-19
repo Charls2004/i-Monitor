@@ -436,23 +436,9 @@
                         </h4>
                         <div class="ad-edit-grid">
                             <div class="ad-edit-field ad-edit-field--full">
-                                <label for="adminEditDefectVehicleSelect">Plate / Serial No. <span class="ad-edit-required">*</span></label>
-                                <div class="defect-searchable-select" id="adminEditVehicleSearchableSelect">
-                                    <div class="defect-searchable-select__box">
-                                        <svg class="defect-searchable-select__icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="M13 13l4 4"></path></svg>
-                                        <input type="text" id="adminEditVehicleSearch" class="defect-searchable-select__search" placeholder="Search plate, serial, engine, or vehicle model&hellip;" autocomplete="off">
-                                    </div>
-                                    <select name="vehicle_id" id="adminEditDefectVehicleSelect" class="defect-searchable-select__native" size="4" required>
-                                        <option value="" disabled>Select a plate / serial number</option>
-                                        @foreach($allVehicles as $vehicle)
-                                            <option value="{{ $vehicle->vehicle_id }}"
-                                                    data-search="{{ strtolower(implode(' ', array_filter([$vehicle->plate_number, $vehicle->serial_number, $vehicle->engine_number, $vehicle->model, $vehicle->classification_model, $vehicle->specific_vehicle_type]))) }}">
-                                                {{ $vehicle->vehicle_display_identifier }}@if($vehicle->model ?? $vehicle->classification_model ?? null) &mdash; {{ $vehicle->model ?? $vehicle->classification_model }}@endif
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <p class="ad-edit-hint">Select the vehicle associated with this defect request.</p>
+                                <label for="adminEditDefectVehicleField">Plate / Serial No.</label>
+                                <input type="text" id="adminEditDefectVehicleField" readonly tabindex="-1" style="background:#f1f5f9;cursor:not-allowed;">
+                                <p class="ad-edit-hint">The vehicle is locked to this defect request.</p>
                             </div>
                             <div class="ad-edit-field">
                                 <label for="adminEditDefectDateField">Date <span class="ad-edit-required">*</span></label>
@@ -480,8 +466,8 @@
                                 </div>
                             </div>
                             <div class="ad-edit-field ad-edit-field--full">
-                                <label for="adminEditDefectDescriptionField">Description / Kind of Defect <span class="ad-edit-required">*</span></label>
-                                <textarea name="description" id="adminEditDefectDescriptionField" rows="4" required placeholder="Describe the vehicle defect"></textarea>
+                                <label for="adminEditDefectDescriptionField">Description / Kind of Defect <span class="text-gray-400 font-normal text-xs">(optional)</span></label>
+                                <textarea name="description" id="adminEditDefectDescriptionField" rows="4" placeholder="Describe the vehicle defect"></textarea>
                                 <p class="ad-edit-hint">Short description or summary of the problem.</p>
                             </div>
                         </div>
@@ -706,22 +692,11 @@ function adminEditSelectSeverity(value) {
     });
 }
 
-function filterAdminEditVehicles(query) {
-    var normalized = String(query || '').trim().toLowerCase();
-    document.querySelectorAll('#adminEditDefectVehicleSelect option').forEach(function(option) {
-        if (!option.value) return;
-        var searchable = (option.dataset.search || option.textContent || '').toLowerCase();
-        option.hidden = normalized !== '' && !searchable.includes(normalized);
-    });
-}
-
 function adminEditGoToStep(step) {
     var error = document.getElementById('adminEditDefectError');
     if (step === 2) {
         var fields = [
-            document.getElementById('adminEditDefectVehicleSelect'),
-            document.getElementById('adminEditDefectDateField'),
-            document.getElementById('adminEditDefectDescriptionField')
+            document.getElementById('adminEditDefectDateField')
         ];
         var invalidField = fields.find(function(field) { return !field.checkValidity(); });
         if (invalidField) {
@@ -751,7 +726,7 @@ function switchToAdminEditDefectMode() {
     if (currentAdminDefectDataset.status === 'rejected') return;
     var data      = currentAdminDefectDataset;
     var refNo     = data.ref_number  || data.refNumber  || '';
-    var vehicleId = data.vehicle_id  || data.vehicleId  || '';
+    var vehicle   = data.vehicle     || '';
     var dateVal   = data.date        || '';
     var severity  = data.severity    || 'minor';
     var desc      = data.description || '';
@@ -763,9 +738,7 @@ function switchToAdminEditDefectMode() {
     document.getElementById('adminPreviewDefectModalContainer').classList.add('is-editing');
     document.getElementById('adminEditDefectTitle').textContent      = 'Edit Defect Report \u2014 #' + refNo;
     document.getElementById('adminEditDefectForm').action            = '/maintenance/defect-requests/' + id + '/admin-update';
-    document.getElementById('adminEditVehicleSearch').value          = '';
-    filterAdminEditVehicles('');
-    document.getElementById('adminEditDefectVehicleSelect').value    = vehicleId;
+    document.getElementById('adminEditDefectVehicleField').value     = vehicle;
     document.getElementById('adminEditDefectDateField').value        = dateVal;
     adminEditSelectSeverity(severity);
     document.getElementById('adminEditDefectDescriptionField').value = desc;
@@ -801,10 +774,6 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('#adminEditSeverityPills .defect-pill').forEach(function(pill) {
         pill.addEventListener('click', function() { adminEditSelectSeverity(this.dataset.value); });
     });
-    var adminEditVehicleSearch = document.getElementById('adminEditVehicleSearch');
-    if (adminEditVehicleSearch) {
-        adminEditVehicleSearch.addEventListener('input', function() { filterAdminEditVehicles(this.value); });
-    }
 });
 document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {

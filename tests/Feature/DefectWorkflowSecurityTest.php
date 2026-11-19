@@ -189,6 +189,48 @@ class DefectWorkflowSecurityTest extends TestCase
             ->assertSee('Retracted');
     }
 
+    public function test_staff_edit_keeps_the_original_vehicle_and_allows_an_empty_description(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff2']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $defect = $this->createDefect($driver, 'awaiting_signature');
+        $otherVehicle = Vehicle::factory()->create(['department' => 'Engineering']);
+
+        $this->actingAs($staff)
+            ->put(route('defects.staff-update', $defect), [
+                'vehicle_id' => $otherVehicle->vehicle_id,
+                'defect_date' => '2026-11-10',
+                'severity' => 'moderate',
+                'description' => '',
+            ])
+            ->assertRedirect(route('maintenance.defect-requests'));
+
+        $defect->refresh();
+        $this->assertNotSame($otherVehicle->vehicle_id, $defect->vehicle_id);
+        $this->assertSame('Original defect', $defect->description);
+    }
+
+    public function test_admin_edit_keeps_the_original_vehicle_and_allows_an_empty_description(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $defect = $this->createDefect($driver, 'awaiting_signature');
+        $otherVehicle = Vehicle::factory()->create(['department' => 'Engineering']);
+
+        $this->actingAs($admin)
+            ->putJson(route('defects.admin-update', $defect), [
+                'vehicle_id' => $otherVehicle->vehicle_id,
+                'defect_date' => '2026-11-10',
+                'severity' => 'moderate',
+                'description' => '',
+            ])
+            ->assertOk();
+
+        $defect->refresh();
+        $this->assertNotSame($otherVehicle->vehicle_id, $defect->vehicle_id);
+        $this->assertSame('Original defect', $defect->description);
+    }
+
     private function createDefect(User $driver, string $status): DefectReport
     {
         $vehicle = Vehicle::factory()->create(['department' => $driver->department]);

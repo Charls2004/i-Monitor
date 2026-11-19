@@ -25,14 +25,9 @@
         <div class="maint-field">
             <label class="maint-field__label">Vehicle</label>
             <div class="maint-field__box">
-                <select name="vehicle_id" required class="w-full">
-                    @foreach($vehicles as $vehicle)
-                        <option value="{{ $vehicle->vehicle_id }}" {{ old('vehicle_id', $defect->vehicle_id) == $vehicle->vehicle_id ? 'selected' : '' }}>
-                            {{ $vehicle->vehicle_display_identifier }}
-                        </option>
-                    @endforeach
-                </select>
+                <input type="text" value="{{ $defect->vehicle->vehicle_display_identifier ?? '—' }}" readonly tabindex="-1" class="w-full" style="background:#f1f5f9;cursor:not-allowed;">
             </div>
+            <p class="text-xs text-gray-500 mt-1">The vehicle is locked to this defect request.</p>
         </div>
 
         <div class="maint-field">
@@ -54,9 +49,9 @@
         </div>
 
         <div class="maint-field">
-            <label class="maint-field__label">Description</label>
+            <label class="maint-field__label">Description <span class="text-gray-400 font-normal">(optional)</span></label>
             <div class="maint-field__box">
-                <textarea name="description" rows="4" required class="w-full">{{ old('description', $defect->description) }}</textarea>
+                <textarea name="description" rows="4" class="w-full">{{ old('description', $defect->description) }}</textarea>
             </div>
         </div>
 

@@ -62,15 +62,18 @@ Vehicle data collected during vehicle registration/input.
 | department           | VARCHAR(255) | Vehicle Form / Assignment | Assigned municipal department/office     |
 | vehicle_type         | ENUM         | Vehicle Registration Form | motorcycle/four_wheels/floater/machinery |
 | classification_model | VARCHAR(255) | Vehicle Registration Form | Model/type of vehicle                    |
-| assigned_to          | VARCHAR(255) | Vehicle Registration Form | Person/unit assignment                   |
+| assigned_to          | VARCHAR(255) | Vehicle Form / Assignment | Legacy assignment label; synchronized from `department` by the 2026-11-19 repair migration |
 | specifications       | TEXT         | Vehicle Registration Form | Detailed specs (optional)                |
 | status               | ENUM         | Vehicle Update Form       | serviceable/unserviceable                |
 | color                | VARCHAR(255) | Vehicle Registration Form | Vehicle color                            |
 | specific_vehicle_type| VARCHAR(255) | Vehicle Registration Form | More specific type (e.g. Backhoe)        |
-| remarks              | TEXT         | Vehicle Registration Form | Additional notes                         |
+| remarks              | VARCHAR(255) | Vehicle Registration Form | Additional notes                         |
+| fuel_service_category| VARCHAR(255) | Vehicle Registration Form | Fuel-service grouping; value comes from the category catalog |
+| engine_number        | VARCHAR(255) | Vehicle Registration Form | Engine identifier (nullable)             |
 | chassis_number       | VARCHAR(255) | Vehicle Registration Form | Vehicle chassis number                   |
-| fuel_type            | VARCHAR(255) | Vehicle Registration Form | Type of fuel                             |
-| tank_capacity        | DECIMAL(8,2) | Vehicle Registration Form | Tank capacity                            |
+| serial_number        | VARCHAR(255) | Vehicle Registration Form | Serial identifier (nullable)             |
+| body_number          | VARCHAR(255) | Vehicle Registration Form | Body identifier (nullable)               |
+| created_by_user_id   | INT          | Auth Context              | User who created the vehicle (nullable; null on user deletion) |
 | qr_code_path         | VARCHAR(255) | System (Auto-generation)  | QR code generated                        |
 | image_path           | VARCHAR(255) | Vehicle Upload Form       | Vehicle photo upload                     |
 | created_at           | TIMESTAMP    | System                    | Auto-timestamp                           |
@@ -78,8 +81,8 @@ Vehicle data collected during vehicle registration/input.
 
 **Data Input Methods:**
 
-- Vehicle Registration Form (file_no, plate, department, type, model, assigned_to)
-- Vehicle Specifications Form (optional detailed specs, chassis number)
+- Vehicle Registration Form (file_no, plate, department, type, model, fuel-service category)
+- Vehicle Specifications Form (optional detailed specs, engine, chassis, serial, and body numbers)
 - Vehicle Status Updates (serviceable/unserviceable)
 - Vehicle Photo Upload
 - QR Code Auto-generation
@@ -97,6 +100,11 @@ Vehicle data collected during vehicle registration/input.
 - vehicles → fuel_records (vehicle_id) [CASCADE DELETE]
 - vehicles → fuel_staff_assets (vehicle_id) [CASCADE DELETE]
 - vehicles → fuel_documents (vehicle_id) [CASCADE DELETE]
+- users → vehicles (created_by_user_id) [NULL ON DELETE]
+
+**Synchronization Note:**
+
+- `department` is the current department assignment. Migration `2026_11_19_000001` repairs older rows by copying a non-empty `department` value to the duplicate `assigned_to` field when the two values differ.
 
 ---
 
@@ -440,7 +448,7 @@ Fuel withdrawal slip requests, reviews, approvals, and revisions.
 | resubmitted_at          | TIMESTAMP     | System                | When requester resubmitted (Nullable)    |
 | revision_count          | INT           | System Counter        | Revisions/edits counter (Default: 0)     |
 | dept_head_approved_at   | TIMESTAMP     | System                | Timestamp of Department Head approval    |
-| dept_head_id            | INT           | Auth Context          | Department Head user ID (Nullable)       |
+| dept_head_id            | INT           | Workflow / Auth Context | Nullable FK to `users.user_id`; selected from an eligible head when filed and set to the actual approving user when Department Head approval occurs |
 | user_id                 | INT           | Auth Context          | Target driver / assigned user (Nullable) |
 | created_by              | INT           | Auth Context          | Actual user who filed the slip (Nullable)|
 | created_by_role         | VARCHAR(50)   | Auth Context          | Role of creator at filing (Nullable)     |
@@ -456,12 +464,20 @@ Fuel withdrawal slip requests, reviews, approvals, and revisions.
 - fuel_withdrawal_slips → fuel_records (fuel_record_id) [CASCADE DELETE]
 - fuel_withdrawal_slips → users (user_id) [SET NULL]
 - fuel_withdrawal_slips → users (created_by) [SET NULL]
-- fuel_withdrawal_slips → users (dept_head_id) [SET NULL]
+- fuel_withdrawal_slips → users (dept_head_id → user_id) [FOREIGN KEY, SET NULL ON DELETE]
 - fuel_withdrawal_slips → users (declined_by) [SET NULL]
 
 **Relationships (One-to-Many):**
 
 - fuel_withdrawal_slips → notifications (fuel_withdrawal_slip_id) [SET NULL]
+
+**Department Head Resolution:**
+
+- `dept_head_id` identifies the user account assigned to or completing Department Head review; it does not store a department ID.
+- For a driver-created request, the workflow selects an eligible Department Head whose `users.department_id` matches the slip's `requesting_department_id`.
+- For a Department Head-created request, it is initially that Department Head's `users.user_id` and the request skips to `pending_staff`.
+- On Department Head approval, the workflow writes the approving user's `user_id` to `dept_head_id` and records `dept_head_approved_at`.
+- The department link is indirect: `fuel_withdrawal_slips.dept_head_id` → `users.user_id`, then `users.department_id` → `departments.department_id`.
 
 ---
 
@@ -675,9 +691,34 @@ Audit records of Privacy Policy and Terms of Use compliance acknowledgments.
 
 ---
 
+## 23. **fuel_service_categories**
+
+Catalog of allowed fuel-service categories used by vehicle registration and filtering.
+
+| Column     | Type         | Input Source              | Notes                         |
+| ---------- | ------------ | ------------------------- | ----------------------------- |
+| id         | BIGINT       | AUTO                      | Primary key                   |
+| name       | VARCHAR(255) | System Seed / Admin Input | Unique category display name  |
+| created_at | TIMESTAMP    | System                    | Auto-timestamp                |
+| updated_at | TIMESTAMP    | System                    | Auto-timestamp                |
+
+**Initial Catalog Values:**
+
+- Patrol Car
+- Rescue Van
+- Fire Truck
+- Porlon
+- Burial Services
+- LGU Vehicle Services
+- Machinery
+
+The creation migration also imports distinct, non-empty legacy values from `vehicles.fuel_service_category`. The vehicle field currently stores the category name; there is no database foreign key between these tables.
+
+---
+
 ## Entity-Relationship Diagram (Crow's Foot Notation)
 
-The following diagram illustrates the current database structure and the relationships between all 22 operational tables.
+The following diagram illustrates the current database structure and the relationships between all 23 operational tables.
 
 ```mermaid
 erDiagram
@@ -692,6 +733,10 @@ erDiagram
     users ||--o{ fuel_staff_assets : "one-to-many"
     users ||--o{ fuel_documents : "one-to-many"
     users ||--o{ fuel_withdrawal_slips : "one-to-many"
+    users ||--o{ fuel_withdrawal_slip_revisions : "one-to-many"
+    users ||--o{ vehicles : "creates"
+    departments ||--o{ users : "one-to-many"
+    departments ||--o{ fuel_withdrawal_slips : "routes"
     
     vehicles ||--o{ registrations : "one-to-many"
     vehicles ||--o{ insurances : "one-to-many"
@@ -718,6 +763,7 @@ erDiagram
     fuel_records ||--o{ fuel_withdrawal_slips : "one-to-many"
 
     fuel_withdrawal_slips ||--o{ notifications : "one-to-many"
+    fuel_withdrawal_slips ||--o{ fuel_withdrawal_slip_revisions : "one-to-many"
 ```
 
 ---
@@ -792,6 +838,9 @@ erDiagram
 | vehicle_defect_reports     | Report Defect Form        | Driver / Dept Head / Adm| As defects arise      |
 | defect_items               | Report Defect Item Table  | Requester               | With each defect      |
 | user_agreements            | Terms Compliance Modal    | Every Authenticated User| Per version update    |
+| departments                | Department Management     | Admin / System Migration| As departments change|
+| fuel_service_categories    | Category Catalog          | System Seed / Admin     | As categories change |
+| fuel_withdrawal_slip_revisions | Revision Snapshot     | System                  | With each slip revision |
 | notifications              | System Auto-generation    | System                  | Auto-triggered        |
 | activity_logs              | System Auto-logging       | System                  | Every action          |
 
@@ -815,6 +864,9 @@ erDiagram
 | vehicle_defect_reports     | Defect / Repair Trails | Medium (10-50/month)    |
 | defect_items               | Defect Line Items      | Medium (20-100/month)   |
 | user_agreements            | Legal Consents         | Low (Per active user)   |
+| departments                | Department Catalog      | Very Low                |
+| fuel_service_categories    | Fuel Service Catalog    | Very Low                |
+| fuel_withdrawal_slip_revisions | Slip Audit History | Medium (per revision)   |
 | notifications              | System Alerts          | High (100-500/month)    |
 | activity_logs              | Audit Entries          | Very High (1000+/month) |
 
@@ -828,6 +880,7 @@ erDiagram
 | vehicles               | plate_number      | UNIQUE (nullable floater) |
 | vehicles               | file_no           | UNIQUE, NULLABLE          |
 | vehicles               | vehicle_type      | Must be enum value        |
+| vehicles               | fuel_service_category | Must match an allowed catalog name |
 | registrations          | expiry_date       | >= issue_date             |
 | insurances             | expiry_date       | >= issue_date             |
 | maintenances           | maintenance_date  | Valid date                |
@@ -840,10 +893,14 @@ erDiagram
 | defect_items           | quantity          | >= 1                      |
 | user_agreements        | composite unique  | (user_id, privacy, terms) |
 | notifications          | user_id           | Required recipient        |
+| departments            | name              | UNIQUE, NOT NULL           |
+| fuel_service_categories| name              | UNIQUE, NOT NULL           |
+| fuel_withdrawal_slip_revisions | composite unique | (fuel_withdrawal_slip_id, revision_number) |
 
 ---
 
 ## Last Updated
 
-2026-11-12
-System tracks all user inputs, multi-role configurations, workflows, and auto-generated audit/system data.
+2026-11-19
+
+Updated through migration `2026_11_19_000001_sync_vehicle_assigned_to_with_department.php`. The system tracks all user inputs, normalized departments, fuel-service categories, multi-role configurations, workflow revisions, and auto-generated audit/system data.

@@ -852,11 +852,8 @@ class DefectReportController extends Controller
             ->orderByDesc('updated_at')
             ->get();
 
-        // All vehicles needed by the edit-in-modal form
-        $allVehicles = Vehicle::orderBy('plate_number')->get();
-
         return view('maintenance.defect-requests', compact(
-            'activeRequests', 'declinedRequests', 'allVehicles'
+            'activeRequests', 'declinedRequests'
         ));
     }
 
@@ -968,14 +965,17 @@ class DefectReportController extends Controller
             abort(403, 'This report has already been processed and cannot be edited.');
         }
 
-        $allVehicleIds = Vehicle::pluck('vehicle_id')->toArray();
-
         $validated = $request->validate([
-            'vehicle_id' => ['required', 'integer', 'in:'.implode(',', $allVehicleIds ?: [0])],
             'defect_date' => ['required', 'date', 'before_or_equal:today'],
             'severity' => ['required', 'in:minor,moderate,high,critical'],
-            'description' => ['required', 'string', 'max:2000'],
+            'description' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        // An empty optional description keeps the existing value for compatibility
+        // with installations where this legacy column is still NOT NULL.
+        if (! filled($validated['description'] ?? null)) {
+            unset($validated['description']);
+        }
 
         DB::transaction(function () use ($defect, $validated, $request): void {
             $lockedDefect = DefectReport::query()
@@ -1096,11 +1096,8 @@ class DefectReportController extends Controller
     {
         abort_unless($defect->isAwaitingSignature(), 409, 'Only requests awaiting staff approval may be edited by maintenance staff.');
 
-        $vehicles = Vehicle::orderBy('plate_number')->get();
-
         return view('maintenance.defect-edit', [
             'defect' => $defect,
-            'vehicles' => $vehicles,
         ]);
     }
 
@@ -1110,11 +1107,16 @@ class DefectReportController extends Controller
     public function staffUpdate(Request $request, DefectReport $defect)
     {
         $validated = $request->validate([
-            'vehicle_id' => ['required', 'integer', 'exists:vehicles,vehicle_id'],
             'defect_date' => ['required', 'date', 'before_or_equal:today'],
             'severity' => ['required', 'in:minor,moderate,critical'],
-            'description' => ['required', 'string', 'max:2000'],
+            'description' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        // An empty optional description keeps the existing value for compatibility
+        // with installations where this legacy column is still NOT NULL.
+        if (! filled($validated['description'] ?? null)) {
+            unset($validated['description']);
+        }
 
         DB::transaction(function () use ($defect, $validated, $request): void {
             $lockedDefect = DefectReport::query()
