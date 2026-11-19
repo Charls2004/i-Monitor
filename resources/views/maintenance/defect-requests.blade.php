@@ -30,14 +30,14 @@
     <div class="maint-table-card__scroll defect-queue-scroll w-full">
         <table class="defect-queue-table im-mobile-cards divide-y divide-gray-200">
             <colgroup>
-                <col style="width:9%;">   {{-- Ref No. --}}
-                <col style="width:15%;">  {{-- Driver / Department --}}
-                <col style="width:10%;">  {{-- Vehicle --}}
-                <col style="width:8%;">   {{-- Severity --}}
+                <col style="width:8%;">   {{-- Ref No. --}}
+                <col style="width:24%;">  {{-- Driver / Department --}}
+                <col style="width:8%;">   {{-- Vehicle --}}
+                <col style="width:7%;">   {{-- Severity --}}
                 <col style="width:9%;">   {{-- Date --}}
-                <col style="width:13%;">  {{-- Description --}}
-                <col style="width:12%;">  {{-- Status --}}
-                <col style="width:20%;">  {{-- Actions --}}
+                <col style="width:11%;">  {{-- Description --}}
+                <col style="width:10%;">  {{-- Status --}}
+                <col style="width:23%;">  {{-- Actions --}}
             </colgroup>
             <thead>
                 <tr>
