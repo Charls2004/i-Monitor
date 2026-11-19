@@ -119,13 +119,6 @@
                                     onclick="openAdminDeclineDefectModal(this.dataset.id, this.dataset.ref_number, this.dataset.vehicle)">
                                 Decline
                             </button>
-                            {{-- Existing Download Job Order Request --}}
-                            <a href="{{ route('defects.print-form', $req) }}"
-                               class="maint-icon-btn maint-icon-btn--download maint-icon-btn--labeled defect-staff-action" aria-label="Download Job Order Request (Excel)" title="Download Job Order Request (Excel)">
-                                @include('partials.action-icons', ['name' => 'download'])
-                                Download
-                            </a>
-
                         </div>
                     </td>
                 </tr>
@@ -757,6 +750,14 @@ function closeAdminPreviewDefectModal() {
 
 
 document.addEventListener('DOMContentLoaded', function() {
+    @if(session('job_order_download_url'))
+        var jobOrderDownloadFrame = document.createElement('iframe');
+        jobOrderDownloadFrame.hidden = true;
+        jobOrderDownloadFrame.src = @js(session('job_order_download_url'));
+        jobOrderDownloadFrame.title = 'Job order download';
+        document.body.appendChild(jobOrderDownloadFrame);
+    @endif
+
     var backdrop = document.getElementById('adminPreviewDefectModalBackdrop');
     if (backdrop) {
         backdrop.addEventListener('click', function(e) {

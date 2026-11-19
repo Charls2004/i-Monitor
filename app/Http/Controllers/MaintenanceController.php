@@ -36,6 +36,8 @@ class MaintenanceController extends Controller
             'vehicle',
             'parts',
             'defectReport.items',
+            'defectReport.reporter',
+            'requestedBy',
             'documents' => function ($q) {
                 $q->where('document_type', 'approved_receipt');
             },

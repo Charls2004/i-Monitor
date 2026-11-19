@@ -68,6 +68,9 @@
                     <thead>
                         <tr>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Reference</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Date</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Driver</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Details</th>
                             <th scope="col" class="px-6 py-3 text-center text-xs font-medium uppercase tracking-wider">Status</th>
                             <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Actions</th>
@@ -78,6 +81,15 @@
                             <tr class="hover:bg-gray-50/80 transition-colors">
                                 <td data-label="Vehicle" class="px-6 py-4 whitespace-nowrap">
                                     <div class="text-sm font-semibold text-gray-900">@include('partials.vehicle-identifier', ['vehicle' => $row->vehicle])</div>
+                                </td>
+                                <td data-label="Reference" class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                                    {{ $row->defectReport?->ref_number ?? 'Manual' }}
+                                </td>
+                                <td data-label="Date" class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                                    {{ ($row->defectReport?->defect_date ?? $row->maintenance_date)?->format('M d, Y') ?? '—' }}
+                                </td>
+                                <td data-label="Driver" class="px-6 py-4 text-sm text-gray-700">
+                                    {{ $row->defectReport?->reporter?->name ?? ($row->requestedBy?->hasRole('driver') ? $row->requestedBy->name : '—') }}
                                 </td>
                                 <td data-label="Details" class="px-6 py-4 im-table-wrap-cell">
                                     <div class="text-sm text-gray-900 line-clamp-2 max-w-xs" title="{{ $row->description }}">{{ Str::limit($row->description, 60) }}</div>
@@ -135,7 +147,7 @@
                         @endforeach
                         @if($maintenances->isEmpty())
                             <tr>
-                                <td colspan="4" class="px-6 py-10 text-center text-gray-500 text-sm">
+                                <td colspan="7" class="px-6 py-10 text-center text-gray-500 text-sm">
                                     No maintenance records found.
                                 </td>
                             </tr>

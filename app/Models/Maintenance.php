@@ -55,5 +55,10 @@ class Maintenance extends Model
     {
         return $this->belongsTo(DefectReport::class, 'defect_report_id', 'defect_report_id');
     }
+
+    public function requestedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requested_by', 'user_id');
+    }
 }
 
