@@ -132,7 +132,7 @@
     <p class="trip-ticket__certification trip-ticket__certification--vehicle">I hereby certify that this vehicle used for official business as stated above.</p>
     <div class="trip-ticket__noted">
         <span>Noted:</span>
-        <span class="trip-ticket__signature-line">{{ strtoupper($slip->departmentHead?->name ?? '') }}</span>
+        <span class="trip-ticket__signature-line">{{ strtoupper($notedByName ?? $slip->departmentHead?->name ?? '') }}</span>
         <span class="trip-ticket__noted-title">Department Head / Superior</span>
     </div>
 

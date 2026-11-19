@@ -353,7 +353,7 @@ class WithdrawalSlipController extends FuelController
         $slip = FuelWithdrawalSlip::create([
             ...$validated,
             'issued_by' => $user->name,
-            'approved_by' => $status === 'approved' ? $user->name : null,
+            'approved_by' => $status === 'approved' ? $this->fuelStaffApproverName(null, $user) : null,
             'user_id'   => $targetDriver?->user_id ?? $user->user_id,
             'dept_head_id' => $selectedHead?->user_id,
             'created_by' => $user->user_id,
@@ -456,7 +456,7 @@ class WithdrawalSlipController extends FuelController
 
         $withdrawalSlip->update([
             'status'      => 'approved',
-            'approved_by' => $user->name,
+            'approved_by' => $this->fuelStaffApproverName($withdrawalSlip, $user),
             'resubmitted_at' => null,
         ]);
 
@@ -851,11 +851,45 @@ class WithdrawalSlipController extends FuelController
             'createdBy',
         ]);
 
-        // Older approved slips may not have persisted the final approver name.
-        // Recover the Fuel Staff actor from the audit log, then fall back to
-        // the Fuel Staff creator for slips that were approved on creation.
-        if ($withdrawalSlip->isApproved() && blank($withdrawalSlip->approved_by)) {
-            $slipNumber = $withdrawalSlip->slip_number ?: $withdrawalSlip->getKey();
+        // The withdrawal slip signature belongs to Fuel Staff even when an
+        // Administrator performs the final workflow action as a fallback.
+        if ($withdrawalSlip->isApproved()) {
+            $withdrawalSlip->setAttribute(
+                'approved_by',
+                $this->fuelStaffApproverName($withdrawalSlip) ?: ''
+            );
+        }
+
+        $notedByName = $this->notedDepartmentHeadName($withdrawalSlip);
+
+        return view('fuel.withdrawal-slip.print', [
+            'slip' => $withdrawalSlip,
+            'notedByName' => $notedByName,
+        ]);
+    }
+
+    private function fuelStaffApproverName(?FuelWithdrawalSlip $slip = null, ?User $actor = null): ?string
+    {
+        if ($actor?->hasRole('fuel_staff')) {
+            return $actor->name;
+        }
+
+        if ($slip && filled($slip->approved_by)) {
+            $savedApprover = User::query()
+                ->where('name', $slip->approved_by)
+                ->first();
+            if ($savedApprover?->hasRole('fuel_staff')) {
+                return $savedApprover->name;
+            }
+            // Preserve imported/legacy Fuel Staff labels unless the saved
+            // value resolves to a known non-Fuel-Staff account such as Admin.
+            if (! $savedApprover) {
+                return $slip->approved_by;
+            }
+        }
+
+        if ($slip) {
+            $slipNumber = $slip->slip_number ?: $slip->getKey();
             $approvalLog = ActivityLog::query()
                 ->with('user')
                 ->where('action', 'withdrawal_slip_approve')
@@ -864,20 +898,66 @@ class WithdrawalSlipController extends FuelController
                 ->latest('created_at')
                 ->latest('activity_id')
                 ->first();
-
-            $fuelStaffName = $approvalLog?->user?->name;
-            if (! $fuelStaffName && $withdrawalSlip->created_by_role === 'fuel_staff') {
-                $fuelStaffName = $withdrawalSlip->createdBy?->name;
+            if ($approvalLog?->user) {
+                return $approvalLog->user->name;
             }
 
-            if ($fuelStaffName) {
-                $withdrawalSlip->setAttribute('approved_by', $fuelStaffName);
+            $slip->loadMissing('createdBy');
+            if ($slip->createdBy?->hasRole('fuel_staff')) {
+                return $slip->createdBy->name;
+            }
+
+            $vehicle = Vehicle::query()
+                ->where('plate_number', $slip->plate_number)
+                ->orWhere('engine_number', $slip->plate_number)
+                ->orWhere('serial_number', $slip->plate_number)
+                ->orWhere('body_number', $slip->plate_number)
+                ->first();
+            $assignedFuelStaff = $vehicle?->managingFuelStaff()
+                ->where('users.role', 'fuel_staff')
+                ->where('users.is_active', true)
+                ->orderBy('users.user_id')
+                ->first();
+            if ($assignedFuelStaff) {
+                return $assignedFuelStaff->name;
             }
         }
 
-        return view('fuel.withdrawal-slip.print', [
-            'slip' => $withdrawalSlip,
-        ]);
+        return User::query()
+            ->where('role', 'fuel_staff')
+            ->where('is_active', true)
+            ->orderBy('user_id')
+            ->value('name');
+    }
+
+    private function notedDepartmentHeadName(FuelWithdrawalSlip $slip): ?string
+    {
+        $slip->loadMissing(['createdBy', 'departmentHead']);
+
+        if ($slip->createdBy?->hasRole('department_head')) {
+            return $slip->createdBy->name;
+        }
+
+        if ($slip->departmentHead?->hasRole('department_head')) {
+            return $slip->departmentHead->name;
+        }
+
+        if (! $slip->requesting_department_id) {
+            return null;
+        }
+
+        return User::query()
+            ->where('department_id', $slip->requesting_department_id)
+            ->where('is_active', true)
+            ->where(function ($query): void {
+                $query->where('role', 'department_head')
+                    ->orWhere(function ($dualRoleQuery): void {
+                        $dualRoleQuery->where('role', 'admin')
+                            ->where('secondary_role', 'department_head');
+                    });
+            })
+            ->orderBy('user_id')
+            ->value('name');
     }
 
     public function destroy(Request $request, FuelWithdrawalSlip $withdrawalSlip)

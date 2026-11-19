@@ -80,6 +80,67 @@ class WithdrawalSlipPrintTest extends TestCase
             ->assertSee('ACTUAL FUEL STAFF');
     }
 
+    public function test_admin_final_approval_prints_the_default_active_fuel_staff_name(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'name' => 'System Admin',
+            'is_active' => true,
+        ]);
+        $fuelStaff = User::factory()->create([
+            'role' => 'fuel_staff',
+            'name' => 'Default Fuel Staff',
+            'is_active' => true,
+        ]);
+        $driver = User::factory()->create(['role' => 'driver', 'is_active' => true]);
+        $slip = $this->slip($driver);
+        $slip->update(['status' => 'pending_staff', 'approved_by' => null]);
+
+        $this->actingAs($admin)
+            ->patch(route('fuel.withdrawal-slip.approve', $slip))
+            ->assertRedirect();
+
+        $this->assertSame($fuelStaff->name, $slip->fresh()->approved_by);
+
+        $this->actingAs($admin)
+            ->get(route('fuel.withdrawal-slip.print', $slip))
+            ->assertOk()
+            ->assertSee(strtoupper($fuelStaff->name))
+            ->assertDontSee(strtoupper($admin->name));
+    }
+
+    public function test_noted_name_uses_department_head_who_created_cross_department_request(): void
+    {
+        $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'is_active' => true]);
+        $creatorHead = User::factory()->create([
+            'role' => 'department_head',
+            'name' => 'GSO Requesting Head',
+            'department' => 'GSO',
+            'is_active' => true,
+        ]);
+        $otherHead = User::factory()->create([
+            'role' => 'department_head',
+            'name' => 'HR Department Head',
+            'department' => 'HR',
+            'is_active' => true,
+        ]);
+        $slip = $this->slip($driver);
+        $slip->update([
+            'created_by' => $creatorHead->user_id,
+            'created_by_role' => 'department_head',
+            'dept_head_id' => $otherHead->user_id,
+            'requesting_department_id' => $creatorHead->department_id,
+            'driver_home_department_id' => $driver->department_id,
+        ]);
+
+        $this->actingAs($fuelStaff)
+            ->get(route('fuel.withdrawal-slip.print', $slip))
+            ->assertOk()
+            ->assertSee('GSO REQUESTING HEAD')
+            ->assertDontSee('HR DEPARTMENT HEAD');
+    }
+
     private function slip(User $driver): FuelWithdrawalSlip
     {
         return FuelWithdrawalSlip::create([
