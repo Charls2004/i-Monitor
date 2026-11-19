@@ -254,6 +254,8 @@ class FuelManagementTest extends TestCase
 
         $response->assertRedirect(route('fuel.withdrawal-slip.index'))->assertSessionHasNoErrors();
         $slip = FuelWithdrawalSlip::firstOrFail();
+        $this->assertSame('0001', $slip->slip_number);
+        $this->assertNotSame('0100', $slip->slip_number, 'The client-submitted preview number must be ignored.');
         $this->assertSame($driver->user_id, $slip->user_id);
         $this->assertSame($head->user_id, $slip->dept_head_id);
         $this->assertDatabaseHas('notifications', [

@@ -15,6 +15,7 @@ use App\Services\FuelDepartmentRouter;
 use App\Services\FuelDriverDirectory;
 use App\Services\FuelWorkflowNotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -95,9 +96,8 @@ class WithdrawalSlipController extends FuelController
                 ->values();
         }
 
-        // Preview only. The final number is generated again on submission so
-        // users cannot control it and a stale open form does not decide it.
-        $nextSlipNumber = $this->nextSlipNumber();
+        // A real slip number is assigned atomically only after submission.
+        $nextSlipNumber = 'Generated on submit';
 
         // Dropdown options
         $savedChargedTo = FuelWithdrawalSlip::whereNotNull('charged_to')
@@ -259,7 +259,6 @@ class WithdrawalSlipController extends FuelController
     public function store(Request $request)
     {
         $request->merge([
-            'slip_number' => $this->nextSlipNumber(),
             'charged_to' => 'M.O',
         ]);
 
@@ -272,7 +271,6 @@ class WithdrawalSlipController extends FuelController
         }
 
         $validated = $request->validate([
-            'slip_number' => ['nullable', 'string', 'max:50'],
             'date'        => ['required', 'date'],
             'charged_to'  => ['required', 'string', 'max:255'],
             'driver_name' => ['required', 'string', 'max:255'],
@@ -350,7 +348,7 @@ class WithdrawalSlipController extends FuelController
             $status = 'approved';
         }
 
-        $slip = FuelWithdrawalSlip::create([
+        $slipAttributes = [
             ...$validated,
             'issued_by' => $user->name,
             'approved_by' => $status === 'approved' ? $this->fuelStaffApproverName(null, $user) : null,
@@ -362,7 +360,9 @@ class WithdrawalSlipController extends FuelController
             'driver_home_department_id' => $targetDriver->department_id,
             'requesting_department_id' => $requestingDepartmentId,
             'admin_fallback' => $status === 'pending_dept_head' && $eligibleHeads->isEmpty(),
-        ]);
+        ];
+
+        $slip = $this->createSlipWithUniqueNumber($slipAttributes);
 
         $this->logFuelActivity(
             'withdrawal_slip_create',
@@ -769,6 +769,36 @@ class WithdrawalSlipController extends FuelController
             ->max() ?? 0;
 
         return str_pad((string) ($highestNumber + 1), 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Assign the final number only during insertion. The database unique index
+     * is the final concurrency guard; a simultaneous collision is retried in a
+     * fresh transaction with the newly observed highest number.
+     */
+    private function createSlipWithUniqueNumber(array $attributes): FuelWithdrawalSlip
+    {
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            try {
+                return DB::transaction(function () use ($attributes): FuelWithdrawalSlip {
+                    return FuelWithdrawalSlip::create([
+                        ...$attributes,
+                        'slip_number' => $this->nextSlipNumber(),
+                    ]);
+                });
+            } catch (QueryException $exception) {
+                $isSlipNumberCollision = str_contains(strtolower($exception->getMessage()), 'slip_number')
+                    && str_contains(strtolower($exception->getMessage()), 'unique');
+
+                if (! $isSlipNumberCollision || $attempt === 5) {
+                    throw $exception;
+                }
+            }
+        }
+
+        throw ValidationException::withMessages([
+            'slip_number' => 'A unique withdrawal slip number could not be generated. Please submit again.',
+        ]);
     }
 
     private function resolveDepartmentHead(
