@@ -67,8 +67,8 @@
                 <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
                     <thead>
                         <tr>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Reference</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Date</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Driver</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Details</th>
@@ -79,11 +79,11 @@
                     <tbody class="bg-white divide-y divide-gray-200">
                         @foreach($maintenances as $row)
                             <tr class="hover:bg-gray-50/80 transition-colors">
-                                <td data-label="Vehicle" class="px-6 py-4 whitespace-nowrap">
-                                    <div class="text-sm font-semibold text-gray-900">@include('partials.vehicle-identifier', ['vehicle' => $row->vehicle])</div>
-                                </td>
                                 <td data-label="Reference" class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                                     {{ $row->defectReport?->ref_number ?? 'Manual' }}
+                                </td>
+                                <td data-label="Vehicle" class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm font-semibold text-gray-900">@include('partials.vehicle-identifier', ['vehicle' => $row->vehicle])</div>
                                 </td>
                                 <td data-label="Date" class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                                     {{ ($row->defectReport?->defect_date ?? $row->maintenance_date)?->format('M d, Y') ?? '—' }}
