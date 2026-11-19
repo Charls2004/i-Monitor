@@ -38,6 +38,14 @@
         top: auto !important;
         transform: none !important;
     }
+    .vehicle-profile .vehicle-profile__history-table--withdrawal th:nth-child(4),
+    .vehicle-profile .vehicle-profile__history-table--withdrawal td:nth-child(4) {
+        text-align: center !important;
+    }
+    .vehicle-profile .vehicle-profile__history-table--withdrawal th:nth-child(4),
+    .vehicle-profile .vehicle-profile__history-table--withdrawal .maint-badge {
+        white-space: nowrap !important;
+    }
 </style>
 @endsection
 
