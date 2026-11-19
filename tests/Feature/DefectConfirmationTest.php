@@ -87,6 +87,12 @@ class DefectConfirmationTest extends TestCase
             'department' => 'Engineering',
             'is_active' => true,
         ]);
+        $dualRoleHead = User::factory()->create([
+            'role' => 'admin',
+            'secondary_role' => 'department_head',
+            'department' => 'Engineering',
+            'is_active' => true,
+        ]);
         $driver = User::factory()->create([
             'role' => 'driver',
             'department' => 'Engineering',
@@ -105,10 +111,11 @@ class DefectConfirmationTest extends TestCase
         $page->assertOk()
             ->assertSee('Report Defect')
             ->assertSee('Department Head')
-            ->assertSee($head->name);
+            ->assertSee($head->name)
+            ->assertSee($dualRoleHead->name);
 
         $response = $this->actingAs($staff)->post(route('defects.admin-store'), [
-            'department_head_id' => $head->user_id,
+            'department_head_id' => $dualRoleHead->user_id,
             'driver_id' => $driver->user_id,
             'vehicle_id' => $vehicle->vehicle_id,
             'defect_date' => '2026-10-20',
@@ -128,17 +135,17 @@ class DefectConfirmationTest extends TestCase
             'reported_by' => $driver->user_id,
             'created_by' => $staff->user_id,
             'vehicle_id' => $vehicle->vehicle_id,
-            'approved_by' => $head->user_id,
+            'approved_by' => $dualRoleHead->user_id,
             'status' => 'awaiting_signature',
             'is_on_behalf' => true,
         ]);
         $createdReport = DefectReport::where('reported_by', $driver->user_id)->firstOrFail();
-        $this->assertSame($head->user_id, $createdReport->approved_by);
+        $this->assertSame($dualRoleHead->user_id, $createdReport->approved_by);
         $this->assertNotNull($createdReport->dept_head_approved_at);
         $this->assertNull($createdReport->signed_confirmed_by);
         $this->assertNull($createdReport->signed_confirmed_at);
         $this->assertNull($createdReport->maintenance_id);
-        $this->assertSame(1, Notification::whereIn('user_id', [$head->user_id])->where('title', 'Defect Request Created on Your Behalf')->count());
+        $this->assertSame(1, Notification::whereIn('user_id', [$dualRoleHead->user_id])->where('title', 'Defect Request Created on Your Behalf')->count());
         $this->assertSame(1, Notification::whereIn('user_id', [$driver->user_id])->where('title', 'Defect Request Created on Your Behalf')->count());
     }
 

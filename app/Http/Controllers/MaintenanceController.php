@@ -98,7 +98,10 @@ class MaintenanceController extends Controller
 
 
         $departmentHeads = User::query()
-            ->where('role', 'department_head')
+            ->where(function ($query): void {
+                $query->where('role', 'department_head')
+                    ->orWhere('secondary_role', 'department_head');
+            })
             ->where('is_active', true)
             ->orderBy('department')
             ->orderBy('name')

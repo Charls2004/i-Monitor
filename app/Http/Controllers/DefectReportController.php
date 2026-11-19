@@ -880,7 +880,12 @@ class DefectReportController extends Controller
 
         $staff = $request->user();
         $head = User::where('user_id', $validated['department_head_id'])
-            ->where('role', 'department_head')->where('is_active', true)->first();
+            ->where(function ($query): void {
+                $query->where('role', 'department_head')
+                    ->orWhere('secondary_role', 'department_head');
+            })
+            ->where('is_active', true)
+            ->first();
         $driver = User::where('user_id', $validated['driver_id'])
             ->where('role', 'driver')->where('is_active', true)->first();
 
