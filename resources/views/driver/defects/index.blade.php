@@ -885,9 +885,15 @@ document.addEventListener('DOMContentLoaded', function () {
         errSeverity.classList.add('hidden');
         errItems.classList.add('hidden');
 
-        // Reset date to today
-        const today = new Date().toISOString().split('T')[0];
-        if (dateInput) dateInput.value = today;
+        // New reports require the user to enter the observed date manually.
+        if (dateInput) {
+            dateInput.value = '';
+            dateInput.readOnly = false;
+            dateInput.style.background = '';
+            dateInput.style.cursor = '';
+        }
+        const dateLockNotice = document.getElementById('defectDateLockNotice');
+        if (dateLockNotice) dateLockNotice.textContent = 'Select the observed date carefully. It will be locked after submission.';
     }
 
     // ── EDIT DEFECT MODAL (EDIT MODE) ──
@@ -992,7 +998,12 @@ document.addEventListener('DOMContentLoaded', function () {
         // Date (guaranteed from stored defect_date)
         if (dateInput) {
             dateInput.value = defect.defect_date ? String(defect.defect_date).split('T')[0] : '';
+            dateInput.readOnly = true;
+            dateInput.style.background = '#f1f5f9';
+            dateInput.style.cursor = 'not-allowed';
         }
+        const dateLockNotice = document.getElementById('defectDateLockNotice');
+        if (dateLockNotice) dateLockNotice.textContent = 'The observed date is locked to this defect request.';
 
         // Severity normalization
         const rawSev = (defect.severity || '').toLowerCase();

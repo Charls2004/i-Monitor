@@ -90,8 +90,9 @@
 
                             <div class="defect-form-group">
                                 <label for="staffDefectDate" class="defect-label">Date <span class="defect-required">*</span></label>
-                                <input type="date" name="defect_date" id="staffDefectDate" class="maint-modal__input" value="{{ old('defect_date', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required>
+                                <input type="date" name="defect_date" id="staffDefectDate" class="maint-modal__input" value="{{ old('defect_date') }}" max="{{ now()->toDateString() }}" required>
                                 <p class="defect-error-msg hidden" id="staffErrDate">Please select a valid date.</p>
+                                <p class="defect-lock-hint">Select the observed date carefully. It will be locked after submission.</p>
                             </div>
                             <div class="defect-form-group">
                                 <label for="staffOfficeInput" class="defect-label">Office / Department</label>

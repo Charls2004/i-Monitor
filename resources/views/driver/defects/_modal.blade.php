@@ -154,9 +154,9 @@
                                     Date <span class="defect-required">*</span>
                                 </label>
                                 <input type="date" id="defectDateInput" name="defect_date" class="maint-modal__input"
-                                       value="{{ now()->toDateString() }}" max="{{ now()->toDateString() }}" required>
+                                       value="" max="{{ now()->toDateString() }}" required>
                                 <p class="defect-error-msg hidden" id="errDate">Please select a valid date.</p>
-                                <p class="defect-hint">Defaults to today. You can change it.</p>
+                                <p class="defect-lock-hint" id="defectDateLockNotice">Select the observed date carefully. It will be locked after submission.</p>
                             </div>
 
                             {{-- 4. Office/Department (auto-filled, read-only) --}}

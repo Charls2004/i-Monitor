@@ -443,7 +443,7 @@
                             <div class="ad-edit-field">
                                 <label for="adminEditDefectDateField">Date</label>
                                 <input type="date" id="adminEditDefectDateField" readonly tabindex="-1" style="background:#f1f5f9;cursor:not-allowed;">
-                                <p class="ad-edit-hint">The observed date is locked to this defect request.</p>
+                                <p class="defect-lock-hint">The observed date is locked to this defect request.</p>
                             </div>
                             <div class="ad-edit-field">
                                 <label>Office / Department</label>
