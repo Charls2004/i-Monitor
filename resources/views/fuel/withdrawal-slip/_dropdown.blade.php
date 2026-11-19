@@ -10,11 +10,13 @@
       $allowSearch - bool, default true
       $allowAdd    - bool, default true
       $allowDelete - bool, default true
+      $searchAsField - bool, default false; use the visible field as search and selected display
 --}}
 @php
     $allowAdd   = $allowAdd ?? true;
     $allowSearch = $allowSearch ?? true;
     $allowDelete = $allowDelete ?? true;
+    $searchAsField = $searchAsField ?? false;
     $previewFn  = $previewFn ?? '';
 @endphp
 
@@ -23,22 +25,27 @@
      data-hidden-id="{{ $hiddenId }}"
      data-options='@json(array_values($options))'
      data-selected="{{ $selected }}"
+     data-search-as-field="{{ $searchAsField ? '1' : '0' }}"
      data-allow-delete="{{ $allowDelete ? '1' : '0' }}"
      data-preview-fn="{{ $previewFn }}">
 
     {{-- Toggle button --}}
-    <button type="button" class="ws-dropdown-toggle" data-placeholder="{{ $placeholder }}">
+    <{{ $searchAsField ? 'div' : 'button' }} @if(!$searchAsField) type="button" @endif class="ws-dropdown-toggle" data-placeholder="{{ $placeholder }}">
+        @if($searchAsField)
+        <input type="text" class="ws-dropdown-search ws-dropdown-field" value="{{ $selected }}" placeholder="{{ $placeholder }}" autocomplete="off">
+        @else
         <span class="ws-toggle-val {{ $selected ? '' : 'placeholder' }}">
             {{ $selected ?: $placeholder }}
         </span>
+        @endif
         <svg class="ws-dropdown-caret" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.03l3.71-3.8a.75.75 0 1 1 1.08 1.04l-4.24 4.34a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/>
         </svg>
-    </button>
+    </{{ $searchAsField ? 'div' : 'button' }}>
 
     {{-- Panel --}}
     <div class="ws-dropdown-panel">
-        @if($allowSearch)
+        @if($allowSearch && !$searchAsField)
         {{-- Search --}}
         <div class="ws-dropdown-search-wrap" style="position:relative;">
             <svg class="ws-dropdown-search-icon" viewBox="0 0 20 20" fill="none">

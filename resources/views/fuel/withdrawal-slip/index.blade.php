@@ -413,6 +413,17 @@
     outline: none;
 }
 .ws-dropdown-search:focus { border-color: #3b82f6; background: #fff; }
+.ws-dropdown-field,
+.ws-dropdown-field:focus {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #111827;
+}
 .ws-dropdown-search-icon {
     position: absolute;
     left: 1.3rem;
@@ -1086,6 +1097,7 @@
                         'selected' => old('plate_number', ''),
                         'placeholder' => 'Select plate/body no....',
                         'hiddenId' => 'plate_number_val',
+                        'searchAsField' => true,
                         'allowAdd' => false,
                     ])
                 </div>
@@ -1116,17 +1128,9 @@
                     </div>
                     <div class="ws-field">
                         <label>Particulars</label>
-                        <input type="text" name="particulars" id="particulars_val" value="{{ old('particulars', 'XCS') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
-                        @include('fuel.withdrawal-slip._dropdown', [
-                            'dropId'   => 'particularsDropdown',
-                            'options'  => $particularsOptions,
-                            'selected' => old('particulars', 'XCS'),
-                            'placeholder' => 'Select particulars...',
-                            'hiddenId' => 'particulars_val',
-                            'allowSearch' => false,
-                            'allowAdd' => false,
-                            'allowDelete' => false,
-                        ])
+                        <input type="text" name="particulars" id="particulars_val" class="ws-input"
+                               value="XCS" readonly required
+                               style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;">
                     </div>
                 </div>
 
@@ -1315,8 +1319,7 @@ function resetModalToCreate() {
     document.getElementById('ws_quantity').value = '';
     document.getElementById('purpose').value = '';
     document.getElementById('unit_val').value = 'LITERS';
-    const particularsWrap = document.getElementById('particularsDropdown');
-    if (particularsWrap) setDropdownVal(particularsWrap, 'XCS');
+    document.getElementById('particulars_val').value = 'XCS';
     updatePreviewUnit('LITERS');
     updatePreviewParticulars('XCS');
     setFuelStaffEditLocks(false);
@@ -1518,10 +1521,12 @@ function setDropdownVal(wrap, val) {
     const hiddenId = wrap.dataset.hiddenId;
     const hidden = hiddenId ? document.getElementById(hiddenId) : null;
     const toggleVal = wrap.querySelector('.ws-toggle-val');
+    const field = wrap.dataset.searchAsField === '1' ? wrap.querySelector('.ws-dropdown-field') : null;
     const toggle = wrap.querySelector('.ws-dropdown-toggle');
     const list = wrap.querySelector('.ws-dropdown-list');
 
     if (hidden) hidden.value = val;
+    if (field) field.value = val || '';
     if (toggleVal) {
         toggleVal.textContent = val || (toggle ? toggle.dataset.placeholder : '');
         toggleVal.classList.toggle('placeholder', !val);
@@ -1531,6 +1536,7 @@ function setDropdownVal(wrap, val) {
             item.classList.toggle('is-selected', item.dataset.value === val);
         });
     }
+    wrap.classList.remove('is-open');
 }
 
 function openEditWsModal(slip) {
@@ -1574,8 +1580,8 @@ function openEditWsModal(slip) {
     document.getElementById('unit_val').value = 'LITERS';
     updatePreviewUnit('LITERS');
 
-    const partWrap = document.getElementById('particularsDropdown');
-    if (partWrap) setDropdownVal(partWrap, particularsVal);
+    document.getElementById('particulars_val').value = 'XCS';
+    updatePreviewParticulars('XCS');
 
     const driverSelect = document.getElementById('driver_select_field');
     if (driverSelect) {
@@ -1712,6 +1718,16 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
     const previewFn = wrap.dataset.previewFn;
     const hidden    = hiddenId ? document.getElementById(hiddenId) : null;
     const toggleVal = toggle.querySelector('.ws-toggle-val');
+    const searchAsField = wrap.dataset.searchAsField === '1';
+
+    function showValue(val) {
+        if (searchAsField && searchEl) {
+            searchEl.value = val || '';
+            return;
+        }
+        toggleVal.textContent = val || toggle.dataset.placeholder;
+        toggleVal.classList.toggle('placeholder', !val);
+    }
 
     function renderList(filter) {
         filter = (filter || '').toLowerCase();
@@ -1726,8 +1742,7 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
 
     function selectValue(val) {
         if (hidden) hidden.value = val;
-        toggleVal.textContent = val || toggle.dataset.placeholder;
-        toggleVal.classList.toggle('placeholder', !val);
+        showValue(val);
         list.querySelectorAll('.ws-dropdown-item').forEach(function(item) {
             item.classList.toggle('is-selected', item.dataset.value === val);
         });
@@ -1783,27 +1798,40 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
         list.appendChild(createItem(opt, allowDelete));
     });
     if (initSelected) {
-        toggleVal.textContent = initSelected;
-        toggleVal.classList.remove('placeholder');
+        showValue(initSelected);
         list.querySelectorAll('.ws-dropdown-item').forEach(function(item) {
             item.classList.toggle('is-selected', item.dataset.value === initSelected);
         });
     } else {
-        toggleVal.textContent = toggle.dataset.placeholder;
-        toggleVal.classList.add('placeholder');
+        showValue('');
     }
 
     function openPanel() {
         wrap.classList.add('is-open');
-        if (searchEl) { searchEl.value = ''; searchEl.focus(); renderList(''); }
+        if (searchEl) {
+            if (!searchAsField) searchEl.value = '';
+            searchEl.focus();
+            renderList('');
+        }
     }
     function closePanel() { wrap.classList.remove('is-open'); }
 
     toggle.addEventListener('click', function(e) {
         e.stopPropagation();
+        if (searchAsField && e.target === searchEl) {
+            openPanel();
+            return;
+        }
         wrap.classList.contains('is-open') ? closePanel() : openPanel();
     });
-    if (searchEl) searchEl.addEventListener('input', function() { renderList(this.value); });
+    if (searchEl) {
+        searchEl.addEventListener('focus', openPanel);
+        searchEl.addEventListener('input', function() {
+            if (searchAsField && hidden) hidden.value = '';
+            wrap.classList.add('is-open');
+            renderList(this.value);
+        });
+    }
     if (addInput) addInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); addOption(this.value); } });
     if (addBtn) addBtn.addEventListener('click', function() { addOption(addInput ? addInput.value : ''); });
 

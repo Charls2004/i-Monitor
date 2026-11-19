@@ -248,12 +248,15 @@ class FuelManagementTest extends TestCase
             'plate_number' => $vehicle->plate_number,
             'quantity' => 20,
             'unit' => 'LITERS',
-            'particulars' => 'XCS',
+            'particulars' => 'Diesel',
             'purpose' => 'Official travel',
         ]);
 
         $response->assertRedirect(route('fuel.withdrawal-slip.index'))->assertSessionHasNoErrors();
         $slip = FuelWithdrawalSlip::firstOrFail();
+        $this->assertSame('0001', $slip->slip_number);
+        $this->assertNotSame('0100', $slip->slip_number, 'The client-submitted preview number must be ignored.');
+        $this->assertSame('XCS', $slip->particulars, 'Particulars must remain locked even when the request is modified.');
         $this->assertSame($driver->user_id, $slip->user_id);
         $this->assertSame($head->user_id, $slip->dept_head_id);
         $this->assertDatabaseHas('notifications', [
