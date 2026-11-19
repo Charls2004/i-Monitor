@@ -62,6 +62,12 @@
             @include('partials.defect-status-badge', ['report' => $report])
         @elseif($report->status === 'retracted')
             <span class="maint-badge" style="background:#f8fafc; color:#475569; border:1px solid #cbd5e1;">Retracted</span>
+            @if($report->feedback)
+                <span class="defect-status-detail">Reason: {{ $report->feedback }}</span>
+            @endif
+            @if($report->retracted_at)
+                <span class="defect-status-detail">Retracted on: {{ $report->retracted_at->format('M d, Y g:i A') }}</span>
+            @endif
         @else
             @include('partials.defect-status-badge', ['report' => $report])
         @endif
