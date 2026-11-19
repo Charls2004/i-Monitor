@@ -89,7 +89,11 @@
                                     {{ ($row->defectReport?->defect_date ?? $row->maintenance_date)?->format('M d, Y') ?? '—' }}
                                 </td>
                                 <td data-label="Driver" class="px-6 py-4 text-sm text-gray-700">
-                                    {{ $row->defectReport?->reporter?->name ?? ($row->requestedBy?->hasRole('driver') ? $row->requestedBy->name : '—') }}
+                                    @php
+                                        $maintenanceDriver = $row->defectReport?->reporter
+                                            ?? ($row->requestedBy?->hasRole('driver') ? $row->requestedBy : null);
+                                    @endphp
+                                    {{ $maintenanceDriver ? $maintenanceDriver->name.' - '.($maintenanceDriver->department ?: 'No Department') : '—' }}
                                 </td>
                                 <td data-label="Details" class="px-6 py-4 im-table-wrap-cell">
                                     <div class="text-sm text-gray-900 line-clamp-2 max-w-xs" title="{{ $row->description }}">{{ Str::limit($row->description, 60) }}</div>
