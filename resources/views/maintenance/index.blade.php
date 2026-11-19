@@ -131,9 +131,22 @@
                                                 onclick="openPaidModal({{ $row->maintenance_id }}, @js($row->vehicle->vehicle_display_identifier))">
                                             @include('partials.action-icons', ['name' => 'pay'])
                                         </button>
-                                        <button type="button" class="maint-icon-btn maint-icon-btn--archive" title="Only paid records can be archived" aria-label="Archive unavailable until paid" disabled>
-                                            @include('partials.action-icons', ['name' => 'archive'])
-                                        </button>
+                                        @if($row->defectReport)
+                                            <a href="{{ route('defects.print-form', $row->defectReport) }}"
+                                               class="maint-icon-btn maint-icon-btn--download"
+                                               title="Download Job Order Request (Excel)"
+                                               aria-label="Download Job Order Request">
+                                                @include('partials.action-icons', ['name' => 'download'])
+                                            </a>
+                                        @else
+                                            <button type="button"
+                                                    class="maint-icon-btn maint-icon-btn--download"
+                                                    title="No job order is available for this manual record"
+                                                    aria-label="Job order unavailable"
+                                                    disabled>
+                                                @include('partials.action-icons', ['name' => 'download'])
+                                            </button>
+                                        @endif
                                     @else
                                         <a href="{{ route('maintenance.export', $row) }}" class="maint-icon-btn maint-icon-btn--download" title="Download all 4 reports (Excel)" aria-label="Download all reports">@include('partials.action-icons', ['name' => 'download'])</a>
                                         <form method="POST" action="{{ route('maintenance.archiveRecord', $row) }}" class="confirm-action inline" data-confirm-title="Archive this report?" data-confirm-message="You can find it later under Archived." data-confirm-text="Archive" data-cancel-text="Cancel" data-confirm-variant="warning" data-record="{{ $row->vehicle->vehicle_display_identifier }}">
