@@ -91,7 +91,11 @@ if (!function_exists('numberToWords')) {
             align-items: center;
             padding: 0 28px;
             overflow: hidden;
-            background: linear-gradient(180deg, #1565C0 0%, #1256AD 45%, #0D47A1 100%);
+            background-color: #0d47a1;
+            background-image: url('{{ asset('images/withdrawal_header.jpeg') }}');
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: cover;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
         }
@@ -1047,16 +1051,6 @@ if (!function_exists('numberToWords')) {
 
         {{-- HEADER – Municipality of Carmen official banner --}}
         <div class="slip-header">
-
-            <div class="slip-header__decor" aria-hidden="true">
-                <div class="slip-header__wave slip-header__wave--red"></div>
-                <div class="slip-header__wave slip-header__wave--orange"></div>
-                <div class="slip-header__wave slip-header__wave--navy"></div>
-                <div class="slip-header__wave slip-header__wave--ribbon-glow"></div>
-                <div class="slip-header__wave slip-header__wave--blue"></div>
-                <div class="slip-header__wave slip-header__wave--highlight"></div>
-                <div class="slip-header__gloss"></div>
-            </div>
 
             <img src="{{ asset('images/orglogo.png') }}"
                  alt="Municipality of Carmen Seal"
