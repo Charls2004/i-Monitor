@@ -2766,6 +2766,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.defect-searchable-select__native option:hover:not(:checked) {
+    background: #dbeafe;
+    color: #1e3a5f;
 }
 
 .defect-searchable-select__native option:checked {

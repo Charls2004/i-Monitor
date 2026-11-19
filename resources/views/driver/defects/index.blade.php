@@ -283,16 +283,6 @@ document.addEventListener('DOMContentLoaded', function () {
         document.body.classList.add('overflow-hidden');
         resetForm();
 
-        // Non-dept head: auto-select assigned vehicle if available and none selected yet
-        if (!isDeptHead && vehicleSelect && vehicleSelect.options.length > 1) {
-            for (let i = 0; i < vehicleSelect.options.length; i++) {
-                if (vehicleSelect.options[i].value) {
-                    vehicleSelect.selectedIndex = i;
-                    onVehicleSelected();
-                    break;
-                }
-            }
-        }
         validateStep1();
     };
 
