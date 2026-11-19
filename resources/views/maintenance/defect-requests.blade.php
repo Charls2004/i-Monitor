@@ -441,9 +441,9 @@
                                 <p class="ad-edit-hint">The vehicle is locked to this defect request.</p>
                             </div>
                             <div class="ad-edit-field">
-                                <label for="adminEditDefectDateField">Date <span class="ad-edit-required">*</span></label>
-                                <input type="date" name="defect_date" id="adminEditDefectDateField" max="{{ now()->toDateString() }}" required>
-                                <p class="ad-edit-hint">The date the defect was observed.</p>
+                                <label for="adminEditDefectDateField">Date</label>
+                                <input type="date" id="adminEditDefectDateField" readonly tabindex="-1" style="background:#f1f5f9;cursor:not-allowed;">
+                                <p class="ad-edit-hint">The observed date is locked to this defect request.</p>
                             </div>
                             <div class="ad-edit-field">
                                 <label>Office / Department</label>
@@ -695,14 +695,6 @@ function adminEditSelectSeverity(value) {
 function adminEditGoToStep(step) {
     var error = document.getElementById('adminEditDefectError');
     if (step === 2) {
-        var fields = [
-            document.getElementById('adminEditDefectDateField')
-        ];
-        var invalidField = fields.find(function(field) { return !field.checkValidity(); });
-        if (invalidField) {
-            invalidField.reportValidity();
-            return;
-        }
         if (!document.getElementById('adminEditDefectSeveritySelect').value) {
             error.textContent = 'Please select a valid severity before continuing.';
             error.classList.remove('hidden');

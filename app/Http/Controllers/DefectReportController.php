@@ -966,7 +966,6 @@ class DefectReportController extends Controller
         }
 
         $validated = $request->validate([
-            'defect_date' => ['required', 'date', 'before_or_equal:today'],
             'severity' => ['required', 'in:minor,moderate,high,critical'],
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
@@ -1107,7 +1106,6 @@ class DefectReportController extends Controller
     public function staffUpdate(Request $request, DefectReport $defect)
     {
         $validated = $request->validate([
-            'defect_date' => ['required', 'date', 'before_or_equal:today'],
             'severity' => ['required', 'in:minor,moderate,critical'],
             'description' => ['nullable', 'string', 'max:2000'],
         ]);

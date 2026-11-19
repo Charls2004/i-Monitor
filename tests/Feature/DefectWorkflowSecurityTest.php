@@ -199,7 +199,7 @@ class DefectWorkflowSecurityTest extends TestCase
         $this->actingAs($staff)
             ->put(route('defects.staff-update', $defect), [
                 'vehicle_id' => $otherVehicle->vehicle_id,
-                'defect_date' => '2026-11-10',
+                'defect_date' => '2026-11-09',
                 'severity' => 'moderate',
                 'description' => '',
             ])
@@ -207,6 +207,7 @@ class DefectWorkflowSecurityTest extends TestCase
 
         $defect->refresh();
         $this->assertNotSame($otherVehicle->vehicle_id, $defect->vehicle_id);
+        $this->assertSame('2026-11-10', $defect->defect_date->toDateString());
         $this->assertSame('Original defect', $defect->description);
     }
 
@@ -220,7 +221,7 @@ class DefectWorkflowSecurityTest extends TestCase
         $this->actingAs($admin)
             ->putJson(route('defects.admin-update', $defect), [
                 'vehicle_id' => $otherVehicle->vehicle_id,
-                'defect_date' => '2026-11-10',
+                'defect_date' => '2026-11-09',
                 'severity' => 'moderate',
                 'description' => '',
             ])
@@ -228,6 +229,7 @@ class DefectWorkflowSecurityTest extends TestCase
 
         $defect->refresh();
         $this->assertNotSame($otherVehicle->vehicle_id, $defect->vehicle_id);
+        $this->assertSame('2026-11-10', $defect->defect_date->toDateString());
         $this->assertSame('Original defect', $defect->description);
     }
 

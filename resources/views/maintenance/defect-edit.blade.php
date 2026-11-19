@@ -33,8 +33,9 @@
         <div class="maint-field">
             <label class="maint-field__label">Date Observed</label>
             <div class="maint-field__box">
-                <input type="date" name="defect_date" value="{{ old('defect_date', $defect->defect_date?->toDateString()) }}" max="{{ now()->toDateString() }}" required>
+                <input type="date" value="{{ $defect->defect_date?->toDateString() }}" readonly tabindex="-1" style="background:#f1f5f9;cursor:not-allowed;">
             </div>
+            <p class="text-xs text-gray-500 mt-1">The observed date is locked to this defect request.</p>
         </div>
 
         <div class="maint-field">
