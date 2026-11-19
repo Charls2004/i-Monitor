@@ -199,6 +199,20 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function openSearchableSelect(input) {
+        if (!input.disabled) input.closest('.defect-searchable-select')?.classList.add('is-open');
+    }
+
+    function closeSearchableSelect(input) {
+        input.closest('.defect-searchable-select')?.classList.remove('is-open');
+    }
+
+    function showSelectedValue(input, select) {
+        const option = select.options[select.selectedIndex];
+        if (option && option.value) input.value = option.textContent.trim();
+        closeSearchableSelect(input);
+    }
+
     function fillSelect(select, rows, placeholder, valueKey, labelKey, oldValue) {
         select.innerHTML = `<option value="" disabled selected>${placeholder}</option>`;
         rows.forEach(row => {
@@ -222,6 +236,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function loadDrivers() {
         const headOption = headSelect.options[headSelect.selectedIndex];
+        showSelectedValue(headSearch, headSelect);
         document.getElementById('staffOfficeInput').value = headOption?.dataset.department || 'Select a department head';
         fillSelect(driverSelect, departmentDrivers[headSelect.value] || [], 'Select a driver', 'user_id', 'name', driverSelect.dataset.old);
         driverSelect.dataset.old = '';
@@ -233,6 +248,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function loadVehicles() {
         const vehicles = driverVehicles[driverSelect.value] || [];
+        showSelectedValue(driverSearch, driverSelect);
         vehicleSelect.innerHTML = '<option value="" disabled selected>Select a plate / serial number</option>';
         vehicles.forEach(vehicle => {
             const option = document.createElement('option');
@@ -247,6 +263,7 @@ document.addEventListener('DOMContentLoaded', function () {
         vehicleSelect.dataset.old = '';
         vehicleSearch.disabled = vehicleSelect.disabled;
         vehicleSearch.value = '';
+        if (vehicleSelect.value) showSelectedValue(vehicleSearch, vehicleSelect);
         document.getElementById('staffVehicleHint').textContent = vehicleSelect.disabled ? 'This driver has no assigned vehicle.' : 'Select the vehicle with the defect.';
         updatePlateChip();
         validateDetails();
@@ -358,9 +375,13 @@ document.addEventListener('DOMContentLoaded', function () {
     function openModal() { modal.classList.remove('hidden'); document.body.classList.add('overflow-hidden'); validateDetails(); }
     function closeModal() { modal.classList.add('hidden'); document.body.classList.remove('overflow-hidden'); showStep(1); }
 
-    headSearch.addEventListener('input', () => filterSelect(headSearch, headSelect));
-    driverSearch.addEventListener('input', () => filterSelect(driverSearch, driverSelect));
+    [headSearch, driverSearch, vehicleSearch].forEach(input => {
+        input.addEventListener('focus', () => openSearchableSelect(input));
+    });
+    headSearch.addEventListener('input', () => { openSearchableSelect(headSearch); filterSelect(headSearch, headSelect); });
+    driverSearch.addEventListener('input', () => { openSearchableSelect(driverSearch); filterSelect(driverSearch, driverSelect); });
     vehicleSearch.addEventListener('input', () => {
+        openSearchableSelect(vehicleSearch);
         const query = vehicleSearch.value.toLowerCase().trim();
         Array.from(vehicleSelect.options).forEach(option => {
             if (option.value) option.style.display = !query || `${option.textContent} ${option.dataset.search || ''}`.toLowerCase().includes(query) ? '' : 'none';
@@ -368,7 +389,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     headSelect.addEventListener('change', loadDrivers);
     driverSelect.addEventListener('change', loadVehicles);
-    vehicleSelect.addEventListener('change', function () { updatePlateChip(); validateDetails(); });
+    vehicleSelect.addEventListener('change', function () { showSelectedValue(vehicleSearch, vehicleSelect); updatePlateChip(); validateDetails(); });
     dateInput.addEventListener('change', validateDetails);
     severityPills.forEach(pill => pill.addEventListener('click', function () {
         severityPills.forEach(item => { item.classList.remove('is-selected'); item.setAttribute('aria-checked', 'false'); });
@@ -385,6 +406,11 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('staffDefectModalBackdrop').addEventListener('click', closeModal);
     form.addEventListener('submit', event => { if (!validateDetails(true) || !validateItems(true)) event.preventDefault(); });
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
+    document.addEventListener('click', event => {
+        modal.querySelectorAll('.defect-searchable-select.is-open').forEach(dropdown => {
+            if (!dropdown.contains(event.target)) dropdown.classList.remove('is-open');
+        });
+    });
 
     (oldItems.length ? oldItems : [{}]).forEach(addItem);
     if (headSelect.value) loadDrivers();

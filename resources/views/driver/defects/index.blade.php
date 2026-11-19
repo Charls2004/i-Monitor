@@ -316,7 +316,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ── DRIVER SELECTION (DEPARTMENT HEAD ONLY) ──
     if (driverSearch && driverSelect) {
+        const driverDropdown = driverSearch.closest('.defect-searchable-select');
+        driverSearch.addEventListener('focus', function () {
+            if (!this.disabled) driverDropdown?.classList.add('is-open');
+        });
         driverSearch.addEventListener('input', function () {
+            driverDropdown?.classList.add('is-open');
             const query = this.value.toLowerCase().trim();
             for (let i = 0; i < driverSelect.options.length; i++) {
                 const opt = driverSelect.options[i];
@@ -335,6 +340,9 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
         if (errDriver) errDriver.classList.add('hidden');
+        const selectedDriver = driverSelect.options[driverSelect.selectedIndex];
+        if (driverSearch && selectedDriver) driverSearch.value = selectedDriver.textContent.trim();
+        driverSearch?.closest('.defect-searchable-select')?.classList.remove('is-open');
 
         // Reset plate selection & clear previous vehicle
         if (vehicleSearch) vehicleSearch.value = '';
@@ -396,7 +404,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ── SEARCHABLE VEHICLE DROPDOWN ──
     if (vehicleSearch && vehicleSelect) {
+        const vehicleDropdown = vehicleSearch.closest('.defect-searchable-select');
+        vehicleSearch.addEventListener('focus', function () {
+            if (!this.disabled) vehicleDropdown?.classList.add('is-open');
+        });
         vehicleSearch.addEventListener('input', function () {
+            vehicleDropdown?.classList.add('is-open');
             const query = this.value.toLowerCase().trim();
             for (let i = 0; i < vehicleSelect.options.length; i++) {
                 const opt = vehicleSelect.options[i];
@@ -411,6 +424,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const selected = vehicleSelect.options[vehicleSelect.selectedIndex];
         if (selected && selected.value) {
             const plate = selected.dataset.plate || selected.textContent.trim().split('—')[0].trim();
+            if (vehicleSearch) vehicleSearch.value = selected.textContent.trim();
+            vehicleSearch?.closest('.defect-searchable-select')?.classList.remove('is-open');
             headerPlateText.textContent = plate;
             headerPlateChip.classList.remove('hidden');
             errVehicle.classList.add('hidden');
@@ -424,6 +439,12 @@ document.addEventListener('DOMContentLoaded', function () {
     if (vehicleSelect) {
         vehicleSelect.addEventListener('change', onVehicleSelected);
     }
+
+    document.addEventListener('click', function (event) {
+        modal.querySelectorAll('.defect-searchable-select.is-open').forEach(function (dropdown) {
+            if (!dropdown.contains(event.target)) dropdown.classList.remove('is-open');
+        });
+    });
 
     // ── SEVERITY PILLS ──
     severityPills.forEach(pill => {
@@ -938,6 +959,8 @@ document.addEventListener('DOMContentLoaded', function () {
         // Department Head: Driver is shown read-only in edit mode
         if (isDeptHead && driverSelect) {
             driverSelect.value = defect.reported_by;
+            const selectedDriver = driverSelect.options[driverSelect.selectedIndex];
+            if (driverSearch && selectedDriver) driverSearch.value = selectedDriver.textContent.trim();
             driverSelect.disabled = true;
             if (driverSearch) driverSearch.disabled = true;
 

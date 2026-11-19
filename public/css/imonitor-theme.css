@@ -2694,8 +2694,8 @@
 .defect-searchable-select {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
     min-width: 0;
+    position: relative;
 }
 
 .defect-searchable-select__box {
@@ -2732,6 +2732,11 @@
 }
 
 .defect-searchable-select__native {
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.3rem);
+    left: 0;
+    z-index: 40;
     width: 100%;
     min-width: 0;
     height: 8.5rem;
@@ -2742,6 +2747,15 @@
     background: #ffffff;
     max-height: 8.5rem;
     overflow-y: auto;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+}
+
+.defect-searchable-select.is-open .defect-searchable-select__native {
+    display: block;
+}
+
+.defect-searchable-select:has(.defect-searchable-select__search:disabled) {
+    opacity: 0.7;
 }
 
 .defect-searchable-select__native option {
