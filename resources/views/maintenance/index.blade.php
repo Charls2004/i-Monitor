@@ -71,7 +71,7 @@
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Date</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Driver</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Details</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Total Cost</th>
                             <th scope="col" class="px-6 py-3 text-center text-xs font-medium uppercase tracking-wider">Status</th>
                             <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Actions</th>
                         </tr>
@@ -95,11 +95,8 @@
                                     @endphp
                                     {{ $maintenanceDriver ? $maintenanceDriver->name.' - '.($maintenanceDriver->department ?: 'No Department') : '—' }}
                                 </td>
-                                <td data-label="Details" class="px-6 py-4 im-table-wrap-cell">
-                                    <div class="text-sm text-gray-900 line-clamp-2 max-w-xs" title="{{ $row->description }}">{{ Str::limit($row->description, 60) }}</div>
-                                    @if($row->is_paid)
-                                        <div class="text-xs font-medium text-emerald-700 mt-0.5">₱{{ number_format($row->total_cost, 2) }}</div>
-                                    @endif
+                                <td data-label="Total Cost" class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm font-semibold text-emerald-700">₱{{ number_format((float) $row->total_cost, 2) }}</span>
                                 </td>
                                 <td data-label="Status" class="px-6 py-4 whitespace-nowrap text-center">
                                     @if($row->is_paid)

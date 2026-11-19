@@ -23,7 +23,7 @@ class MaintenanceFilterTest extends TestCase
             'description' => 'Included active repair',
             'maintenance_date' => '2026-10-15',
             'service_provider' => 'Partner Shop A',
-            'total_cost' => 100,
+            'total_cost' => 150,
             'is_done' => true,
             'is_paid' => true,
         ]);
@@ -46,8 +46,8 @@ class MaintenanceFilterTest extends TestCase
                 'service_provider' => 'Partner Shop A',
             ]))
             ->assertOk()
-            ->assertSee('Included active repair')
-            ->assertDontSee('Excluded active repair');
+            ->assertSee('₱150.00')
+            ->assertDontSee('₱100.00');
     }
 
     public function test_archived_maintenance_can_be_filtered_by_date_and_service_provider(): void
