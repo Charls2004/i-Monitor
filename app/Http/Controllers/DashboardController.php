@@ -229,6 +229,7 @@ class DashboardController extends Controller
             'totalVehicles' => Vehicle::where('vehicle_type', '!=', 'machinery')->count(),
             'serviceableVehicles' => Vehicle::where('vehicle_type', '!=', 'machinery')->where('status', 'serviceable')->count(),
             'unserviceableVehicles' => Vehicle::where('vehicle_type', '!=', 'machinery')->where('status', 'unserviceable')->count(),
+            'paidMaintenanceTotal' => (float) Maintenance::where('is_paid', true)->sum('total_cost'),
             'totalExpenses' => $combinedTotalExpenses,
             'totalFuelExpenses' => $totalFuelExpenses,
             'totalFuelLiters' => $totalFuelLiters,

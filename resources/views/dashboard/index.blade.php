@@ -385,17 +385,13 @@
                 </div>
             </div>
 
-            {{-- Under Repair Card (Rose/Red border & TriangleAlert icon) --}}
+            {{-- Paid Maintenance Cost Card --}}
             <div class="dashboard-stat-card dashboard-stat-card--red bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Unserviceable">Unserviceable</span>
+                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Total paid maintenance cost">Maint. Cost</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $unserviceableVehicles }}</span>
+                    <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">₱{{ number_format($paidMaintenanceTotal, 2) }}</span>
                     <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
-                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-                            <line x1="12" y1="9" x2="12" y2="13"/>
-                            <line x1="12" y1="17" x2="12.01" y2="17"/>
-                        </svg>
+                        <span class="text-xl font-bold" aria-hidden="true">₱</span>
                     </span>
                 </div>
             </div>
@@ -941,20 +937,16 @@
                     </span>
                 </div>
             </div>
-            {{-- Under Repair --}}
+            {{-- Paid Maintenance Cost --}}
             <div class="bg-white border border-slate-200 border-l-4 border-l-rose-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Under Repair</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded">Attention</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Cost</span>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded">Paid Records</span>
                 </div>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="text-2xl font-bold text-rose-600 tracking-tight">{{ $unserviceableVehicles }}</span>
+                    <span class="text-xl font-bold text-rose-600 tracking-tight">₱{{ number_format($paidMaintenanceTotal, 2) }}</span>
                     <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #ffe4e6 !important; color: #e11d48 !important;">
-                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-                            <line x1="12" y1="9" x2="12" y2="13"/>
-                            <line x1="12" y1="17" x2="12.01" y2="17"/>
-                        </svg>
+                        <span class="text-xl font-bold" aria-hidden="true">₱</span>
                     </span>
                 </div>
             </div>
