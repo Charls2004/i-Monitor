@@ -7,6 +7,10 @@
         vertical-align: middle;
     }
 
+    .vehicle-mobile-actions {
+        display: none;
+    }
+
     .vehicle-directory-table th,
     .vehicle-directory-table td {
         padding-left: 0.75rem;
@@ -45,7 +49,7 @@
 
         .vehicle-directory-table tr {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 10rem;
+            grid-template-columns: minmax(0, 1fr);
             width: 100%;
         }
 
@@ -54,15 +58,16 @@
         }
 
         .vehicle-directory-table .vehicle-plate-cell {
-            display: block !important;
+            display: flex !important;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
             width: auto;
             padding-inline: 0.75rem !important;
         }
 
         .vehicle-directory-table .vehicle-actions-cell {
-            display: block !important;
-            width: auto;
-            padding-inline: 0.5rem !important;
+            display: none !important;
         }
 
         .vehicle-directory-table thead .vehicle-plate-cell,
@@ -74,9 +79,22 @@
             display: none;
         }
 
+        .vehicle-directory-table tbody .vehicle-plate-cell > div:first-child {
+            min-width: 0;
+        }
+
         .vehicle-directory-table tbody .vehicle-plate-cell span {
             white-space: normal;
             overflow-wrap: anywhere;
+        }
+
+        .vehicle-directory-table .vehicle-mobile-actions {
+            display: flex !important;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.375rem;
+            white-space: nowrap;
         }
 
         .vehicle-directory-table .maint-row-actions {
@@ -572,6 +590,21 @@
                                 <span class="text-sm font-medium text-gray-900">
                                     {{ $vehicle->vehicle_display_identifier }}
                                 </span>
+                            </div>
+                            <div class="vehicle-mobile-actions" aria-label="Actions for {{ $vehicle->vehicle_display_identifier }}">
+                                <button type="button"
+                                    class="maint-icon-btn maint-icon-btn--unserviceable"
+                                    title="Mark unserviceable"
+                                    aria-label="Mark {{ $vehicle->vehicle_display_identifier }} unserviceable"
+                                    onclick="openStatusModal(
+                                        '{{ route('vehicles.mark-unserviceable', $vehicle) }}',
+                                        @js($vehicle->vehicle_display_identifier),
+                                        'unserviceable'
+                                    )">
+                                    @include('partials.action-icons', ['name' => 'unserviceable'])
+                                </button>
+                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'view'])</a>
+                                <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                             </div>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">{{ $vehicle->classification_model }}</td>
