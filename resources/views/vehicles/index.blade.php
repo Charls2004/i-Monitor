@@ -26,6 +26,12 @@
             overscroll-behavior: auto;
         }
 
+        .sticky-table--shell:has(.vehicle-directory-table) .sticky-table__content {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+        }
+
         .vehicle-directory-table {
             width: 100% !important;
             min-width: 0 !important;
@@ -57,6 +63,10 @@
         }
 
         .vehicle-directory-table .maint-row-actions {
+            display: flex;
+            width: 100%;
+            max-width: 100%;
+            justify-content: flex-end;
             flex-wrap: nowrap;
             gap: 0.375rem;
         }
