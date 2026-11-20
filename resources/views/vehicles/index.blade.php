@@ -11,6 +11,10 @@
         display: none;
     }
 
+    .vehicle-mobile-list {
+        display: none;
+    }
+
     .vehicle-directory-table th,
     .vehicle-directory-table td {
         padding-left: 0.75rem;
@@ -24,6 +28,55 @@
     }
 
     @media (max-width: 639px) {
+        .vehicle-mobile-list {
+            display: grid;
+            width: 100%;
+        }
+
+        .vehicle-mobile-list__header,
+        .vehicle-mobile-list__row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 0.75rem;
+            width: 100%;
+            padding: 0.75rem;
+        }
+
+        .vehicle-mobile-list__header {
+            background: #162d4a;
+            color: #fff;
+            font-size: 0.6875rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .vehicle-mobile-list__row {
+            min-height: 4.25rem;
+            border-bottom: 1px solid #e5e7eb;
+            background: #fff;
+        }
+
+        .vehicle-mobile-list__plate {
+            min-width: 0;
+            color: #111827;
+            font-size: 0.875rem;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .vehicle-mobile-list .vehicle-mobile-actions {
+            display: flex !important;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.375rem;
+        }
+
+        .vehicle-directory-table {
+            display: none !important;
+        }
+
         .sticky-table:has(.vehicle-directory-table) {
             max-height: none;
             overflow: visible !important;
@@ -547,6 +600,34 @@
         <span class="maint-badge maint-badge--success">{{ $activeVehicles->total() }} active</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
+        <div class="vehicle-mobile-list">
+            <div class="vehicle-mobile-list__header">
+                <span>Plate / Serial No.</span>
+                <span>Actions</span>
+            </div>
+            @forelse($activeVehicles as $vehicle)
+                <div class="vehicle-mobile-list__row">
+                    <span class="vehicle-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}</span>
+                    <div class="vehicle-mobile-actions" aria-label="Actions for {{ $vehicle->vehicle_display_identifier }}">
+                        <button type="button"
+                            class="maint-icon-btn maint-icon-btn--unserviceable"
+                            title="Mark unserviceable"
+                            aria-label="Mark {{ $vehicle->vehicle_display_identifier }} unserviceable"
+                            onclick="openStatusModal(
+                                '{{ route('vehicles.mark-unserviceable', $vehicle) }}',
+                                @js($vehicle->vehicle_display_identifier),
+                                'unserviceable'
+                            )">
+                            @include('partials.action-icons', ['name' => 'unserviceable'])
+                        </button>
+                        <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'view'])</a>
+                        <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                    </div>
+                </div>
+            @empty
+                <div class="px-6 py-8 text-center text-gray-500 text-sm">No active vehicles found.</div>
+            @endforelse
+        </div>
         <table class="vehicle-directory-table min-w-full divide-y divide-gray-200">
             <thead>
                 <tr>
