@@ -1039,7 +1039,12 @@ select {
 /* Short record lists become labeled cards on phones. */
 @media (max-width: 639px) {
     .sticky-table:has(> .im-mobile-cards),
-    .sticky-table--shell:has(.im-mobile-cards) { max-height: none; overflow-x: hidden !important; }
+    .sticky-table--shell:has(.im-mobile-cards) {
+        max-height: none;
+        overflow: visible !important;
+        overscroll-behavior: auto;
+        touch-action: pan-y;
+    }
     .sticky-table--shell:has(.im-mobile-cards) .sticky-table__content { width: 100%; min-width: 0; }
     .im-mobile-cards,
     .sticky-table__content > .im-mobile-cards,
@@ -1085,6 +1090,13 @@ select {
     }
     .im-mobile-cards tbody td:not([colspan]) > * { min-width: 0; max-width: 62%; overflow-wrap: anywhere; }
     .im-mobile-cards tbody td:not([colspan]) :is(div, span, p) { white-space: normal !important; }
+    .im-mobile-cards tbody td[data-label="Status"] .maint-badge {
+        flex: 0 0 auto;
+        max-width: none;
+        white-space: nowrap !important;
+        overflow-wrap: normal;
+        word-break: keep-all;
+    }
     .im-mobile-cards tbody td:first-child { order: -2; }
     .im-mobile-cards tbody td[data-label="Status"] { order: -1; }
     .im-mobile-cards tbody td[data-label="Activity"],
