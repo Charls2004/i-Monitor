@@ -1045,7 +1045,8 @@ select {
         overscroll-behavior: auto;
         touch-action: pan-y;
     }
-    .sticky-table--shell:has(.im-mobile-cards) > .maint-table-card__header {
+    .sticky-table--shell:has(.im-mobile-cards) > .maint-table-card__header,
+    .sticky-table--shell:has(.im-mobile-cards) > .ws-list-card__header {
         position: static;
         inset: auto;
     }
