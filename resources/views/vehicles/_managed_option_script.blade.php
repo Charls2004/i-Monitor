@@ -72,11 +72,8 @@
             manager.dataset.selectedValue = normalized;
 
             if (toggleValue) {
-                toggleValue.textContent = normalized || placeholderText;
-            }
-
-            if (toggle) {
-                toggle.classList.toggle('is-placeholder', !normalized);
+                toggleValue.value = normalized;
+                toggleValue.title = normalized || placeholderText;
             }
 
             if (input && previousValue !== normalized) {
@@ -106,6 +103,7 @@
         function setOpenState(manager, isOpen) {
             const panel = manager.querySelector('.vehicle-option-manager__panel');
             const toggle = manager.querySelector('.vehicle-option-manager__toggle');
+            const search = manager.querySelector('.vehicle-option-manager__toggle-value');
 
             manager.classList.toggle('is-open', isOpen);
 
@@ -117,10 +115,18 @@
                 toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             }
 
+            if (search) {
+                search.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            }
+
             if (isOpen) {
                 positionPanel(manager);
-                const search = manager.querySelector('.vehicle-option-manager__search');
-                window.requestAnimationFrame(() => search?.focus());
+                window.requestAnimationFrame(() => {
+                    search?.focus();
+                    search?.select();
+                });
+            } else if (search) {
+                search.value = getManagerValue(manager);
             }
         }
 
@@ -139,7 +145,7 @@
         }
 
         function getSearchValue(manager) {
-            return normalizeValue(manager.querySelector('.vehicle-option-manager__search')?.value).toLowerCase();
+            return normalizeValue(manager.querySelector('.vehicle-option-manager__toggle-value')?.value).toLowerCase();
         }
 
         function positionPanel(manager) {
@@ -268,11 +274,6 @@
             setManagerValue(manager, value);
             clearFeedback(manager);
 
-            const searchInput = manager.querySelector('.vehicle-option-manager__search');
-            if (searchInput) {
-                searchInput.value = '';
-            }
-
             renderOptions(manager);
             setOpenState(manager, false);
         }
@@ -333,10 +334,6 @@
 
             if (sameValue(getManagerValue(manager), value)) {
                 setManagerValue(manager, '');
-                const searchInput = manager.querySelector('.vehicle-option-manager__search');
-                if (searchInput) {
-                    searchInput.value = '';
-                }
             }
 
             clearFeedback(manager);
@@ -349,7 +346,8 @@
 
         document.querySelectorAll('.vehicle-option-manager').forEach(manager => {
             const toggle = manager.querySelector('.vehicle-option-manager__toggle');
-            const searchInput = manager.querySelector('.vehicle-option-manager__search');
+            const searchInput = manager.querySelector('.vehicle-option-manager__toggle-value');
+            const addInput = manager.querySelector('.vehicle-option-manager__input');
             const addButton = manager.querySelector('.vehicle-option-manager__add');
             const selectedValue = normalizeValue(manager.dataset.selectedValue);
 
@@ -358,21 +356,19 @@
             setOpenState(manager, false);
 
             toggle?.addEventListener('click', function () {
-                const nextState = !isOpen(manager);
-                
-                if (nextState) {
+                if (!isOpen(manager)) {
                     document.querySelectorAll('.vehicle-option-manager.is-open').forEach(other => {
                         if (other !== manager) setOpenState(other, false);
                     });
-                }
-                
-                setOpenState(manager, nextState);
-                if (nextState) {
+                    setOpenState(manager, true);
                     refreshManager(manager);
                 }
             });
 
             searchInput?.addEventListener('input', function () {
+                if (!isOpen(manager)) {
+                    setOpenState(manager, true);
+                }
                 renderOptions(manager);
             });
 
@@ -381,6 +377,13 @@
             });
 
             searchInput?.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    manager.querySelector('.vehicle-option-manager__option')?.click();
+                }
+            });
+
+            addInput?.addEventListener('keydown', function (event) {
                 if (event.key === 'Enter') {
                     event.preventDefault();
                     addOption(manager);
@@ -394,7 +397,7 @@
                     window.requestAnimationFrame(() => {
                         parentForm.querySelectorAll('.vehicle-option-manager').forEach(item => {
                             const hiddenInput = item.querySelector('.vehicle-option-manager__value');
-                            const search = item.querySelector('.vehicle-option-manager__search');
+                            const search = item.querySelector('.vehicle-option-manager__toggle-value');
                             const addInput = item.querySelector('.vehicle-option-manager__input');
                             if (search) search.value = '';
                             if (addInput) addInput.value = '';
