@@ -49,32 +49,32 @@
             width: 100%;
         }
 
-        .vehicle-directory-table :is(th, td):not(:nth-child(2)):not(:nth-child(11)) {
+        .vehicle-directory-table :is(th, td) {
             display: none !important;
         }
 
-        .vehicle-directory-table :is(th, td):nth-child(2) {
+        .vehicle-directory-table .vehicle-plate-cell {
             display: block !important;
             width: auto;
             padding-inline: 0.75rem !important;
         }
 
-        .vehicle-directory-table :is(th, td):nth-child(11) {
+        .vehicle-directory-table .vehicle-actions-cell {
             display: block !important;
             width: auto;
             padding-inline: 0.5rem !important;
         }
 
-        .vehicle-directory-table thead th:nth-child(2),
-        .vehicle-directory-table thead th:nth-child(11) {
+        .vehicle-directory-table thead .vehicle-plate-cell,
+        .vehicle-directory-table thead .vehicle-actions-cell {
             position: static;
         }
 
-        .vehicle-directory-table tbody td:nth-child(2) > div > :first-child:not(span) {
+        .vehicle-directory-table tbody .vehicle-plate-cell > div > :first-child:not(span) {
             display: none;
         }
 
-        .vehicle-directory-table tbody td:nth-child(2) span {
+        .vehicle-directory-table tbody .vehicle-plate-cell span {
             white-space: normal;
             overflow-wrap: anywhere;
         }
@@ -533,7 +533,7 @@
             <thead>
                 <tr>
                     <th scope="col" class="vehicle-file-no-cell px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">File No.</th>
-                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plate / Serial No.</th>
+                    <th scope="col" class="vehicle-plate-cell px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plate / Serial No.</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Model</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type of Vehicle</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reg. Issue</th>
@@ -542,7 +542,7 @@
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Insurance Due</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Remarks</th>
                     <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">QR Code</th>
-                    <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    <th scope="col" class="vehicle-actions-cell px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
@@ -560,7 +560,7 @@
                                 <span class="text-gray-400">-</span>
                             @endif
                         </td>
-                        <td class="px-4 py-3 whitespace-nowrap">
+                        <td class="vehicle-plate-cell px-4 py-3 whitespace-nowrap">
                             <div class="flex items-center gap-2">
                                 @if($vehicle->image_url)
                                     <img src="{{ $vehicle->image_url }}" alt="" width="32" height="32" loading="lazy" class="h-8 w-8 object-cover rounded flex-shrink-0">
