@@ -101,6 +101,80 @@
     }
 
     @media (max-width: 767px) {
+        .notification-page-heading {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .notification-page-heading > form,
+        .notification-page-heading > form > button {
+            width: 100%;
+        }
+
+        .notification-page-heading > form > button {
+            justify-content: center;
+            min-height: 2.75rem;
+        }
+
+        .notification-mobile-feed-scroll {
+            overflow: visible !important;
+        }
+
+        .notification-mobile-feed.im-mobile-cards tbody {
+            gap: 0.625rem;
+            padding: 0.625rem;
+        }
+
+        .notification-mobile-feed.im-mobile-cards tbody tr:not(.is-empty) {
+            gap: 0;
+            padding: 0.875rem;
+        }
+
+        .notification-mobile-feed.im-mobile-cards tbody td:not([colspan]) {
+            padding: 0.45rem 0 !important;
+        }
+
+        .notification-mobile-feed.im-mobile-cards tbody td[data-label="Vehicle"] {
+            align-items: flex-start;
+            border-bottom: 1px solid #e5e7eb;
+            padding-top: 0 !important;
+            padding-bottom: 0.75rem !important;
+        }
+
+        .notification-mobile-feed.im-mobile-cards tbody td[data-label="Message"] {
+            display: block !important;
+            text-align: left !important;
+            padding-top: 0.75rem !important;
+            padding-bottom: 0.75rem !important;
+        }
+
+        .notification-mobile-feed.im-mobile-cards tbody td[data-label="Message"]::before {
+            display: block;
+            margin: 0 0 0.35rem;
+        }
+
+        .notification-mobile-feed.im-mobile-cards tbody td[data-label="Message"] > * {
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .notification-mobile-feed.im-mobile-cards tbody td[data-label="Date"] {
+            border-top: 1px solid #eef2f7;
+            padding-top: 0.75rem !important;
+        }
+
+        .notification-mobile-feed.im-mobile-cards tbody td[data-label="Action"] {
+            padding-bottom: 0 !important;
+        }
+
+        .notification-mobile-feed.im-mobile-cards .maint-row-actions,
+        .notification-mobile-feed.im-mobile-cards .maint-row-actions form {
+            display: flex;
+            justify-content: flex-end;
+        }
+
         .dashboard-expiring-documents-scroll {
             overflow-x: auto;
             overflow-y: visible;
@@ -113,7 +187,7 @@
     }
 </style>
 
-<div class="mb-6 flex items-start justify-between gap-4 flex-wrap">
+<div class="{{ auth()->user()->hasAnyRole(['driver', 'department_head']) ? 'notification-page-heading' : '' }} mb-6 flex items-start justify-between gap-4 flex-wrap">
     <div>
         <h2 class="text-2xl font-bold text-gray-900">
             @if(auth()->user()->hasAnyRole(['driver', 'staff2', 'admin', 'fuel_staff', 'department_head']))
@@ -214,8 +288,8 @@
         <h3>&#128276; Activity Feed</h3>
         <span class="maint-badge maint-badge--info" @if(auth()->user()->hasRole('driver')) data-driver-unread-count @endif>{{ $unreadCount }} unread</span>
     </div>
-    <div class="maint-table-card__scroll notification-feed-scroll w-full">
-        <table data-sticky-table="off" style="width:100%; border-collapse:collapse; table-layout:fixed;" class="notification-feed-table im-mobile-cards divide-y divide-gray-200">
+    <div class="maint-table-card__scroll notification-feed-scroll {{ auth()->user()->hasRole('driver') ? 'notification-mobile-feed-scroll' : '' }} w-full">
+        <table data-sticky-table="off" style="width:100%; border-collapse:collapse; table-layout:fixed;" class="notification-feed-table {{ auth()->user()->hasRole('driver') ? 'notification-mobile-feed' : '' }} im-mobile-cards divide-y divide-gray-200">
             <colgroup>
                 <col style="width:18%;">    {{-- Vehicle --}}
                 <col style="width:auto;">   {{-- Message --}}
@@ -527,8 +601,8 @@
         <h3>&#128276; Activity Feed</h3>
         <span class="maint-badge maint-badge--info">{{ $unreadCount }} unread</span>
     </div>
-    <div class="maint-table-card__scroll overflow-x-auto w-full">
-        <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
+    <div class="maint-table-card__scroll notification-feed-scroll notification-mobile-feed-scroll overflow-x-auto w-full">
+        <table class="notification-feed-table notification-mobile-feed im-mobile-cards min-w-full divide-y divide-gray-200">
             <thead>
                 <tr>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
