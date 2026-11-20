@@ -893,6 +893,48 @@ select {
     .im-status-filter { flex: 0 0 auto; min-height: 44px; }
     .im-status-filter-row > a { flex: 0 0 auto; min-height: 44px; }
 
+    #wsModal > .ws-card__header {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr) 40px;
+        grid-template-rows: auto auto;
+        align-items: center;
+        gap: 0.35rem 0.75rem;
+        padding: max(0.75rem, env(safe-area-inset-top, 0px)) 0.875rem 0.75rem;
+    }
+    #wsModal > .ws-card__header > img {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        width: 36px !important;
+        height: 36px !important;
+    }
+    #wsModal > .ws-card__header > div:nth-child(2) {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+    }
+    #wsModal > .ws-card__header > div:nth-child(2) > div:first-child { display: none; }
+    #wsModal > .ws-card__header h3 {
+        margin: 0;
+        font-size: 0.875rem;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+    #wsModal > .ws-card__header > .ws-slip-no-badge {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: start;
+        margin: 0;
+        white-space: nowrap;
+    }
+    #wsModal > .ws-card__header > .ws-modal-close {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+        width: 40px;
+        height: 40px;
+        min-height: 40px;
+        margin: 0;
+    }
+
     .maint-modal,
     .defect-modal { padding: 0 !important; }
     .maint-modal__panel,
