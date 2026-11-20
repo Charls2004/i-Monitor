@@ -319,6 +319,65 @@
     }
 
     @media (max-width: 767px) {
+        .dashboard-tab-bar {
+            align-items: stretch;
+            gap: 0.375rem;
+            padding: 0.375rem;
+            scroll-snap-type: x proximity;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .dashboard-tab-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .dashboard-tab-bar .dashboard-tab-btn {
+            flex: 0 0 auto !important;
+            width: auto;
+            min-width: max-content !important;
+            min-height: 44px;
+            padding: 0.625rem 0.75rem !important;
+            gap: 0.375rem;
+            white-space: nowrap;
+            scroll-snap-align: start;
+        }
+
+        .dashboard-tab-bar .dashboard-tab-btn > span:not(.tab-count-badge) {
+            white-space: nowrap;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        .dashboard-tab-panel .maint-table-card__header {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center !important;
+            gap: 0.5rem;
+            padding: 0.75rem !important;
+        }
+
+        .dashboard-tab-panel .maint-table-card__header > div:first-child {
+            min-width: 0;
+            flex-wrap: wrap;
+            gap: 0.35rem !important;
+        }
+
+        .dashboard-tab-panel .maint-table-card__header h3 {
+            font-size: 0.875rem;
+            line-height: 1.3;
+        }
+
+        .dashboard-tab-panel .maint-table-card__header span,
+        .dashboard-tab-panel .dashboard-view-all-btn {
+            white-space: nowrap;
+        }
+
+        .dashboard-tab-panel .dashboard-view-all-btn {
+            padding: 0.4rem 0.625rem;
+            font-size: 0.6875rem;
+        }
+
         .dashboard-expiring-documents-scroll {
             overflow-x: auto;
         }
@@ -603,7 +662,7 @@
     {{-- Dynamic Tabbed Section for Fleet Tables --}}
     <div class="mb-8">
         {{-- Segmented Tab Bar --}}
-        <div class="mb-4 bg-slate-200/80 p-1.5 rounded-xl flex items-center gap-2 overflow-x-auto border border-slate-300/60 shadow-inner">
+        <div class="dashboard-tab-bar mb-4 bg-slate-200/80 p-1.5 rounded-xl flex items-center gap-2 overflow-x-auto border border-slate-300/60 shadow-inner">
             <button type="button" 
                     onclick="switchDashboardTab('fuel-slips')" 
                     id="tab-btn-fuel-slips" 
