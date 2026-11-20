@@ -1,6 +1,63 @@
 @extends('layouts.app')
 @section('title', 'My Vehicles')
 
+@section('page_css')
+<style>
+    .my-vehicles-mobile-list {
+        display: none;
+    }
+
+    @media (max-width: 639px) {
+        .my-vehicles-desktop-table {
+            display: none;
+        }
+
+        .my-vehicles-mobile-list {
+            display: grid;
+            width: 100%;
+        }
+
+        .my-vehicles-mobile-list__header,
+        .my-vehicles-mobile-list__row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 0.75rem;
+            width: 100%;
+            padding: 0.75rem;
+        }
+
+        .my-vehicles-mobile-list__header {
+            background: #162d4a;
+            color: #fff;
+            font-size: 0.6875rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .my-vehicles-mobile-list__row {
+            min-height: 4.25rem;
+            border-bottom: 1px solid #e5e7eb;
+            background: #fff;
+        }
+
+        .my-vehicles-mobile-list__plate {
+            min-width: 0;
+            color: #111827;
+            font-size: 0.875rem;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .my-vehicles-mobile-list__action {
+            display: flex;
+            justify-content: flex-end;
+        }
+    }
+</style>
+@endsection
+
 @section('content')
 <div class="im-page-header mb-6">
     <div class="im-page-header__intro">
@@ -18,7 +75,26 @@
         </div>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
+        <div class="my-vehicles-mobile-list">
+            <div class="my-vehicles-mobile-list__header">
+                <span>Plate / ID</span>
+                <span>Action</span>
+            </div>
+            @forelse($myVehicles as $vehicle)
+                <div class="my-vehicles-mobile-list__row">
+                    <span class="my-vehicles-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}</span>
+                    <div class="my-vehicles-mobile-list__action">
+                        <a href="{{ route('driver.my-vehicles.show', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View vehicle information" aria-label="View {{ $vehicle->vehicle_display_identifier }} information">
+                            @include('partials.action-icons', ['name' => 'view'])
+                        </a>
+                    </div>
+                </div>
+            @empty
+                <div class="px-4 py-8 text-center text-sm text-gray-500">No vehicles are assigned to your department.</div>
+            @endforelse
+        </div>
+
+        <table class="my-vehicles-desktop-table min-w-full divide-y divide-gray-200">
             <thead><tr>
                 <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Plate / ID</th>
                 <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Type</th>
