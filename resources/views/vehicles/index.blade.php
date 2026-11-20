@@ -28,6 +28,20 @@
     }
 
     @media (max-width: 639px) {
+        .vehicle-page-actions {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr);
+            width: 100%;
+            gap: 0.5rem;
+        }
+
+        .vehicle-page-actions > a,
+        .vehicle-page-actions > button {
+            width: 100% !important;
+            max-width: none !important;
+            justify-content: center;
+        }
+
         .vehicle-mobile-list {
             display: grid;
             width: 100%;
@@ -580,7 +594,7 @@
                     'showArchiveButton' => false,
                 ])
             </div>
-            <div class="flex items-center gap-2 flex-wrap">
+            <div class="vehicle-page-actions flex items-center gap-2 flex-wrap">
                 <a href="{{ route('vehicles.archived') }}" class="maint-btn-action whitespace-nowrap flex-shrink-0">
                     @include('partials.action-icons', ['name' => 'archive'])
                     <span>Archived</span>
