@@ -1045,6 +1045,10 @@ select {
         overscroll-behavior: auto;
         touch-action: pan-y;
     }
+    .sticky-table--shell:has(.im-mobile-cards) > .maint-table-card__header {
+        position: static;
+        inset: auto;
+    }
     .sticky-table--shell:has(.im-mobile-cards) .sticky-table__content { width: 100%; min-width: 0; }
     .im-mobile-cards,
     .sticky-table__content > .im-mobile-cards,
@@ -1054,7 +1058,12 @@ select {
         width: 100% !important;
         table-layout: auto !important;
     }
-    .im-mobile-cards thead { display: none; }
+    .im-mobile-cards > thead,
+    .im-mobile-cards > thead > tr,
+    .im-mobile-cards > thead > tr > th,
+    .im-mobile-cards > thead > tr > td {
+        display: none !important;
+    }
     .im-mobile-cards tbody { display: grid; gap: 0.75rem; padding: 0.75rem; }
     .im-mobile-cards tbody tr:not(.is-empty) {
         display: flex;
@@ -1129,6 +1138,17 @@ select {
         height: 44px !important;
         min-width: 44px !important;
         min-height: 44px !important;
+    }
+    .im-mobile-cards .maint-row-actions > .maint-icon-btn--labeled,
+    .defect-queue-card .defect-queue-table.im-mobile-cards .maint-row-actions > .maint-icon-btn--labeled {
+        width: auto !important;
+        height: 44px !important;
+        min-width: max-content !important;
+        min-height: 44px !important;
+        padding-inline: 0.75rem !important;
+        white-space: nowrap !important;
+        overflow-wrap: normal;
+        word-break: keep-all;
     }
     .defect-queue-card .defect-queue-table.im-mobile-cards tbody {
         display: grid !important;
