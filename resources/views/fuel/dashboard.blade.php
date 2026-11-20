@@ -158,7 +158,7 @@
             @forelse($managedAssets as $vehicle)
                 <div class="flex justify-between items-center py-3 first:pt-0 last:pb-0">
                     <span class="text-sm font-semibold text-slate-700">{{ $vehicle->vehicle_display_identifier }}</span>
-                    <span class="px-2.5 py-1 text-xs font-bold bg-blue-50 text-blue-700 rounded-full border border-blue-100">{{ $vehicle->status }}</span>
+                    <span class="px-2.5 py-1 text-xs font-bold rounded-full border {{ $vehicle->status === 'unserviceable' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-blue-50 text-blue-700 border-blue-100' }}">{{ $vehicle->status }}</span>
                 </div>
             @empty
                 <div class="py-8 text-center">

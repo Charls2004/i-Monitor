@@ -44,7 +44,7 @@
 
     <td data-label="Date Observed" class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">{{ $report->defect_date->format('M d, Y') }}</td>
 
-    <td data-label="Status" class="px-4 py-4 whitespace-nowrap text-center">
+    <td data-label="Status" class="px-4 py-4 whitespace-nowrap text-center {{ $report->isRevised() || ($report->isDeclined() && $report->feedback) || ($report->status === 'retracted' && ($report->feedback || $report->retracted_at)) ? 'defect-status-cell--detailed' : '' }}">
         @if($report->isRevised())
             <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #f59e0b;">Revised</span>
             <span class="defect-status-detail defect-status-detail--revised">Resubmitted {{ $report->resubmitted_at->format('M d, Y g:i A') }}</span>

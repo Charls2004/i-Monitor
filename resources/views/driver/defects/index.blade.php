@@ -32,6 +32,26 @@
     .maint-table-card__scroll > table.defect-list-table { min-width:0; }
 }
 @media (max-width:640px) {
+    .defect-list-table.im-mobile-cards td.defect-status-cell--detailed {
+        display:block !important;
+        text-align:left !important;
+    }
+    .defect-list-table.im-mobile-cards td.defect-status-cell--detailed::before {
+        display:block;
+        margin-bottom:.45rem;
+    }
+    .defect-list-table.im-mobile-cards td.defect-status-cell--detailed > * {
+        width:max-content;
+        max-width:100%;
+    }
+    .defect-list-table.im-mobile-cards td.defect-status-cell--detailed .defect-status-detail {
+        width:100%;
+        max-width:100%;
+        margin-top:.45rem;
+        line-height:1.45;
+        text-align:left;
+        overflow-wrap:anywhere;
+    }
     .defect-list-table.im-mobile-cards .maint-row-actions > .dept-head-review-action {
         width:auto !important;
         min-width:max-content !important;
