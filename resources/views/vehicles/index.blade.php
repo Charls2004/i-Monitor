@@ -19,6 +19,54 @@
         white-space: nowrap;
     }
 
+    @media (max-width: 639px) {
+        .sticky-table:has(.vehicle-directory-table) {
+            max-height: none;
+            overflow: visible !important;
+            overscroll-behavior: auto;
+        }
+
+        .vehicle-directory-table {
+            width: 100% !important;
+            min-width: 0 !important;
+            table-layout: fixed !important;
+        }
+
+        .vehicle-directory-table :is(th, td):not(:nth-child(2)):not(:nth-child(11)) {
+            display: none !important;
+        }
+
+        .vehicle-directory-table :is(th, td):nth-child(2) {
+            width: auto;
+            padding-inline: 0.75rem !important;
+        }
+
+        .vehicle-directory-table :is(th, td):nth-child(11) {
+            display: table-cell !important;
+            width: 9.5rem;
+            padding-inline: 0.5rem !important;
+        }
+
+        .vehicle-directory-table tbody td:nth-child(2) > div > :first-child:not(span) {
+            display: none;
+        }
+
+        .vehicle-directory-table tbody td:nth-child(2) span {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .vehicle-directory-table .maint-row-actions {
+            flex-wrap: nowrap;
+            gap: 0.375rem;
+        }
+
+        .vehicle-directory-table tbody tr td[colspan]:first-child {
+            display: table-cell !important;
+            width: 100%;
+        }
+    }
+
     .vehicle-pagination {
         display: flex;
         align-items: center;
