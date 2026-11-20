@@ -601,8 +601,8 @@
         <h3>&#128276; Activity Feed</h3>
         <span class="maint-badge maint-badge--info">{{ $unreadCount }} unread</span>
     </div>
-    <div class="maint-table-card__scroll notification-feed-scroll notification-mobile-feed-scroll overflow-x-auto w-full">
-        <table class="notification-feed-table notification-mobile-feed im-mobile-cards min-w-full divide-y divide-gray-200">
+    <div class="maint-table-card__scroll notification-mobile-feed-scroll overflow-x-auto w-full">
+        <table class="notification-mobile-feed im-mobile-cards min-w-full divide-y divide-gray-200">
             <thead>
                 <tr>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
