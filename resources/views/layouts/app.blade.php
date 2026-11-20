@@ -571,10 +571,7 @@ document.addEventListener('keydown', function(e) {
 
             document.body.classList.add('overflow-hidden');
             window.setTimeout(() => {
-                const safestButton = variant === 'danger' || variant === 'warning'
-                    ? elements.cancel
-                    : elements.confirm;
-                safestButton.focus({ preventScroll: true });
+                elements.confirm.focus({ preventScroll: true });
             }, 30);
         });
     }
@@ -695,16 +692,9 @@ document.addEventListener('keydown', function(e) {
         }
 
         if (event.key === 'Enter') {
-            if (activeDialog.variant === 'danger') {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                return;
-            }
-            if (document.activeElement !== elements.cancel) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                finishDialog(true);
-            }
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            finishDialog(document.activeElement !== elements.cancel);
             return;
         }
 
