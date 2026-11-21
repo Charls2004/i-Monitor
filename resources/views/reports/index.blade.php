@@ -21,6 +21,7 @@
     .report-overview { max-width: 1180px; margin-bottom: 1.5rem; }
     .report-overview__toolbar { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
     .report-overview__actions { display:flex; align-items:end; gap:.75rem; flex-wrap:wrap; }
+    .report-overview__actions .maint-field__label { color:#fff; }
     .report-overview__cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; margin-top:1.25rem; }
     .report-stat { border:1px solid #e5e7eb; border-radius:14px; padding:1rem; background:#fff; box-shadow:0 5px 18px rgba(15,23,42,.05); }
     .report-stat__label { color:#64748b; font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
@@ -54,7 +55,7 @@
         </div>
         <form method="GET" action="{{ route('reports.index') }}" class="report-overview__actions">
             <div class="maint-field">
-                <label for="overview-period" class="maint-field__label">Summary period</label>
+                <label for="overview-period" class="maint-field__label">Summary Period</label>
                 <div class="maint-field__box maint-field__box--plain">
                     <select id="overview-period" name="overview_period" onchange="this.form.submit()">
                         <option value="monthly" @selected($overviewPeriod === 'monthly')>Monthly</option>
