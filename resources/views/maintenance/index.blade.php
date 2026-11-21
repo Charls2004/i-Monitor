@@ -1275,5 +1275,6 @@
 </style>
 
 @include('vehicles._managed_option_script')
+@include('maintenance._job-order-download')
 
 @endsection

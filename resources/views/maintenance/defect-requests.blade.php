@@ -21,6 +21,30 @@
     </a>
 </div>
 
+<div class="im-page-action-row mb-4">
+    @include('partials.list-filter-open', [
+        'action' => route('maintenance.defect-requests'),
+        'search' => $search,
+        'searchPlaceholder' => 'Search ref. no., driver, or vehicle...',
+        'searchLabel' => 'Search defect requests by reference, driver, department, vehicle, or description',
+        'liveSearch' => true,
+        'liveSearchResults' => '#defectRequestResults',
+        'liveSearchDefaults' => ['sort' => 'oldest'],
+    ])
+        <select name="sort" class="im-filter-select" aria-label="Sort defect requests" onchange="this.form.requestSubmit()">
+            @foreach($sortOptions as $value => $label)
+                <option value="{{ $value }}" @selected($sort === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+    @include('partials.list-filter-close', [
+        'action' => route('maintenance.defect-requests'),
+        'search' => $search,
+        'hasActiveFilters' => $sort !== 'oldest',
+        'liveSearch' => true,
+    ])
+</div>
+
+<div id="defectRequestResults">
 {{-- STAFF APPROVAL (stored status: awaiting_signature) — full-width --}}
 <div class="maint-table-card defect-queue-card">
     <div class="maint-table-card__header">
@@ -60,7 +84,7 @@
                     <td data-label="Severity" class="px-3 py-4">
                         @if($req->severity === 'critical')
                             <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Critical</span>
-                        @elseif($req->severity === 'high')
+                        @elseif(in_array($req->severity, ['high', 'major'], true))
                             <span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5;">High</span>
                         @elseif(in_array($req->severity, ['moderate', 'medium']))
                             <span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a;">Medium</span>
@@ -124,7 +148,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="8" class="px-6 py-10 text-center text-sm text-gray-500">No defect requests awaiting staff approval.</td>
+                    <td colspan="8" class="px-6 py-10 text-center text-sm text-gray-500">{{ $search === '' ? 'No defect requests awaiting staff approval.' : 'No active requests match your search.' }}</td>
                 </tr>
                 @endforelse
             </tbody>
@@ -144,6 +168,8 @@
                 <th class="px-3 py-3 text-left text-xs font-medium uppercase">Ref No.</th>
                 <th class="px-3 py-3 text-left text-xs font-medium uppercase">Driver</th>
                 <th class="px-3 py-3 text-left text-xs font-medium uppercase">Vehicle</th>
+                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Severity</th>
+                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Date</th>
                 <th class="px-3 py-3 text-left text-xs font-medium uppercase">Status</th>
                 <th class="px-3 py-3 text-right text-xs font-medium uppercase">Action</th>
             </tr></thead>
@@ -153,6 +179,8 @@
                     <td data-label="Ref No." class="px-3 py-4 text-sm font-bold">{{ $req->ref_number }}</td>
                     <td data-label="Driver" class="px-3 py-4 text-sm whitespace-normal break-words">{{ $req->reporter?->name ? $req->reporter->name.' - '.($req->reporter->department ?: $req->department ?: 'No Department') : '—' }}</td>
                     <td data-label="Vehicle" class="px-3 py-4 text-sm break-words">{{ $req->vehicle->vehicle_display_identifier ?? '—' }}</td>
+                    <td data-label="Severity" class="px-3 py-4 text-sm">{{ $req->severity_label }}</td>
+                    <td data-label="Date" class="px-3 py-4 text-sm whitespace-nowrap">{{ $req->defect_date?->format('M d, Y') }}</td>
                     <td data-label="Status" class="px-3 py-4 text-sm">
                         <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Declined</span>
                         @if($req->feedback)<div class="mt-1 text-xs font-semibold text-red-700">Feedback: {!! e($req->feedback) !!}</div>@endif
@@ -170,11 +198,12 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="px-6 py-8 text-center text-sm text-gray-500">No declined defect requests.</td></tr>
+                <tr><td colspan="7" class="px-6 py-8 text-center text-sm text-gray-500">{{ $search === '' ? 'No declined defect requests.' : 'No declined requests match your search.' }}</td></tr>
             @endforelse
             </tbody>
         </table>
     </div>
+</div>
 </div>
 
 <style>
@@ -484,6 +513,7 @@
 
 {{-- Shared Feedback / Reason Modal (Decline & Delete for All Roles) --}}
 @include('partials._feedback_modal')
+@include('maintenance._job-order-download')
 
 @push('scripts')
 <script>
@@ -750,14 +780,6 @@ function closeAdminPreviewDefectModal() {
 
 
 document.addEventListener('DOMContentLoaded', function() {
-    @if(session('job_order_download_url'))
-        var jobOrderDownloadFrame = document.createElement('iframe');
-        jobOrderDownloadFrame.hidden = true;
-        jobOrderDownloadFrame.src = @js(session('job_order_download_url'));
-        jobOrderDownloadFrame.title = 'Job order download';
-        document.body.appendChild(jobOrderDownloadFrame);
-    @endif
-
     var backdrop = document.getElementById('adminPreviewDefectModalBackdrop');
     if (backdrop) {
         backdrop.addEventListener('click', function(e) {

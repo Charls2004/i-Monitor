@@ -55,7 +55,7 @@
                                     </select>
                                 </div>
                                 <p class="defect-error-msg hidden" id="staffErrHead">Please select a department head.</p>
-                                <p class="defect-hint">Driver and department-head approval will be recorded automatically; maintenance processing remains pending.</p>
+                                <p class="defect-hint">Submitting this report approves it and creates an Unpaid maintenance record.</p>
                             </div>
 
                             <div class="defect-form-group">

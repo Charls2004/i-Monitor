@@ -20,7 +20,7 @@ class JobOrderRequestDownloadTest extends TestCase
             'department' => 'HR',
             'is_active' => true,
         ]);
-        $defect = $this->createDefect($driver, 'pending_approval');
+        $defect = $this->createDefect($driver, 'maintenance_created');
 
         $response = $this->actingAs($driver)
             ->get(route('driver.defects.print-form', $defect));
@@ -36,7 +36,7 @@ class JobOrderRequestDownloadTest extends TestCase
 
         $owner = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
         $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
-        $defect = $this->createDefect($owner, 'awaiting_signature');
+        $defect = $this->createDefect($owner, 'maintenance_created');
 
         $this->actingAs($otherDriver)
             ->get(route('driver.defects.print-form', $defect))
@@ -50,8 +50,8 @@ class JobOrderRequestDownloadTest extends TestCase
         $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
         $departmentDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
         $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'Engineering']);
-        $departmentDefect = $this->createDefect($departmentDriver, 'pending_approval');
-        $otherDefect = $this->createDefect($otherDriver, 'pending_approval');
+        $departmentDefect = $this->createDefect($departmentDriver, 'maintenance_created');
+        $otherDefect = $this->createDefect($otherDriver, 'maintenance_created');
 
         $this->actingAs($head)
             ->get(route('department-head.defects.print-form', $departmentDefect))
@@ -62,13 +62,14 @@ class JobOrderRequestDownloadTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_staff_can_download_approved_requests_but_not_pending_requests(): void
+    public function test_staff_can_download_the_job_order_after_maintenance_is_created(): void
     {
         Excel::fake();
 
         $staff = User::factory()->create(['role' => 'staff2', 'is_active' => true]);
         $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
-        $approved = $this->createDefect($driver, 'awaiting_signature');
+        $approved = $this->createDefect($driver, 'maintenance_created');
+        $awaitingStaff = $this->createDefect($driver, 'awaiting_signature');
         $pending = $this->createDefect($driver, 'pending_approval');
 
         $this->actingAs($staff)
@@ -77,6 +78,10 @@ class JobOrderRequestDownloadTest extends TestCase
 
         $this->actingAs($staff)
             ->get(route('defects.print-form', $pending))
+            ->assertForbidden();
+
+        $this->actingAs($staff)
+            ->get(route('defects.print-form', $awaitingStaff))
             ->assertForbidden();
     }
 

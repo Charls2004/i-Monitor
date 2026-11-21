@@ -8,6 +8,9 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class DefectConfirmationTest extends TestCase
@@ -79,9 +82,11 @@ class DefectConfirmationTest extends TestCase
             ->assertSee('"unitPrice":625', false);
     }
 
-    public function test_maintenance_staff_can_create_a_defect_for_a_head_driver_and_vehicle(): void
+    #[DataProvider('maintenanceFilerRoles')]
+    public function test_staff_filed_defect_goes_directly_to_unpaid_maintenance(string $role): void
     {
-        $staff = User::factory()->create(['role' => 'staff2', 'is_active' => true]);
+        Storage::fake('local');
+        $staff = User::factory()->create(['role' => $role, 'is_active' => true]);
         $head = User::factory()->create([
             'role' => 'department_head',
             'department' => 'Engineering',
@@ -134,19 +139,120 @@ class DefectConfirmationTest extends TestCase
         $this->assertDatabaseHas('vehicle_defect_reports', [
             'reported_by' => $driver->user_id,
             'created_by' => $staff->user_id,
+            'created_by_role' => $role,
             'vehicle_id' => $vehicle->vehicle_id,
             'approved_by' => $dualRoleHead->user_id,
-            'status' => 'awaiting_signature',
+            'status' => 'maintenance_created',
             'is_on_behalf' => true,
         ]);
         $createdReport = DefectReport::where('reported_by', $driver->user_id)->firstOrFail();
-        $this->assertSame($dualRoleHead->user_id, $createdReport->approved_by);
+        $maintenance = $createdReport->maintenance;
         $this->assertNotNull($createdReport->dept_head_approved_at);
-        $this->assertNull($createdReport->signed_confirmed_by);
-        $this->assertNull($createdReport->signed_confirmed_at);
-        $this->assertNull($createdReport->maintenance_id);
-        $this->assertSame(1, Notification::whereIn('user_id', [$dualRoleHead->user_id])->where('title', 'Defect Request Created on Your Behalf')->count());
-        $this->assertSame(1, Notification::whereIn('user_id', [$driver->user_id])->where('title', 'Defect Request Created on Your Behalf')->count());
+        $this->assertSame($staff->user_id, $createdReport->signed_confirmed_by);
+        $this->assertNotNull($createdReport->signed_confirmed_at);
+        $this->assertNotNull($maintenance);
+        $this->assertDatabaseHas('maintenances', [
+            'maintenance_id' => $maintenance->maintenance_id,
+            'defect_report_id' => $createdReport->defect_report_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'requested_by' => $driver->user_id,
+            'description' => 'Brake inspection',
+            'is_done' => false,
+            'is_paid' => false,
+        ]);
+        $this->assertDatabaseCount('maintenances', 1);
+        $this->assertEqualsCanonicalizing(
+            [$dualRoleHead->user_id, $driver->user_id],
+            Notification::where('defect_report_id', $createdReport->defect_report_id)
+                ->where('title', 'Defect Request Created on Your Behalf')
+                ->where('message', 'like', '%added to Maintenance as Unpaid%')
+                ->pluck('user_id')->all(),
+        );
+
+        $jobOrderUrl = route('defects.print-form', $createdReport);
+        $response->assertSessionHas('job_order_download_url', $jobOrderUrl);
+        $this->get(route('maintenance.index', ['sort' => 'unpaid']))
+            ->assertOk()
+            ->assertSee($createdReport->ref_number)
+            ->assertSee('Brake pads')
+            ->assertSee('title="Job order download"', false);
+        $this->get(route('maintenance.defect-requests'))
+            ->assertOk()
+            ->assertViewHas('activeRequests', fn ($reports) => $reports->isEmpty());
+        $this->get($jobOrderUrl)
+            ->assertOk()
+            ->assertDownload("{$createdReport->ref_number}_Job-Order-Request.xlsx");
+
+        $this->from(route('maintenance.index'))
+            ->post(route('maintenance.mark-paid', $maintenance), [
+                'total_cost' => 1800,
+                'service_provider' => 'Test Workshop',
+                'receipt' => UploadedFile::fake()->create('receipt.pdf', 1, 'application/pdf'),
+                'parts' => [[
+                    'part_name' => 'Brake pads',
+                    'quantity' => 1,
+                    'unit_price' => 1800,
+                ]],
+            ])
+            ->assertRedirect(route('maintenance.index'))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('reports_ready', $maintenance->maintenance_id);
+
+        $this->assertTrue($maintenance->refresh()->is_paid);
+        $this->assertDatabaseHas('expenses', [
+            'vehicle_id' => $vehicle->vehicle_id,
+            'category' => 'maintenance',
+            'amount' => 1800,
+        ]);
+    }
+
+    public static function maintenanceFilerRoles(): array
+    {
+        return [
+            'maintenance staff' => ['staff2'],
+            'administrator' => ['admin'],
+        ];
+    }
+
+    public function test_existing_staff_filed_requests_move_to_maintenance_when_migrating(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff2']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $vehicle = Vehicle::factory()->create(['department' => 'HR']);
+        $queued = DefectReport::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'reported_by' => $driver->user_id,
+            'created_by' => $staff->user_id,
+            'created_by_role' => 'staff2',
+            'is_on_behalf' => true,
+            'department' => 'HR',
+            'description' => 'Existing staff report',
+            'severity' => 'moderate',
+            'defect_date' => now()->subDay()->toDateString(),
+            'status' => 'awaiting_signature',
+        ]);
+        $driverReport = $queued->replicate()->fill([
+            'created_by' => $driver->user_id,
+            'created_by_role' => 'driver',
+            'is_on_behalf' => false,
+        ]);
+        $driverReport->save();
+        $revisedReport = $queued->replicate()->fill([
+            'resubmitted_at' => now(),
+            'revision_count' => 1,
+        ]);
+        $revisedReport->save();
+
+        $migration = require database_path('migrations/2026_11_22_000001_start_maintenance_for_staff_filed_defects.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertDatabaseCount('maintenances', 1);
+        $this->assertSame('maintenance_created', $queued->refresh()->status);
+        $this->assertSame($staff->user_id, $queued->signed_confirmed_by);
+        $this->assertFalse($queued->maintenance->is_paid);
+        $this->assertSame('awaiting_signature', $driverReport->refresh()->status);
+        $this->assertSame('awaiting_signature', $revisedReport->refresh()->status);
     }
 
     public function test_driver_can_live_search_and_filter_defect_records(): void

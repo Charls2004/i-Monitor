@@ -18,6 +18,7 @@
             name="search"
             value="{{ $searchValue }}"
             placeholder="{{ $searchPlaceholder ?? 'Search...' }}"
+            @if(!empty($searchLabel)) aria-label="{{ $searchLabel }}" @endif
             class="im-filter-input w-full rounded-md border border-gray-300 bg-white pl-10 pr-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
             @if(!empty($manualLiveSearch) || !empty($liveSearch)) data-manual-live-search="true" @endif
         >

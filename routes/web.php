@@ -142,7 +142,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/maintenance/{maintenance}/export', [MaintenanceController::class, 'export'])->name('maintenance.export');
         Route::get('/maintenance/{maintenance}/reports/{reportType}', [MaintenanceController::class, 'exportReport'])->name('maintenance.report');
         Route::post('/maintenance/{maintenance}/mark-paid', [MaintenanceController::class, 'markPaid'])->name('maintenance.mark-paid');
-        // Admin: file defect on behalf of a driver
+        // Maintenance staff and Admin file and approve defects on behalf of a driver.
         Route::post('/maintenance/defect-requests/admin-store', [DefectReportController::class, 'adminStore'])->name('defects.admin-store');
         // Admin: update a defect (PUT, before the staff-update catch-all)
         Route::put('/maintenance/defect-requests/{defect}/admin-update', [DefectReportController::class, 'adminUpdate'])->name('defects.admin-update');
