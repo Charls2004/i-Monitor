@@ -200,7 +200,9 @@ th {
 
 .defect-queue-card .defect-queue-table tr {
     display: grid;
-    grid-template-columns: 10% 9% 15% 7% 11% 11% 16% 21%;
+    /* Keep Actions anchored in its existing 21% area. Give the variable-length
+       driver/department value enough room so it cannot run into Vehicle. */
+    grid-template-columns: 8% 24% 10% 8% 9% 11% 9% 21%;
     width: 100%;
 }
 
