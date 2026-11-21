@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\GenericReportExport;
+use App\Exports\MaintenanceLogsExport;
 use App\Exports\MultiReportExport;
 use App\Exports\ReportConfig;
 use App\Exports\VehicleListWorkbook;
@@ -50,6 +51,15 @@ class ReportController extends Controller
         $sort = request('sort', 'file_no');
 
         $this->checkRole($type);
+
+        if ($type === 'maintenance') {
+            $rows = $this->maintenanceLogRows($period, request()->boolean('include_unpaid', true));
+
+            return Excel::download(
+                new MaintenanceLogsExport($rows, $this->maintenancePeriodLabel($period), now()),
+                "maintenance_{$period}_report.xlsx"
+            );
+        }
 
         if ($type === 'all') {
             $data = [];
@@ -111,6 +121,26 @@ class ReportController extends Controller
         $sort = request('sort', 'file_no');
 
         $this->checkRole($type);
+
+        if ($type === 'maintenance') {
+            $rows = $this->maintenanceLogRows($period, request()->boolean('include_unpaid', true));
+
+            return response()->json([
+                'fileNoColumn' => false,
+                'headings' => ['REFERENCE NO.', 'TYPE', 'PLATE NUMBER', 'DRIVER', 'DESCRIPTION', 'DATE', 'STATUS', 'ITEM COST', 'REQUEST TOTAL'],
+                'rows' => $rows->take(5)->map(fn (array $row) => [
+                    $row['reference'],
+                    $row['type'],
+                    $row['plate_number'],
+                    $row['driver'],
+                    $row['description'],
+                    $row['date']->format('Y-m-d'),
+                    $row['status'],
+                    number_format((float) $row['item_cost'], 2, '.', ','),
+                    $row['request_total'] === null ? '' : number_format((float) $row['request_total'], 2, '.', ','),
+                ])->values(),
+            ]);
+        }
 
         if ($type === 'all') {
             $type = 'vehicle';
@@ -207,6 +237,98 @@ class ReportController extends Controller
         }
 
         return collect();
+    }
+
+    private function maintenanceLogRows(string $period, bool $includeUnpaid): Collection
+    {
+        $query = Maintenance::with(['vehicle', 'parts', 'defectReport.reporter', 'defectReport.items', 'requestedBy']);
+
+        if (! $includeUnpaid) {
+            $query->where('is_paid', true);
+        }
+
+        $this->applyMaintenancePeriod($query, $period);
+
+        return $query->get()->flatMap(function (Maintenance $maintenance): array {
+            $defect = $maintenance->defectReport;
+            $driver = $defect?->reporter
+                ?? ($maintenance->requestedBy?->hasRole('driver') ? $maintenance->requestedBy : null);
+            $date = $defect?->defect_date ?? $maintenance->maintenance_date;
+            $base = [
+                'request_key' => $maintenance->maintenance_id,
+                'reference' => $defect?->ref_number ?? 'Manual',
+                'type' => $defect ? 'DEFECT' : 'MAINTENANCE',
+                'plate_number' => $maintenance->vehicle?->vehicle_display_identifier ?? '',
+                'driver' => $driver ? $driver->name.' - '.($driver->department ?: 'No Department') : '',
+                'date' => $date,
+                'status' => $maintenance->is_paid ? 'PAID' : 'UNPAID',
+            ];
+
+            if ($maintenance->is_paid && $maintenance->parts->isNotEmpty()) {
+                $items = $maintenance->parts->map(fn ($part) => [
+                    'description' => (string) $part->part_name,
+                    'item_cost' => (float) $part->cost,
+                ])->values();
+            } elseif (! $maintenance->is_paid && $defect?->items->isNotEmpty()) {
+                $items = $defect->items->map(fn ($item) => [
+                    'description' => (string) $item->particulars,
+                    'item_cost' => 0.0,
+                ])->values();
+            } else {
+                $items = collect([[
+                    'description' => (string) ($maintenance->description ?? ''),
+                    'item_cost' => $maintenance->is_paid ? (float) $maintenance->total_cost : 0.0,
+                ]]);
+            }
+
+            return $items->map(function (array $item, int $index) use ($base, $items, $maintenance): array {
+                return $base + $item + [
+                    'request_total' => $index === $items->count() - 1 ? (float) $maintenance->total_cost : null,
+                ];
+            })->all();
+        })->sort(function (array $left, array $right): int {
+            return strnatcasecmp($left['plate_number'], $right['plate_number'])
+                ?: ($left['date']->getTimestamp() <=> $right['date']->getTimestamp())
+                ?: strnatcasecmp($left['reference'], $right['reference'])
+                ?: ($left['request_key'] <=> $right['request_key']);
+        })->values();
+    }
+
+    private function applyMaintenancePeriod($query, string $period): void
+    {
+        $period = $this->validatedPeriod($period);
+        if ($period === 'all') {
+            return;
+        }
+
+        $start = match ($period) {
+            'monthly' => now()->startOfMonth(),
+            'quarterly' => now()->startOfQuarter(),
+            default => now()->startOfYear(),
+        };
+        $end = match ($period) {
+            'monthly' => now()->endOfMonth(),
+            'quarterly' => now()->endOfQuarter(),
+            default => now()->endOfYear(),
+        };
+
+        $query->where(function ($dateQuery) use ($start, $end): void {
+            $dateQuery->whereHas('defectReport', fn ($defectQuery) => $defectQuery->whereBetween('defect_date', [$start, $end]))
+                ->orWhere(function ($manualQuery) use ($start, $end): void {
+                    $manualQuery->whereDoesntHave('defectReport')
+                        ->whereBetween('maintenance_date', [$start, $end]);
+                });
+        });
+    }
+
+    private function maintenancePeriodLabel(string $period): string
+    {
+        return match ($this->validatedPeriod($period)) {
+            'monthly' => 'MONTH '.strtoupper(now()->format('F Y')),
+            'quarterly' => 'QUARTER '.now()->quarter.' YEAR '.now()->year,
+            'yearly' => 'YEAR '.now()->year,
+            default => 'ALL TIME',
+        };
     }
 
     private function validatedPeriod(string $period): string

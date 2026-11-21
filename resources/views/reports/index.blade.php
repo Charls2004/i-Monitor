@@ -185,6 +185,13 @@
                     </select>
                 </div>
             </div>
+            <div class="maint-field" id="maintenance-unpaid-field" style="display:none;">
+                <label class="maint-field__label" for="include-unpaid">Payment Status</label>
+                <label class="maint-field__box maint-field__box--plain flex items-center gap-2 px-3">
+                    <input id="include-unpaid" type="checkbox" checked onchange="previewReport()">
+                    <span>Include unpaid requests</span>
+                </label>
+            </div>
         </div>
 
         <button type="button" onclick="generateReport()" class="maint-btn-submit w-full md:w-auto">
@@ -220,7 +227,8 @@
         const period = document.getElementById('report-period').value;
         const category = document.getElementById('vehicle-category').value;
         const sort = document.getElementById('vehicle-sort').value;
-        window.location.href = `{{ url('/reports') }}/${type}?period=${period}&category=${category}&sort=${sort}`;
+        const includeUnpaid = document.getElementById('include-unpaid').checked ? '1' : '0';
+        window.location.href = `{{ url('/reports') }}/${type}?period=${period}&category=${category}&sort=${sort}&include_unpaid=${includeUnpaid}`;
     }
 
     function appendPreviewMessage(target, message, className, colspan = 1) {
@@ -269,6 +277,7 @@
         const body = document.getElementById('previewBody');
         const catField = document.getElementById('vehicle-category-field');
         const sortField = document.getElementById('vehicle-sort-field');
+        const unpaidField = document.getElementById('maintenance-unpaid-field');
         
         if (type === 'vehicle') {
             catField.style.display = '';
@@ -277,13 +286,15 @@
             catField.style.display = 'none';
             sortField.style.display = 'none';
         }
+        unpaidField.style.display = type === 'maintenance' ? '' : 'none';
 
         container.classList.remove('hidden');
         head.innerHTML = '<tr><th class="px-6 py-4 text-center text-sm text-gray-400">Loading preview…</th></tr>';
         body.innerHTML = '';
 
         try {
-            const response = await fetch(`{{ url('/reports/preview') }}/${type}?period=${period}&category=${category}&sort=${sort}`);
+            const includeUnpaid = document.getElementById('include-unpaid').checked ? '1' : '0';
+            const response = await fetch(`{{ url('/reports/preview') }}/${type}?period=${period}&category=${category}&sort=${sort}&include_unpaid=${includeUnpaid}`);
             const data = await response.json();
             body.replaceChildren();
 
