@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exports\GenericReportExport;
 use App\Exports\MultiReportExport;
 use App\Exports\ReportConfig;
+use App\Exports\VehicleListWorkbook;
 use App\Models\Expense;
 use App\Models\FuelReceipt;
 use App\Models\Insurance;
@@ -73,39 +74,29 @@ class ReportController extends Controller
         $config = ReportConfig::for($type, $category);
         $rows = $this->getDataFor($type, $period, $category, $sort);
         
-        if (isset($config['grouped']) && $config['grouped']) {
-            $formattedRows = collect();
-            // Determine which groups to process based on selected category
-            $groupMap = [
-                'motorcycle' => 'motorcycle',
-                'four_wheels' => 'four_wheels',
-                'floater' => 'heavy',
-                'all' => ['motorcycle', 'four_wheels', 'heavy'],
-            ];
-            $selected = $groupMap[$category] ?? $groupMap['all'];
-            $selected = is_array($selected) ? $selected : [$selected];
-            foreach ($selected as $gKey) {
-                $groupConfig = $config['groups'][$gKey];
-                // Filter rows for this group
-                $groupRows = match ($gKey) {
-                    'motorcycle' => $rows->filter(fn($r) => $r->vehicle_type === 'motorcycle'),
-                    'four_wheels' => $rows->filter(fn($r) => $r->vehicle_type === 'four_wheels'),
-                    'heavy' => $rows->filter(fn($r) => $r->vehicle_type === 'floater'),
-                };
-                $formattedRows->push(collect([$groupConfig['title']]));
-                $formattedRows->push(collect($groupConfig['headings']));
-                $groupRows->values()->each(function($row, $idx) use ($formattedRows, $groupConfig) {
-                    $formattedRows->push(collect($this->formatRow($row, $groupConfig, $idx)));
-                });
-                // Add blank separator except after last group
-                if ($gKey !== end($selected)) {
-                    $formattedRows->push(collect(['']));
+        if ($type === 'vehicle') {
+            $vehicleRows = $rows->groupBy('vehicle_type')->map(function (Collection $group, string $vehicleType) use ($config) {
+                $groupConfig = $config['groups'][$vehicleType === 'floater' ? 'heavy' : $vehicleType] ?? $config;
+                if (!isset($groupConfig['columns'])) {
+                    return [];
                 }
-            }
-            $config['headings'] = [];
-        } else {
-            $formattedRows = collect($rows)->map(fn($row, $idx) => collect($this->formatRow($row, $config, $idx)));
+
+                return $group->values()->map(function (Vehicle $vehicle, int $index) use ($groupConfig) {
+                    $row = $this->formatRow($vehicle, $groupConfig, $index);
+                    $row[0] = $vehicle->file_no;
+
+                    return $row;
+                })->all();
+            });
+
+            return response()->streamDownload(
+                fn () => (new VehicleListWorkbook)->write($vehicleRows, $category, now(), 'php://output'),
+                "vehicle_{$period}_report.xlsx",
+                ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+            );
         }
+
+        $formattedRows = collect($rows)->map(fn($row, $idx) => collect($this->formatRow($row, $config, $idx)));
 
         return Excel::download(
             new GenericReportExport($formattedRows, $config),
