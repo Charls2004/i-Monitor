@@ -185,19 +185,18 @@
                     </select>
                 </div>
             </div>
-            <div class="maint-field" id="maintenance-unpaid-field" style="display:none;">
-                <label class="maint-field__label" for="include-unpaid">Payment Status</label>
-                <label class="maint-field__box maint-field__box--plain flex items-center gap-2 px-3">
-                    <input id="include-unpaid" type="checkbox" checked onchange="previewReport()">
-                    <span>Include unpaid requests</span>
-                </label>
-            </div>
         </div>
 
-        <button type="button" onclick="generateReport()" class="maint-btn-submit w-full md:w-auto">
-            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            Download Excel Report
-        </button>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <button type="button" onclick="generateReport()" class="maint-btn-submit w-full sm:w-auto">
+                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                Download Excel Report
+            </button>
+            <label id="maintenance-unpaid-field" for="include-unpaid" class="hidden inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+                <input id="include-unpaid" type="checkbox" checked onchange="previewReport()" class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                <span>Include unpaid requests</span>
+            </label>
+        </div>
 
         <div id="previewContainer" class="mt-8 hidden maint-form-section">
             <div class="flex justify-between items-center mb-4">
@@ -286,7 +285,7 @@
             catField.style.display = 'none';
             sortField.style.display = 'none';
         }
-        unpaidField.style.display = type === 'maintenance' ? '' : 'none';
+        unpaidField.classList.toggle('hidden', type !== 'maintenance');
 
         container.classList.remove('hidden');
         head.innerHTML = '<tr><th class="px-6 py-4 text-center text-sm text-gray-400">Loading preview…</th></tr>';
