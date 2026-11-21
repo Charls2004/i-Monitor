@@ -51,7 +51,9 @@ class MaintenanceLogsExport implements FromArray, WithEvents, WithTitle
 
                 $rowNumber = 5;
                 foreach ($this->rows as $row) {
-                    $sheet->setCellValueExplicit("A{$rowNumber}", (string) $row['reference'], DataType::TYPE_STRING);
+                    if ($row['reference'] !== '') {
+                        $sheet->setCellValueExplicit("A{$rowNumber}", (string) $row['reference'], DataType::TYPE_STRING);
+                    }
                     $sheet->setCellValue("B{$rowNumber}", $row['type']);
                     $sheet->setCellValue("C{$rowNumber}", $row['plate_number']);
                     $sheet->setCellValue("D{$rowNumber}", $row['driver']);

@@ -240,7 +240,7 @@
         target.replaceChildren(row);
     }
 
-    function appendPreviewRows(target, rows, firstColumnClass = '', compact = false) {
+    function appendPreviewRows(target, rows, firstColumnClass = '', compact = false, blankMaintenanceReference = false) {
         rows.forEach(rowData => {
             const row = document.createElement('tr');
             row.className = 'hover:bg-gray-50/80';
@@ -250,7 +250,9 @@
                 cell.className = `px-6 ${compact ? 'py-2' : 'py-3'} whitespace-nowrap ${index === 0 ? firstColumnClass : ''}`;
                 const isEmptyFirstColumn = index === 0 && (value === null || value === '' || value === '-');
 
-                if (isEmptyFirstColumn) {
+                if (blankMaintenanceReference && index === 0 && value === '') {
+                    cell.textContent = '';
+                } else if (isEmptyFirstColumn) {
                     const placeholder = document.createElement('span');
                     placeholder.className = 'text-gray-400';
                     placeholder.textContent = '-';
@@ -349,7 +351,7 @@
                     emptyRow.appendChild(emptyCell);
                     body.appendChild(emptyRow);
                 } else {
-                    appendPreviewRows(body, data.rows, firstColumnClass);
+                    appendPreviewRows(body, data.rows, firstColumnClass, false, type === 'maintenance');
                 }
             }
         } catch (error) {

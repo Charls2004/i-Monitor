@@ -249,6 +249,8 @@ class ReportController extends Controller
 
         $this->applyMaintenancePeriod($query, $period);
 
+        $previousRequest = null;
+
         return $query->get()->flatMap(function (Maintenance $maintenance): array {
             $defect = $maintenance->defectReport;
             $driver = $defect?->reporter
@@ -291,7 +293,14 @@ class ReportController extends Controller
                 ?: ($left['date']->getTimestamp() <=> $right['date']->getTimestamp())
                 ?: strnatcasecmp($left['reference'], $right['reference'])
                 ?: ($left['request_key'] <=> $right['request_key']);
-        })->values();
+        })->values()->map(function (array $row, int $index) use (&$previousRequest): array {
+            if ($index > 0 && $row['request_key'] === $previousRequest) {
+                $row['reference'] = '';
+            }
+            $previousRequest = $row['request_key'];
+
+            return $row;
+        });
     }
 
     private function applyMaintenancePeriod($query, string $period): void

@@ -49,6 +49,10 @@ class MaintenanceGeneralReportTest extends TestCase
 
         $response->assertOk()->assertJsonCount(4, 'rows');
         $rows = $response->json('rows');
+        $this->assertSame($paid->defectReport->ref_number, $rows[0][0]);
+        $this->assertSame('', $rows[1][0]);
+        $this->assertSame('', $rows[2][0]);
+        $this->assertSame($unpaid->defectReport->ref_number, $rows[3][0]);
         $this->assertSame(['100.00', '200.00', '300.00'], array_column(array_slice($rows, 0, 3), 7));
         $this->assertSame(['', '', '600.00'], array_column(array_slice($rows, 0, 3), 8));
         $this->assertSame('UNPAID', $rows[3][6]);
