@@ -132,18 +132,7 @@
                         identity verification and may be limited where processing is required by law or an official public function.
                     </p>
 
-                    <h3>10. Privacy Contact</h3>
-                    <p>
-                        Questions, requests, or privacy concerns may be directed to the responsible GSO Carmen office or
-                        Data Protection Officer through the approved organizational channel.
-                    </p>
-                    <address>
-                        Data Protection Officer / Responsible Office: <strong>[TO BE CONFIRMED]</strong><br>
-                        Email: <strong>[TO BE CONFIRMED]</strong><br>
-                        Telephone / Office Address: <strong>[TO BE CONFIRMED]</strong>
-                    </address>
-
-                    <h3>11. Policy Updates</h3>
+                    <h3>10. Policy Updates</h3>
                     <p>
                         GSO Carmen may update this notice to reflect approved operational, legal, or system changes.
                         Material updates will be communicated through an appropriate channel. When a new version requires
