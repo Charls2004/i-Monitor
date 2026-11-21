@@ -144,105 +144,6 @@ th {
     width: 100%;
 }
 
-/* Defect Requests uses the shared mobile-card pattern instead of a forced desktop canvas. */
-.maint-table-card__scroll > table.defect-queue-table {
-    width: 100%;
-    min-width: 0;
-    table-layout: fixed;
-}
-
-.maint-table-card__scroll > table.defect-queue-table th,
-.maint-table-card__scroll > table.defect-queue-table td {
-    min-width: 0;
-}
-
-.maint-table-card__scroll > table.defect-queue-table .defect-queue-status,
-.maint-table-card__scroll > table.defect-queue-table .defect-queue-description,
-.maint-table-card__scroll > table.defect-queue-table .defect-queue-status > div {
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
-/* Keep the complete Staff Approval queue inside its card on desktop/tablet.
-   The global coarse-pointer rule enlarges all row actions to 44px, which makes
-   five queue actions expand the table far past the viewport. */
-.defect-queue-card .defect-queue-scroll {
-    max-width: 100%;
-    overflow-x: hidden !important;
-}
-
-.defect-queue-card .defect-queue-table {
-    display: flex;
-    flex-direction: column;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    table-layout: fixed !important;
-}
-
-.defect-queue-card .defect-queue-table colgroup {
-    display: none;
-}
-
-.defect-queue-card .defect-queue-table thead,
-.defect-queue-card .defect-queue-table tbody {
-    display: block !important;
-    width: 100%;
-}
-
-.defect-queue-card .defect-queue-table thead {
-    order: 1;
-}
-
-.defect-queue-card .defect-queue-table tbody {
-    order: 2;
-}
-
-.defect-queue-card .defect-queue-table tr {
-    display: grid;
-    /* Keep Actions anchored in its existing 21% area. Give the variable-length
-       driver/department value enough room so it cannot run into Vehicle. */
-    grid-template-columns: 8% 24% 10% 8% 9% 11% 9% 21%;
-    width: 100%;
-}
-
-.defect-queue-card .defect-queue-table th,
-.defect-queue-card .defect-queue-table td {
-    display: block;
-}
-
-.defect-queue-card .defect-queue-table td[colspan] {
-    grid-column: 1 / -1;
-}
-
-.defect-queue-card .defect-queue-table th,
-.defect-queue-card .defect-queue-table td {
-    min-width: 0 !important;
-    overflow: hidden;
-    padding-left: 0.4rem;
-    padding-right: 0.4rem;
-}
-
-.defect-queue-card .defect-queue-table .maint-row-actions {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    gap: 0.2rem;
-    flex-wrap: nowrap;
-    justify-content: flex-end;
-}
-
-.defect-queue-card .defect-queue-table .maint-icon-btn,
-.defect-queue-card .defect-queue-table .maint-row-actions > button,
-.defect-queue-card .defect-queue-table .maint-row-actions > a,
-.defect-queue-card .defect-queue-table .maint-row-actions form button {
-    width: 1.55rem !important;
-    height: 1.55rem !important;
-    min-width: 1.55rem !important;
-    min-height: 1.55rem !important;
-    padding: 0.25rem !important;
-}
-
 /* Prevent text from breaking letter-by-letter in table headers/cells */
 .maint-table-card__scroll table th,
 .maint-table-card__scroll table td,
@@ -280,9 +181,6 @@ th {
         min-width: 600px;
     }
 
-    .maint-table-card__scroll > table.defect-queue-table.im-mobile-cards {
-        min-width: 0;
-    }
 }
 
 /* =====================================================================

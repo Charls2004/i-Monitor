@@ -52,16 +52,16 @@
         <span class="maint-badge" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a;">{{ $activeRequests->count() }} ACTIVE</span>
     </div>
     <div class="maint-table-card__scroll defect-queue-scroll w-full">
-        <table class="defect-queue-table im-mobile-cards divide-y divide-gray-200">
+        <table class="defect-queue-table divide-y divide-gray-200">
             <colgroup>
-                <col style="width:8%;">   {{-- Ref No. --}}
-                <col style="width:24%;">  {{-- Driver / Department --}}
-                <col style="width:8%;">   {{-- Vehicle --}}
-                <col style="width:7%;">   {{-- Severity --}}
-                <col style="width:9%;">   {{-- Date --}}
-                <col style="width:11%;">  {{-- Description --}}
-                <col style="width:10%;">  {{-- Status --}}
-                <col style="width:23%;">  {{-- Actions --}}
+                <col style="width:9%;">
+                <col style="width:19%;">
+                <col style="width:12%;">
+                <col style="width:9%;">
+                <col style="width:11%;">
+                <col style="width:13%;">
+                <col style="width:11%;">
+                <col style="width:16%;">
             </colgroup>
             <thead>
                 <tr>
@@ -72,15 +72,18 @@
                     <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Date</th>
                     <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Description</th>
                     <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Status</th>
-                    <th class="px-2 py-3 text-right text-xs font-medium uppercase tracking-wider">Actions</th>
+                    <th class="px-3 py-3 text-right text-xs font-medium uppercase tracking-wider">Actions</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
                 @forelse($activeRequests as $req)
                 <tr class="hover:bg-amber-50/40 transition-colors" @if($req->isRevised()) style="background:#FFF8E1; border-left:4px solid #F59E0B;" @endif>
                     <td data-label="Ref No." class="px-3 py-4 text-sm font-bold text-gray-900 whitespace-nowrap overflow-hidden text-ellipsis">{{ $req->ref_number }}</td>
-                    <td data-label="Driver" class="px-3 py-4 text-sm text-gray-700 whitespace-normal break-words">{{ $req->reporter?->name ? $req->reporter->name.' - '.($req->reporter->department ?: $req->department ?: 'No Department') : '—' }}</td>
-                    <td data-label="Vehicle" class="px-3 py-4 text-sm text-gray-700 break-words">{{ $req->vehicle->vehicle_display_identifier ?? '&mdash;' }}</td>
+                    <td data-label="Driver" class="px-3 py-4 text-sm text-gray-700">
+                        <div class="defect-cell-ellipsis" title="{{ $req->reporter?->name ?? 'Unknown driver' }}">{{ $req->reporter?->name ?? '—' }}</div>
+                        <div class="defect-cell-ellipsis defect-driver-department" title="{{ $req->reporter?->department ?: $req->department ?: 'No Department' }}">{{ $req->reporter?->department ?: $req->department ?: 'No Department' }}</div>
+                    </td>
+                    <td data-label="Vehicle" class="px-3 py-4 text-sm text-gray-700"><div class="defect-cell-ellipsis" title="{{ $req->vehicle?->vehicle_display_identifier ?? 'No vehicle' }}">{{ $req->vehicle?->vehicle_display_identifier ?? '—' }}</div></td>
                     <td data-label="Severity" class="px-3 py-4">
                         @if($req->severity === 'critical')
                             <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Critical</span>
@@ -115,7 +118,7 @@
                             <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">{{ __('statuses.staff_approval') }}</span>
                         @endif
                     </td>
-                    <td data-label="Actions" class="px-2 py-4 whitespace-nowrap text-right">
+                    <td data-label="Actions" class="px-3 py-4 whitespace-nowrap text-right">
                         <div class="maint-row-actions">
 
                             {{-- Approval opens the preview; no mutation occurs until its footer confirmation. --}}
@@ -157,35 +160,50 @@
 </div>
 
 {{-- Declined history is separate from the active staff queue and is view-only. --}}
-<div class="maint-table-card mt-6">
+<div class="maint-table-card defect-queue-card mt-6">
     <div class="maint-table-card__header">
         <h3>Declined History</h3>
         <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">{{ $declinedRequests->count() }} DECLINED</span>
     </div>
-    <div class="maint-table-card__scroll w-full" style="overflow-x:auto;">
-        <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
+    <div class="maint-table-card__scroll defect-queue-scroll w-full">
+        <table class="defect-queue-table divide-y divide-gray-200">
+            <colgroup>
+                <col style="width:9%;">
+                <col style="width:19%;">
+                <col style="width:12%;">
+                <col style="width:9%;">
+                <col style="width:11%;">
+                <col style="width:13%;">
+                <col style="width:11%;">
+                <col style="width:16%;">
+            </colgroup>
             <thead><tr>
                 <th class="px-3 py-3 text-left text-xs font-medium uppercase">Ref No.</th>
                 <th class="px-3 py-3 text-left text-xs font-medium uppercase">Driver</th>
                 <th class="px-3 py-3 text-left text-xs font-medium uppercase">Vehicle</th>
                 <th class="px-3 py-3 text-left text-xs font-medium uppercase">Severity</th>
                 <th class="px-3 py-3 text-left text-xs font-medium uppercase">Date</th>
+                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Description</th>
                 <th class="px-3 py-3 text-left text-xs font-medium uppercase">Status</th>
-                <th class="px-3 py-3 text-right text-xs font-medium uppercase">Action</th>
+                <th class="px-3 py-3 text-right text-xs font-medium uppercase">Actions</th>
             </tr></thead>
             <tbody class="divide-y divide-gray-200">
             @forelse($declinedRequests as $req)
                 <tr style="background:#FFF5F5;">
                     <td data-label="Ref No." class="px-3 py-4 text-sm font-bold">{{ $req->ref_number }}</td>
-                    <td data-label="Driver" class="px-3 py-4 text-sm whitespace-normal break-words">{{ $req->reporter?->name ? $req->reporter->name.' - '.($req->reporter->department ?: $req->department ?: 'No Department') : '—' }}</td>
-                    <td data-label="Vehicle" class="px-3 py-4 text-sm break-words">{{ $req->vehicle->vehicle_display_identifier ?? '—' }}</td>
+                    <td data-label="Driver" class="px-3 py-4 text-sm text-gray-700">
+                        <div class="defect-cell-ellipsis" title="{{ $req->reporter?->name ?? 'Unknown driver' }}">{{ $req->reporter?->name ?? '—' }}</div>
+                        <div class="defect-cell-ellipsis defect-driver-department" title="{{ $req->reporter?->department ?: $req->department ?: 'No Department' }}">{{ $req->reporter?->department ?: $req->department ?: 'No Department' }}</div>
+                    </td>
+                    <td data-label="Vehicle" class="px-3 py-4 text-sm text-gray-700"><div class="defect-cell-ellipsis" title="{{ $req->vehicle?->vehicle_display_identifier ?? 'No vehicle' }}">{{ $req->vehicle?->vehicle_display_identifier ?? '—' }}</div></td>
                     <td data-label="Severity" class="px-3 py-4 text-sm">{{ $req->severity_label }}</td>
                     <td data-label="Date" class="px-3 py-4 text-sm whitespace-nowrap">{{ $req->defect_date?->format('M d, Y') }}</td>
+                    <td data-label="Description" class="px-3 py-4 text-sm text-gray-700"><div class="defect-cell-ellipsis" title="{{ $req->description }}">{{ $req->description ?: '—' }}</div></td>
                     <td data-label="Status" class="px-3 py-4 text-sm">
                         <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Declined</span>
                         @if($req->feedback)<div class="mt-1 text-xs font-semibold text-red-700">Feedback: {!! e($req->feedback) !!}</div>@endif
                     </td>
-                    <td data-label="Action" class="px-3 py-4 text-right">
+                    <td data-label="Actions" class="px-3 py-4 text-right">
                         <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
                                 data-id="{{ $req->defect_report_id }}" data-status="rejected" data-ref_number="{{ $req->ref_number }}"
                                 data-driver_name="{{ $req->reporter?->name ? $req->reporter->name.' - '.($req->reporter->department ?: $req->department ?: 'No Department') : '' }}" data-vehicle_id="{{ $req->vehicle_id }}"
@@ -198,7 +216,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="px-6 py-8 text-center text-sm text-gray-500">{{ $search === '' ? 'No declined defect requests.' : 'No declined requests match your search.' }}</td></tr>
+                <tr><td colspan="8" class="px-6 py-8 text-center text-sm text-gray-500">{{ $search === '' ? 'No declined defect requests.' : 'No declined requests match your search.' }}</td></tr>
             @endforelse
             </tbody>
         </table>
@@ -297,12 +315,48 @@
     min-height:2.25rem;
     padding:0.45rem 0.8rem !important;
 }
-.defect-queue-card .defect-queue-table tr {
-    grid-template-columns:8% 8% 18% 7% 9% 13% 11% 26%;
+.defect-queue-card .defect-queue-scroll {
+    width:100%;
+    max-width:100%;
+    overflow-x:auto;
+}
+.defect-queue-card .defect-queue-table {
+    width:100%;
+    min-width:1020px;
+    table-layout:fixed;
+    border-collapse:collapse;
+}
+.defect-queue-card .defect-queue-table th,
+.defect-queue-card .defect-queue-table td {
+    min-width:0;
+    overflow:hidden;
+    padding-left:12px;
+    padding-right:12px;
+    box-sizing:border-box;
+}
+.defect-queue-card .defect-queue-table .defect-cell-ellipsis {
+    display:block;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+.defect-queue-card .defect-driver-department {
+    color:#64748b;
+    font-size:0.75rem;
+    line-height:1.3;
+    margin-top:0.2rem;
 }
 .defect-queue-card .defect-queue-table .maint-row-actions {
-    gap:0.5rem;
-    padding-right:0.15rem;
+    display:flex;
+    justify-content:flex-end;
+    flex-wrap:nowrap;
+    gap:8px;
+}
+.defect-queue-card .defect-queue-table .defect-queue-status,
+.defect-queue-card .defect-queue-table .defect-queue-status > div {
+    white-space:normal;
+    overflow-wrap:anywhere;
 }
 
 /* Responsive Mobile Cards */
