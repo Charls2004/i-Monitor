@@ -73,7 +73,7 @@
                                     @php
                                         $label = $vehicle->plate_number . ' (' . str_replace('_', ' ', $vehicle->vehicle_type) . ')';
                                     @endphp
-                                    <option value="{{ $vehicle->vehicle_id }}" data-or="{{ $vehicle->latestRegistration->or_number ?? '' }}" data-cr="{{ $vehicle->latestRegistration->cr_number ?? '' }}" {{ (string)($selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $label }}</option>
+                                    <option value="{{ $vehicle->vehicle_id }}" data-plate="{{ $vehicle->plate_number }}" data-or="{{ $vehicle->latestRegistration->or_number ?? '' }}" data-cr="{{ $vehicle->latestRegistration->cr_number ?? '' }}" {{ (string)old('vehicle_id', $selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $label }}</option>
                                 @endif
                             @endforeach
                         </select>
@@ -195,7 +195,7 @@
                                         $label .= ' (' . str_replace('_', ' ', $vehicle->vehicle_type) . ')';
                                     }
                                 @endphp
-                                <option value="{{ $vehicle->vehicle_id }}" data-provider="{{ $vehicle->latestInsurance->provider ?? '' }}" data-policy="{{ $vehicle->latestInsurance->policy_number ?? '' }}" {{ (string)($selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $label }}</option>
+                                <option value="{{ $vehicle->vehicle_id }}" data-plate="{{ $vehicle->vehicle_display_identifier }}" data-provider="{{ $vehicle->latestInsurance->provider ?? '' }}" data-policy="{{ $vehicle->latestInsurance->policy_number ?? '' }}" {{ (string)old('vehicle_id', $selectedVehicleId ?? '') === (string)$vehicle->vehicle_id ? 'selected' : '' }}>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -623,14 +623,17 @@
 
     function updateRegVehicleFields() {
         const select = document.getElementById('vehicleSelectReg');
+        const searchInput = document.getElementById('vehicleSearchReg');
         const orInput = document.querySelector('#formRegistration input[name="or_number"]');
         const crInput = document.querySelector('#formRegistration input[name="cr_number"]');
         if (!select) return;
         const selectedOption = select.options[select.selectedIndex];
         if (selectedOption && select.value) {
+            if (searchInput) searchInput.value = selectedOption.getAttribute('data-plate') || '';
             if (orInput) orInput.value = selectedOption.getAttribute('data-or') || '';
             if (crInput) crInput.value = selectedOption.getAttribute('data-cr') || '';
         } else {
+            if (searchInput) searchInput.value = '';
             if (orInput) orInput.value = '';
             if (crInput) crInput.value = '';
         }
@@ -638,14 +641,17 @@
 
     function updateInsVehicleFields() {
         const select = document.getElementById('vehicleSelectIns');
+        const searchInput = document.getElementById('vehicleSearchIns');
         const providerInput = document.querySelector('#formInsurance input[name="provider"]');
         const policyInput = document.querySelector('#formInsurance input[name="policy_number"]');
         if (!select) return;
         const selectedOption = select.options[select.selectedIndex];
         if (selectedOption && select.value) {
+            if (searchInput) searchInput.value = selectedOption.getAttribute('data-plate') || '';
             if (providerInput) providerInput.value = selectedOption.getAttribute('data-provider') || '';
             if (policyInput) policyInput.value = selectedOption.getAttribute('data-policy') || '';
         } else {
+            if (searchInput) searchInput.value = '';
             if (providerInput) providerInput.value = '';
             if (policyInput) policyInput.value = '';
         }
@@ -694,6 +700,14 @@
             }
             document.getElementById('record-document-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             select.focus();
+        }
+
+        if (select && select.value) {
+            const searchInput = document.getElementById(docType === 'registration' ? 'vehicleSearchReg' : 'vehicleSearchIns');
+            const selectedOption = select.options[select.selectedIndex];
+            if (searchInput && selectedOption) {
+                searchInput.value = selectedOption.getAttribute('data-plate') || '';
+            }
         }
 
         // Autofill on load if vehicle is selected and not restoring old() values
