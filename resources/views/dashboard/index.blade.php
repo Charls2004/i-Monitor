@@ -455,15 +455,13 @@
                 </div>
             </div>
 
-            {{-- Pending Maint Card (Orange/Amber border & Wrench icon) --}}
+            {{-- Registration & Insurance Cost Card --}}
             <div class="dashboard-stat-card dashboard-stat-card--orange bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Pending Maint.">Pending Maint.</span>
+                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Total registration and insurance cost">Reg. &amp; Ins. Cost</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $pendingMaintenances->count() }}</span>
+                    <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">&#8369;{{ number_format(collect($registryCostBreakdown)->sum('amount'), 2) }}</span>
                     <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
-                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-                        </svg>
+                        <span class="text-xl font-bold" aria-hidden="true">&#8369;</span>
                     </span>
                 </div>
             </div>
