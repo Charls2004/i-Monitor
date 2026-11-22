@@ -100,6 +100,78 @@ class FuelManagementTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_admin_recording_is_approved_and_visible_in_the_fuel_staff_queue(): void
+    {
+        $fuelStaff = $this->createFuelStaff();
+        $admin = $this->createAdmin();
+        $vehicle = Vehicle::factory()->create(['plate_number' => 'ADMIN-FUEL-01']);
+
+        FuelStaffAsset::create([
+            'user_id' => $fuelStaff->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'assigned_by_user_id' => $admin->user_id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('fuel.records.create'))
+            ->assertOk()
+            ->assertSee('ADMIN-FUEL-01');
+
+        $this->actingAs($admin)
+            ->post(route('fuel.records.store'), $this->fuelRecordPayload($vehicle))
+            ->assertRedirect(route('fuel.records.index'))
+            ->assertSessionHasNoErrors();
+
+        $record = FuelRecord::firstOrFail();
+        $this->assertSame('approved', $record->approval_status);
+        $this->assertSame($admin->user_id, $record->approved_by);
+
+        $this->actingAs($fuelStaff)
+            ->get(route('fuel.records.index'))
+            ->assertOk()
+            ->assertViewHas('records', fn ($records) => $records->contains('fuel_record_id', $record->fuel_record_id))
+            ->assertSee('ADMIN-FUEL-01');
+    }
+
+    public function test_admin_can_complete_a_pending_fuel_record_for_fuel_staff(): void
+    {
+        $fuelStaff = $this->createFuelStaff();
+        $admin = $this->createAdmin();
+        $vehicle = Vehicle::factory()->create(['plate_number' => 'ADMIN-APPROVE-01']);
+
+        FuelStaffAsset::create([
+            'user_id' => $fuelStaff->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'assigned_by_user_id' => $admin->user_id,
+        ]);
+
+        $record = FuelRecord::create([
+            'user_id' => $fuelStaff->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'record_year' => 2026,
+            'record_month' => 11,
+            'transaction_date' => '2026-11-22',
+            'liters' => 10,
+            'expense_amount' => 600,
+            'approval_status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('fuel.records.approve', $record))
+            ->assertRedirect(route('fuel.records.index'));
+
+        $this->assertDatabaseHas('fuel_records', [
+            'fuel_record_id' => $record->fuel_record_id,
+            'approval_status' => 'approved',
+            'approved_by' => $admin->user_id,
+        ]);
+
+        $this->actingAs($fuelStaff)
+            ->get(route('fuel.records.index'))
+            ->assertOk()
+            ->assertViewHas('records', fn ($records) => $records->contains('fuel_record_id', $record->fuel_record_id));
+    }
+
     public function test_fuel_staff_updating_a_record_is_recorded_as_approver(): void
     {
         $fuelStaff = $this->createFuelStaff();

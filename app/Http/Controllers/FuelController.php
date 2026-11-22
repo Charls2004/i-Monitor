@@ -11,6 +11,12 @@ abstract class FuelController extends Controller
 {
     protected function managedVehicleIds(Request $request): array
     {
+        if ($request->user()->hasRole('admin')) {
+            return Vehicle::has('managingFuelStaff')
+                ->pluck('vehicles.vehicle_id')
+                ->all();
+        }
+
         if ($request->user()->hasRole('driver')) {
             return Vehicle::has('managingFuelStaff')
                 ->pluck('vehicles.vehicle_id')

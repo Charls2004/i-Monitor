@@ -123,7 +123,7 @@ class FuelRecordController extends FuelController
                 ->sortBy(fn ($v) => $v->fuel_identifier)
                 ->values();
         } else {
-            $managedVehicles = $user->managedFuelAssets()
+            $managedVehicles = $this->managedVehiclesQuery($request)
                 ->get()
                 ->sortBy(fn ($v) => $v->fuel_identifier)
                 ->values();
@@ -158,7 +158,7 @@ class FuelRecordController extends FuelController
             abort(403, 'Unauthorized action.');
         }
 
-        $managedVehicles = $request->user()->managedFuelAssets()->get();
+        $managedVehicles = $this->managedVehiclesQuery($request)->get();
 
         // Prefill withdrawal slip fields if coming from Withdrawal Slip page
         $wsPrefill = [];
@@ -285,8 +285,8 @@ class FuelRecordController extends FuelController
                 'expense_amount' => $validated['expense_amount'],
                 'notes' => $validated['notes'] ?? null,
                 'user_id' => $request->user()->user_id,
-                'approval_status' => $request->user()->hasRole('fuel_staff') ? 'approved' : 'pending',
-                'approved_by' => $request->user()->hasRole('fuel_staff')
+                'approval_status' => $request->user()->hasAnyRole(['admin', 'fuel_staff']) ? 'approved' : 'pending',
+                'approved_by' => $request->user()->hasAnyRole(['admin', 'fuel_staff'])
                     ? $request->user()->user_id
                     : null,
                 'slip_id' => $sourceSlip?->getKey(),
@@ -324,7 +324,7 @@ class FuelRecordController extends FuelController
             abort_if($fuelRecord->isPending() || $fuelRecord->isApproved(), 403, 'You cannot edit this record as it is pending or approved.');
             $managedVehicles = \App\Models\Vehicle::has('managingFuelStaff')->get();
         } else {
-            $managedVehicles = $request->user()->managedFuelAssets()->get();
+            $managedVehicles = $this->managedVehiclesQuery($request)->get();
         }
         $fuelRecord->load(['receipt', 'withdrawalSlip', 'tripTicket', 'documents']);
 
@@ -379,8 +379,8 @@ class FuelRecordController extends FuelController
             'liters' => $validated['liters'],
             'expense_amount' => $validated['expense_amount'],
             'notes' => $validated['notes'] ?? null,
-            'approval_status' => $request->user()->hasRole('fuel_staff') ? 'approved' : 'pending',
-            'approved_by' => $request->user()->hasRole('fuel_staff')
+            'approval_status' => $request->user()->hasAnyRole(['admin', 'fuel_staff']) ? 'approved' : 'pending',
+            'approved_by' => $request->user()->hasAnyRole(['admin', 'fuel_staff'])
                 ? $request->user()->user_id
                 : null,
             'approval_feedback' => null, // reset feedback on resubmit
@@ -395,8 +395,8 @@ class FuelRecordController extends FuelController
 
     public function approve(Request $request, FuelRecord $fuelRecord)
     {
-        // Fuel staff can approve pending records
-        abort_unless($request->user()->hasRole('fuel_staff'), 403);
+        // Fuel Staff and Admin share the operational queue.
+        abort_unless($request->user()->hasAnyRole(['admin', 'fuel_staff']), 403);
         $this->ensureManagesVehicle($request, $fuelRecord->vehicle_id);
 
         $fuelRecord->update([
@@ -410,8 +410,8 @@ class FuelRecordController extends FuelController
 
     public function decline(Request $request, FuelRecord $fuelRecord)
     {
-        // Fuel staff can decline pending records
-        abort_unless($request->user()->hasRole('fuel_staff'), 403);
+        // Fuel Staff and Admin share the operational queue.
+        abort_unless($request->user()->hasAnyRole(['admin', 'fuel_staff']), 403);
         $this->ensureManagesVehicle($request, $fuelRecord->vehicle_id);
 
         $request->validate(['feedback' => 'required|string|max:1000']);

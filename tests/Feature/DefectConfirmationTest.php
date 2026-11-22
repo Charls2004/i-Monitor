@@ -176,6 +176,14 @@ class DefectConfirmationTest extends TestCase
             ->assertSee($createdReport->ref_number)
             ->assertSee('Brake pads')
             ->assertSee('title="Job order download"', false);
+        if ($role === 'admin') {
+            $maintenanceStaff = User::factory()->create(['role' => 'staff2', 'is_active' => true]);
+            $this->actingAs($maintenanceStaff)
+                ->get(route('maintenance.index', ['sort' => 'unpaid']))
+                ->assertOk()
+                ->assertSee($createdReport->ref_number)
+                ->assertSee('Brake pads');
+        }
         $this->get(route('maintenance.defect-requests'))
             ->assertOk()
             ->assertViewHas('activeRequests', fn ($reports) => $reports->isEmpty());

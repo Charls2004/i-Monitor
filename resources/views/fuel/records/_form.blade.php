@@ -296,7 +296,7 @@
     </div>
 </form>
 
-@if($record->exists && auth()->user()->hasRole('fuel_staff') && $record->isPending())
+@if($record->exists && auth()->user()->hasAnyRole(['admin', 'fuel_staff']) && $record->isPending())
 <div class="mt-4 pt-4 border-t border-gray-200 flex justify-end items-center gap-3">
     <p class="text-sm text-gray-500 mr-auto">Review the details above. You can save changes if needed, then approve or decline.</p>
     

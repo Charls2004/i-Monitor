@@ -993,15 +993,6 @@ document.addEventListener('keydown', function(e) {
     {{-- ── Fuel Management ──────────────────────── --}}
     @if($role === 'admin')
     <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Fuel Management</p>
-    <a href="{{ route('fuel.assets.index') }}" class="{{ $navLink(request()->routeIs('fuel.assets.*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="3" y1="22" x2="15" y2="22"/>
-            <path d="M4 9h8"/>
-            <path d="M14 22V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v18"/>
-            <path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>
-        </svg>
-        Fuel Assets
-    </a>
     <a href="{{ route('fuel.records.index') }}" class="{{ $navLink(request()->routeIs('fuel.records.*')) }}">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
         Fuel Records
@@ -1012,10 +1003,6 @@ document.addEventListener('keydown', function(e) {
         @if(($sidebarCounts['withdrawal_slips'] ?? 0) > 0)
             <span class="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-slate-950" aria-label="{{ $sidebarCounts['withdrawal_slips'] }} pending withdrawal slips">{{ $sidebarCounts['withdrawal_slips'] > 99 ? '99+' : $sidebarCounts['withdrawal_slips'] }}</span>
         @endif
-    </a>
-    <a href="{{ route('fuel.reports.index') }}" class="{{ $navLink(request()->routeIs('fuel.reports.*')) }}">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-        Fuel Reports
     </a>
     @endif
 

@@ -100,6 +100,33 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->assertNull($vehicle->fresh()->fuel_service_category);
     }
 
+    public function test_admin_approval_is_visible_in_the_fuel_staff_approved_queue(): void
+    {
+        $admin = $this->user('admin');
+        $staff = $this->user('fuel_staff');
+        $driver = $this->user('driver', 'HR');
+        $slip = FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'ADMIN-WS-01',
+            'status' => 'pending_staff',
+        ]));
+
+        $this->actingAs($admin)
+            ->patch(route('fuel.withdrawal-slip.approve', $slip))
+            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+
+        $this->assertSame('approved', $slip->fresh()->status);
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $admin->user_id,
+            'action' => 'withdrawal_slip_approve',
+        ]);
+
+        $this->actingAs($staff)
+            ->get(route('fuel.withdrawal-slip.approved'))
+            ->assertOk()
+            ->assertViewHas('approvedSlips', fn ($slips) => $slips->contains('fuel_withdrawal_slip_id', $slip->getKey()))
+            ->assertSee('ADMIN-WS-01');
+    }
+
     public function test_fuel_staff_withdrawal_list_counts_dedicated_approved_slips(): void
     {
         $staff = $this->user('fuel_staff');

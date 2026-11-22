@@ -183,7 +183,7 @@
                         <td class="px-3 py-3 text-right">
                             <div class="flex justify-end space-x-2">
                                 @php
-                                    $canEdit = auth()->user()->hasRole('fuel_staff') || $record->isDeclined();
+                                    $canEdit = auth()->user()->hasAnyRole(['admin', 'fuel_staff']) || $record->isDeclined();
                                 @endphp
                                 @if($canEdit)
                                 <a href="{{ route('fuel.records.edit', $record) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit and Upload" aria-label="Edit and upload">
@@ -191,7 +191,7 @@
                                 </a>
                                 @endif
                                 
-                                @if(auth()->user()->hasAnyRole(['fuel_staff', 'department_head']) || (auth()->user()->hasRole('driver') && !$record->isApproved() && !$record->isPending()))
+                                @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff', 'department_head']) || (auth()->user()->hasRole('driver') && !$record->isApproved() && !$record->isPending()))
                                 <form method="POST" action="{{ route('fuel.records.archive', $record) }}" class="inline-block confirm-action"
                                       data-confirm-title="Archive this report?"
                                       data-confirm-message="You can find it later under Archived."

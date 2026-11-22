@@ -90,7 +90,7 @@ class WithdrawalSlipController extends FuelController
                 ->orderBy('plate_number')
                 ->get();
         } else {
-            $managedAssets = $user->managedFuelAssets()
+            $managedAssets = $this->managedVehiclesQuery($request)
                 ->get()
                 ->sortBy(fn ($v) => $v->fuel_identifier)
                 ->values();
