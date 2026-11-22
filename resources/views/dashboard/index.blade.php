@@ -450,7 +450,7 @@
                 <div class="mt-3 flex items-center justify-between">
                     <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">₱{{ number_format($paidMaintenanceTotal, 2) }}</span>
                     <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
-                        <span class="text-xl font-bold" aria-hidden="true">₱</span>
+                        <x-icon name="maintenance" size="stat" stroke-linecap="round" stroke-linejoin="round" />
                     </span>
                 </div>
             </div>
@@ -461,7 +461,7 @@
                 <div class="mt-3 flex items-center justify-between">
                     <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">&#8369;{{ number_format(collect($registryCostBreakdown)->sum('amount'), 2) }}</span>
                     <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
-                        <span class="text-xl font-bold" aria-hidden="true">&#8369;</span>
+                        <x-icon name="document" size="stat" />
                     </span>
                 </div>
             </div>
