@@ -105,6 +105,9 @@
     color: #6b7280;
     white-space: nowrap;
 }
+.ws-slip-table.sticky-table__table > thead > tr > th {
+    color: #fff;
+}
 .ws-slip-table td {
     padding: 0.65rem 0.7rem;
     border-bottom: 1px solid #f3f4f6;
