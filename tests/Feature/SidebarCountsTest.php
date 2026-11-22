@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\FuelWithdrawalSlip;
+use App\Models\FuelStaffAsset;
 use App\Models\Maintenance;
 use App\Models\User;
 use App\Models\DefectReport;
@@ -166,6 +167,37 @@ class SidebarCountsTest extends TestCase
             ->assertOk()
             ->assertSee('100 pending maintenance requests')
             ->assertSee('99+');
+    }
+
+    public function test_fuel_staff_sidebar_counts_uncategorized_managed_assets(): void
+    {
+        $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'department' => 'GSO']);
+        $uncategorized = Vehicle::factory()->create([
+            'status' => 'serviceable',
+            'fuel_service_category' => null,
+        ]);
+        $categorized = Vehicle::factory()->create([
+            'status' => 'serviceable',
+            'fuel_service_category' => 'Fire Truck',
+        ]);
+        $archived = Vehicle::factory()->create([
+            'status' => 'unserviceable',
+            'fuel_service_category' => null,
+        ]);
+
+        foreach ([$uncategorized, $categorized, $archived] as $vehicle) {
+            FuelStaffAsset::create([
+                'user_id' => $fuelStaff->user_id,
+                'vehicle_id' => $vehicle->vehicle_id,
+                'assigned_by_user_id' => $fuelStaff->user_id,
+            ]);
+        }
+
+        $this->actingAs($fuelStaff)
+            ->get(route('fuel.assets.index'))
+            ->assertOk()
+            ->assertSee('1 uncategorized managed assets')
+            ->assertDontSee('3 uncategorized managed assets');
     }
 
     public function test_model_events_invalidate_cached_counts(): void

@@ -41,10 +41,15 @@ class AppServiceProvider extends ServiceProvider
         Maintenance::observe(SidebarCountsCacheObserver::class);
 
         View::composer('layouts.app', function ($view): void {
-            $view->with(
-                'sidebarCounts',
-                auth()->check() ? app(SidebarCounts::class)->forUser(auth()->user()) : ['maintenance' => 0, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 0],
-            );
+            $counts = ['maintenance' => 0, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 0, 'uncategorized_assets' => 0];
+
+            if (auth()->check()) {
+                $sidebarCounts = app(SidebarCounts::class);
+                $counts = $sidebarCounts->forUser(auth()->user());
+                $counts['uncategorized_assets'] = $sidebarCounts->uncategorizedFuelAssetsCount(auth()->user());
+            }
+
+            $view->with('sidebarCounts', $counts);
         });
 
         Mail::extend('mailjet', function (array $config = []) {

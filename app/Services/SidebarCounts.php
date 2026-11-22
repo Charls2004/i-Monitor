@@ -88,6 +88,21 @@ class SidebarCounts
         return $counts;
     }
 
+    public function uncategorizedFuelAssetsCount(User $user): int
+    {
+        if ($user->currentRole() !== 'fuel_staff') {
+            return 0;
+        }
+
+        return $user->managedFuelAssets()
+            ->where('status', 'serviceable')
+            ->where(function (Builder $query): void {
+                $query->whereNull('fuel_service_category')
+                    ->orWhere('fuel_service_category', '');
+            })
+            ->count();
+    }
+
     public function actionableWithdrawalSlipsQuery(User $user): Builder
     {
         $role = $user->currentRole();
