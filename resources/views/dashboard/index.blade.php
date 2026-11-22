@@ -537,16 +537,13 @@
         </div>
     </div>
 
-    {{-- Row 2: Urgent Compliance Items (2 cols) + Recent Activity Feed (1 col) --}}
+    {{-- Row 2: Expiring Vehicle Documents (2 cols) + Recent Activity Feed (1 col) --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 items-stretch">
-        {{-- Urgent Items Panel (2 cols) --}}
+        {{-- Expiring Vehicle Documents Panel (2 cols) --}}
         <div class="lg:col-span-2">
             <div class="bg-[#FFFBEB] border border-black rounded-xl shadow-sm overflow-hidden h-full">
                 <div class="px-5 py-4 flex items-center justify-between navy-card-header">
-                    <div class="flex items-center space-x-2">
-                        <h3 class="text-sm font-bold text-white">Urgent Compliance Items</h3>
-                        <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-amber-400 text-slate-950 rounded-full">Requires Scanning</span>
-                    </div>
+                    <h3 class="text-sm font-bold text-white">Expiring Vehicle Documents</h3>
                     <a href="{{ route('vehicle-documents.index') }}" class="dashboard-view-all-btn">View All Documents &rarr;</a>
                 </div>
 
