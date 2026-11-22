@@ -103,6 +103,27 @@ body.im-profile-page main {
     margin-top: 0.875rem;
 }
 
+.vehicle-profile__details {
+    margin-top: 0.75rem;
+}
+
+.vehicle-profile__details--department {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.vehicle-profile__registration-numbers {
+    min-width: 0;
+}
+
+@media (max-width: 640px) {
+    .vehicle-profile__details--department {
+        grid-template-columns: 1fr;
+        gap: 0.25rem;
+    }
+}
+
 .vehicle-profile__docs-btn {
     display: inline-flex;
     align-items: center;

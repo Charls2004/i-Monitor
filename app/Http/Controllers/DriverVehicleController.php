@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Document;
 use App\Models\DriverVehicleAssignment;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\User;
@@ -36,27 +35,11 @@ class DriverVehicleController extends Controller
             'You can only view vehicles assigned to your department.'
         );
 
-        $vehicle->load(['registrations', 'insurances', 'maintenances.parts', 'documents']);
-        $maintenanceIds = $vehicle->maintenances->pluck('maintenance_id');
-        $profileDocuments = Document::where(function ($query) use ($vehicle, $maintenanceIds) {
-                $query->where('vehicle_id', $vehicle->vehicle_id);
-                if ($maintenanceIds->isNotEmpty()) {
-                    $query->orWhereIn('maintenance_id', $maintenanceIds);
-                }
-            })
-            ->orderByDesc('updated_at')
-            ->orderByDesc('created_at')
-            ->orderByDesc('document_id')
-            ->get()
-            ->groupBy('document_type')
-            ->map(fn ($group) => $group->first())
-            ->reject(fn ($document) => $document->document_type === 'insurance_document')
-            ->sortByDesc(fn ($document) => $document->updated_at ?? $document->created_at)
-            ->values();
+        $vehicle->load(['registrations', 'latestRegistration', 'insurances', 'maintenances.parts']);
 
         $withdrawalSlips = $this->withdrawalSlipsForVehicle($vehicle);
 
-        return view('vehicles.show', compact('vehicle', 'profileDocuments', 'withdrawalSlips'));
+        return view('vehicles.show', compact('vehicle', 'withdrawalSlips'));
     }
 
     /**

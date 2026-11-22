@@ -14,21 +14,7 @@ class DocumentPolicy
         }
 
         if ($user->hasAnyRole(['driver', 'department_head'])) {
-            if ($document->document_type === 'insurance_document') {
-                return false;
-            }
-
-            $document->loadMissing(['vehicle', 'maintenance.vehicle']);
-            $vehicle = $document->vehicle ?: $document->maintenance?->vehicle;
-
-            if (! $vehicle || ! filled($user->department)) {
-                return false;
-            }
-
-            $department = mb_strtolower(trim($user->department));
-
-            return mb_strtolower(trim((string) $vehicle->department)) === $department
-                || mb_strtolower(trim((string) $vehicle->assigned_to)) === $department;
+            return false;
         }
 
         if (in_array($document->document_type, ['request_form', 'approved_receipt'], true)) {

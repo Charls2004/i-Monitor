@@ -102,25 +102,37 @@
                         <span class="maint-badge maint-badge--info">{{ $vehicle->insurances->count() }} policies</span>
                         <span class="maint-badge maint-badge--info">{{ $vehicle->maintenances->count() }} maintenance</span>
                     </div>
-                    <div class="vehicle-profile__hero-actions">
-                        <button type="button" id="openVehicleDocumentsModal" class="vehicle-profile__docs-btn">
-                            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                            View all documents
-                            <span class="vehicle-profile__docs-count">{{ $profileDocuments->count() + ($vehicle->image_url ? 1 : 0) }}</span>
-                        </button>
+                    @unless($isDepartmentViewer)
+                        <div class="vehicle-profile__hero-actions">
+                            <button type="button" id="openVehicleDocumentsModal" class="vehicle-profile__docs-btn">
+                                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                View all documents
+                                <span class="vehicle-profile__docs-count">{{ $profileDocuments->count() + ($vehicle->image_url ? 1 : 0) }}</span>
+                            </button>
+                        </div>
+                    @endunless
+                    <div class="vehicle-profile__details {{ $isDepartmentViewer ? 'vehicle-profile__details--department' : '' }}">
+                        <div>
+                            @if($vehicle->specifications)
+                                <p class="vehicle-profile__spec"><strong>Specifications:</strong> {{ $vehicle->specifications }}</p>
+                            @endif
+                            @if($vehicle->color)
+                                <p class="vehicle-profile__spec mt-1"><strong>Color:</strong> {{ $vehicle->color }}</p>
+                            @endif
+                            @if($vehicle->engine_number)
+                                <p class="vehicle-profile__spec mt-1"><strong>Engine No:</strong> {{ $vehicle->engine_number }}</p>
+                            @endif
+                            @if($vehicle->chassis_number)
+                                <p class="vehicle-profile__spec mt-1"><strong>{{ $vehicle->vehicle_type === 'floater' ? 'Serial No:' : 'Chassis No:' }}</strong> {{ $vehicle->chassis_number }}</p>
+                            @endif
+                        </div>
+                        @if($isDepartmentViewer)
+                            <div class="vehicle-profile__registration-numbers">
+                                <p class="vehicle-profile__spec"><strong>OR No:</strong> {{ $vehicle->latestRegistration?->or_number ?: '—' }}</p>
+                                <p class="vehicle-profile__spec mt-1"><strong>CR No:</strong> {{ $vehicle->latestRegistration?->cr_number ?: '—' }}</p>
+                            </div>
+                        @endif
                     </div>
-                    @if($vehicle->specifications)
-                        <p class="vehicle-profile__spec mt-3"><strong>Specifications:</strong> {{ $vehicle->specifications }}</p>
-                    @endif
-                    @if($vehicle->color)
-                        <p class="vehicle-profile__spec mt-1"><strong>Color:</strong> {{ $vehicle->color }}</p>
-                    @endif
-                    @if($vehicle->engine_number)
-                        <p class="vehicle-profile__spec mt-1"><strong>Engine No:</strong> {{ $vehicle->engine_number }}</p>
-                    @endif
-                    @if($vehicle->chassis_number)
-                        <p class="vehicle-profile__spec mt-1"><strong>{{ $vehicle->vehicle_type === 'floater' ? 'Serial No:' : 'Chassis No:' }}</strong> {{ $vehicle->chassis_number }}</p>
-                    @endif
                 </div>
 
                 @if($vehicle->qr_code_url && ! $isDepartmentViewer)
@@ -332,6 +344,7 @@
     </div>
 </div>
 
+@unless($isDepartmentViewer)
 <div id="vehicleDocumentsModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="vehicleDocumentsModalTitle">
     <div class="maint-modal__backdrop" id="vehicleDocumentsModalBackdrop"></div>
     <div class="maint-modal__panel vehicle-profile__docs-panel">
@@ -384,6 +397,7 @@
         </div>
     </div>
 </div>
+@endunless
 @endsection
 
 @section('scripts')
