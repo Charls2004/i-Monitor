@@ -2515,7 +2515,7 @@
 /* maint-table-card thead default: always navy */
 .maint-table-card thead tr th {
     background: #162d4a !important;
-    color: rgba(255,255,255,0.75) !important;
+    color: #fff !important;
     font-size: 0.6875rem !important;
     font-weight: 600;
     letter-spacing: 0.04em;
@@ -3109,6 +3109,7 @@ select.maint-field__input:focus {
     top: var(--sticky-table-title-height, 0px);
     z-index: 20;
     background: #162d4a !important;
+    color: #fff !important;
     background-clip: padding-box !important;
     box-shadow: inset 0 -1px 0 rgba(255,255,255,0.1), 0 2px 4px rgba(15,23,42,0.12);
 }

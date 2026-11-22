@@ -11,6 +11,22 @@
     .navy-card-header h2 {
         color: #ffffff !important;
     }
+    .navy-card-header .dashboard-view-all-btn {
+        margin-left: auto;
+        flex-shrink: 0;
+        padding: 0.25rem 0.625rem;
+        font-size: 11px;
+        font-weight: 600;
+        color: #ffffff !important;
+        white-space: nowrap;
+        border-radius: 9999px;
+        background: rgba(255,255,255,0.12);
+        transition: background-color 0.15s ease;
+    }
+    .navy-card-header .dashboard-view-all-btn:hover {
+        color: #ffffff !important;
+        background: rgba(255,255,255,0.2);
+    }
 </style>
 
 {{-- Top Bar Header: Navy (#0F1F3D / #1E3A5F) background --}}
@@ -152,7 +168,7 @@
                 <h3 class="text-sm font-bold text-white">{{ $isDriver ? 'My Assigned Vehicles' : 'Department Vehicles' }}</h3>
                 <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #3b82f6 !important; color: #ffffff !important;">{{ $managedAssets->count() }} Vehicles</span>
             </div>
-            <a href="{{ route('fuel.assets.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">Manage &rarr;</a>
+            <a href="{{ route('fuel.assets.index') }}" class="dashboard-view-all-btn">Manage &rarr;</a>
         </div>
         <div class="p-5 divide-y divide-slate-100">
             @forelse($managedAssets as $vehicle)
@@ -176,7 +192,7 @@
                 <h3 class="text-sm font-bold text-white">{{ $isDriver ? 'Recent My Requests' : 'Recent Department Requests' }}</h3>
                 <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #10b981 !important; color: #ffffff !important;">{{ count($recentRequests) }} Recent</span>
             </div>
-            <a href="{{ route('fuel.withdrawal-slip.index') }}" class="text-xs font-bold text-cyan-300 hover:text-white transition-colors">View All &rarr;</a>
+            <a href="{{ route('fuel.withdrawal-slip.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
