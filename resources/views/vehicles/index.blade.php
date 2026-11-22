@@ -1124,8 +1124,34 @@
         const orDocumentField         = document.getElementById('orDocumentField');
         const crDocumentField         = document.getElementById('crDocumentField');
 
-        const completenessChecks      = @json($vehicleCompletenessChecks ?? []);
-        const floaterExcludedKeys     = @json($vehicleCompletenessFloaterExcluded ?? []);
+        const completenessChecks = {
+            vehicle_type: { label: 'Vehicle category', group: 'Vehicle profile' },
+            file_no: { label: 'File number', group: 'Vehicle profile' },
+            specific_vehicle_type: { label: 'Specific vehicle type', group: 'Vehicle profile' },
+            plate_number: { label: 'Plate number', group: 'Vehicle profile' },
+            classification_model: { label: 'Classification / model', group: 'Vehicle profile' },
+            assigned_to: { label: 'Assigned to', group: 'Vehicle profile' },
+            status: { label: 'Status', group: 'Vehicle profile' },
+            engine_number: { label: 'Engine number', group: 'Specifications' },
+            chassis_number: { label: 'Chassis / serial number', group: 'Specifications' },
+            color: { label: 'Color', group: 'Specifications' },
+            vehicle_image: { label: 'Vehicle photo', group: 'Documents' },
+            or_number: { label: 'OR number', group: 'LTO registration' },
+            cr_number: { label: 'CR number', group: 'LTO registration' },
+            issue_date: { label: 'Issue date', group: 'LTO registration' },
+            expiry_date: { label: 'Due date', group: 'LTO registration' },
+            or_document: { label: 'Official Receipt (OR) upload', group: 'Documents' },
+            cr_document: { label: 'Certificate of Registration (CR) upload', group: 'Documents' },
+        };
+        const floaterExcludedKeys = [
+            'plate_number',
+            'or_number',
+            'cr_number',
+            'issue_date',
+            'expiry_date',
+            'or_document',
+            'cr_document',
+        ];
         const invalidRegistrationTokens = ['PENDING', 'N/A', 'NA', 'TBD'];
         const trackedFileFields = ['vehicle_image', 'or_document', 'cr_document', 'insurance_document'];
         const fileSelectionState = { vehicle_image: false, or_document: false, cr_document: false, insurance_document: false };
@@ -1410,17 +1436,18 @@
             
             const status = {
                 vehicle_type: Boolean(String(getValue('vehicle_type')).trim()),
+                file_no: Boolean(String(getValue('file_no')).trim()),
                 plate_number: Boolean(String(getValue('plate_number')).trim()) || isFloater,
-                vehicle_status: Boolean(String(getValue('vehicle_status')).trim()),
+                status: Boolean(String(getValue('status')).trim()),
                 specific_vehicle_type: Boolean(String(getValue('specific_vehicle_type')).trim()),
                 classification_model: Boolean(String(getValue('classification_model')).trim()),
                 assigned_to: Boolean(String(getValue('assigned_to')).trim()),
+                engine_number: Boolean(String(getValue('engine_number')).trim()),
+                chassis_number: Boolean(String(getValue('chassis_number')).trim()),
+                color: Boolean(String(getValue('color')).trim()),
                 vehicle_image: fileFieldComplete('vehicle_image'),
-                registration_number: isFloater
-                    ? true
-                    : (isValidRegistrationText(getValue('or_number')) || isValidRegistrationText(getValue('cr_number'))),
-                or_number: isFloater ? true : Boolean(String(getValue('or_number')).trim()),
-                cr_number: isFloater ? true : Boolean(String(getValue('cr_number')).trim()),
+                or_number: isFloater ? true : isValidRegistrationText(getValue('or_number')),
+                cr_number: isFloater ? true : isValidRegistrationText(getValue('cr_number')),
                 issue_date: isFloater ? true : Boolean(String(getValue('registration_issue_date')).trim()),
                 expiry_date: isFloater ? true : Boolean(String(getValue('registration_expiry_date')).trim()),
                 registration_issue_date: isFloater ? true : Boolean(String(getValue('registration_issue_date')).trim()),
