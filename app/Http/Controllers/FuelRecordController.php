@@ -39,7 +39,7 @@ class FuelRecordController extends FuelController
         $search = $request->input('search');
         $sort = $request->input('sort', 'newest');
 
-        $query = FuelRecord::with(['vehicle', 'documents', 'receipt'])
+        $query = FuelRecord::with(['vehicle', 'documents', 'receipt', 'sourceSlip', 'withdrawalSlip'])
             ->where('is_archived', $archived);
 
         if ($user->hasRole('driver')) {

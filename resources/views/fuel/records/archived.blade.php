@@ -142,6 +142,7 @@
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount (&#8369;)</th>
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Price/L</th>
                     <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Docs Status</th>
+                    <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Slip #</th>
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
             </thead>
@@ -168,6 +169,10 @@
                                 {{ $status }}
                             </span>
                         </td>
+                        <td class="px-3 py-3 text-sm text-center">
+                            @php $slipNumber = $record->sourceSlip?->slip_number ?? $record->withdrawalSlip?->slip_number; @endphp
+                            <span class="font-medium text-gray-700">{{ $slipNumber ? '#'.$slipNumber : '—' }}</span>
+                        </td>
                         <td class="px-3 py-3 text-right">
                             <div class="flex justify-end space-x-2">
                                 <form method="POST" action="{{ route('fuel.records.restore', $record) }}" class="inline-block confirm-action"
@@ -185,7 +190,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-6 py-8 text-sm text-gray-500 text-center">No archived fuel records found.</td></tr>
+                    <tr><td colspan="8" class="px-6 py-8 text-sm text-gray-500 text-center">No archived fuel records found.</td></tr>
                 @endforelse
             </tbody>
         </table>

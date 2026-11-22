@@ -149,9 +149,7 @@
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount (₱)</th>
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Price/L</th>
                     <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Docs Status</th>
-                    @unless(auth()->user()->hasRole('department_head'))
-                        <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Approval</th>
-                    @endunless
+                    <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Slip #</th>
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
             </thead>
@@ -169,7 +167,6 @@
                         <td class="px-3 py-3 text-sm text-right font-medium text-blue-600">{{ number_format($record->receipt_liters, 2) }} L</td>
                         <td class="px-3 py-3 text-sm text-right font-medium text-green-600">₱{{ number_format($record->receipt_amount, 2) }}</td>
                         <td class="px-3 py-3 text-sm text-right text-gray-600">₱{{ number_format($record->price_per_liter, 2) }}</td>
-                        @unless(auth()->user()->hasRole('department_head'))
                         <td class="px-3 py-3 text-sm text-center">
                             @php
                                 $status = $record->record_status;
@@ -179,21 +176,9 @@
                                 {{ $status }}
                             </span>
                         </td>
-                        @endunless
                         <td class="px-3 py-3 text-sm text-center">
-                            @php
-                                $appStatus = $record->approval_status ?? 'pending';
-                                $appClass = $appStatus === 'approved' ? 'bg-green-100 text-green-800' : 
-                                            ($appStatus === 'declined' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800');
-                            @endphp
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium {{ $appClass }} capitalize shadow-sm border {{ str_replace('bg-', 'border-', str_replace('-100', '-200', $appClass)) }}">
-                                {{ $appStatus }}
-                            </span>
-                            @if(auth()->user()->hasRole('fuel_staff') && $appStatus === 'pending')
-                            <div class="mt-1">
-                                <a href="{{ route('fuel.records.edit', $record) }}" class="text-[10px] text-blue-600 font-medium hover:underline">Review &rarr;</a>
-                            </div>
-                            @endif
+                            @php $slipNumber = $record->sourceSlip?->slip_number ?? $record->withdrawalSlip?->slip_number; @endphp
+                            <span class="font-medium text-gray-700">{{ $slipNumber ? '#'.$slipNumber : '—' }}</span>
                         </td>
                         <td class="px-3 py-3 text-right">
                             <div class="flex justify-end space-x-2">
@@ -221,7 +206,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="{{ auth()->user()->hasRole('department_head') ? 7 : 8 }}" class="px-6 py-8 text-sm text-gray-500 text-center">No fuel records match your filters.</td></tr>
+                    <tr><td colspan="8" class="px-6 py-8 text-sm text-gray-500 text-center">No fuel records match your filters.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -175,12 +175,20 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertSee('HR-100')
             ->assertSee('10.00 L')
             ->assertDontSee('>Approval<', false)
+            ->assertSee('>Slip #<', false)
+            ->assertSee('#'.$slip->slip_number)
             ->assertSee('Archive record');
 
         $this->actingAs($head)
             ->patch(route('fuel.records.archive', $record))
             ->assertRedirect();
         $this->assertTrue($record->fresh()->is_archived);
+
+        $this->actingAs($head)
+            ->get(route('fuel.records.archived'))
+            ->assertOk()
+            ->assertSee('>Slip #<', false)
+            ->assertSee('#'.$slip->slip_number);
     }
 
     public function test_decline_and_delete_release_slip_and_write_audit(): void
