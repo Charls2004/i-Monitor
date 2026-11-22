@@ -97,7 +97,7 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
         $sheet->mergeCells('A9:B9');
 
         $this->setText($sheet, 'A8', 'OFFICE/DEPARTMENT');
-        $this->setText($sheet, 'A9', 'DESCRIPTION/KIND');
+        $this->setText($sheet, 'A9', 'VEHICLE/PLATE');
         $department = trim((string) (
             $this->defect->department
             ?: $this->defect->reporter?->department
@@ -150,12 +150,6 @@ class JobOrderRequestExport implements FromArray, WithEvents, WithTitle
             "A{$recommendationTextEndRow}",
             'assets to have worn-out due to fair wear and tear.'
         );
-        $this->setText(
-            $sheet,
-            "A{$notesStartRow}",
-            (string) ($this->defect->additional_notes ?? '')
-        );
-
         $sheet->mergeCells("A{$signatureNameRow}:C{$signatureNameRow}");
         $sheet->mergeCells("A{$signatureTitleRow}:C{$signatureTitleRow}");
         $sheet->mergeCells("D{$approvedByRow}:E{$approvedByRow}");

@@ -43,6 +43,7 @@ class JobOrderRequestExportTest extends TestCase
         );
         $this->assertSame('EQUIPMENT, VEHICLES AND BUILDING OF THE LGU', $sheet->getCell('A6')->getValue());
         $this->assertSame('HR', $sheet->getCell('C8')->getValue());
+        $this->assertSame('VEHICLE/PLATE', $sheet->getCell('A9')->getValue());
         $this->assertSame('1101-00000679267', $sheet->getCell('C9')->getValue());
         $this->assertSame('October 16, 2026', Date::excelToDateTimeObject($sheet->getCell('E8')->getValue())->format('F j, Y'));
         $this->assertSame('DATE', $sheet->getCell('E9')->getValue());
@@ -114,7 +115,7 @@ class JobOrderRequestExportTest extends TestCase
         $this->assertSame(1234.5, $sheet->getCell('D31')->getValue());
         $this->assertGreaterThan(16, $sheet->getRowDimension(31)->getRowHeight());
         $this->assertSame('RECOMMENDATION:', $sheet->getCell('A32')->getValue());
-        $this->assertSame('Install the listed parts after inspection.', $sheet->getCell('A35')->getValue());
+        $this->assertNull($sheet->getCell('A35')->getValue());
         $this->assertSame('Recommended by:', $sheet->getCell('D37')->getValue());
         $this->assertSame('JUAN DELA CRUZ', $sheet->getCell('A39')->getValue());
         $this->assertSame('DRIVER', $sheet->getCell('A40')->getValue());
@@ -125,16 +126,22 @@ class JobOrderRequestExportTest extends TestCase
         $this->assertContains('A35:E36', array_values($sheet->getMergeCells()));
     }
 
-    public function test_it_uses_the_vehicle_plate_number_for_description_kind(): void
+    public function test_it_excludes_defect_descriptions_and_notes_but_identifies_the_vehicle(): void
     {
         $defect = $this->makeDefect(collect());
         $defect->description = 'Test update by DH';
+        $defect->additional_notes = 'Additional inspection note';
 
         $spreadsheet = $this->loadExport($defect);
         $sheet = $spreadsheet->getSheetByName('Job Order Request');
 
         $this->assertNotNull($sheet);
+        $this->assertSame('VEHICLE/PLATE', $sheet->getCell('A9')->getValue());
         $this->assertSame('1101-00000679267', $sheet->getCell('C9')->getValue());
+        $this->assertNull($sheet->getCell('A23')->getValue());
+        $exportedText = json_encode($sheet->toArray());
+        $this->assertStringNotContainsString('Test update by DH', $exportedText);
+        $this->assertStringNotContainsString('Additional inspection note', $exportedText);
     }
 
     public function test_revised_request_does_not_print_an_internal_revision_notice(): void
