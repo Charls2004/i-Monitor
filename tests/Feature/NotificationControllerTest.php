@@ -421,6 +421,61 @@ class NotificationControllerTest extends TestCase
         $this->assertTrue($notification->fresh()->is_read);
     }
 
+    public function test_fuel_staff_informational_notification_renders_emphasis_and_uses_check(): void
+    {
+        $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
+        $notification = Notification::create([
+            'user_id' => $fuelStaff->user_id,
+            'vehicle_id' => $this->vehicle1->vehicle_id,
+            'title' => 'Managed Asset Unserviceable',
+            'message' => 'Has been marked as <strong>unserviceable</strong> by <strong>Administrator</strong>.',
+            'expiry_type' => 'unserviceable',
+            'is_read' => false,
+        ]);
+
+        $response = $this->actingAs($fuelStaff)->get(route('notifications.index'));
+
+        $response->assertOk()
+            ->assertSee('<strong>unserviceable</strong>', false)
+            ->assertDontSee('&lt;strong&gt;unserviceable&lt;/strong&gt;', false)
+            ->assertSee('aria-label="Check notification"', false)
+            ->assertDontSee('aria-label="View withdrawal slip for approval"', false);
+
+        $this->actingAs($fuelStaff)
+            ->post(route('notifications.read', $notification))
+            ->assertRedirect();
+        $this->assertTrue($notification->fresh()->is_read);
+    }
+
+    public function test_fuel_staff_approval_notification_view_opens_the_withdrawal_slip(): void
+    {
+        $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $slip = $this->driverWithdrawalSlip($driver);
+        $slip->update(['status' => 'pending_staff']);
+
+        $notification = Notification::create([
+            'user_id' => $fuelStaff->user_id,
+            'fuel_withdrawal_slip_id' => $slip->fuel_withdrawal_slip_id,
+            'title' => 'Withdrawal Slip Approved by Department Head',
+            'message' => 'Withdrawal slip #0042 requires Fuel Staff approval.',
+            'expiry_type' => 'fuel_workflow',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($fuelStaff)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('aria-label="View withdrawal slip for approval"', false)
+            ->assertDontSee('aria-label="Check notification"', false);
+
+        $this->actingAs($fuelStaff)
+            ->post(route('notifications.read', $notification), ['follow' => 1])
+            ->assertRedirect(route('fuel.withdrawal-slip.review', $slip));
+
+        $this->assertTrue($notification->fresh()->is_read);
+    }
+
     private function driverDefect(User $driver): DefectReport
     {
         $vehicle = Vehicle::factory()->create(['department' => $driver->department]);

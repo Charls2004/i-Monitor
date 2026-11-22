@@ -311,6 +311,8 @@
                             $notificationVehicle = $notification->withdrawalSlip?->plate_number
                                 ?? ($notification->data['details']['vehicle'] ?? null)
                                 ?? $vehicleLabel($notification->vehicle);
+                            $requiresFuelStaffApproval = auth()->user()->hasAnyRole(['admin', 'fuel_staff'])
+                                && $notification->withdrawalSlip?->isPendingStaff();
                         @endphp
                         <td data-label="Vehicle" class="px-4 py-4 align-top">
                             <span class="text-sm font-semibold text-gray-900 break-words">{{ $notificationVehicle }}</span>
@@ -330,7 +332,7 @@
                                     @elseif(auth()->user()->hasRole('driver'))
                                         <div class="text-sm text-gray-600 mt-0.5 whitespace-normal break-words">@foreach($highlightNotificationMessage($notification) as $part)@if($part['bold'])<strong>{{ $part['text'] }}</strong>@else{{ $part['text'] }}@endif @endforeach</div>
                                     @else
-                                        <div class="text-sm text-gray-600 mt-0.5 whitespace-normal break-words">{{ $notification->message }}</div>
+                                        <div class="text-sm text-gray-600 mt-0.5 whitespace-normal break-words">{!! $formatNotificationMessage($notification->message) !!}</div>
                                     @endif
                             </div>
                         </td>
@@ -359,10 +361,18 @@
                                 @else
                                     <form method="POST" action="{{ route('notifications.read', $notification) }}" class="inline">
                                         @csrf
-                                        <button type="submit" class="maint-icon-btn maint-icon-btn--view maint-icon-btn--labeled" title="View notification" aria-label="View notification">
-                                            View
-                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-                                        </button>
+                                        @if($requiresFuelStaffApproval)
+                                            <input type="hidden" name="follow" value="1">
+                                            <button type="submit" class="maint-icon-btn maint-icon-btn--view maint-icon-btn--labeled" title="View withdrawal slip for approval" aria-label="View withdrawal slip for approval">
+                                                View
+                                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                            </button>
+                                        @else
+                                            <button type="submit" class="maint-icon-btn maint-icon-btn--read maint-icon-btn--labeled" title="Check notification" aria-label="Check notification">
+                                                Check
+                                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                            </button>
+                                        @endif
                                     </form>
                                 @endif
                             </div>

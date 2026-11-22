@@ -58,7 +58,7 @@ class NotificationController extends Controller
         if (Auth::user()->hasAnyRole(['staff2', 'admin', 'fuel_staff'])) {
             $notifications = Notification::where('user_id', Auth::id())
                 ->where('is_read', false)
-                ->with('vehicle')
+                ->with(['vehicle', 'withdrawalSlip'])
                 ->orderByDesc('created_at')
                 ->get();
 
@@ -156,9 +156,17 @@ class NotificationController extends Controller
             abort(403, 'Unauthorized');
         }
 
-        $redirectUrl = $request->boolean('follow')
-            ? $this->driverFeedbackUrl($notification)
-            : null;
+        $redirectUrl = null;
+        if ($request->boolean('follow')) {
+            $redirectUrl = $this->driverFeedbackUrl($notification);
+
+            $slip = $notification->withdrawalSlip;
+            if (! $redirectUrl
+                && auth()->user()->hasAnyRole(['admin', 'fuel_staff'])
+                && $slip?->isPendingStaff()) {
+                $redirectUrl = route('fuel.withdrawal-slip.review', $slip);
+            }
+        }
 
         $notification->is_read = true;
         $notification->save();
