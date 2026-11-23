@@ -373,9 +373,10 @@ class VehicleController extends Controller
             abort(404);
         }
 
-        $filename = preg_replace('/[^A-Za-z0-9_-]+/', '-', $vehicle->plate_number).'-qr.svg';
+        $identifier = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $vehicle->plate_number);
+        $filename = (trim($identifier, '-') ?: 'vehicle-'.$vehicle->vehicle_id).'-qr.png';
 
-        return Storage::disk('public')->download($vehicle->qr_code_path, $filename);
+        return Storage::disk('public')->download($vehicle->qr_code_path, $filename, ['Content-Type' => 'image/png']);
     }
 
     public function update(Request $request, Vehicle $vehicle)

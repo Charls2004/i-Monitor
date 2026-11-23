@@ -7,7 +7,7 @@ use Tests\TestCase;
 
 class QrCodePngGeneratorTest extends TestCase
 {
-    public function test_generate_returns_png_bytes_when_gd_is_unavailable(): void
+    public function test_generate_returns_png_bytes(): void
     {
         $png = QrCodePngGenerator::generate('test-content', 100, 2);
 

@@ -6,6 +6,7 @@ use App\Models\Registration;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class VehicleControllerTest extends TestCase
@@ -83,6 +84,26 @@ class VehicleControllerTest extends TestCase
 
         $this->actingAs($this->staff2User)->get($profile)->assertForbidden();
         $this->actingAs($this->staff2User)->get($qrDownload)->assertForbidden();
+    }
+
+    public function test_download_replaces_an_existing_svg_with_a_printable_png(): void
+    {
+        $disk = Storage::fake('public');
+        $oldPath = 'qrcodes/legacy.svg';
+        $disk->put($oldPath, '<svg></svg>');
+        $this->serviceableVehicle->update(['qr_code_path' => $oldPath]);
+
+        $response = $this->actingAs($this->adminUser)
+            ->get(route('vehicle.qr.download', $this->serviceableVehicle))
+            ->assertOk()
+            ->assertDownload('ABC-123-qr.png')
+            ->assertHeader('Content-Type', 'image/png');
+
+        [$width, $height, $format] = getimagesizefromstring($response->streamedContent());
+        $this->assertSame(IMAGETYPE_PNG, $format);
+        $this->assertGreaterThanOrEqual(550, $width);
+        $this->assertGreaterThan($width, $height);
+        $disk->assertExists($this->serviceableVehicle->refresh()->qr_code_path);
     }
 
     public function test_authorized_user_can_access_vehicles_index_and_sees_only_active_vehicles()

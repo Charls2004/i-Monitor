@@ -7,7 +7,7 @@ use BaconQrCode\Encoder\Encoder;
 
 class QrCodePngGenerator
 {
-    public static function generate(string $content, int $size = 300, int $margin = 2): string
+    public static function generate(string $content, int $size = 300, int $margin = 2, ?string $label = null): string
     {
         $qrCode = Encoder::encode($content, ErrorCorrectionLevel::M());
         $matrix = $qrCode->getMatrix();
@@ -16,10 +16,12 @@ class QrCodePngGenerator
         $imageSize = ($matrixSize + (2 * $margin)) * $moduleSize;
 
         if (function_exists('imagecreatetruecolor')) {
-            $image = imagecreatetruecolor($imageSize, $imageSize);
+            $labelHeight = $label === null ? 0 : (int) round($imageSize / 6);
+            $height = $imageSize + $labelHeight;
+            $image = imagecreatetruecolor($imageSize, $height);
             $white = imagecolorallocate($image, 255, 255, 255);
             $black = imagecolorallocate($image, 0, 0, 0);
-            imagefilledrectangle($image, 0, 0, $imageSize, $imageSize, $white);
+            imagefill($image, 0, 0, $white);
 
             for ($y = 0; $y < $matrixSize; $y++) {
                 for ($x = 0; $x < $matrixSize; $x++) {
@@ -38,6 +40,26 @@ class QrCodePngGenerator
                 }
             }
 
+            if ($label !== null && $label !== '') {
+                $font = 5;
+                $textWidth = imagefontwidth($font) * strlen($label);
+                $textHeight = imagefontheight($font);
+                $text = imagecreatetruecolor($textWidth, $textHeight);
+                imagefill($text, 0, 0, $white);
+                imagestring($text, $font, 0, 0, $label, $black);
+
+                $scale = min($imageSize * 0.9 / $textWidth, $labelHeight / 2 / $textHeight);
+                $width = max(1, (int) floor($textWidth * $scale));
+                $height = max(1, (int) floor($textHeight * $scale));
+                imagecopyresampled(
+                    $image, $text, intdiv($imageSize - $width, 2),
+                    $imageSize + intdiv($labelHeight - $height, 2),
+                    0, 0, $width, $height, $textWidth, $textHeight
+                );
+                imagedestroy($text);
+            }
+
+            imageresolution($image, 300);
             ob_start();
             imagepng($image);
             $png = ob_get_clean();
@@ -46,11 +68,6 @@ class QrCodePngGenerator
             return $png;
         }
 
-        return self::generateFallbackPng($content, $size, $margin);
-    }
-
-    private static function generateFallbackPng(string $content, int $size, int $margin): string
-    {
-        return base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAAIAAgABAA0sR0AAAAAElFTkSuQmCC');
+        throw new \RuntimeException('The PHP GD extension is required to generate QR code PNGs.');
     }
 }
