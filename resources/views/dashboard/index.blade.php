@@ -705,7 +705,7 @@
 
         {{-- Recent Activity Feed (1 col) --}}
         <div class="lg:col-span-1">
-            <div class="bg-[#EFF6FF] border border-black rounded-xl shadow-sm overflow-hidden h-full flex flex-col">
+            <div class="bg-white border border-black rounded-xl shadow-sm overflow-hidden h-full flex flex-col">
                 <div class="px-5 py-4 flex items-center justify-between navy-card-header">
                     <h3 class="text-sm font-bold text-white">Recent Activity Feed</h3>
                     <a href="{{ route('activity-logs.index') }}" class="dashboard-view-all-btn">View All Activity &rarr;</a>
@@ -1261,7 +1261,7 @@
     {{-- Compliance Documents — 2 col grid --}}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         {{-- Expiring Registrations Panel --}}
-        <div class="bg-[#FFFBEB] border border-amber-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
             <div class="px-5 py-4 flex items-center justify-between navy-card-header">
                 <div class="flex items-center gap-2">
                     <h3 class="text-sm font-bold text-white">Expiring Registrations</h3>
@@ -1269,10 +1269,10 @@
                 </div>
                 <a href="{{ route('vehicle-documents.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
             </div>
-            <div class="divide-y divide-amber-100 dash-scroll-panel">
+            <div class="divide-y divide-slate-100 dash-scroll-panel">
                 @forelse($expiringRegistrations as $reg)
                     @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
-                    <div class="px-4 py-3 flex items-center justify-between hover:bg-amber-50/60 transition-colors">
+                    <div class="px-4 py-3 flex items-center justify-between hover:bg-slate-50 transition-colors">
                         <div>
                             <p class="text-xs font-semibold text-slate-900 truncate max-w-[160px]">{{ $reg->vehicle->vehicle_display_identifier ?? 'N/A' }}</p>
                             <p class="text-[11px] text-slate-500">Exp: {{ \Carbon\Carbon::parse($reg->expiry_date)->format('M d, Y') }}</p>
@@ -1298,7 +1298,7 @@
         </div>
 
         {{-- Expiring Insurances Panel --}}
-        <div class="bg-[#FFFBEB] border border-amber-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
             <div class="px-5 py-4 flex items-center justify-between navy-card-header">
                 <div class="flex items-center gap-2">
                     <h3 class="text-sm font-bold text-white">Expiring Insurances</h3>
@@ -1306,10 +1306,10 @@
                 </div>
                 <a href="{{ route('vehicle-documents.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
             </div>
-            <div class="divide-y divide-amber-100 dash-scroll-panel">
+            <div class="divide-y divide-slate-100 dash-scroll-panel">
                 @forelse($expiringInsurances as $ins)
                     @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp
-                    <div class="px-4 py-3 flex items-center justify-between hover:bg-amber-50/60 transition-colors">
+                    <div class="px-4 py-3 flex items-center justify-between hover:bg-slate-50 transition-colors">
                         <div>
                             <p class="text-xs font-semibold text-slate-900 truncate max-w-[160px]">{{ $ins->vehicle->vehicle_display_identifier ?? 'N/A' }}</p>
                             <p class="text-[11px] text-slate-500">Exp: {{ \Carbon\Carbon::parse($ins->expiry_date)->format('M d, Y') }}</p>

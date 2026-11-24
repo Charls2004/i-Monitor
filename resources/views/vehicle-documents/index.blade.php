@@ -310,8 +310,9 @@
                                     @if($files->isNotEmpty())
                                         <div class="maint-row-actions justify-start mt-1">
                                             @foreach ($files as $file)
-                                                <a href="{{ $file->file_url }}" target="_blank" rel="noopener" class="maint-icon-btn maint-icon-btn--doc" title="View {{ $file->label }}" aria-label="View {{ $file->label }}">
+                                                <a href="{{ $file->file_url }}" target="_blank" rel="noopener" class="maint-icon-btn maint-icon-btn--doc maint-icon-btn--labeled" title="View {{ $file->label }}" aria-label="View {{ $file->label }}">
                                                     @include('partials.action-icons', ['name' => 'doc'])
+                                                    <span>{{ ['or_document' => 'OR', 'cr_document' => 'CR', 'insurance_document' => 'Insurance'][$file->document_type] ?? $file->label }}</span>
                                                 </a>
                                             @endforeach
                                         </div>
