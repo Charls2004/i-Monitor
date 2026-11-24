@@ -1,6 +1,24 @@
 @extends('layouts.app')
 @section('title', 'Maintenance')
 
+@section('page_css')
+<style>
+    .im-page-header #openStaffDefectModalBtn,
+    .im-page-action-row .maint-search-btn {
+        background: #1e3a5f !important;
+        border-color: #1e3a5f !important;
+        color: #fff !important;
+        box-shadow: 0 2px 8px rgba(30, 58, 95, 0.22) !important;
+    }
+
+    .im-page-header #openStaffDefectModalBtn:hover,
+    .im-page-action-row .maint-search-btn:hover {
+        background: #294c75 !important;
+        border-color: #294c75 !important;
+    }
+</style>
+@endsection
+
 @section('content')
 @if($errors->any())
     <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
