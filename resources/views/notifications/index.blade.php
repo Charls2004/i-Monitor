@@ -55,22 +55,85 @@
         overflow: visible;
     }
 
-    .reminder-controls select {
-        min-width: 10rem;
-        border: 2px solid #cbd5e1;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-        transition: border-color 160ms ease, box-shadow 160ms ease;
+    .reminder-controls { position: relative; z-index: 10; }
+    .reminder-dropdown {
+        position: relative;
+        width: 220px;
+        max-width: 100%;
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 13px;
     }
-
-    .reminder-controls select:hover {
-        border-color: #60a5fa;
+    .reminder-dropdown__label {
+        display: block;
+        margin-bottom: 4px;
+        color: #2c4268;
+        font-size: 12px;
+        font-weight: 500;
     }
-
-    .reminder-controls select:focus {
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    .reminder-dropdown__button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        height: 38px;
+        padding: 0 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+        color: #0f1f3d;
+        font-family: inherit;
+        font-size: 13px;
+        text-align: left;
+        cursor: pointer;
+    }
+    .reminder-dropdown__button:focus,
+    .reminder-dropdown.is-open .reminder-dropdown__button {
+        border-color: #0f1f3d;
+        box-shadow: 0 0 0 3px rgba(15, 31, 61, .12);
         outline: none;
     }
+    .reminder-dropdown__chevron { flex: none; transition: transform 160ms ease; }
+    .reminder-dropdown.is-open .reminder-dropdown__chevron { transform: rotate(180deg); }
+    .reminder-dropdown__list {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        z-index: 30;
+        width: 100%;
+        max-height: min(300px, 50vh);
+        overflow-y: auto;
+        padding: 4px;
+        border: 1px solid #e5eaf0;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 10px 24px rgba(15, 31, 61, .14);
+    }
+    .reminder-dropdown__list[hidden] { display: none; }
+    .reminder-dropdown.is-flipped .reminder-dropdown__list { top: auto; bottom: calc(100% + 6px); }
+    .reminder-dropdown__option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 7px;
+        background: #fff;
+        color: #1f2937;
+        font-family: inherit;
+        font-size: 13px;
+        text-align: left;
+        cursor: pointer;
+    }
+    .reminder-dropdown__option:hover,
+    .reminder-dropdown__option:focus { background: #f1f5f9; outline: none; }
+    .reminder-dropdown__option.is-selected { background: #e9eef6; color: #0f1f3d; font-weight: 600; }
+    .reminder-dropdown__option.is-selected:hover,
+    .reminder-dropdown__option.is-selected:focus { background: #f1f5f9; }
+    .reminder-dropdown__check { flex: none; visibility: hidden; }
+    .reminder-dropdown__option.is-selected .reminder-dropdown__check { visibility: visible; }
 
     .notification-feed-scroll {
         overflow-x: hidden !important;
@@ -235,10 +298,11 @@
      */
     $daysLeftBadge = function ($due_date) {
         if (!$due_date) return '<span class="text-gray-400">—</span>';
-        $days = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($due_date)->startOfDay(), false);
-        if ($days > 0)  return '<span class="text-orange-600 font-semibold">' . (int)$days . ' ' . \Illuminate\Support\Str::plural('day', (int)$days) . ' left</span>';
-        if ($days == 0) return '<span class="text-red-600 font-bold">Due today</span>';
-        return '<span class="text-red-600 font-bold">' . abs((int)$days) . ' ' . \Illuminate\Support\Str::plural('day', abs((int)$days)) . ' overdue</span>';
+        $days = (int) \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($due_date)->startOfDay(), false);
+        if ($days < 0) return '<span class="text-red-800 font-semibold">' . abs($days) . ' ' . \Illuminate\Support\Str::plural('day', abs($days)) . ' overdue</span>';
+        if ($days === 0) return '<span class="text-red-800 font-semibold">Due today</span>';
+        $color = $days <= 7 ? 'text-orange-600' : 'text-black';
+        return '<span class="' . $color . ' font-semibold">' . $days . ' ' . \Illuminate\Support\Str::plural('day', $days) . ' left</span>';
     };
 
     $highlightNotificationMessage = function ($notification) use ($vehicleLabel) {
@@ -395,23 +459,26 @@
 @elseif(auth()->user()->hasRole('staff1'))
 
 <div class="reminder-controls flex flex-wrap items-end gap-3 rounded-xl border-2 border-blue-200 bg-white px-4 py-3 shadow-sm">
-    <label class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-        <span class="mb-1 block">Sort</span>
-        <select id="reminder-sort" class="rounded-lg bg-white px-3 py-2 text-sm font-medium text-gray-700">
-            <option value="expiry_asc">Most overdue / soonest</option>
-            <option value="expiry_desc">Expiry date: latest first</option>
-            <option value="status_overdue">Status: overdue first</option>
-            <option value="status_upcoming">Status: upcoming first</option>
-        </select>
-    </label>
-    <label class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-        <span class="mb-1 block">Show</span>
-        <select id="reminder-filter" class="rounded-lg bg-white px-3 py-2 text-sm font-medium text-gray-700">
-            <option value="all">All</option>
-            <option value="overdue">Overdue</option>
-            <option value="upcoming">Expiring soon</option>
-        </select>
-    </label>
+    @include('notifications._reminder_dropdown', [
+        'controlId' => 'reminder-sort',
+        'label' => 'Sort by',
+        'selectedValue' => 'expiry_asc',
+        'options' => [
+            ['value' => 'expiry_asc', 'label' => 'Most urgent first'],
+            ['value' => 'expiry_desc', 'label' => 'Least urgent first'],
+            ['value' => 'vehicle_asc', 'label' => 'Vehicle: A to Z'],
+        ],
+    ])
+    @include('notifications._reminder_dropdown', [
+        'controlId' => 'reminder-filter',
+        'label' => 'Show',
+        'selectedValue' => 'all',
+        'options' => [
+            ['value' => 'all', 'label' => 'All'],
+            ['value' => 'overdue', 'label' => 'Overdue'],
+            ['value' => 'upcoming', 'label' => 'Expiring soon'],
+        ],
+    ])
 </div>
 
 {{-- ===== REGISTRATION EXPIRATION BOX ===== --}}
@@ -427,7 +494,7 @@
                 <tr>
                     <th scope="col" class="vehicle-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
                     <th scope="col" class="expiry-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expiry Date</th>
-                    <th scope="col" class="time-left-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Left</th>
+                    <th scope="col" class="time-left-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Days Left</th>
                     <th scope="col" class="action-cell text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
                 </tr>
             </thead>
@@ -437,7 +504,7 @@
                         $registrationDue = \Carbon\Carbon::parse($notification->due_date)->toDateString();
                         $registrationStatus = \Carbon\Carbon::parse($notification->due_date)->startOfDay()->isAfter(now()->startOfDay()) ? 'upcoming' : 'overdue';
                     @endphp
-                    <tr class="hover:bg-gray-50 transition-colors" data-reminder-row data-expiry="{{ $registrationDue }}" data-status="{{ $registrationStatus }}">
+                    <tr class="hover:bg-gray-50 transition-colors" data-reminder-row data-expiry="{{ $registrationDue }}" data-status="{{ $registrationStatus }}" data-vehicle-label="{{ $vehicleLabel($notification->vehicle) }}">
                         <td data-label="Vehicle" class="vehicle-cell">
                             <span class="text-sm font-semibold text-gray-900 truncate block" title="{{ $vehicleLabel($notification->vehicle) }}">{{ $vehicleLabel($notification->vehicle) }}</span>
                         </td>
@@ -448,7 +515,7 @@
                                 <span class="text-gray-400">—</span>
                             @endif
                         </td>
-                        <td data-label="Time Left" class="time-left-cell text-sm">
+                        <td data-label="Days Left" class="time-left-cell text-sm">
                             {!! $daysLeftBadge($notification->due_date) !!}
                         </td>
                         <td data-label="Action" class="action-cell text-right">
@@ -492,7 +559,7 @@
                 <tr>
                     <th scope="col" class="vehicle-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
                     <th scope="col" class="expiry-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expiry Date</th>
-                    <th scope="col" class="time-left-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Left</th>
+                    <th scope="col" class="time-left-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Days Left</th>
                     <th scope="col" class="action-cell text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
                 </tr>
             </thead>
@@ -502,7 +569,7 @@
                         $insuranceDue = \Carbon\Carbon::parse($notification->due_date)->toDateString();
                         $insuranceStatus = \Carbon\Carbon::parse($notification->due_date)->startOfDay()->isAfter(now()->startOfDay()) ? 'upcoming' : 'overdue';
                     @endphp
-                    <tr class="hover:bg-gray-50 transition-colors" data-reminder-row data-expiry="{{ $insuranceDue }}" data-status="{{ $insuranceStatus }}">
+                    <tr class="hover:bg-gray-50 transition-colors" data-reminder-row data-expiry="{{ $insuranceDue }}" data-status="{{ $insuranceStatus }}" data-vehicle-label="{{ $vehicleLabel($notification->vehicle) }}">
                         <td data-label="Vehicle" class="vehicle-cell">
                             <span class="text-sm font-semibold text-gray-900 truncate block" title="{{ $vehicleLabel($notification->vehicle) }}">{{ $vehicleLabel($notification->vehicle) }}</span>
                         </td>
@@ -513,7 +580,7 @@
                                 <span class="text-gray-400">—</span>
                             @endif
                         </td>
-                        <td data-label="Time Left" class="time-left-cell text-sm">
+                        <td data-label="Days Left" class="time-left-cell text-sm">
                             {!! $daysLeftBadge($notification->due_date) !!}
                         </td>
                         <td data-label="Action" class="action-cell text-right">
@@ -559,7 +626,7 @@
                 <tr>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reminder</th>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Left</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Days Left</th>
                     <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
                 </tr>
             </thead>
@@ -583,7 +650,7 @@
                                 <span class="text-gray-400">—</span>
                             @endif
                         </td>
-                        <td data-label="Time Left" class="px-6 py-4 whitespace-nowrap text-sm">
+                        <td data-label="Days Left" class="px-6 py-4 whitespace-nowrap text-sm">
                             {!! $daysLeftBadge($notification->due_date) !!}
                         </td>
                         <td data-label="Action" class="px-6 py-4 whitespace-nowrap text-right">
@@ -684,6 +751,106 @@
         const sortControl = document.getElementById('reminder-sort');
         const filterControl = document.getElementById('reminder-filter');
 
+        const dropdowns = Array.from(document.querySelectorAll('[data-reminder-dropdown]'));
+        const optionsFor = (dropdown) => Array.from(dropdown.querySelectorAll('[role="option"]'));
+
+        const closeDropdown = (dropdown, returnFocus = false) => {
+            dropdown.classList.remove('is-open', 'is-flipped');
+            const list = dropdown.querySelector('[role="listbox"]');
+            list.hidden = true;
+            list.style.maxHeight = '';
+            const button = dropdown.querySelector('.reminder-dropdown__button');
+            button.setAttribute('aria-expanded', 'false');
+            if (returnFocus) button.focus();
+        };
+
+        const openDropdown = (dropdown, focusIndex) => {
+            dropdowns.forEach((other) => { if (other !== dropdown) closeDropdown(other); });
+            const options = optionsFor(dropdown);
+            const selectedIndex = options.findIndex((option) => option.getAttribute('aria-selected') === 'true');
+            dropdown.classList.add('is-open');
+            const list = dropdown.querySelector('[role="listbox"]');
+            list.hidden = false;
+            const bounds = dropdown.getBoundingClientRect();
+            const roomBelow = window.innerHeight - bounds.bottom;
+            const roomAbove = bounds.top;
+            const idealHeight = Math.min(300, window.innerHeight * 0.5, list.scrollHeight);
+            const flipped = roomBelow < idealHeight + 6 && roomAbove > roomBelow;
+            dropdown.classList.toggle('is-flipped', flipped);
+            list.style.maxHeight = `${Math.max(0, Math.min(300, Math.floor((flipped ? roomAbove : roomBelow) - 12)))}px`;
+            dropdown.querySelector('.reminder-dropdown__button').setAttribute('aria-expanded', 'true');
+            options[focusIndex ?? Math.max(selectedIndex, 0)]?.focus();
+        };
+
+        const selectOption = (dropdown, option) => {
+            const control = dropdown.querySelector('input[type="hidden"]');
+            control.value = option.dataset.value;
+            dropdown.querySelector('[data-selected-label]').textContent = option.querySelector('span').textContent;
+            optionsFor(dropdown).forEach((item) => {
+                const selected = item === option;
+                item.classList.toggle('is-selected', selected);
+                item.setAttribute('aria-selected', String(selected));
+            });
+            closeDropdown(dropdown, true);
+            control.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+
+        dropdowns.forEach((dropdown) => {
+            const button = dropdown.querySelector('.reminder-dropdown__button');
+            const list = dropdown.querySelector('[role="listbox"]');
+            button.addEventListener('click', () => {
+                if (dropdown.classList.contains('is-open')) closeDropdown(dropdown, true);
+                else openDropdown(dropdown);
+            });
+            button.addEventListener('keydown', (event) => {
+                const options = optionsFor(dropdown);
+                const selectedIndex = options.findIndex((option) => option.getAttribute('aria-selected') === 'true');
+                let index;
+                if (event.key === 'ArrowDown') index = Math.min(selectedIndex + 1, options.length - 1);
+                else if (event.key === 'ArrowUp') index = Math.max(selectedIndex - 1, 0);
+                else if (event.key === 'Home') index = 0;
+                else if (event.key === 'End') index = options.length - 1;
+                else return;
+                event.preventDefault();
+                openDropdown(dropdown, index);
+            });
+            list.addEventListener('click', (event) => {
+                const option = event.target.closest('[role="option"]');
+                if (option) selectOption(dropdown, option);
+            });
+            list.addEventListener('keydown', (event) => {
+                const options = optionsFor(dropdown);
+                const index = options.indexOf(document.activeElement);
+                let nextIndex;
+                if (event.key === 'ArrowDown') nextIndex = Math.min(index + 1, options.length - 1);
+                else if (event.key === 'ArrowUp') nextIndex = Math.max(index - 1, 0);
+                else if (event.key === 'Home') nextIndex = 0;
+                else if (event.key === 'End') nextIndex = options.length - 1;
+                else if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    if (index >= 0) selectOption(dropdown, options[index]);
+                    return;
+                } else if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeDropdown(dropdown, true);
+                    return;
+                } else if (event.key === 'Tab') {
+                    closeDropdown(dropdown);
+                    return;
+                } else return;
+                event.preventDefault();
+                options[nextIndex]?.focus();
+            });
+        });
+
+        document.addEventListener('pointerdown', (event) => {
+            dropdowns.forEach((dropdown) => {
+                if (dropdown.classList.contains('is-open') && !dropdown.contains(event.target)) {
+                    closeDropdown(dropdown, true);
+                }
+            });
+        });
+
         const applyReminderControls = () => {
             document.querySelectorAll('[data-reminder-table]').forEach((tbody) => {
                 const rows = Array.from(tbody.querySelectorAll('[data-reminder-row]'));
@@ -693,11 +860,9 @@
                 rows.sort((left, right) => {
                     const dateComparison = left.dataset.expiry.localeCompare(right.dataset.expiry);
                     if (sort === 'expiry_desc') return -dateComparison;
-                    if (sort === 'status_overdue' || sort === 'status_upcoming') {
-                        const preferred = sort === 'status_overdue' ? 'overdue' : 'upcoming';
-                        if (left.dataset.status !== right.dataset.status) {
-                            return left.dataset.status === preferred ? -1 : 1;
-                        }
+                    if (sort === 'vehicle_asc') {
+                        const vehicleComparison = left.dataset.vehicleLabel.localeCompare(right.dataset.vehicleLabel, undefined, { numeric: true, sensitivity: 'base' });
+                        return vehicleComparison || dateComparison;
                     }
                     return dateComparison;
                 });
