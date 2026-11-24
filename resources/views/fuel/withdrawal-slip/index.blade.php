@@ -186,8 +186,8 @@
 }
 .ws-slip-table tbody tr.ws-slip-row--external-dept,
 .ws-slip-table tbody tr.ws-slip-row--external-dept:hover { background: #f3e8ff; }
-.ws-slip-row--external-dept td,
-.ws-slip-row--external-dept:hover td { background: transparent; }
+.ws-slip-table tbody tr.ws-slip-row--external-dept > td,
+.ws-slip-table tbody tr.ws-slip-row--external-dept:hover > td { background: #f3e8ff; }
 .ws-slip-row--external-dept td:first-child { border-left: 4px solid #8b5cf6; }
 .ws-external-dept-badge {
     display: inline-flex; align-items: center; margin-top: 0.25rem; padding: 0.12rem 0.42rem;
