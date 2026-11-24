@@ -184,14 +184,22 @@
 .ws-slip-row--used td {
     color: #6b7280;
 }
+.ws-slip-table tbody tr.ws-slip-row--external-dept,
+.ws-slip-table tbody tr.ws-slip-row--external-dept:hover { background: #f3e8ff; }
 .ws-slip-row--external-dept td,
-.ws-slip-row--external-dept:hover td { background: #faf5ff; }
+.ws-slip-row--external-dept:hover td { background: transparent; }
 .ws-slip-row--external-dept td:first-child { border-left: 4px solid #8b5cf6; }
 .ws-external-dept-badge {
     display: inline-flex; align-items: center; margin-top: 0.25rem; padding: 0.12rem 0.42rem;
     border: 1px solid #c4b5fd; border-radius: 999px; background: #ede9fe; color: #6d28d9;
     font-size: 0.68rem; font-weight: 700;
 }
+.ws-status-filters .im-status-filter:not(.is-active) {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+    color: #334155;
+}
+.ws-status-filters .im-status-filter:not(.is-active):hover { background: #f1f5f9; }
 
 /* Empty state */
 .ws-empty {
@@ -677,22 +685,22 @@
 
 @php
     $withdrawalStatusPills = [
-        'all' => ['All', 'neutral'],
-        'pending_dept_head' => ['Pending Dept Head', 'purple'],
-        'pending_staff' => ['Pending Fuel Staff', 'warning'],
-        'approved' => ['Approved', 'success'],
-        'declined' => ['Declined', 'danger'],
+        'all' => 'All',
+        'pending_dept_head' => 'Pending Dept Head',
+        'pending_staff' => 'Pending Fuel Staff',
+        'approved' => 'Approved',
+        'declined' => 'Declined',
     ];
 @endphp
-<nav class="im-status-filter-row" aria-label="Withdrawal slip status filters">
-    @foreach($withdrawalStatusPills as $statusValue => [$statusLabel, $statusTone])
+<nav class="im-status-filter-row ws-status-filters" aria-label="Withdrawal slip status filters">
+    @foreach($withdrawalStatusPills as $statusValue => $statusLabel)
         @php
             $statusUrl = $statusValue === 'approved' && auth()->user()->hasAnyRole(['admin', 'fuel_staff'])
                 ? route('fuel.withdrawal-slip.approved')
                 : route('fuel.withdrawal-slip.index', array_merge(request()->except(['page', 'ws_status']), ['ws_status' => $statusValue]));
         @endphp
         <a href="{{ $statusUrl }}"
-           class="im-status-filter im-status-filter--{{ $statusTone }} {{ ($wsStatus ?? 'all') === $statusValue ? 'is-active' : '' }}"
+           class="im-status-filter {{ ($wsStatus ?? 'all') === $statusValue ? 'is-active' : '' }}"
            @if(($wsStatus ?? 'all') === $statusValue) aria-current="page" @endif>
             <span>{{ $statusLabel }}</span>
             <span class="im-status-filter__count">{{ $statusCounts[$statusValue] ?? 0 }}</span>
