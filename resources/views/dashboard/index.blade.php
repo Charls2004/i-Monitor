@@ -229,9 +229,10 @@
     }
 
     .dashboard-admin-stats .dashboard-stat-card__title {
-        font-weight: 500;
-        text-transform: none;
-        letter-spacing: normal;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
     }
 
     .dashboard-admin-stats .dashboard-stat-card__value {
