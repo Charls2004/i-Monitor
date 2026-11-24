@@ -31,9 +31,9 @@
         @php
             $rawSev = strtolower($report->severity ?? 'low');
         @endphp
-        @if($rawSev === 'critical')
+        @if(in_array($rawSev, ['critical', 'high']))
             <span class="maint-badge defect-severity-badge--critical">Critical</span>
-        @elseif(in_array($rawSev, ['moderate', 'medium', 'high', 'major']))
+        @elseif(in_array($rawSev, ['moderate', 'medium', 'major']))
             <span class="maint-badge defect-severity-badge--medium">Medium</span>
         @else
             <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Low</span>

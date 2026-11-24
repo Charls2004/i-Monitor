@@ -41,9 +41,9 @@
                         @endif
                         <td data-label="Vehicle" class="px-4 py-4 text-sm text-gray-700 break-words">{{ $report->vehicle->vehicle_display_identifier ?? '—' }}</td>
                         <td data-label="Severity" class="px-4 py-4 whitespace-nowrap">
-                            @if($report->severity === 'critical')
+                            @if(in_array($report->severity, ['critical', 'high']))
                                 <span class="maint-badge defect-severity-badge--critical">Critical</span>
-                            @elseif(in_array($report->severity, ['medium', 'moderate', 'high', 'major']))
+                            @elseif(in_array($report->severity, ['medium', 'moderate', 'major']))
                                 <span class="maint-badge defect-severity-badge--medium">Medium</span>
                             @else
                                 <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Low</span>

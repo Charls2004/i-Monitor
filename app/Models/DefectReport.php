@@ -53,6 +53,11 @@ class DefectReport extends Model
 
     protected $table = 'vehicle_defect_reports';
 
+    public function setSeverityAttribute(string $severity): void
+    {
+        $this->attributes['severity'] = strtolower($severity) === 'high' ? 'critical' : $severity;
+    }
+
     /* ─── Relationships ─────────────────────────────── */
 
     public function vehicle(): BelongsTo
@@ -203,8 +208,8 @@ class DefectReport extends Model
     {
         $sev = strtolower($this->severity ?? 'low');
         return match ($sev) {
-            'critical'          => 'Critical',
-            'high', 'major', 'moderate', 'medium' => 'Medium',
+            'high', 'critical' => 'Critical',
+            'major', 'moderate', 'medium' => 'Medium',
             'minor', 'low'      => 'Low',
             default             => ucfirst($sev),
         };

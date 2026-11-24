@@ -147,6 +147,7 @@ class DefectConfirmationTest extends TestCase
             'is_on_behalf' => true,
         ]);
         $createdReport = DefectReport::where('reported_by', $driver->user_id)->firstOrFail();
+        $this->assertSame('critical', $createdReport->severity);
         $maintenance = $createdReport->maintenance;
         $this->assertNotNull($createdReport->dept_head_approved_at);
         $this->assertSame($staff->user_id, $createdReport->signed_confirmed_by);
@@ -213,6 +214,16 @@ class DefectConfirmationTest extends TestCase
             'vehicle_id' => $vehicle->vehicle_id,
             'category' => 'maintenance',
             'amount' => 1800,
+        ]);
+
+        // Simulate a report saved before the severity choices changed.
+        \Illuminate\Support\Facades\DB::table('vehicle_defect_reports')
+            ->where('defect_report_id', $createdReport->defect_report_id)
+            ->update(['severity' => 'high']);
+        (require database_path('migrations/2026_11_25_000003_promote_high_defect_severity_to_critical.php'))->up();
+        $this->assertDatabaseHas('vehicle_defect_reports', [
+            'defect_report_id' => $createdReport->defect_report_id,
+            'severity' => 'critical',
         ]);
     }
 

@@ -1026,8 +1026,8 @@ document.addEventListener('DOMContentLoaded', function () {
         // Severity normalization
         const rawSev = (defect.severity || '').toLowerCase();
         let sevVal = 'low';
-        if (rawSev === 'critical') sevVal = 'critical';
-        else if (['medium', 'moderate', 'high', 'major'].includes(rawSev)) sevVal = 'medium';
+        if (rawSev === 'critical' || rawSev === 'high') sevVal = 'critical';
+        else if (['medium', 'moderate', 'major'].includes(rawSev)) sevVal = 'medium';
         else if (rawSev === 'low' || rawSev === 'minor') sevVal = 'low';
 
         severityInput.value = sevVal;
@@ -1150,9 +1150,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // ── DEFECT REQUEST DETAILS VIEW MODAL ──
     window.renderDefectSeverityPill = function (severity) {
         const s = (severity || 'low').toLowerCase();
-        if (s === 'critical') {
+        if (s === 'critical' || s === 'high') {
             return '<span class="maint-badge defect-severity-badge--critical" style="font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Critical</span>';
-        } else if (['moderate', 'medium', 'high', 'major'].includes(s)) {
+        } else if (['moderate', 'medium', 'major'].includes(s)) {
             return '<span class="maint-badge defect-severity-badge--medium" style="font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Medium</span>';
         } else {
             return '<span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Low</span>';

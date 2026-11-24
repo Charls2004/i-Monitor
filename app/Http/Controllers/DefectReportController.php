@@ -121,8 +121,8 @@ class DefectReportController extends Controller
 
         match ($severity) {
             'low' => $baseQuery->whereIn('severity', ['low', 'minor']),
-            'medium' => $baseQuery->whereIn('severity', ['medium', 'moderate', 'high', 'major']),
-            'critical' => $baseQuery->where('severity', 'critical'),
+            'medium' => $baseQuery->whereIn('severity', ['medium', 'moderate', 'major']),
+            'critical' => $baseQuery->whereIn('severity', ['critical', 'high']),
             default => null,
         };
 

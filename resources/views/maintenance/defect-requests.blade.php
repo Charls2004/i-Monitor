@@ -85,9 +85,9 @@
                     </td>
                     <td data-label="Vehicle" class="px-3 py-4 text-sm text-gray-700"><div class="defect-cell-ellipsis" title="{{ $req->vehicle?->vehicle_display_identifier ?? 'No vehicle' }}">{{ $req->vehicle?->vehicle_display_identifier ?? '—' }}</div></td>
                     <td data-label="Severity" class="px-3 py-4">
-                        @if($req->severity === 'critical')
+                        @if(in_array($req->severity, ['critical', 'high']))
                             <span class="maint-badge defect-severity-badge--critical">Critical</span>
-                        @elseif(in_array($req->severity, ['moderate', 'medium', 'high', 'major']))
+                        @elseif(in_array($req->severity, ['moderate', 'medium', 'major']))
                             <span class="maint-badge defect-severity-badge--medium">Medium</span>
                         @else
                             <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Low</span>
@@ -508,9 +508,9 @@ var currentAdminDefectDataset = null;
 
 function renderAdminDefectSeverityPill(severity) {
     var s = (severity || 'minor').toLowerCase();
-    if (s === 'critical') {
+    if (s === 'critical' || s === 'high') {
         return '<span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🔴 Critical</span>';
-    } else if (['moderate', 'medium', 'high', 'major'].includes(s)) {
+    } else if (['moderate', 'medium', 'major'].includes(s)) {
         return '<span class="maint-badge defect-severity-badge--medium" style="font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Medium</span>';
     } else {
         return '<span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🟢 Low</span>';
@@ -691,8 +691,8 @@ function openEditAdminDefectModal(data) {
 
 function adminEditSelectSeverity(value) {
     var select = document.getElementById('adminEditDefectSeveritySelect');
-    var validValue = value === 'critical' ? 'critical'
-        : ['moderate', 'medium', 'high', 'major'].includes(value) ? 'medium'
+    var validValue = ['critical', 'high'].includes(value) ? 'critical'
+        : ['moderate', 'medium', 'major'].includes(value) ? 'medium'
         : ['minor', 'low'].includes(value) ? 'low' : '';
     select.value = validValue;
     document.querySelectorAll('#adminEditSeverityPills .defect-pill').forEach(function(pill) {
