@@ -783,7 +783,9 @@
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-center">
                             @if($vehicle->qr_code_url)
-                                <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->vehicle_display_identifier }}" width="40" height="40" class="h-10 w-10 mx-auto inline-block border border-gray-200 p-0.5 rounded bg-white object-contain" loading="lazy">
+                                <button type="button" class="vehicle-qr-open" data-vehicle-qr-open data-qr-image="{{ $vehicle->qr_code_url }}" data-qr-name="{{ $vehicle->vehicle_display_identifier }}" data-qr-download-url="{{ route('vehicle.qr.download', $vehicle) }}" aria-label="Open QR code for {{ $vehicle->vehicle_display_identifier }}">
+                                    <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->vehicle_display_identifier }}" width="40" height="40" class="h-10 w-10 mx-auto inline-block border border-gray-200 p-0.5 rounded bg-white object-contain" loading="lazy">
+                                </button>
                             @else
                                 <span class="text-xs text-gray-400">No QR</span>
                             @endif
@@ -1100,6 +1102,7 @@
 
 {{-- Vehicle Status Confirmation Modal --}}
 <form id="statusForm" method="POST" class="hidden">@csrf</form>
+@include('vehicles._qr_preview')
 @endsection
 
 @section('scripts')

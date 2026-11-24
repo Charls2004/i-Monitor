@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Insurance;
 use App\Models\Registration;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -94,7 +95,7 @@ class VehicleControllerTest extends TestCase
         $this->serviceableVehicle->update(['qr_code_path' => $oldPath]);
 
         $response = $this->actingAs($this->adminUser)
-            ->get(route('vehicle.qr.download', $this->serviceableVehicle))
+            ->get(route('vehicle.qr.download', [$this->serviceableVehicle, 'format' => 'png']))
             ->assertOk()
             ->assertDownload('ABC-123-qr.png')
             ->assertHeader('Content-Type', 'image/png');
@@ -104,6 +105,81 @@ class VehicleControllerTest extends TestCase
         $this->assertGreaterThanOrEqual(550, $width);
         $this->assertGreaterThan($width, $height);
         $disk->assertExists($this->serviceableVehicle->refresh()->qr_code_path);
+    }
+
+    public function test_qr_preview_and_jpeg_pdf_downloads(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->adminUser)->get(route('vehicles.index'))
+            ->assertOk()
+            ->assertSee('data-vehicle-qr-open', false)
+            ->assertSee('Download JPEG')
+            ->assertSee('Download PDF');
+
+        $this->get(route('vehicle.profile', $this->serviceableVehicle))
+            ->assertOk()
+            ->assertSee('data-vehicle-qr-open', false)
+            ->assertSee('Download options');
+
+        $this->get(route('vehicles.archived'))
+            ->assertOk()
+            ->assertSee('data-vehicle-qr-open', false);
+
+        $jpeg = $this->get(route('vehicle.qr.download', $this->serviceableVehicle))
+            ->assertOk()
+            ->assertDownload('ABC-123-qr.jpg')
+            ->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertSame(IMAGETYPE_JPEG, getimagesizefromstring($jpeg->getContent())[2]);
+
+        $pdf = $this->get(route('vehicle.qr.download', [$this->serviceableVehicle, 'format' => 'pdf']))
+            ->assertOk()
+            ->assertDownload('ABC-123-qr.pdf');
+        $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+    }
+
+    public function test_vehicle_profile_document_numbers_are_visible_only_to_registration_staff_and_admin(): void
+    {
+        Registration::create([
+            'vehicle_id' => $this->serviceableVehicle->vehicle_id,
+            'or_number' => 'OR-PRIVATE-123',
+            'cr_number' => 'CR-PRIVATE-456',
+            'issue_date' => '2026-01-01',
+            'expiry_date' => '2027-01-01',
+            'amount' => 0,
+        ]);
+        Insurance::create([
+            'vehicle_id' => $this->serviceableVehicle->vehicle_id,
+            'provider' => 'Test Insurer',
+            'policy_number' => 'POLICY-PRIVATE-789',
+            'issue_date' => '2026-01-01',
+            'expiry_date' => '2027-01-01',
+            'amount' => 0,
+        ]);
+
+        foreach ([$this->adminUser, $this->staff1User] as $user) {
+            $this->actingAs($user)->get(route('vehicle.profile', $this->serviceableVehicle))
+                ->assertOk()
+                ->assertSee('OR-PRIVATE-123')
+                ->assertSee('CR-PRIVATE-456')
+                ->assertSee('POLICY-PRIVATE-789');
+        }
+
+        foreach (['driver', 'department_head'] as $role) {
+            $user = User::create([
+                'name' => 'Department Viewer '.$role,
+                'email' => $role.'@test.com',
+                'password' => bcrypt('password'),
+                'role' => $role,
+                'department' => 'GSO Carmen',
+            ]);
+
+            $this->actingAs($user)->get(route('driver.my-vehicles.show', $this->serviceableVehicle))
+                ->assertOk()
+                ->assertDontSee('OR-PRIVATE-123')
+                ->assertDontSee('CR-PRIVATE-456')
+                ->assertDontSee('POLICY-PRIVATE-789');
+        }
     }
 
     public function test_authorized_user_can_access_vehicles_index_and_sees_only_active_vehicles()

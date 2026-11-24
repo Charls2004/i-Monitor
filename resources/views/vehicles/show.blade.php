@@ -54,6 +54,7 @@
     <div class="vehicle-profile__toolbar">
         @php
             $isDepartmentViewer = auth()->user()->hasAnyRole(['driver', 'department_head']);
+            $canViewDocumentNumbers = auth()->user()->hasAnyRole(['admin', 'staff1']);
             $profileBackUrl = $isDepartmentViewer ? route('driver.my-vehicles') : (auth()->user()->role === 'staff2' ? route('maintenance.index') : route('vehicles.index'));
             $profileBackLabel = $isDepartmentViewer ? 'Back to My Vehicles' : (auth()->user()->role === 'staff2' ? 'Back to Maintenance' : 'Back to Vehicles');
         @endphp
@@ -111,7 +112,7 @@
                             </button>
                         </div>
                     @endunless
-                    <div class="vehicle-profile__details {{ $isDepartmentViewer ? 'vehicle-profile__details--department' : '' }}">
+                    <div class="vehicle-profile__details {{ $canViewDocumentNumbers ? 'vehicle-profile__details--with-documents' : '' }}">
                         <div>
                             @if($vehicle->specifications)
                                 <p class="vehicle-profile__spec"><strong>Specifications:</strong> {{ $vehicle->specifications }}</p>
@@ -126,10 +127,11 @@
                                 <p class="vehicle-profile__spec mt-1"><strong>{{ $vehicle->vehicle_type === 'floater' ? 'Serial No:' : 'Chassis No:' }}</strong> {{ $vehicle->chassis_number }}</p>
                             @endif
                         </div>
-                        @if($isDepartmentViewer)
-                            <div class="vehicle-profile__registration-numbers">
+                        @if($canViewDocumentNumbers)
+                            <div class="vehicle-profile__document-numbers">
                                 <p class="vehicle-profile__spec"><strong>OR No:</strong> {{ $vehicle->latestRegistration?->or_number ?: '—' }}</p>
                                 <p class="vehicle-profile__spec mt-1"><strong>CR No:</strong> {{ $vehicle->latestRegistration?->cr_number ?: '—' }}</p>
+                                <p class="vehicle-profile__spec mt-1"><strong>Insurance Policy No:</strong> {{ $vehicle->latestInsurance?->policy_number ?: '—' }}</p>
                             </div>
                         @endif
                     </div>
@@ -137,10 +139,12 @@
 
                 @if($vehicle->qr_code_url && ! $isDepartmentViewer)
                     <div class="vehicle-profile__qr">
-                        <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->vehicle_display_identifier }}">
+                        <button type="button" class="vehicle-qr-open" data-vehicle-qr-open data-qr-image="{{ $vehicle->qr_code_url }}" data-qr-name="{{ $vehicle->vehicle_display_identifier }}" data-qr-download-url="{{ route('vehicle.qr.download', $vehicle) }}" aria-label="Open QR code for {{ $vehicle->vehicle_display_identifier }}">
+                            <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->vehicle_display_identifier }}">
+                        </button>
                         <p class="vehicle-profile__qr-label">Scan profile</p>
                         <div class="vehicle-profile__qr-actions">
-                            <a href="{{ route('vehicle.qr.download', $vehicle) }}" class="vehicle-profile__qr-download">Download</a>
+                            <button type="button" class="vehicle-profile__qr-download" data-vehicle-qr-open data-qr-image="{{ $vehicle->qr_code_url }}" data-qr-name="{{ $vehicle->vehicle_display_identifier }}" data-qr-download-url="{{ route('vehicle.qr.download', $vehicle) }}">Download options</button>
                         </div>
                     </div>
                 @endif
@@ -175,7 +179,9 @@
                                 @php $days = \Carbon\Carbon::parse($item->expiry_date)->diffInDays(now(), false); @endphp
                                 <tr class="hover:bg-gray-50/80">
                                     <td class="px-4 py-3 text-sm">
-                                        @if($item->or_number === $item->cr_number)
+                                        @if(! $canViewDocumentNumbers)
+                                            <div class="font-medium text-gray-900">Registration record</div>
+                                        @elseif($item->or_number === $item->cr_number)
                                             <div class="font-medium text-gray-900">Reg No. {{ $item->or_number }}</div>
                                         @else
                                             <div class="font-medium text-gray-900">CR {{ $item->cr_number }}</div>
@@ -230,7 +236,9 @@
                                 <tr class="hover:bg-gray-50/80">
                                     <td class="px-4 py-3 text-sm">
                                         <div class="font-medium text-gray-900">{{ $item->provider }}</div>
-                                        <div class="text-xs text-gray-500">{{ $item->policy_number }}</div>
+                                        @if($canViewDocumentNumbers)
+                                            <div class="text-xs text-gray-500">{{ $item->policy_number }}</div>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-3 text-sm">
                                         <div class="text-gray-700">{{ \Carbon\Carbon::parse($item->issue_date)->format('M d, Y') }}</div>
@@ -398,6 +406,7 @@
     </div>
 </div>
 @endunless
+@include('vehicles._qr_preview')
 @endsection
 
 @section('scripts')

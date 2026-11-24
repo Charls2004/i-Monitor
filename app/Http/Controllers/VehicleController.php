@@ -9,6 +9,7 @@ use App\Models\Insurance;
 use App\Models\Registration;
 use App\Models\Vehicle;
 use App\Services\VehicleQrService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -367,8 +368,9 @@ class VehicleController extends Controller
             ->get();
     }
 
-    public function downloadQr(Vehicle $vehicle)
+    public function downloadQr(Request $request, Vehicle $vehicle)
     {
+        $format = $request->validate(['format' => ['nullable', 'in:png,jpg,jpeg,pdf']])['format'] ?? 'jpeg';
         $this->vehicleQrService->ensureFor($vehicle);
 
         if (! $vehicle->qr_code_path || ! Storage::disk('public')->exists($vehicle->qr_code_path)) {
@@ -376,9 +378,35 @@ class VehicleController extends Controller
         }
 
         $identifier = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $vehicle->plate_number);
-        $filename = (trim($identifier, '-') ?: 'vehicle-'.$vehicle->vehicle_id).'-qr.png';
+        $filename = (trim($identifier, '-') ?: 'vehicle-'.$vehicle->vehicle_id).'-qr';
+        if ($format === 'png') {
+            return Storage::disk('public')->download($vehicle->qr_code_path, $filename.'.png', ['Content-Type' => 'image/png']);
+        }
 
-        return Storage::disk('public')->download($vehicle->qr_code_path, $filename, ['Content-Type' => 'image/png']);
+        $png = Storage::disk('public')->get($vehicle->qr_code_path);
+        if ($format === 'pdf') {
+            return Pdf::loadView('vehicles.qr-pdf', [
+                'identifier' => $vehicle->vehicle_display_identifier,
+                'qrImage' => base64_encode($png),
+            ])->setPaper('a4')->download($filename.'.pdf');
+        }
+
+        $source = imagecreatefromstring($png);
+        abort_unless($source !== false, 500, 'Unable to read the QR image.');
+        $image = imagecreatetruecolor(imagesx($source), imagesy($source));
+        $white = imagecolorallocate($image, 255, 255, 255);
+        imagefill($image, 0, 0, $white);
+        imagecopy($image, $source, 0, 0, 0, 0, imagesx($source), imagesy($source));
+        ob_start();
+        imagejpeg($image, null, 95);
+        $jpeg = ob_get_clean();
+        imagedestroy($image);
+        imagedestroy($source);
+
+        return response($jpeg, 200, [
+            'Content-Type' => 'image/jpeg',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'.jpg"',
+        ]);
     }
 
     public function update(Request $request, Vehicle $vehicle)
