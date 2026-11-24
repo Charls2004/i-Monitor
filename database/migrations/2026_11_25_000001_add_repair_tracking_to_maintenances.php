@@ -7,17 +7,23 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::table('maintenances', function (Blueprint $table): void {
-            $table->timestamp('repaired_at')->nullable()->after('is_done');
-            $table->foreignId('repaired_by')->nullable()->after('repaired_at')->constrained('users', 'user_id')->nullOnDelete();
-        });
+        // A failed MySQL deploy can leave a column behind without recording this migration.
+        if (! Schema::hasColumn('maintenances', 'repaired_at')) {
+            Schema::table('maintenances', function (Blueprint $table): void {
+                $table->timestamp('repaired_at')->nullable()->after('is_done');
+            });
+        }
+
+        if (! Schema::hasColumn('maintenances', 'repaired_by')) {
+            Schema::table('maintenances', function (Blueprint $table): void {
+                $table->foreignId('repaired_by')->nullable()->after('repaired_at')->constrained('users', 'user_id')->nullOnDelete();
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('maintenances', function (Blueprint $table): void {
-            $table->dropForeign(['repaired_by']);
-            $table->dropColumn(['repaired_at', 'repaired_by']);
-        });
+        // Existing repair data may predate this migration after a partial deployment.
+        // Its ownership cannot be determined safely, so rollback preserves both columns.
     }
 };
