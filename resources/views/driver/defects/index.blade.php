@@ -130,32 +130,32 @@
 {{-- Small Filter Chips Above Table --}}
 <div class="im-status-filter-row flex items-center gap-2 mb-4 flex-wrap">
     <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'all'])) }}"
-       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? 'all') === 'all' ? 'bg-slate-800 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
+       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? 'all') === 'all' ? 'bg-slate-800 text-white shadow-sm' : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200' }}">
         All
-        <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? 'all') === 'all' ? 'bg-slate-700 text-white' : 'bg-gray-200 text-gray-600' }}">{{ $allCount ?? 0 }}</span>
+        <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? 'all') === 'all' ? 'bg-slate-700 text-white' : 'bg-slate-200 text-slate-800' }}">{{ $allCount ?? 0 }}</span>
     </a>
     <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'pending'])) }}"
-       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'pending' ? 'bg-purple-600 text-white shadow-sm' : 'bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200' }}">
+       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'pending' ? 'bg-slate-800 text-white shadow-sm' : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200' }}">
         Pending Approval
-        <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'pending' ? 'bg-purple-700 text-white' : 'bg-purple-200 text-purple-800' }}">{{ $pendingCount ?? 0 }}</span>
+        <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'pending' ? 'bg-slate-700 text-white' : 'bg-slate-200 text-slate-800' }}">{{ $pendingCount ?? 0 }}</span>
     </a>
     <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'in_progress'])) }}"
-       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'in_progress' ? 'bg-amber-600 text-white shadow-sm' : 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200' }}">
+       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'in_progress' ? 'bg-slate-800 text-white shadow-sm' : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200' }}">
         {{ __('statuses.staff_approval') }}
-        <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'in_progress' ? 'bg-amber-700 text-white' : 'bg-amber-200 text-amber-800' }}">{{ $inProgressCount ?? 0 }}</span>
+        <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'in_progress' ? 'bg-slate-700 text-white' : 'bg-slate-200 text-slate-800' }}">{{ $inProgressCount ?? 0 }}</span>
     </a>
     <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'completed'])) }}"
-       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'completed' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200' }}">
+       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'completed' ? 'bg-slate-800 text-white shadow-sm' : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200' }}">
         Completed
-        <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'completed' ? 'bg-emerald-700 text-white' : 'bg-emerald-200 text-emerald-800' }}">{{ $completedCount ?? 0 }}</span>
+        <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'completed' ? 'bg-slate-700 text-white' : 'bg-slate-200 text-slate-800' }}">{{ $completedCount ?? 0 }}</span>
     </a>
     <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'declined'])) }}"
-       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'declined' ? 'bg-red-600 text-white shadow-sm' : 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200' }}">
+       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'declined' ? 'bg-slate-800 text-white shadow-sm' : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200' }}">
         Declined
-        <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'declined' ? 'bg-red-700 text-white' : 'bg-red-200 text-red-800' }}">{{ $declinedCount ?? 0 }}</span>
+        <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'declined' ? 'bg-slate-700 text-white' : 'bg-slate-200 text-slate-800' }}">{{ $declinedCount ?? 0 }}</span>
     </a>
     <a href="{{ route('driver.defects.index', array_merge(request()->except('filter'), ['filter' => 'retracted'])) }}"
-       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'retracted' ? 'bg-slate-600 text-white shadow-sm' : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200' }}">
+       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-colors {{ ($currentFilter ?? '') === 'retracted' ? 'bg-slate-800 text-white shadow-sm' : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200' }}">
         Retracted
         <span class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] {{ ($currentFilter ?? '') === 'retracted' ? 'bg-slate-700 text-white' : 'bg-slate-200 text-slate-800' }}">{{ $retractedCount ?? 0 }}</span>
     </a>
@@ -559,10 +559,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const sev = severityInput.value || 'low';
         const sevConfig = {
-            'low':      { label: '🟢 Low', bg: '#f0fdf4', color: '#166534', border: '#bbf7d0' },
-            'medium':   { label: '🟡 Medium', bg: '#fffbeb', color: '#b45309', border: '#fde68a' },
-            'high':     { label: '🟠 High', bg: '#fff7ed', color: '#c2410c', border: '#ffedd5' },
-            'critical': { label: '🔴 Critical', bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' }
+            'low':      { label: 'Low', bg: '#f0fdf4', color: '#166534', border: '#bbf7d0' },
+            'medium':   { label: 'Medium', bg: '#fffbeb', color: '#b45309', border: '#fde68a' },
+            'high':     { label: 'High', bg: '#fff7ed', color: '#c2410c', border: '#ffedd5' },
+            'critical': { label: 'Critical', bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' }
         }[sev] || { label: sev.toUpperCase(), bg: '#f3f4f6', color: '#374151', border: '#d1d5db' };
 
         summarySeverityVal.textContent = sevConfig.label;
@@ -1154,13 +1154,13 @@ document.addEventListener('DOMContentLoaded', function () {
     window.renderDefectSeverityPill = function (severity) {
         const s = (severity || 'low').toLowerCase();
         if (s === 'critical') {
-            return '<span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🔴 Critical</span>';
+            return '<span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Critical</span>';
         } else if (s === 'high' || s === 'major') {
-            return '<span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🟠 High</span>';
+            return '<span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">High</span>';
         } else if (s === 'moderate' || s === 'medium') {
-            return '<span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🟡 Medium</span>';
+            return '<span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Medium</span>';
         } else {
-            return '<span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🟢 Low</span>';
+            return '<span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Low</span>';
         }
     };
 

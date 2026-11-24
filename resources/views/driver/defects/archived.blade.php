@@ -42,11 +42,13 @@
                         <td data-label="Vehicle" class="px-4 py-4 text-sm text-gray-700 break-words">{{ $report->vehicle->vehicle_display_identifier ?? '—' }}</td>
                         <td data-label="Severity" class="px-4 py-4 whitespace-nowrap">
                             @if($report->severity === 'critical')
-                                <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">🔴 Critical</span>
-                            @elseif($report->severity === 'moderate')
-                                <span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a;">🟡 Moderate</span>
+                                <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Critical</span>
+                            @elseif(in_array($report->severity, ['high', 'major']))
+                                <span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5;">High</span>
+                            @elseif(in_array($report->severity, ['medium', 'moderate']))
+                                <span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a;">Medium</span>
                             @else
-                                <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">🟢 Minor</span>
+                                <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Low</span>
                             @endif
                         </td>
                         <td data-label="Date Observed" class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">{{ $report->defect_date->format('M d, Y') }}</td>

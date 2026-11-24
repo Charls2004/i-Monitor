@@ -32,13 +32,13 @@
             $rawSev = strtolower($report->severity ?? 'low');
         @endphp
         @if($rawSev === 'critical')
-            <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">🔴 Critical</span>
+            <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Critical</span>
         @elseif($rawSev === 'high' || $rawSev === 'major')
-            <span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5;">🟠 High</span>
+            <span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5;">High</span>
         @elseif(in_array($rawSev, ['moderate', 'medium']))
-            <span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a;">🟡 Medium</span>
+            <span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a;">Medium</span>
         @else
-            <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">🟢 Low</span>
+            <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Low</span>
         @endif
     </td>
 

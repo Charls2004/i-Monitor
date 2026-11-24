@@ -112,7 +112,7 @@
                                     {{ $maintenanceDriver ? $maintenanceDriver->name.' - '.($maintenanceDriver->department ?: 'No Department') : '—' }}
                                 </td>
                                 <td data-label="Total Cost" class="px-6 py-4 whitespace-nowrap">
-                                    <span class="text-sm font-semibold text-emerald-700">₱{{ number_format((float) $row->total_cost, 2) }}</span>
+                                    <span class="text-sm font-semibold text-gray-900">₱{{ number_format((float) $row->total_cost, 2) }}</span>
                                 </td>
                                 <td data-label="Status" class="px-6 py-4 whitespace-nowrap text-center">
                                     @if($row->is_paid)

@@ -97,7 +97,7 @@
                         <td data-label="Details" class="px-6 py-4 im-table-wrap-cell">
                             <div class="text-sm text-gray-900 line-clamp-2 max-w-xs" title="{{ $row->description }}">{{ Str::limit($row->description, 60) }}</div>
                             @if($row->is_paid)
-                                <div class="text-xs font-medium text-emerald-700 mt-0.5">₱{{ number_format($row->total_cost, 2) }}</div>
+                                <div class="text-xs font-medium text-gray-900 mt-0.5">₱{{ number_format($row->total_cost, 2) }}</div>
                             @endif
                         </td>
                         <td data-label="Status" class="px-6 py-4 whitespace-nowrap text-center">
