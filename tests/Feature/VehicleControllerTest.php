@@ -120,7 +120,10 @@ class VehicleControllerTest extends TestCase
         $this->get(route('vehicle.profile', $this->serviceableVehicle))
             ->assertOk()
             ->assertSee('data-vehicle-qr-open', false)
-            ->assertSee('Download options');
+            ->assertSee('<details class="vehicle-profile__qr-download-dropdown">', false)
+            ->assertSee('JPEG (default)')
+            ->assertSee('format=png')
+            ->assertSee('format=pdf');
 
         $this->get(route('vehicles.archived'))
             ->assertOk()

@@ -144,7 +144,14 @@
                         </button>
                         <p class="vehicle-profile__qr-label">Scan profile</p>
                         <div class="vehicle-profile__qr-actions">
-                            <button type="button" class="vehicle-profile__qr-download" data-vehicle-qr-open data-qr-image="{{ $vehicle->qr_code_url }}" data-qr-name="{{ $vehicle->vehicle_display_identifier }}" data-qr-download-url="{{ route('vehicle.qr.download', $vehicle) }}">Download options</button>
+                            <details class="vehicle-profile__qr-download-dropdown">
+                                <summary class="vehicle-profile__qr-download">Download options</summary>
+                                <div class="vehicle-profile__qr-download-menu">
+                                    <a href="{{ route('vehicle.qr.download', $vehicle) }}">JPEG (default)</a>
+                                    <a href="{{ route('vehicle.qr.download', [$vehicle, 'format' => 'png']) }}">PNG</a>
+                                    <a href="{{ route('vehicle.qr.download', [$vehicle, 'format' => 'pdf']) }}">PDF</a>
+                                </div>
+                            </details>
                         </div>
                     </div>
                 @endif
