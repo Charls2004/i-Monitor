@@ -123,14 +123,6 @@ class DashboardController extends Controller
             ['staff' => 'Fuel Management', 'amount' => (float) $totalFuelExpenses],
         ];
 
-        // Registry cost breakdown for staff1 donut chart
-        $regFees = Expense::where('category', 'registration')->sum('amount');
-        $insPremiums = Expense::where('category', 'insurance')->sum('amount');
-        $registryCostBreakdown = [
-            ['label' => 'Registration Fees',   'amount' => (float) $regFees],
-            ['label' => 'Insurance Premiums',  'amount' => (float) $insPremiums],
-        ];
-
         // Monthly vehicle & fuel activity summary for current year
         $currentYear = now()->year;
         $months = collect(range(1, 12))->mapWithKeys(function ($m) use ($currentYear) {
@@ -244,7 +236,6 @@ class DashboardController extends Controller
             'monthlyExpenses' => $monthlyExpenses,
             'currentMonth' => $currentMonth,
             'currentYear' => $currentYear,
-            'registryCostBreakdown' => $registryCostBreakdown,
         ]);
     }
 

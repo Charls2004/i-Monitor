@@ -124,8 +124,6 @@ class VehicleDocumentController extends Controller
         // Sorting
         if ($sort === 'expiry_date') {
             $merged = $merged->sortBy(fn($item) => $item->expiry_date);
-        } elseif ($sort === 'amount') {
-            $merged = $merged->sortByDesc(fn($item) => $item->amount);
         } else {
             // Default sort: plate number
             $merged = $merged->sortBy(fn($item) => $item->vehicle->plate_number ?? '');

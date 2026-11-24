@@ -19,7 +19,6 @@
         <select name="sort" onchange="this.form.submit()" class="im-filter-select">
             <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
             <option value="expiry_date" {{ ($sort ?? '') == 'expiry_date' ? 'selected' : '' }}>Sort by Expiry Date</option>
-            <option value="amount" {{ ($sort ?? '') == 'amount' ? 'selected' : '' }}>Sort by Amount</option>
         </select>
     @include('partials.list-filter-close', [
         'action' => route('vehicle-documents.index'),
@@ -272,7 +271,6 @@
                             <th scope="col" class="px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wider">Type</th>
                             <th scope="col" class="px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wider">Details</th>
                             <th scope="col" class="px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wider">Validity</th>
-                            <th scope="col" class="px-4 py-2.5 text-right text-xs font-medium uppercase tracking-wider">Amount</th>
                             <th scope="col" class="px-4 py-2.5 text-right text-xs font-medium uppercase tracking-wider">Actions</th>
                         </tr>
                     </thead>
@@ -332,9 +330,6 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-gray-900 text-right">
-                                    ₱{{ number_format($doc->amount, 2) }}
-                                </td>
                                 <td class="px-4 py-3 whitespace-nowrap text-right">
                                     <div class="maint-row-actions justify-end">
                                         @if($doc->doc_type === 'Registration')
@@ -352,7 +347,7 @@
                         @endforeach
                         @if($documents->isEmpty())
                             <tr>
-                                <td colspan="6" class="px-6 py-10 text-center text-gray-500 text-sm">
+                                <td colspan="5" class="px-6 py-10 text-center text-gray-500 text-sm">
                                     No vehicle documents found.
                                 </td>
                             </tr>

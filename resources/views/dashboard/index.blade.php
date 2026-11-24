@@ -474,7 +474,7 @@
             </div>
 
             {{-- Unserviceable vehicles --}}
-            <a href="{{ route('vehicles.archived') }}" class="dashboard-stat-card dashboard-stat-card--red dashboard-stat-card--link bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow-md transition-all" aria-label="View unserviceable vehicles">
+            <div class="dashboard-stat-card dashboard-stat-card--red bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
                 <span class="dashboard-stat-card__title text-xs" title="Unserviceable vehicles">Unserviceable</span>
                 <div class="mt-3 flex items-center justify-between">
                     <span class="dashboard-stat-card__value text-2xl tracking-tight">{{ $unserviceableVehicles }}</span>
@@ -486,7 +486,7 @@
                         </svg>
                     </span>
                 </div>
-            </a>
+            </div>
 
             {{-- Paid Maintenance Cost Card --}}
             <div class="dashboard-stat-card dashboard-stat-card--red bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
@@ -1110,11 +1110,11 @@
      ========================================================= --}}
 @elseif(auth()->user()->hasRole('staff1'))
 
-    {{-- Key Metrics: fleet condition, document deadlines, and registry costs --}}
-    <div class="mb-8 grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch">
-        <div class="dashboard-staff1-stats grid grid-cols-1 md:grid-cols-6 gap-4 xl:col-span-2">
+    {{-- Fleet condition and document deadlines --}}
+    <div class="mb-8">
+        <div class="dashboard-staff1-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {{-- Fleet condition row --}}
-            <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all md:col-span-2">
+            <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all">
                 <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Total Fleet">Total Fleet</span>
                 <div class="mt-2 flex items-center justify-between">
                     <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $totalVehicles }}</span>
@@ -1128,7 +1128,7 @@
                 <p class="text-[10px] text-slate-400 mt-1">All registered vehicles</p>
             </div>
 
-            <div class="dashboard-stat-card dashboard-stat-card--green bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all md:col-span-2">
+            <div class="dashboard-stat-card dashboard-stat-card--green bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all">
                 <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Serviceable">Serviceable</span>
                 <div class="mt-2 flex items-center justify-between">
                     <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $serviceableVehicles }}</span>
@@ -1142,7 +1142,7 @@
             </div>
 
             <a href="{{ route('vehicles.archived') }}"
-               class="dashboard-stat-card dashboard-stat-card--red dashboard-stat-card--link {{ $unserviceableVehicles === 0 ? 'dashboard-stat-card--muted' : '' }} bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow-md transition-all md:col-span-2"
+               class="dashboard-stat-card dashboard-stat-card--red dashboard-stat-card--link {{ $unserviceableVehicles === 0 ? 'dashboard-stat-card--muted' : '' }} bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow-md transition-all"
                aria-label="View unserviceable vehicles">
                 <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Unserviceable">Unserviceable</span>
                 <div class="mt-2 flex items-center justify-between">
@@ -1158,7 +1158,7 @@
             </a>
 
             {{-- Document deadline row --}}
-            <div class="dashboard-stat-card dashboard-stat-card--rose bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all md:col-span-3">
+            <div class="dashboard-stat-card dashboard-stat-card--rose bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all">
                 <span class="dashboard-stat-card__title text-[10px] font-bold uppercase tracking-wider" title="Expiring Registration">Expiring Registration</span>
                 <div class="mt-2 flex items-center justify-between">
                     <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">{{ $expiringRegistrations->count() }}</span>
@@ -1172,7 +1172,7 @@
                 <p class="text-[10px] text-slate-400 mt-1">Within next 30 days</p>
             </div>
 
-            <div class="dashboard-stat-card dashboard-stat-card--orange bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all md:col-span-3">
+            <div class="dashboard-stat-card dashboard-stat-card--orange bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all">
                 <span class="dashboard-stat-card__title text-[10px] font-bold uppercase tracking-wider" title="Expiring Insurance">Expiring Insurance</span>
                 <div class="mt-2 flex items-center justify-between">
                     <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">{{ $expiringInsurances->count() }}</span>
@@ -1184,21 +1184,6 @@
                     </span>
                 </div>
                 <p class="text-[10px] text-slate-400 mt-1">Within next 30 days</p>
-            </div>
-        </div>
-
-        {{-- Registry cost bar chart --}}
-        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col h-full">
-            <div class="px-4 py-2 flex items-center justify-between navy-card-header flex-shrink-0">
-                <div>
-                    <h3 class="text-sm font-bold text-white">Registry Cost Overview</h3>
-                    <p class="text-[10px] text-slate-300 leading-tight">Registration & insurance spend</p>
-                </div>
-            </div>
-            <div class="px-3 py-2 flex items-center flex-1 min-h-0">
-                <div class="relative w-full" style="height: 220px;">
-                    <canvas id="registryCostChart"></canvas>
-                </div>
             </div>
         </div>
 
@@ -1380,53 +1365,6 @@
                 }
             }
         });
-    });
-    </script>
-@elseif(auth()->user()->hasRole('staff1'))
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
-    document.addEventListener('DOMContentLoaded', function() {
-        // Registry cost comparison for registration staff
-        const regCtx = document.getElementById('registryCostChart');
-        if (!regCtx) return;
-
-        const regCostData  = @json($registryCostBreakdown ?? []);
-        const regLabels    = regCostData.map(d => d.label);
-        const regAmounts   = regCostData.map(d => d.amount);
-        const regColors    = ['#3B82F6', '#F59E0B'];
-        const formatCurrency = (val) => '₱' + Number(val).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-
-        new Chart(regCtx.getContext('2d'), {
-            type: 'bar',
-            data: {
-                labels: regLabels.map(label => label.split(' ')),
-                datasets: [{
-                    data: regAmounts,
-                    backgroundColor: regColors,
-                    borderRadius: 5,
-                    maxBarThickness: 36
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                indexAxis: 'y',
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        callbacks: {
-                            label: ctx => formatCurrency(ctx.parsed.x)
-                        }
-                    }
-                },
-                scales: {
-                    x: { beginAtZero: true, ticks: { callback: value => formatCurrency(value) } },
-                    y: { grid: { display: false } }
-                }
-            }
-        });
-
     });
     </script>
 @endif
