@@ -193,6 +193,25 @@
         background-color: #ffffff !important;
     }
 
+    .dashboard-pending-repair-badge {
+        background-color: #dbeafe;
+        color: #0f1f3d;
+        border: 1px solid #bfdbfe;
+    }
+
+    .dashboard-pending-maintenance-table thead th {
+        background-color: #162d4a !important;
+        color: #ffffff !important;
+    }
+
+    .dashboard-pending-maintenance-table .maint-icon-btn--view {
+        --action-accent: #1e3a5f;
+        --action-accent-hover: #0f1f3d;
+        --action-tint: #eff6ff;
+        --action-tint-hover: #dbeafe;
+        --action-border: #bfdbfe;
+    }
+
     .dashboard-stat-card {
         border-left-color: var(--accent) !important;
     }
@@ -1107,12 +1126,12 @@
         <div class="px-5 py-4 flex items-center justify-between navy-card-header">
             <div class="flex items-center gap-2.5">
                 <h3 class="text-sm font-bold text-white">Pending Maintenance</h3>
-                <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-amber-400 text-slate-950 rounded-full">{{ $pendingMaintenances->count() }} For Repair</span>
+                <span class="dashboard-pending-repair-badge px-2.5 py-0.5 text-[11px] font-semibold rounded-full">{{ $pendingMaintenances->count() }} For Repair</span>
             </div>
             <a href="{{ route('maintenance.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="dashboard-pending-maintenance-table w-full text-sm">
                 <colgroup>
                     <col style="width:30%">
                     <col style="width:45%">
@@ -1137,7 +1156,7 @@
                             </td>
                             <td class="px-5 py-3.5 text-right">
                                 <div class="flex items-center justify-end gap-1">
-                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--pay" title="View" aria-label="View maintenance"><x-icon name="view" /></a>
+                                    <a href="{{ route('maintenance.index') }}" class="maint-icon-btn maint-icon-btn--view" title="View" aria-label="View maintenance"><x-icon name="view" /></a>
                                 </div>
                             </td>
                         </tr>
