@@ -53,7 +53,7 @@
     .dash-scroll-panel {
         max-height: 320px;
         overflow-y: auto;
-        overscroll-behavior: contain;
+        overscroll-behavior-y: auto;
     }
     /* Keep the document lists at a fixed height; extra rows scroll. */
     .dash-six-row-panel {
@@ -89,7 +89,7 @@
         overflow-y: auto;
         overflow-x: hidden;
         scrollbar-gutter: stable;
-        overscroll-behavior: contain;
+        overscroll-behavior-y: auto;
     }
     .dashboard-scroll-table thead tr,
     .dashboard-scroll-table tbody tr {

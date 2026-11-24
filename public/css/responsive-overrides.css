@@ -131,9 +131,10 @@ th {
     width: 100%;
     max-width: 100%;
     overflow-x: auto;
-    overflow-y: hidden;
+    overflow-y: visible;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
+    overscroll-behavior-y: auto;
 }
 
 /* All tables inside these wrappers stay at their natural desktop width */

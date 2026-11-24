@@ -2368,6 +2368,7 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
+    overscroll-behavior-y: auto;
 }
 
 .maint-table-card>.overflow-x-auto>table,
@@ -3201,7 +3202,7 @@ select.maint-field__input:focus {
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-gutter: stable;
-    overscroll-behavior: contain;
+    overscroll-behavior-y: auto;
 }
 .sticky-table--rows > thead > tr,
 .sticky-table--rows > tbody > tr {
@@ -3227,7 +3228,7 @@ select.maint-field__input:focus {
     position: relative;
     max-height: min(70vh, calc(100dvh - 11rem));
     overflow: auto !important;
-    overscroll-behavior: contain;
+    overscroll-behavior-y: auto;
     scrollbar-gutter: auto;
 }
 
