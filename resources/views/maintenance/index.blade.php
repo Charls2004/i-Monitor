@@ -48,11 +48,8 @@
         'action' => route('maintenance.index'),
         'search' => $search ?? '',
         'searchPlaceholder' => 'Search plate or ID...',
-        'liveSearch' => true,
-        'liveSearchResults' => '#maintenanceLiveResults',
-        'liveSearchDefaults' => ['sort' => 'latest', 'service_provider' => ''],
     ])
-        <select name="sort" onchange="this.form.submit()" class="im-filter-select">
+        <select name="sort" onchange="this.form.requestSubmit()" class="im-filter-select" aria-label="Sort maintenance records">
             <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Date</option>
             <option value="oldest" {{ ($sort ?? '') == 'oldest' ? 'selected' : '' }}>Oldest Date</option>
             <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
@@ -60,9 +57,10 @@
             <option value="cost_asc" {{ ($sort ?? '') == 'cost_asc' ? 'selected' : '' }}>Cost: Low to High</option>
             <option value="paid" {{ ($sort ?? '') == 'paid' ? 'selected' : '' }}>Paid</option>
             <option value="unpaid" {{ ($sort ?? '') == 'unpaid' ? 'selected' : '' }}>Unpaid</option>
+            <option value="repaired" {{ ($sort ?? '') == 'repaired' ? 'selected' : '' }}>Repaired (Unpaid)</option>
 
         </select>
-        <select name="service_provider" class="im-filter-select" aria-label="Service provider">
+        <select name="service_provider" onchange="this.form.requestSubmit()" class="im-filter-select" aria-label="Service provider">
             <option value="">All Service Providers</option>
             @foreach($serviceProviders as $provider)
                 <option value="{{ $provider }}" @selected(($serviceProvider ?? '') === $provider)>{{ $provider }}</option>
@@ -72,7 +70,6 @@
         'action' => route('maintenance.index'),
         'search' => $search ?? '',
         'clearUrl' => route('maintenance.index'),
-        'liveSearch' => true,
         'hasActiveFilters' => filled($serviceProvider ?? '') || (($sort ?? 'latest') !== 'latest'),
         'showArchiveButton' => false,
     ])

@@ -12,6 +12,31 @@ class MaintenanceFilterTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_repaired_sort_shows_only_repaired_unpaid_records(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff2']);
+        $vehicle = Vehicle::factory()->create();
+
+        foreach ([
+            ['Open repair', false, null],
+            ['Repair complete awaiting payment', false, now()],
+            ['Paid repair', true, now()],
+        ] as [$description, $isPaid, $repairedAt]) {
+            Maintenance::create([
+                'vehicle_id' => $vehicle->vehicle_id,
+                'requested_by' => $staff->user_id,
+                'description' => $description,
+                'maintenance_date' => '2026-11-25',
+                'is_paid' => $isPaid,
+                'repaired_at' => $repairedAt,
+            ]);
+        }
+
+        $this->actingAs($staff)->get(route('maintenance.index', ['sort' => 'repaired']))
+            ->assertOk()
+            ->assertViewHas('maintenances', fn ($rows) => $rows->getCollection()->pluck('description')->all() === ['Repair complete awaiting payment']);
+    }
+
     public function test_active_maintenance_can_be_filtered_by_date_and_service_provider(): void
     {
         $staff = User::factory()->create(['role' => 'staff2']);

@@ -28,7 +28,7 @@ class MaintenanceController extends Controller
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
-            'sort' => ['nullable', 'in:latest,oldest,plate_number,cost_desc,cost_asc,paid,unpaid'],
+            'sort' => ['nullable', 'in:latest,oldest,plate_number,cost_desc,cost_asc,paid,unpaid,repaired'],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', Rule::when($request->filled('date_from'), ['after_or_equal:date_from'])],
             'service_provider' => ['nullable', 'string', 'max:255'],
@@ -81,6 +81,8 @@ class MaintenanceController extends Controller
             $query->where('is_paid', true);
         } elseif ($sort === 'unpaid') {
             $query->where('is_paid', false);
+        } elseif ($sort === 'repaired') {
+            $query->where('is_paid', false)->whereNotNull('repaired_at');
         }
 
         // Apply sorting based on the sort parameter
