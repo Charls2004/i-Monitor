@@ -8,6 +8,8 @@ use App\Models\Maintenance;
 
 class DefectMaintenanceService
 {
+    public function __construct(private readonly MaintenanceRepairRemarkService $repairRemarks) {}
+
     // The caller keeps this transition in the report's transaction.
     public function start(DefectReport $defect, ?int $approvedBy): void
     {
@@ -33,6 +35,10 @@ class DefectMaintenanceService
                 'is_paid' => false,
             ],
         );
+
+        if ($maintenance->wasRecentlyCreated) {
+            $this->repairRemarks->add($maintenance, $approvedBy);
+        }
 
         $defect->update([
             'status' => 'maintenance_created',

@@ -64,6 +64,7 @@ class DefectConfirmationTest extends TestCase
         ]);
 
         $defect->refresh();
+        $this->assertSame('To Repair', $vehicle->refresh()->remarks);
 
         $this->assertSame('maintenance_created', $defect->status);
         $this->assertSame($staff->user_id, $defect->signed_confirmed_by);
@@ -151,6 +152,7 @@ class DefectConfirmationTest extends TestCase
         $this->assertSame($staff->user_id, $createdReport->signed_confirmed_by);
         $this->assertNotNull($createdReport->signed_confirmed_at);
         $this->assertNotNull($maintenance);
+        $this->assertSame('To Repair', $vehicle->refresh()->remarks);
         $this->assertDatabaseHas('maintenances', [
             'maintenance_id' => $maintenance->maintenance_id,
             'defect_report_id' => $createdReport->defect_report_id,

@@ -25,6 +25,8 @@ class Maintenance extends Model
         'maintenance_date',
         'is_done',
         'is_paid',
+        'repaired_at',
+        'repaired_by',
         'archived_at',
     ];
 
@@ -32,6 +34,7 @@ class Maintenance extends Model
         'maintenance_date' => 'date',
         'is_done' => 'boolean',
         'is_paid' => 'boolean',
+        'repaired_at' => 'datetime',
         'archived_at' => 'datetime',
     ];
 

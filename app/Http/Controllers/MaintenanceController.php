@@ -12,7 +12,9 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\ActivityLog;
+use App\Services\MaintenanceRepairRemarkService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Exports\MaintenanceInspectionSheetExport;
 use App\Exports\MaintenancePaidReportsExport;
 use App\Exports\ReportConfig;
@@ -267,7 +269,25 @@ class MaintenanceController extends Controller
         return redirect()->route('maintenance.archive')->with('success', 'Maintenance record restored successfully.');
     }
 
-    public function store(Request $request)
+    public function markRepaired(Maintenance $maintenance, MaintenanceRepairRemarkService $repairRemarks)
+    {
+        DB::transaction(function () use ($maintenance, $repairRemarks): void {
+            $record = Maintenance::query()->whereKey($maintenance->getKey())->lockForUpdate()->firstOrFail();
+            if ($record->is_paid || $record->archived_at) {
+                abort(409, 'Only active unpaid maintenance can be marked repaired.');
+            }
+            if ($record->repaired_at) {
+                return;
+            }
+
+            $record->update(['repaired_at' => now(), 'repaired_by' => auth()->id()]);
+            $repairRemarks->clearIfFinished($record, auth()->id());
+        });
+
+        return back()->with('success', 'Vehicle marked as repaired. Payment is still pending.');
+    }
+
+    public function store(Request $request, MaintenanceRepairRemarkService $repairRemarks)
     {
         $validated = $request->validate([
             'vehicle_id' => 'required|exists:vehicles,vehicle_id',
@@ -277,17 +297,22 @@ class MaintenanceController extends Controller
             'from_defect_id' => 'nullable|exists:vehicle_defect_reports,defect_report_id'
         ]);
 
-        $maintenance = Maintenance::create([
-            'vehicle_id' => $validated['vehicle_id'],
-            'defect_report_id' => $validated['from_defect_id'] ?? null,
-            'requested_by' => auth()->id(),
-            'description' => $validated['description'],
-            'inspection_type' => 'pre_inspection',
-            'maintenance_date' => $validated['maintenance_date'],
-            'total_cost' => 0,
-            'is_done' => false,
-            'is_paid' => false,
-        ]);
+        $maintenance = DB::transaction(function () use ($validated, $repairRemarks): Maintenance {
+            $maintenance = Maintenance::create([
+                'vehicle_id' => $validated['vehicle_id'],
+                'defect_report_id' => $validated['from_defect_id'] ?? null,
+                'requested_by' => auth()->id(),
+                'description' => $validated['description'],
+                'inspection_type' => 'pre_inspection',
+                'maintenance_date' => $validated['maintenance_date'],
+                'total_cost' => 0,
+                'is_done' => false,
+                'is_paid' => false,
+            ]);
+            $repairRemarks->add($maintenance, auth()->id());
+
+            return $maintenance;
+        });
 
         // Link the defect report if provided
         if (!empty($validated['from_defect_id'])) {
@@ -327,7 +352,7 @@ class MaintenanceController extends Controller
         return view('maintenance.edit', compact('maintenance'));
     }
 
-    public function update(Request $request, Maintenance $maintenance)
+    public function update(Request $request, Maintenance $maintenance, MaintenanceRepairRemarkService $repairRemarks)
     {
         $validated = $request->validate([
             'description' => ['required', 'string'],
@@ -339,14 +364,19 @@ class MaintenanceController extends Controller
             'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
         ]);
 
-        $maintenance->update([
-            'description' => $validated['description'],
-            'inspection_type' => $validated['inspection_type'],
-            'maintenance_date' => $validated['maintenance_date'],
-            'total_cost' => $validated['total_cost'],
-            'is_done' => $request->has('is_done'),
-            'is_paid' => $request->has('is_paid'),
-        ]);
+        DB::transaction(function () use ($maintenance, $validated, $request, $repairRemarks): void {
+            $maintenance->update([
+                'description' => $validated['description'],
+                'inspection_type' => $validated['inspection_type'],
+                'maintenance_date' => $validated['maintenance_date'],
+                'total_cost' => $validated['total_cost'],
+                'is_done' => $request->has('is_done'),
+                'is_paid' => $request->has('is_paid'),
+            ]);
+            if ($maintenance->is_paid) {
+                $repairRemarks->clearIfFinished($maintenance, auth()->id());
+            }
+        });
 
         if ($request->hasFile('receipt')) {
             $path = $request->file('receipt')->store('maintenance-documents', 'local');
@@ -417,7 +447,7 @@ class MaintenanceController extends Controller
 
     }
 
-    public function markPaid(Request $request, Maintenance $maintenance)
+    public function markPaid(Request $request, Maintenance $maintenance, MaintenanceRepairRemarkService $repairRemarks)
     {
         if ($maintenance->is_paid) {
             return back()->with('error', 'This maintenance record is already marked as paid.');
@@ -460,12 +490,15 @@ class MaintenanceController extends Controller
             'file_path' => $path,
         ]);
 
-        $maintenance->update([
-            'total_cost' => round($totalCost, 2),
-            'is_paid' => true,
-            'is_done' => true,
-            'service_provider' => $validated['service_provider'],
-        ]);
+        DB::transaction(function () use ($maintenance, $totalCost, $validated, $repairRemarks): void {
+            $maintenance->update([
+                'total_cost' => round($totalCost, 2),
+                'is_paid' => true,
+                'is_done' => true,
+                'service_provider' => $validated['service_provider'],
+            ]);
+            $repairRemarks->clearIfFinished($maintenance, auth()->id());
+        });
 
         ActivityLog::create([
             'user_id' => auth()->id(),
