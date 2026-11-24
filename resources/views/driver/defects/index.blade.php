@@ -561,8 +561,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const sevConfig = {
             'low':      { label: 'Low', bg: '#f0fdf4', color: '#166534', border: '#bbf7d0' },
             'medium':   { label: 'Medium', bg: '#fffbeb', color: '#b45309', border: '#fde68a' },
-            'high':     { label: 'High', bg: '#fff7ed', color: '#c2410c', border: '#ffedd5' },
-            'critical': { label: 'Critical', bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' }
+            'high':     { label: 'High', bg: '#ffedd5', color: '#9a3412', border: '#fb923c' },
+            'critical': { label: 'Critical', bg: '#fee2e2', color: '#991b1b', border: '#ef4444' }
         }[sev] || { label: sev.toUpperCase(), bg: '#f3f4f6', color: '#374151', border: '#d1d5db' };
 
         summarySeverityVal.textContent = sevConfig.label;
@@ -1154,9 +1154,9 @@ document.addEventListener('DOMContentLoaded', function () {
     window.renderDefectSeverityPill = function (severity) {
         const s = (severity || 'low').toLowerCase();
         if (s === 'critical') {
-            return '<span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Critical</span>';
+            return '<span class="maint-badge defect-severity-badge--critical" style="font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Critical</span>';
         } else if (s === 'high' || s === 'major') {
-            return '<span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">High</span>';
+            return '<span class="maint-badge defect-severity-badge--high" style="font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">High</span>';
         } else if (s === 'moderate' || s === 'medium') {
             return '<span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Medium</span>';
         } else {
@@ -1299,6 +1299,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     statusEl.innerHTML = '<span class="maint-badge maint-badge--paid"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>Paid</span>';
                 } else if (defect.display_status === 'Unpaid') {
                     statusEl.innerHTML = '<span class="maint-badge maint-badge--repair"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>Unpaid</span>';
+                } else if (defect.status === 'pending_approval') {
+                    statusEl.innerHTML = '<span class="maint-badge defect-status-badge--pending-approval">&#9203; Pending Approval</span>';
                 } else if (defect.display_status === @js(__('statuses.staff_approval'))) {
                     statusEl.innerHTML = '<span class="maint-badge defect-status-badge--staff-approval" style="background:#fffbeb;color:#92400e;border:1px solid #fde68a;">&#128394; ' + @js(__('statuses.staff_approval')) + '</span>';
                 } else {

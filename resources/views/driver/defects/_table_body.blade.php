@@ -32,9 +32,9 @@
             $rawSev = strtolower($report->severity ?? 'low');
         @endphp
         @if($rawSev === 'critical')
-            <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Critical</span>
+            <span class="maint-badge defect-severity-badge--critical">Critical</span>
         @elseif($rawSev === 'high' || $rawSev === 'major')
-            <span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5;">High</span>
+            <span class="maint-badge defect-severity-badge--high">High</span>
         @elseif(in_array($rawSev, ['moderate', 'medium']))
             <span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a;">Medium</span>
         @else
@@ -52,7 +52,7 @@
                 <span class="defect-status-detail defect-status-detail--revised">Previous feedback: {!! e($report->feedback) !!}</span>
             @endif
         @elseif($report->status === 'pending_approval')
-            <span class="maint-badge" style="background:#f5f3ff; color:#5b21b6; border:1px solid #ddd6fe;">⏳ Pending Approval</span>
+            <span class="maint-badge defect-status-badge--pending-approval">⏳ Pending Approval</span>
         @elseif($report->isDeclined())
             <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Declined</span>
             @if($report->feedback)

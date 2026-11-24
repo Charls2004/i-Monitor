@@ -434,6 +434,24 @@
     white-space: nowrap;
 }
 
+.defect-status-badge--pending-approval {
+    background: #dbeafe;
+    color: #1e3a5f;
+    border: 1px solid #93c5fd;
+}
+
+.defect-severity-badge--high {
+    background: #ffedd5;
+    color: #9a3412;
+    border: 1px solid #fb923c;
+}
+
+.defect-severity-badge--critical {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #ef4444;
+}
+
 .defect-queue-scroll {
     overflow-x: visible;
 }
