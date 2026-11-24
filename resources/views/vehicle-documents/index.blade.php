@@ -46,10 +46,10 @@
             <div class="px-6 pt-4">
                 <label class="maint-field__label block mb-2 font-semibold text-gray-700">Document Type</label>
                 <div class="grid grid-cols-2 gap-2">
-                    <a href="{{ route('vehicle-documents.index', ['type' => 'registration', 'search' => $search, 'sort' => $sort, 'vehicle_id' => $selectedVehicleId]) }}" id="typeBtnRegistration" class="py-2 px-4 rounded-lg font-medium text-sm text-center transition-all duration-200 {{ $type === 'registration' ? 'bg-blue-600 text-white shadow-sm border border-blue-600' : 'bg-gray-100 text-gray-700 border border-gray-200 hover:bg-gray-200' }}">
+                    <a href="{{ route('vehicle-documents.index', ['type' => 'registration', 'search' => $search, 'sort' => $sort, 'vehicle_id' => $selectedVehicleId]) }}" id="typeBtnRegistration" class="py-2 px-4 rounded-lg font-medium text-sm text-center transition-all duration-200 {{ $type === 'registration' ? 'registry-type-tab--active text-white shadow-sm border' : 'bg-gray-100 text-gray-700 border border-gray-200 hover:bg-gray-200' }}">
                         Registration
                     </a>
-                    <a href="{{ route('vehicle-documents.index', ['type' => 'insurance', 'search' => $search, 'sort' => $sort, 'vehicle_id' => $selectedVehicleId]) }}" id="typeBtnInsurance" class="py-2 px-4 rounded-lg font-medium text-sm text-center transition-all duration-200 {{ $type === 'insurance' ? 'bg-blue-600 text-white shadow-sm border border-blue-600' : 'bg-gray-100 text-gray-700 border border-gray-200 hover:bg-gray-200' }}">
+                    <a href="{{ route('vehicle-documents.index', ['type' => 'insurance', 'search' => $search, 'sort' => $sort, 'vehicle_id' => $selectedVehicleId]) }}" id="typeBtnInsurance" class="py-2 px-4 rounded-lg font-medium text-sm text-center transition-all duration-200 {{ $type === 'insurance' ? 'registry-type-tab--active text-white shadow-sm border' : 'bg-gray-100 text-gray-700 border border-gray-200 hover:bg-gray-200' }}">
                         Insurance
                     </a>
                 </div>

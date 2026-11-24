@@ -283,6 +283,16 @@
     color: #fff !important;
 }
 
+#record-document-form > .maint-form-card__header,
+#record-document-form .registry-type-tab--active {
+    background: linear-gradient(135deg, var(--im-navy-start) 0%, var(--im-navy-end) 100%) !important;
+    color: #fff !important;
+}
+
+#record-document-form .registry-type-tab--active {
+    border-color: var(--im-navy-start) !important;
+}
+
 .maint-table-card thead th {
     background: #1e3a5f;
     color: #fff;
