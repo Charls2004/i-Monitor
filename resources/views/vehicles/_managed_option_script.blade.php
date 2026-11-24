@@ -72,9 +72,14 @@
             manager.dataset.selectedValue = normalized;
 
             if (toggleValue) {
-                toggleValue.value = normalized;
+                if (toggleValue instanceof HTMLInputElement) {
+                    toggleValue.value = normalized;
+                } else {
+                    toggleValue.textContent = normalized || placeholderText;
+                }
                 toggleValue.title = normalized || placeholderText;
             }
+            toggle?.classList.toggle('is-placeholder', !normalized);
 
             if (input && previousValue !== normalized) {
                 input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -122,10 +127,14 @@
             if (isOpen) {
                 positionPanel(manager);
                 window.requestAnimationFrame(() => {
-                    search?.focus();
-                    search?.select();
+                    if (search instanceof HTMLInputElement) {
+                        search.focus();
+                        search.select();
+                    } else {
+                        toggle?.focus();
+                    }
                 });
-            } else if (search) {
+            } else if (search instanceof HTMLInputElement) {
                 search.value = getManagerValue(manager);
             }
         }
@@ -145,7 +154,8 @@
         }
 
         function getSearchValue(manager) {
-            return normalizeValue(manager.querySelector('.vehicle-option-manager__toggle-value')?.value).toLowerCase();
+            const search = manager.querySelector('.vehicle-option-manager__toggle-value');
+            return search instanceof HTMLInputElement ? normalizeValue(search.value).toLowerCase() : '';
         }
 
         function positionPanel(manager) {
@@ -365,7 +375,7 @@
                 }
             });
 
-            searchInput?.addEventListener('input', function () {
+            if (searchInput instanceof HTMLInputElement) searchInput.addEventListener('input', function () {
                 if (!isOpen(manager)) {
                     setOpenState(manager, true);
                 }
@@ -376,7 +386,7 @@
                 addOption(manager);
             });
 
-            searchInput?.addEventListener('keydown', function (event) {
+            if (searchInput instanceof HTMLInputElement) searchInput.addEventListener('keydown', function (event) {
                 if (event.key === 'Enter') {
                     event.preventDefault();
                     manager.querySelector('.vehicle-option-manager__option')?.click();
@@ -399,7 +409,7 @@
                             const hiddenInput = item.querySelector('.vehicle-option-manager__value');
                             const search = item.querySelector('.vehicle-option-manager__toggle-value');
                             const addInput = item.querySelector('.vehicle-option-manager__input');
-                            if (search) search.value = '';
+                            if (search instanceof HTMLInputElement) search.value = '';
                             if (addInput) addInput.value = '';
                             item.dataset.selectedValue = normalizeValue(hiddenInput?.value || '');
                             clearFeedback(item);

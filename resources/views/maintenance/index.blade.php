@@ -262,12 +262,6 @@
                             <svg class="vehicle-option-manager__caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.03l3.71-3.8a.75.75 0 1 1 1.08 1.04l-4.24 4.34a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" /></svg>
                         </button>
                         <div class="vehicle-option-manager__panel" aria-hidden="true">
-                            <div class="vehicle-option-manager__search-wrap">
-                                <div class="vehicle-option-manager__search-box">
-                                    <svg class="vehicle-option-manager__search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8.5 14a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m13 13 3.75 3.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                    <input type="text" class="vehicle-option-manager__search" placeholder="Search providers..." autocomplete="off">
-                                </div>
-                            </div>
                             <div class="vehicle-option-manager__list" role="listbox"></div>
                             <p class="vehicle-option-manager__empty hidden" aria-live="polite">No options found.</p>
                             <div class="vehicle-option-manager__footer">
@@ -827,8 +821,6 @@
             if (toggleValue) toggleValue.textContent = spManager.dataset.placeholderText || 'Select a service provider';
             const toggle = spManager.querySelector('.vehicle-option-manager__toggle');
             if (toggle) toggle.classList.add('is-placeholder');
-            const search = spManager.querySelector('.vehicle-option-manager__search');
-            if (search) search.value = '';
             if (typeof renderOptions === 'function') renderOptions(spManager);
         }
         // Reset file previews
@@ -1186,44 +1178,6 @@
     opacity: 1;
     transform: translateY(0) scale(1);
     pointer-events: auto;
-}
-
-.vehicle-option-manager__search-wrap {
-    padding: 0.75rem 0.75rem 0.5rem;
-    border-bottom: 1px solid #eef2f7;
-}
-
-.vehicle-option-manager__search-box {
-    position: relative;
-}
-
-.vehicle-option-manager__search-icon {
-    position: absolute;
-    left: 0.75rem;
-    top: 50%;
-    width: 1rem;
-    height: 1rem;
-    transform: translateY(-50%);
-    color: #9ca3af;
-    pointer-events: none;
-}
-
-.vehicle-option-manager__search {
-    width: 100%;
-    min-height: 2.5rem;
-    padding: 0.625rem 0.875rem 0.625rem 2.5rem;
-    border: 1px solid #d1d5db;
-    border-radius: 0.75rem;
-    background: #f9fafb;
-    font-size: 0.92rem;
-    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
-}
-
-.vehicle-option-manager__search:focus {
-    outline: none;
-    border-color: #3b82f6;
-    background: #fff;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
 }
 
 .vehicle-option-manager__list {
