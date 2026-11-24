@@ -33,10 +33,8 @@
         @endphp
         @if($rawSev === 'critical')
             <span class="maint-badge defect-severity-badge--critical">Critical</span>
-        @elseif($rawSev === 'high' || $rawSev === 'major')
-            <span class="maint-badge defect-severity-badge--high">High</span>
-        @elseif(in_array($rawSev, ['moderate', 'medium']))
-            <span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a;">Medium</span>
+        @elseif(in_array($rawSev, ['moderate', 'medium', 'high', 'major']))
+            <span class="maint-badge defect-severity-badge--medium">Medium</span>
         @else
             <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Low</span>
         @endif

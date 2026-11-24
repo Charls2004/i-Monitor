@@ -104,7 +104,7 @@
                                 <label class="defect-label">Severity <span class="defect-required">*</span></label>
                                 <input type="hidden" name="severity" id="staffSeverityInput" value="{{ old('severity') }}" required>
                                 <div class="defect-severity-pills" role="radiogroup" aria-label="Defect severity">
-                                    @foreach(['low' => ['Low','can wait'], 'medium' => ['Medium','needs attention soon'], 'high' => ['High','affects operation'], 'critical' => ['Critical','unsafe / unusable']] as $value => $severity)
+                                    @foreach(['low' => ['Low','can wait'], 'medium' => ['Medium','needs attention soon'], 'critical' => ['Critical','unsafe / unusable']] as $value => $severity)
                                         <button type="button" class="defect-pill defect-pill--{{ $value }} {{ old('severity') === $value ? 'is-selected' : '' }}" data-value="{{ $value }}" role="radio" aria-checked="{{ old('severity') === $value ? 'true' : 'false' }}">
                                             <span class="defect-pill__indicator"></span><span class="defect-pill__title">{{ $severity[0] }}</span><span class="defect-pill__desc">{{ $severity[1] }}</span>
                                         </button>

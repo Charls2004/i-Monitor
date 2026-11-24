@@ -86,11 +86,9 @@
                     <td data-label="Vehicle" class="px-3 py-4 text-sm text-gray-700"><div class="defect-cell-ellipsis" title="{{ $req->vehicle?->vehicle_display_identifier ?? 'No vehicle' }}">{{ $req->vehicle?->vehicle_display_identifier ?? '—' }}</div></td>
                     <td data-label="Severity" class="px-3 py-4">
                         @if($req->severity === 'critical')
-                            <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Critical</span>
-                        @elseif(in_array($req->severity, ['high', 'major'], true))
-                            <span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5;">High</span>
-                        @elseif(in_array($req->severity, ['moderate', 'medium']))
-                            <span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a;">Medium</span>
+                            <span class="maint-badge defect-severity-badge--critical">Critical</span>
+                        @elseif(in_array($req->severity, ['moderate', 'medium', 'high', 'major']))
+                            <span class="maint-badge defect-severity-badge--medium">Medium</span>
                         @else
                             <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Low</span>
                         @endif
@@ -466,15 +464,13 @@
                             <div class="ad-edit-field ad-edit-field--full">
                                 <label>Severity <span class="ad-edit-required">*</span></label>
                                 <select name="severity" id="adminEditDefectSeveritySelect" required class="hidden" aria-hidden="true">
-                                    <option value="minor">Minor &mdash; Small issue, operational</option>
-                                    <option value="moderate">Moderate &mdash; Needs attention soon</option>
-                                    <option value="high">High &mdash; Affects operation</option>
+                                    <option value="low">Low &mdash; Small issue, operational</option>
+                                    <option value="medium">Medium &mdash; Needs attention soon</option>
                                     <option value="critical">Critical &mdash; Unsafe, immediate repair needed</option>
                                 </select>
                                 <div class="defect-severity-pills" id="adminEditSeverityPills" role="radiogroup" aria-label="Defect severity">
-                                    <button type="button" class="defect-pill defect-pill--low" data-value="minor" role="radio" aria-checked="false"><span class="defect-pill__indicator"></span><span class="defect-pill__title">Minor</span><span class="defect-pill__desc">operational</span></button>
-                                    <button type="button" class="defect-pill defect-pill--medium" data-value="moderate" role="radio" aria-checked="false"><span class="defect-pill__indicator"></span><span class="defect-pill__title">Moderate</span><span class="defect-pill__desc">attention soon</span></button>
-                                    <button type="button" class="defect-pill defect-pill--high" data-value="high" role="radio" aria-checked="false"><span class="defect-pill__indicator"></span><span class="defect-pill__title">High</span><span class="defect-pill__desc">affects operation</span></button>
+                                    <button type="button" class="defect-pill defect-pill--low" data-value="low" role="radio" aria-checked="false"><span class="defect-pill__indicator"></span><span class="defect-pill__title">Low</span><span class="defect-pill__desc">can wait</span></button>
+                                    <button type="button" class="defect-pill defect-pill--medium" data-value="medium" role="radio" aria-checked="false"><span class="defect-pill__indicator"></span><span class="defect-pill__title">Medium</span><span class="defect-pill__desc">attention soon</span></button>
                                     <button type="button" class="defect-pill defect-pill--critical" data-value="critical" role="radio" aria-checked="false"><span class="defect-pill__indicator"></span><span class="defect-pill__title">Critical</span><span class="defect-pill__desc">unsafe / unusable</span></button>
                                 </div>
                             </div>
@@ -514,10 +510,8 @@ function renderAdminDefectSeverityPill(severity) {
     var s = (severity || 'minor').toLowerCase();
     if (s === 'critical') {
         return '<span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🔴 Critical</span>';
-    } else if (s === 'high') {
-        return '<span class="maint-badge" style="background:#fff7ed; color:#c2410c; border:1px solid #ffedd5; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🟠 High</span>';
-    } else if (s === 'moderate' || s === 'medium') {
-        return '<span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🟡 Medium</span>';
+    } else if (['moderate', 'medium', 'high', 'major'].includes(s)) {
+        return '<span class="maint-badge defect-severity-badge--medium" style="font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Medium</span>';
     } else {
         return '<span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">🟢 Low</span>';
     }
@@ -697,7 +691,9 @@ function openEditAdminDefectModal(data) {
 
 function adminEditSelectSeverity(value) {
     var select = document.getElementById('adminEditDefectSeveritySelect');
-    var validValue = ['minor', 'moderate', 'high', 'critical'].includes(value) ? value : '';
+    var validValue = value === 'critical' ? 'critical'
+        : ['moderate', 'medium', 'high', 'major'].includes(value) ? 'medium'
+        : ['minor', 'low'].includes(value) ? 'low' : '';
     select.value = validValue;
     document.querySelectorAll('#adminEditSeverityPills .defect-pill').forEach(function(pill) {
         var selected = pill.dataset.value === validValue;

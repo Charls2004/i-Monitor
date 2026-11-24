@@ -105,7 +105,7 @@ class DefectReportController extends Controller
         $filter = in_array($request->input('filter'), ['pending', 'in_progress', 'completed', 'declined', 'retracted'], true)
             ? $request->input('filter')
             : 'all';
-        $severity = in_array($request->input('severity'), ['low', 'medium', 'high', 'critical'], true)
+        $severity = in_array($request->input('severity'), ['low', 'medium', 'critical'], true)
             ? $request->input('severity')
             : '';
         $search = trim((string) $request->input('search', ''));
@@ -121,8 +121,7 @@ class DefectReportController extends Controller
 
         match ($severity) {
             'low' => $baseQuery->whereIn('severity', ['low', 'minor']),
-            'medium' => $baseQuery->whereIn('severity', ['medium', 'moderate']),
-            'high' => $baseQuery->whereIn('severity', ['high', 'major']),
+            'medium' => $baseQuery->whereIn('severity', ['medium', 'moderate', 'high', 'major']),
             'critical' => $baseQuery->where('severity', 'critical'),
             default => null,
         };

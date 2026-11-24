@@ -440,7 +440,7 @@
     border: 1px solid #93c5fd;
 }
 
-.defect-severity-badge--high {
+.defect-severity-badge--medium {
     background: #ffedd5;
     color: #9a3412;
     border: 1px solid #fb923c;
@@ -3291,7 +3291,7 @@ select.maint-field__input:focus {
 /* Severity Pills */
 .defect-severity-pills {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 0.5rem;
     margin-top: 0.25rem;
 }
@@ -3352,21 +3352,13 @@ select.maint-field__input:focus {
 }
 .defect-pill--low.is-selected .defect-pill__title { color: #15803d; }
 
-.defect-pill--medium .defect-pill__indicator { background: #eab308; }
+.defect-pill--medium .defect-pill__indicator { background: #f97316; }
 .defect-pill--medium.is-selected {
-    background: #fefce8 !important;
-    border-color: #eab308 !important;
-    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.25);
-}
-.defect-pill--medium.is-selected .defect-pill__title { color: #a16207; }
-
-.defect-pill--high .defect-pill__indicator { background: #f97316; }
-.defect-pill--high.is-selected {
     background: #fff7ed !important;
     border-color: #f97316 !important;
     box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.25);
 }
-.defect-pill--high.is-selected .defect-pill__title { color: #c2410c; }
+.defect-pill--medium.is-selected .defect-pill__title { color: #c2410c; }
 
 .defect-pill--critical .defect-pill__indicator { background: #ef4444; }
 .defect-pill--critical.is-selected {

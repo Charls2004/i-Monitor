@@ -43,10 +43,8 @@
                         <td data-label="Severity" class="px-4 py-4 whitespace-nowrap">
                             @if($report->severity === 'critical')
                                 <span class="maint-badge defect-severity-badge--critical">Critical</span>
-                            @elseif(in_array($report->severity, ['high', 'major']))
-                                <span class="maint-badge defect-severity-badge--high">High</span>
-                            @elseif(in_array($report->severity, ['medium', 'moderate']))
-                                <span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a;">Medium</span>
+                            @elseif(in_array($report->severity, ['medium', 'moderate', 'high', 'major']))
+                                <span class="maint-badge defect-severity-badge--medium">Medium</span>
                             @else
                                 <span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Low</span>
                             @endif

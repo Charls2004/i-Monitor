@@ -115,7 +115,6 @@
         <option value="">All Severities</option>
         <option value="low" @selected(($severityFilter ?? '') === 'low')>Low</option>
         <option value="medium" @selected(($severityFilter ?? '') === 'medium')>Medium</option>
-        <option value="high" @selected(($severityFilter ?? '') === 'high')>High</option>
         <option value="critical" @selected(($severityFilter ?? '') === 'critical')>Critical</option>
     </select>
 @include('partials.list-filter-close', [
@@ -560,8 +559,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const sev = severityInput.value || 'low';
         const sevConfig = {
             'low':      { label: 'Low', bg: '#f0fdf4', color: '#166534', border: '#bbf7d0' },
-            'medium':   { label: 'Medium', bg: '#fffbeb', color: '#b45309', border: '#fde68a' },
-            'high':     { label: 'High', bg: '#ffedd5', color: '#9a3412', border: '#fb923c' },
+            'medium':   { label: 'Medium', bg: '#ffedd5', color: '#9a3412', border: '#fb923c' },
             'critical': { label: 'Critical', bg: '#fee2e2', color: '#991b1b', border: '#ef4444' }
         }[sev] || { label: sev.toUpperCase(), bg: '#f3f4f6', color: '#374151', border: '#d1d5db' };
 
@@ -1029,8 +1027,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const rawSev = (defect.severity || '').toLowerCase();
         let sevVal = 'low';
         if (rawSev === 'critical') sevVal = 'critical';
-        else if (rawSev === 'high' || rawSev === 'major') sevVal = 'high';
-        else if (rawSev === 'medium' || rawSev === 'moderate') sevVal = 'medium';
+        else if (['medium', 'moderate', 'high', 'major'].includes(rawSev)) sevVal = 'medium';
         else if (rawSev === 'low' || rawSev === 'minor') sevVal = 'low';
 
         severityInput.value = sevVal;
@@ -1155,10 +1152,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const s = (severity || 'low').toLowerCase();
         if (s === 'critical') {
             return '<span class="maint-badge defect-severity-badge--critical" style="font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Critical</span>';
-        } else if (s === 'high' || s === 'major') {
-            return '<span class="maint-badge defect-severity-badge--high" style="font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">High</span>';
-        } else if (s === 'moderate' || s === 'medium') {
-            return '<span class="maint-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Medium</span>';
+        } else if (['moderate', 'medium', 'high', 'major'].includes(s)) {
+            return '<span class="maint-badge defect-severity-badge--medium" style="font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Medium</span>';
         } else {
             return '<span class="maint-badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; font-size:0.75rem; padding:0.15rem 0.5rem; display:inline-flex; align-items:center;">Low</span>';
         }

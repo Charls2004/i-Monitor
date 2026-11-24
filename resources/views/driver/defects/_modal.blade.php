@@ -169,7 +169,7 @@
                                 <p class="defect-hint">Auto-filled from your account.</p>
                             </div>
 
-                            {{-- 3. Severity (required, 4 selectable pill buttons) --}}
+                            {{-- 3. Severity (required, 3 selectable pill buttons) --}}
                             <div class="defect-form-group defect-form-group--full">
                                 <label class="defect-label">
                                     Severity <span class="defect-required">*</span>
@@ -189,13 +189,6 @@
                                         <span class="defect-pill__indicator"></span>
                                         <span class="defect-pill__title">Medium</span>
                                         <span class="defect-pill__desc">needs attention soon</span>
-                                    </button>
-
-                                    <button type="button" class="defect-pill defect-pill--high" data-value="high" role="radio" aria-checked="false"
-                                            title="High — affects operation">
-                                        <span class="defect-pill__indicator"></span>
-                                        <span class="defect-pill__title">High</span>
-                                        <span class="defect-pill__desc">affects operation</span>
                                     </button>
 
                                     <button type="button" class="defect-pill defect-pill--critical" data-value="critical" role="radio" aria-checked="false"

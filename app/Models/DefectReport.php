@@ -204,8 +204,7 @@ class DefectReport extends Model
         $sev = strtolower($this->severity ?? 'low');
         return match ($sev) {
             'critical'          => 'Critical',
-            'high', 'major'     => 'High',
-            'moderate', 'medium'=> 'Medium',
+            'high', 'major', 'moderate', 'medium' => 'Medium',
             'minor', 'low'      => 'Low',
             default             => ucfirst($sev),
         };
