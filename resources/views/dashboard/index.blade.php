@@ -441,7 +441,7 @@
 
     {{-- Key Metrics Row --}}
     <div class="mb-8">
-        <div class="dashboard-admin-stats grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div class="dashboard-admin-stats grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {{-- Total Fleet Card (Blue border & Car icon) --}}
             <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
                 <span class="dashboard-stat-card__title text-xs" title="Total fleet">Total fleet</span>
@@ -471,6 +471,21 @@
                     </span>
                 </div>
             </div>
+
+            {{-- Unserviceable vehicles --}}
+            <a href="{{ route('vehicles.archived') }}" class="dashboard-stat-card dashboard-stat-card--red dashboard-stat-card--link bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow-md transition-all" aria-label="View unserviceable vehicles">
+                <span class="dashboard-stat-card__title text-xs" title="Unserviceable vehicles">Unserviceable</span>
+                <div class="mt-3 flex items-center justify-between">
+                    <span class="dashboard-stat-card__value text-2xl tracking-tight">{{ $unserviceableVehicles }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                    </span>
+                </div>
+            </a>
 
             {{-- Paid Maintenance Cost Card --}}
             <div class="dashboard-stat-card dashboard-stat-card--red bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
