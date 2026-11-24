@@ -3,6 +3,15 @@
 
 @section('content')
 <style>
+    .reminder-days-urgent {
+        display: inline-block;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background-color: #dc2626;
+        color: #fff;
+        font-weight: 600;
+    }
+
     .dashboard-expiring-documents-scroll {
         overflow-x: hidden;
         overflow-y: auto;
@@ -299,8 +308,8 @@
     $daysLeftBadge = function ($due_date) {
         if (!$due_date) return '<span class="text-gray-400">—</span>';
         $days = (int) \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($due_date)->startOfDay(), false);
-        if ($days < 0) return '<span class="text-red-600 font-semibold">' . abs($days) . ' ' . \Illuminate\Support\Str::plural('day', abs($days)) . ' overdue</span>';
-        if ($days === 0) return '<span class="text-red-600 font-semibold">Due today</span>';
+        if ($days < 0) return '<span class="reminder-days-urgent">' . abs($days) . ' ' . \Illuminate\Support\Str::plural('day', abs($days)) . ' overdue</span>';
+        if ($days === 0) return '<span class="reminder-days-urgent">Due today</span>';
         $color = $days <= 7 ? 'text-orange-600' : 'text-black';
         return '<span class="' . $color . ' font-semibold">' . $days . ' ' . \Illuminate\Support\Str::plural('day', $days) . ' left</span>';
     };
