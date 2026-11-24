@@ -220,6 +220,12 @@
         color: var(--accent) !important;
     }
 
+    .dashboard-admin-stats .dashboard-stat-card {
+        --accent: #1e3a5f;
+        --accent-dark: #0f1f3d;
+        --accent-tint: #dbeafe;
+    }
+
     .dashboard-stat-card--muted {
         --accent: #94a3b8;
         --accent-dark: #64748b;
@@ -413,7 +419,7 @@
 
     {{-- Key Metrics Row (6 Stat Cards with thin colored left borders & cohesive Lucide outline icons) --}}
     <div class="mb-8">
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div class="dashboard-admin-stats grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {{-- Total Fleet Card (Blue border & Car icon) --}}
             <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
                 <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Total Fleet">Total Fleet</span>
@@ -498,10 +504,9 @@
         </div>
     </div>
 
-    {{-- Row 1: Monthly Fleet Expenses & Activity Trends (2 cols) + Donut Expense Comparison (1 col) --}}
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 items-stretch">
-        {{-- Primary Combined Trends Chart Card (2 cols) --}}
-        <div class="lg:col-span-2">
+    {{-- Monthly activity and expense comparison --}}
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] gap-6 mb-8 items-stretch">
+        <div class="min-w-0">
             <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden h-full flex flex-col">
                 <div class="px-5 py-4 flex items-center justify-between navy-card-header">
                     <div>
@@ -510,28 +515,26 @@
                     </div>
                 </div>
                 <div class="p-5 flex-1 flex items-center">
-                    <div class="w-full" style="height: 280px;">
+                    <div class="w-full" style="height: 260px;">
                         <canvas id="activityChart"></canvas>
                     </div>
                 </div>
             </div>
         </div>
 
-        {{-- Compact Donut Chart: Vehicle & Fuel Expense Comparison (1 col, height matched to line chart) --}}
-        <div class="lg:col-span-1">
+        {{-- Vehicle and fuel expense bar chart --}}
+        <div class="min-w-0">
             <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden h-full flex flex-col justify-between">
                 <div class="px-5 py-4 flex items-center justify-between navy-card-header">
                     <div>
                         <h3 class="text-sm font-bold text-white">Vehicle & Fuel Expense Comparison</h3>
-                        <p class="text-xs text-slate-300">Distribution of operational spending by functional category.</p>
+                        <p class="text-xs text-slate-300">Operational spending by category.</p>
                     </div>
                 </div>
-                <div class="p-4 flex flex-col items-center justify-between flex-1">
-                    <div class="relative w-36 h-36 mx-auto my-auto">
+                <div class="p-4 flex-1 flex items-center">
+                    <div class="relative w-full" style="height: 260px;">
                         <canvas id="staffExpenseChart"></canvas>
                     </div>
-                    {{-- Compact Legend --}}
-                    <div id="expenseLegend" class="w-full space-y-1 pt-2.5 border-t border-slate-100"></div>
                 </div>
             </div>
         </div>
@@ -1274,7 +1277,6 @@
 @section('scripts')
 @if(auth()->user()->hasRole('admin'))
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
     <script>
     document.addEventListener('DOMContentLoaded', function() {
         // Destroy existing charts if any
@@ -1283,72 +1285,44 @@
         const existingActivityChart = Chart.getChart('activityChart');
         if (existingActivityChart) existingActivityChart.destroy();
 
-        // Vehicle Expense Comparison Donut Chart
+        // Vehicle and fuel expense comparison
         const expenseCtx = document.getElementById('staffExpenseChart').getContext('2d');
         const staffData = @json($staffExpenseComparison ?? []);
         const categories = staffData.map(d => d.staff);
         const amounts = staffData.map(d => d.amount);
-        const totalSum = amounts.reduce((a, b) => a + b, 0);
 
         const colorPalette = ['#3B82F6', '#F59E0B', '#10B981'];
         const formatCurrency = (val) => '₱' + Number(val).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
         new Chart(expenseCtx, {
-            type: 'doughnut',
+            type: 'bar',
             data: {
                 labels: categories,
                 datasets: [{
-                    data: totalSum > 0 ? amounts : [1, 1, 1],
-                    backgroundColor: totalSum > 0 ? colorPalette : ['#E2E8F0', '#CBD5E1', '#94A3B8'],
-                    borderWidth: 2,
-                    borderColor: '#ffffff',
-                    hoverOffset: 4
+                    data: amounts,
+                    backgroundColor: colorPalette,
+                    borderRadius: 5,
+                    maxBarThickness: 36
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                cutout: '70%',
+                indexAxis: 'y',
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        enabled: totalSum > 0,
                         callbacks: {
-                            label: function(ctx) {
-                                const val = amounts[ctx.dataIndex];
-                                const pct = totalSum > 0 ? ((val / totalSum) * 100).toFixed(1) + '%' : '0%';
-                                return ctx.label + ': ' + formatCurrency(val) + ' (' + pct + ')';
-                            }
+                            label: ctx => formatCurrency(ctx.parsed.x)
                         }
-                    },
-                    datalabels: { display: false }
+                    }
+                },
+                scales: {
+                    x: { beginAtZero: true, ticks: { callback: value => formatCurrency(value) } },
+                    y: { grid: { display: false } }
                 }
             }
         });
-
-        // Render Legend
-        const legendContainer = document.getElementById('expenseLegend');
-        if (legendContainer) {
-            let html = '';
-            categories.forEach((cat, idx) => {
-                const val = amounts[idx];
-                const pct = totalSum > 0 ? ((val / totalSum) * 100).toFixed(1) : '0';
-                const color = colorPalette[idx];
-                html += `
-                    <div class="flex items-center justify-between text-xs py-1">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-3.5 h-3.5 rounded-full flex-shrink-0 shadow-2xs" style="background-color: ${color};"></span>
-                            <span class="font-semibold text-slate-700 truncate max-w-[120px]" title="${cat}">${cat}</span>
-                        </div>
-                        <div class="text-right whitespace-nowrap pl-2">
-                            <span class="font-bold text-slate-900">${formatCurrency(val)}</span>
-                            <span class="text-[10px] text-slate-400 font-medium ml-1">(${pct}%)</span>
-                        </div>
-                    </div>
-                `;
-            });
-            legendContainer.innerHTML = html;
-        }
 
         // Monthly Vehicle Activity Summary Chart
         const activityCtx = document.getElementById('activityChart').getContext('2d');
