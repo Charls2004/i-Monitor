@@ -23,6 +23,12 @@
         color: #1e3a5f;
     }
 
+    .vehicle-directory-table .vehicle-directory-expired-badge {
+        background-color: #fee2e2;
+        border: 1px solid #fca5a5;
+        color: #991b1b;
+    }
+
     .vehicle-actions-cell {
         vertical-align: middle;
     }
@@ -741,7 +747,7 @@
                             @elseif($latestReg)
                                 @php $regDays = \Carbon\Carbon::parse($latestReg->expiry_date)->diffInDays(now(), false); @endphp
                                 @if($regDays > 0)
-                                    <span class="maint-badge vehicle-directory-due-badge">Expired</span>
+                                    <span class="maint-badge vehicle-directory-expired-badge">Expired</span>
                                 @elseif($regDays > -30)
                                     <span class="maint-badge vehicle-directory-due-badge">{{ \Carbon\Carbon::parse($latestReg->expiry_date)->format('M d, Y') }}</span>
                                 @else
@@ -756,7 +762,7 @@
                             @if($latestIns)
                                 @php $insDays = \Carbon\Carbon::parse($latestIns->expiry_date)->diffInDays(now(), false); @endphp
                                 @if($insDays > 0)
-                                    <span class="maint-badge vehicle-directory-due-badge">Expired</span>
+                                    <span class="maint-badge vehicle-directory-expired-badge">Expired</span>
                                 @elseif($insDays > -30)
                                     <span class="maint-badge vehicle-directory-due-badge">{{ \Carbon\Carbon::parse($latestIns->expiry_date)->format('M d, Y') }}</span>
                                 @else

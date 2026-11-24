@@ -3,6 +3,32 @@
 
 @section('page_css')
 <style>
+    .vehicle-archive-back,
+    .vehicle-archive-filters .maint-search-btn {
+        background: #1e3a5f !important;
+        border-color: #1e3a5f !important;
+        box-shadow: 0 2px 8px rgba(30, 58, 95, 0.22);
+    }
+
+    .vehicle-archive-back:hover,
+    .vehicle-archive-filters .maint-search-btn:hover {
+        background: #294c75 !important;
+        border-color: #294c75 !important;
+    }
+
+    .vehicle-directory-table .vehicle-directory-due-badge,
+    .vehicle-archive-count {
+        background-color: #eaf1f9;
+        border: 1px solid #b7cbe1;
+        color: #1e3a5f;
+    }
+
+    .vehicle-directory-table .vehicle-directory-expired-badge {
+        background-color: #fee2e2;
+        border: 1px solid #fca5a5;
+        color: #991b1b;
+    }
+
     .vehicle-actions-cell {
         vertical-align: middle;
     }
@@ -39,14 +65,14 @@
 
 <div class="im-page-action-row">
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <a href="{{ route('vehicles.index') }}" class="w-full sm:w-auto maint-btn-inline flex items-center justify-center gap-1.5" style="background: linear-gradient(180deg, #475569 0%, #334155 100%); box-shadow: 0 2px 8px rgba(71, 85, 105, 0.35);">
+        <a href="{{ route('vehicles.index') }}" class="vehicle-archive-back w-full sm:w-auto maint-btn-inline flex items-center justify-center gap-1.5">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
             </svg>
             Back to Directory
         </a>
 
-        <div class="w-full sm:w-auto flex-1 sm:flex-none">
+        <div class="vehicle-archive-filters w-full sm:w-auto flex-1 sm:flex-none">
             @include('partials.list-filter-open', [
                 'action' => route('vehicles.archived'),
                 'search' => $search ?? '',
@@ -89,7 +115,7 @@
             <h3>Archived (Unserviceable) Vehicles</h3>
             <p>Vehicles removed from active fleet</p>
         </div>
-        <span class="maint-badge maint-badge--danger">{{ $archivedVehicles->total() }} archived</span>
+        <span class="maint-badge vehicle-archive-count">{{ $archivedVehicles->total() }} archived</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
         <table class="vehicle-directory-table min-w-full divide-y divide-gray-200">
@@ -154,14 +180,32 @@
                             @if($isFloater)
                                 <span class="text-gray-300">N/A</span>
                             @elseif($latestReg)
-                                {{ \Carbon\Carbon::parse($latestReg->expiry_date)->format('M d, Y') }}
+                                @php $regDays = \Carbon\Carbon::parse($latestReg->expiry_date)->diffInDays(now(), false); @endphp
+                                @if($regDays > 0)
+                                    <span class="maint-badge vehicle-directory-expired-badge">Expired</span>
+                                @elseif($regDays > -30)
+                                    <span class="maint-badge vehicle-directory-due-badge">{{ \Carbon\Carbon::parse($latestReg->expiry_date)->format('M d, Y') }}</span>
+                                @else
+                                    {{ \Carbon\Carbon::parse($latestReg->expiry_date)->format('M d, Y') }}
+                                @endif
                             @else
                                 <span class="text-gray-300">—</span>
                             @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $vehicle->assigned_to }}</td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-400">
-                            {{ $latestIns ? \Carbon\Carbon::parse($latestIns->expiry_date)->format('M d, Y') : '—' }}
+                            @if($latestIns)
+                                @php $insDays = \Carbon\Carbon::parse($latestIns->expiry_date)->diffInDays(now(), false); @endphp
+                                @if($insDays > 0)
+                                    <span class="maint-badge vehicle-directory-expired-badge">Expired</span>
+                                @elseif($insDays > -30)
+                                    <span class="maint-badge vehicle-directory-due-badge">{{ \Carbon\Carbon::parse($latestIns->expiry_date)->format('M d, Y') }}</span>
+                                @else
+                                    {{ \Carbon\Carbon::parse($latestIns->expiry_date)->format('M d, Y') }}
+                                @endif
+                            @else
+                                —
+                            @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm">
                             @if($vehicle->remarks)
