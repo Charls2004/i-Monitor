@@ -80,6 +80,33 @@
         color: #1e3a5f !important;
     }
 
+    .dashboard-scroll-table { display: block; }
+    .dashboard-scroll-table colgroup { display: none; }
+    .dashboard-scroll-table thead { display: block; background: #162d4a; }
+    .dashboard-scroll-table tbody {
+        display: block;
+        max-height: 360px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-gutter: stable;
+        overscroll-behavior: contain;
+    }
+    .dashboard-scroll-table thead tr,
+    .dashboard-scroll-table tbody tr {
+        display: grid;
+        width: 100%;
+        align-items: center;
+    }
+    .dashboard-scroll-table thead tr {
+        box-sizing: border-box;
+        padding-right: var(--dashboard-scrollbar-width, 0px);
+    }
+    .dashboard-scroll-table tbody td[colspan] { grid-column: 1 / -1; }
+    #tab-panel-fuel-slips .dashboard-scroll-table tr { grid-template-columns: 16% 32% 18% 14% 12% 8%; }
+    #tab-panel-fuel-records .dashboard-scroll-table tr { grid-template-columns: 14% 26% 22% 12% 14% 12%; }
+    #tab-panel-maintenance .dashboard-scroll-table tr { grid-template-columns: 25% 53% 12% 10%; }
+    #tab-panel-fleet-status .dashboard-scroll-table tr { grid-template-columns: 28% 18% 23% 21% 10%; }
+
     /* Pagination controls for paginated tables */
     .dash-pagination {
         display: flex;
@@ -743,7 +770,7 @@
                     <a href="{{ route('fuel.withdrawal-slip.index') }}" class="dashboard-view-all-btn">View All Slips &rarr;</a>
                 </div>
                 <div class="overflow-x-auto w-full maint-table-card__scroll">
-                    <table class="maint-dashboard-table w-full table-fixed divide-y divide-gray-200">
+                    <table class="maint-dashboard-table dashboard-scroll-table w-full table-fixed divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup>
                             <col style="width: 16%;">
                             <col style="width: 32%;">
@@ -815,7 +842,7 @@
                     <a href="{{ route('fuel.records.index') }}" class="dashboard-view-all-btn">View All Fuel Records &rarr;</a>
                 </div>
                 <div class="overflow-x-auto w-full maint-table-card__scroll">
-                    <table class="maint-dashboard-table w-full table-fixed divide-y divide-gray-200">
+                    <table class="maint-dashboard-table dashboard-scroll-table w-full table-fixed divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup>
                             <col style="width: 14%;">
                             <col style="width: 26%;">
@@ -889,7 +916,7 @@
                     <a href="{{ route('maintenance.index') }}" class="dashboard-view-all-btn">View All Maintenance &rarr;</a>
                 </div>
                 <div class="overflow-x-auto w-full maint-table-card__scroll">
-                    <table class="maint-dashboard-table w-full table-fixed divide-y divide-gray-200">
+                    <table class="maint-dashboard-table dashboard-scroll-table w-full table-fixed divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup>
                             <col style="width: 25%;">
                             <col style="width: 53%;">
@@ -950,13 +977,25 @@
                     </div>
                     <a href="{{ route('vehicles.index') }}" class="dashboard-view-all-btn">View All Vehicles &rarr;</a>
                 </div>
-                @include('dashboard._fleet_table', ['vehicles' => $vehicles])
+                @include('dashboard._fleet_table', ['vehicles' => $vehicles, 'scrollRows' => true])
             </div>
         </div>
     </div>
 
     {{-- JavaScript tab switcher --}}
     <script>
+        function alignDashboardTableHeaders() {
+            document.querySelectorAll('.dashboard-scroll-table').forEach(table => {
+                const body = table.tBodies[0];
+                if (body && body.offsetWidth) {
+                    table.style.setProperty('--dashboard-scrollbar-width', `${body.offsetWidth - body.clientWidth}px`);
+                }
+            });
+        }
+
+        alignDashboardTableHeaders();
+        window.addEventListener('resize', alignDashboardTableHeaders);
+
         function switchDashboardTab(tabId) {
             document.querySelectorAll('.dashboard-tab-panel').forEach(panel => {
                 panel.classList.add('hidden');
@@ -975,6 +1014,7 @@
             const targetPanel = document.getElementById('tab-panel-' + tabId);
             if (targetPanel) {
                 targetPanel.classList.remove('hidden');
+                alignDashboardTableHeaders();
             }
 
             const activeBtn = document.getElementById('tab-btn-' + tabId);

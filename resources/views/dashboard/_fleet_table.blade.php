@@ -1,5 +1,5 @@
 <div class="overflow-x-auto w-full maint-table-card__scroll">
-    <table class="maint-dashboard-table w-full table-fixed divide-y divide-gray-200">
+    <table class="maint-dashboard-table {{ !empty($scrollRows) ? 'dashboard-scroll-table' : '' }} w-full table-fixed divide-y divide-gray-200" @if(!empty($scrollRows)) data-sticky-table="off" @endif>
         <colgroup>
             <col style="width: 28%;">
             <col style="width: 18%;">
