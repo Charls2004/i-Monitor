@@ -47,6 +47,9 @@ if (!function_exists('numberToWords')) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Withdrawal Slip #{{ $slip->slip_number }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         /* ===============================================
            RESET & BASE
@@ -54,7 +57,7 @@ if (!function_exists('numberToWords')) {
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            font-family: 'Arial', 'Helvetica Neue', Helvetica, sans-serif;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
             background: #e5e7eb;
             display: flex;
             justify-content: center;
@@ -775,7 +778,7 @@ if (!function_exists('numberToWords')) {
             overflow: hidden;
             border-left: 0.75pt solid #9ca3af;
             color: #000;
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
             font-size: 8pt;
             line-height: 1.14;
             page-break-inside: avoid;

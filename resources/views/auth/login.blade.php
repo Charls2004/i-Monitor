@@ -6,12 +6,6 @@
 @section('wrapper_class', 'auth-wrapper--split')
 @section('hide_card_branding', true)
 
-@section('head_extras')
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-@endsection
-
 @section('login_header')
     <header class="auth-login-intro">
         <h2 class="auth-login-intro__title">Welcome back</h2>

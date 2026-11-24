@@ -27,6 +27,21 @@
         color: #ffffff !important;
         background: rgba(255,255,255,0.2);
     }
+    .fuel-dashboard-stats > div {
+        border-left-color: #1e3a5f !important;
+    }
+    .fuel-dashboard-stats .metric-title,
+    .fuel-dashboard-stats .metric-badge {
+        color: #0f1f3d;
+    }
+    .fuel-dashboard-stats .metric-badge,
+    .fuel-dashboard-stats .metric-icon {
+        background-color: #dbeafe;
+    }
+    .fuel-dashboard-stats .metric-value,
+    .fuel-dashboard-stats .metric-icon {
+        color: #1e3a5f;
+    }
 </style>
 
 {{-- Top Bar Header: Navy (#0F1F3D / #1E3A5F) background --}}
@@ -49,19 +64,19 @@
 
 {{-- Key Metrics Row (4 Stat Cards with thin colored left borders & Lucide outline icons) --}}
 <div class="mb-6">
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="fuel-dashboard-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {{-- Managed Assets Card --}}
         <div class="bg-white border border-slate-200 border-l-4 border-l-blue-500 rounded-xl p-4 shadow-sm hover:shadow transition-all">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Managed Assets</span>
-                <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 rounded">Serviceable</span>
+                <span class="metric-title text-xs font-bold uppercase tracking-wider">Managed Assets</span>
+                <span class="metric-badge px-2 py-0.5 text-[10px] font-semibold rounded">Serviceable</span>
             </div>
             <div class="mt-3 flex items-center justify-between">
                 <div>
-                    <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $serviceableAssignedVehiclesCount }}</span>
+                    <span class="metric-value text-2xl font-bold tracking-tight">{{ $serviceableAssignedVehiclesCount }}</span>
                     <span class="text-sm font-semibold text-slate-400">Vehicles</span>
                 </div>
-                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #dbeafe !important; color: #2563eb !important;">
+                <span class="metric-icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
                         <circle cx="7" cy="17" r="2"/>
@@ -75,12 +90,12 @@
         {{-- Total Liters Issued Card --}}
         <div class="bg-white border border-slate-200 border-l-4 border-l-cyan-500 rounded-xl p-4 shadow-sm hover:shadow transition-all">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Liters Issued</span>
-                <span class="px-2 py-0.5 text-[10px] font-semibold bg-cyan-50 text-cyan-700 rounded">Monthly</span>
+                <span class="metric-title text-xs font-bold uppercase tracking-wider">Liters Issued</span>
+                <span class="metric-badge px-2 py-0.5 text-[10px] font-semibold rounded">Monthly</span>
             </div>
             <div class="mt-3 flex items-center justify-between">
-                <span class="text-2xl font-bold text-cyan-700 tracking-tight">{{ number_format($monthlyLiters, 2) }} <span class="text-sm font-semibold text-slate-500">L</span></span>
-                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #cffaff !important; color: #0891b2 !important;">
+                <span class="metric-value text-2xl font-bold tracking-tight">{{ number_format($monthlyLiters, 2) }} <span class="text-sm font-semibold">L</span></span>
+                <span class="metric-icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>
                     </svg>
@@ -91,24 +106,24 @@
         {{-- Pending Defect Requests Card --}}
         <div class="bg-white border border-slate-200 border-l-4 border-l-emerald-500 rounded-xl p-4 shadow-sm hover:shadow transition-all">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Defect Requests</span>
-                <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">Action Needed</span>
+                <span class="metric-title text-xs font-bold uppercase tracking-wider">Pending Defect Requests</span>
+                <span class="metric-badge px-2 py-0.5 text-[10px] font-semibold rounded">Action Needed</span>
             </div>
             <div class="mt-3 flex items-center justify-between">
-                <span class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $pendingDefectCount }}</span>
-                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl font-black text-xl select-none leading-none flex-shrink-0" style="background-color: #d1fae5 !important; color: #059669 !important;">₱</span>
+                <span class="metric-value text-2xl font-bold tracking-tight">{{ $pendingDefectCount }}</span>
+                <span class="metric-icon inline-flex items-center justify-center w-10 h-10 rounded-xl font-black text-xl select-none leading-none flex-shrink-0">₱</span>
             </div>
         </div>
 
         {{-- Pending Fuel Requests Card --}}
         <div class="bg-white border border-slate-200 border-l-4 border-l-violet-500 rounded-xl p-4 shadow-sm hover:shadow transition-all">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Fuel Requests</span>
-                <span class="px-2 py-0.5 text-[10px] font-semibold bg-violet-50 text-violet-700 rounded">Slip Requests</span>
+                <span class="metric-title text-xs font-bold uppercase tracking-wider">Pending Fuel Requests</span>
+                <span class="metric-badge px-2 py-0.5 text-[10px] font-semibold rounded">Slip Requests</span>
             </div>
             <div class="mt-3 flex items-center justify-between">
-                <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $pendingFuelCount }}</span>
-                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #ede9fe !important; color: #7c3aed !important;">
+                <span class="metric-value text-2xl font-bold tracking-tight">{{ $pendingFuelCount }}</span>
+                <span class="metric-icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                         <polyline points="14 2 14 8 20 8"/>

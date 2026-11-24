@@ -10,17 +10,18 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <!-- Font Awesome CDN for icon support -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
         html {
             font-size: 80%; /* Scales down rem units globally */
         }
-        body,
-        h1, h2, h3, h4, h5, h6,
-        input, select, textarea, button {
-            font-family: 'Poppins', sans-serif !important;
-        }
+        body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+        button, input, select, textarea { font-family: inherit; }
+        .swal2-popup, .select2-container, .dataTables_wrapper, .flatpickr-calendar, .ui-datepicker,
+        [role="dialog"], [role="menu"], [role="tooltip"] { font-family: inherit; }
 
         .logout-btn-yes {
             background-color: #1e293b;

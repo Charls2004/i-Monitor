@@ -6,9 +6,11 @@
 @source '../**/*.js';
 
 @theme {
-    --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Inter', system-ui, sans-serif;
 }
+
+body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+button, input, select, textarea { font-family: inherit; }
 
 [data-uppercase-name] {
     text-transform: uppercase;

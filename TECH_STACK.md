@@ -77,7 +77,7 @@ The dedicated Python OCR microservice (`/python/ocr_service`) consists of:
 * **[Chart.js](https://www.chartjs.org/) & [chartjs-plugin-datalabels](https://chartjs-plugin-datalabels.netlify.app/)**: Interactive dashboard charts and analytical visual reports.
 * **[html5-qrcode](https://github.com/mebjas/html5-qrcode)**: In-browser camera QR code scanner for mobile and desktop web browsers.
 * **[Font Awesome 6](https://fontawesome.com/)**: Icon library across all dashboard views.
-* **[Google Fonts (Poppins)](https://fonts.google.com/specimen/Poppins)**: Typography and font hierarchy.
+* **[Google Fonts (Inter)](https://fonts.google.com/specimen/Inter)**: Typography and font hierarchy.
 
 ---
 

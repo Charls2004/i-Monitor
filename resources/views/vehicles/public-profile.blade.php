@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $vehicle->vehicle_display_identifier }} — i-Monitor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/imonitor-theme.css') }}">
     <link rel="stylesheet" href="{{ asset('css/vehicle-profile.css') }}">
     <style>
@@ -11,7 +14,7 @@
             margin: 0;
             min-height: 100vh;
             min-height: 100dvh;
-            font-family: system-ui, -apple-system, sans-serif;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
             background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
             color: #1e293b;
         }

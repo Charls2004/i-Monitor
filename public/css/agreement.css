@@ -14,7 +14,7 @@ body {
     min-width: 320px;
     color: var(--agreement-text);
     background: linear-gradient(145deg, #eef4f9 0%, #f8fafc 52%, #e8f2f5 100%);
-    font-family: "Poppins", Arial, sans-serif;
+    font-family: "Inter", Arial, sans-serif;
     line-height: 1.65;
 }
 

@@ -220,10 +220,32 @@
         color: var(--accent) !important;
     }
 
-    .dashboard-admin-stats .dashboard-stat-card {
+    .dashboard-admin-stats .dashboard-stat-card,
+    .dashboard-staff1-stats .dashboard-stat-card,
+    .dashboard-staff2-stats .dashboard-stat-card {
         --accent: #1e3a5f;
         --accent-dark: #0f1f3d;
         --accent-tint: #dbeafe;
+    }
+
+    .dashboard-admin-stats .dashboard-stat-card__title {
+        font-weight: 500;
+        text-transform: none;
+        letter-spacing: normal;
+    }
+
+    .dashboard-admin-stats .dashboard-stat-card__value {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dashboard-staff2-stats .dashboard-stat-card__badge {
+        background-color: #dbeafe;
+        color: #0f1f3d;
+    }
+
+    .dashboard-staff2-stats .dashboard-stat-card > div:first-child > span:first-child {
+        color: #0f1f3d;
     }
 
     .dashboard-stat-card--muted {
@@ -422,9 +444,9 @@
         <div class="dashboard-admin-stats grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {{-- Total Fleet Card (Blue border & Car icon) --}}
             <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Total Fleet">Total Fleet</span>
+                <span class="dashboard-stat-card__title text-xs" title="Total fleet">Total fleet</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $totalVehicles }}</span>
+                <span class="dashboard-stat-card__value text-2xl tracking-tight">{{ $totalVehicles }}</span>
                     <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
@@ -438,9 +460,9 @@
 
             {{-- Serviceable Card (Green border & CircleCheck icon) --}}
             <div class="dashboard-stat-card dashboard-stat-card--green bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Serviceable">Serviceable</span>
+                <span class="dashboard-stat-card__title text-xs" title="Serviceable">Serviceable</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $serviceableVehicles }}</span>
+                <span class="dashboard-stat-card__value text-2xl tracking-tight">{{ $serviceableVehicles }}</span>
                     <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"/>
@@ -452,9 +474,9 @@
 
             {{-- Paid Maintenance Cost Card --}}
             <div class="dashboard-stat-card dashboard-stat-card--red bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Total paid maintenance cost">Maint. Cost</span>
+                <span class="dashboard-stat-card__title text-xs" title="Total paid maintenance cost">Maint. cost</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">₱{{ number_format($paidMaintenanceTotal, 2) }}</span>
+                <span class="dashboard-stat-card__value text-xl tracking-tight">₱{{ number_format($paidMaintenanceTotal, 2) }}</span>
                     <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <x-icon name="maintenance" size="stat" stroke-linecap="round" stroke-linejoin="round" />
                     </span>
@@ -463,9 +485,9 @@
 
             {{-- Registration & Insurance Cost Card --}}
             <div class="dashboard-stat-card dashboard-stat-card--orange bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Total registration and insurance cost">Reg. &amp; Ins. Cost</span>
+                <span class="dashboard-stat-card__title text-xs" title="Total registration and insurance cost">Reg. &amp; ins. cost</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">&#8369;{{ number_format(collect($registryCostBreakdown)->sum('amount'), 2) }}</span>
+                <span class="dashboard-stat-card__value text-xl tracking-tight">&#8369;{{ number_format(collect($registryCostBreakdown)->sum('amount'), 2) }}</span>
                     <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <x-icon name="document" size="stat" />
                     </span>
@@ -474,9 +496,9 @@
 
             {{-- Fuel Cost Card (Teal border & Fuel pump icon) --}}
             <div class="dashboard-stat-card dashboard-stat-card--teal bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Fuel Cost">Fuel Cost</span>
+                <span class="dashboard-stat-card__title text-xs" title="Fuel cost">Fuel cost</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">&#8369;{{ number_format($totalFuelExpenses, 2) }}</span>
+                <span class="dashboard-stat-card__value text-xl tracking-tight">&#8369;{{ number_format($totalFuelExpenses, 2) }}</span>
                     <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="3" y1="22" x2="15" y2="22"/>
@@ -490,9 +512,9 @@
 
             {{-- Total Expense Card (Indigo border & Wallet icon) --}}
             <div class="dashboard-stat-card dashboard-stat-card--indigo bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Total Expense">Total Expense</span>
+                <span class="dashboard-stat-card__title text-xs" title="Total expense">Total expense</span>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">&#8369;{{ number_format($totalExpenses, 2) }}</span>
+                <span class="dashboard-stat-card__value text-xl tracking-tight">&#8369;{{ number_format($totalExpenses, 2) }}</span>
                     <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v4a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V7"/>
@@ -960,16 +982,16 @@
 
     {{-- Key Metrics: 4 Stat Cards --}}
     <div class="mb-8">
-        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="dashboard-staff2-stats grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {{-- Total Vehicles --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-blue-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+            <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Fleet</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 rounded">Active</span>
+                    <span class="dashboard-stat-card__badge px-2 py-0.5 text-[10px] font-semibold rounded">Active</span>
                 </div>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="text-2xl font-bold text-slate-900 tracking-tight">{{ $totalVehicles }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex-shrink-0">
+                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $totalVehicles }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
                             <circle cx="7" cy="17" r="2"/>
@@ -980,14 +1002,14 @@
                 </div>
             </div>
             {{-- Serviceable --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-emerald-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+            <div class="dashboard-stat-card dashboard-stat-card--green bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Serviceable</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">Ready</span>
+                    <span class="dashboard-stat-card__badge px-2 py-0.5 text-[10px] font-semibold rounded">Ready</span>
                 </div>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $serviceableVehicles }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #d1fae5 !important; color: #059669 !important;">
+                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $serviceableVehicles }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
                         </svg>
@@ -995,27 +1017,27 @@
                 </div>
             </div>
             {{-- Paid Maintenance Cost --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-rose-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+            <div class="dashboard-stat-card dashboard-stat-card--red bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Cost</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded">Paid Records</span>
+                    <span class="dashboard-stat-card__badge px-2 py-0.5 text-[10px] font-semibold rounded">Paid Records</span>
                 </div>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="text-xl font-bold text-rose-600 tracking-tight">₱{{ number_format($paidMaintenanceTotal, 2) }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #ffe4e6 !important; color: #e11d48 !important;">
+                    <span class="dashboard-stat-card__value text-xl font-bold tracking-tight">₱{{ number_format($paidMaintenanceTotal, 2) }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <span class="text-xl font-bold" aria-hidden="true">₱</span>
                     </span>
                 </div>
             </div>
             {{-- Pending Maintenance --}}
-            <div class="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-lg p-4 shadow-sm hover:shadow transition-all">
+            <div class="dashboard-stat-card dashboard-stat-card--orange bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Maint.</span>
-                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 rounded">{{ $pendingMaintenances->count() }} Due</span>
+                    <span class="dashboard-stat-card__badge px-2 py-0.5 text-[10px] font-semibold rounded">{{ $pendingMaintenances->count() }} Due</span>
                 </div>
                 <div class="mt-3 flex items-center justify-between">
-                    <span class="text-2xl font-bold text-amber-600 tracking-tight">{{ $pendingMaintenances->count() }}</span>
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0" style="background-color: #fef3c7 !important; color: #d97706 !important;">
+                    <span class="dashboard-stat-card__value text-2xl font-bold tracking-tight">{{ $pendingMaintenances->count() }}</span>
+                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
                         </svg>
@@ -1085,7 +1107,7 @@
 
     {{-- Key Metrics: fleet condition, document deadlines, and registry costs --}}
     <div class="mb-8 grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch">
-        <div class="grid grid-cols-1 md:grid-cols-6 gap-4 xl:col-span-2">
+        <div class="dashboard-staff1-stats grid grid-cols-1 md:grid-cols-6 gap-4 xl:col-span-2">
             {{-- Fleet condition row --}}
             <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all md:col-span-2">
                 <span class="dashboard-stat-card__title text-xs font-bold uppercase tracking-wider" title="Total Fleet">Total Fleet</span>
@@ -1160,7 +1182,7 @@
             </div>
         </div>
 
-        {{-- RIGHT COLUMN: Registry Cost Overview Donut Chart — height capped to match stat card columns --}}
+        {{-- Registry cost bar chart --}}
         <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col h-full">
             <div class="px-4 py-2 flex items-center justify-between navy-card-header flex-shrink-0">
                 <div>
@@ -1168,13 +1190,10 @@
                     <p class="text-[10px] text-slate-300 leading-tight">Registration & insurance spend</p>
                 </div>
             </div>
-            <div class="px-3 py-2 flex items-center gap-4 flex-1 min-h-0 overflow-hidden">
-                {{-- Donut (left, fixed square) --}}
-                <div class="relative flex-shrink-0" style="width:90px;height:90px;">
+            <div class="px-3 py-2 flex items-center flex-1 min-h-0">
+                <div class="relative w-full" style="height: 220px;">
                     <canvas id="registryCostChart"></canvas>
                 </div>
-                {{-- Legend (right, fills remaining width) --}}
-                <div id="registryCostLegend" class="flex-1 min-w-0 space-y-1.5"></div>
             </div>
         </div>
 
@@ -1278,6 +1297,7 @@
 @if(auth()->user()->hasRole('admin'))
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
+    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
     document.addEventListener('DOMContentLoaded', function() {
         // Destroy existing charts if any
         const existingExpenseChart = Chart.getChart('staffExpenseChart');
@@ -1323,7 +1343,6 @@
                 }
             }
         });
-
         // Monthly Vehicle Activity Summary Chart
         const activityCtx = document.getElementById('activityChart').getContext('2d');
         const activityData = @json($monthlyActivity ?? []);
@@ -1361,73 +1380,48 @@
 @elseif(auth()->user()->hasRole('staff1'))
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
+    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
     document.addEventListener('DOMContentLoaded', function() {
-        // Registry Cost Overview Donut Chart (staff1)
+        // Registry cost comparison for registration staff
         const regCtx = document.getElementById('registryCostChart');
         if (!regCtx) return;
 
         const regCostData  = @json($registryCostBreakdown ?? []);
         const regLabels    = regCostData.map(d => d.label);
         const regAmounts   = regCostData.map(d => d.amount);
-        const regTotal     = regAmounts.reduce((a, b) => a + b, 0);
         const regColors    = ['#3B82F6', '#F59E0B'];
         const formatCurrency = (val) => '₱' + Number(val).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
         new Chart(regCtx.getContext('2d'), {
-            type: 'doughnut',
+            type: 'bar',
             data: {
-                labels: regLabels,
+                labels: regLabels.map(label => label.split(' ')),
                 datasets: [{
-                    data: regTotal > 0 ? regAmounts : [1, 1],
-                    backgroundColor: regTotal > 0 ? regColors : ['#E2E8F0', '#CBD5E1'],
-                    borderWidth: 2,
-                    borderColor: '#ffffff',
-                    hoverOffset: 4
+                    data: regAmounts,
+                    backgroundColor: regColors,
+                    borderRadius: 5,
+                    maxBarThickness: 36
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                cutout: '70%',
+                indexAxis: 'y',
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        enabled: regTotal > 0,
                         callbacks: {
-                            label: function(ctx) {
-                                const val = regAmounts[ctx.dataIndex];
-                                const pct = regTotal > 0 ? ((val / regTotal) * 100).toFixed(1) + '%' : '0%';
-                                return ctx.label + ': ' + formatCurrency(val) + ' (' + pct + ')';
-                            }
+                            label: ctx => formatCurrency(ctx.parsed.x)
                         }
                     }
+                },
+                scales: {
+                    x: { beginAtZero: true, ticks: { callback: value => formatCurrency(value) } },
+                    y: { grid: { display: false } }
                 }
             }
         });
 
-        // Render Registry Cost Legend
-        const regLegend = document.getElementById('registryCostLegend');
-        if (regLegend) {
-            let html = '';
-            regLabels.forEach((label, idx) => {
-                const val   = regAmounts[idx];
-                const pct   = regTotal > 0 ? ((val / regTotal) * 100).toFixed(1) : '0';
-                const color = regColors[idx];
-                html += `
-                    <div class="flex items-center justify-between text-xs py-1">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-3.5 h-3.5 rounded-full flex-shrink-0" style="background-color: ${color};"></span>
-                            <span class="font-semibold text-slate-700 truncate" title="${label}">${label}</span>
-                        </div>
-                        <div class="text-right whitespace-nowrap pl-2">
-                            <span class="font-bold text-slate-900">${formatCurrency(val)}</span>
-                            <span class="text-[10px] text-slate-400 font-medium ml-1">(${pct}%)</span>
-                        </div>
-                    </div>
-                `;
-            });
-            regLegend.innerHTML = html;
-        }
     });
     </script>
 @endif
