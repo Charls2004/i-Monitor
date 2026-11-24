@@ -13,6 +13,67 @@
     --im-navy-end:   #1E3A5F;
 }
 
+.user-oic-form {
+    display: inline-block;
+}
+
+.user-oic-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: #475569;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.user-oic-switch__track {
+    display: inline-flex;
+    align-items: center;
+    width: 2.25rem;
+    height: 1.25rem;
+    padding: 0.1875rem;
+    border-radius: 9999px;
+    background: #cbd5e1;
+    transition: background-color 0.15s ease;
+}
+
+.user-oic-switch__thumb {
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 31, 61, 0.2);
+    transition: transform 0.15s ease;
+}
+
+.user-oic-switch[aria-checked="true"] .user-oic-switch__track {
+    background: #1f3b60;
+}
+
+.user-oic-switch[aria-checked="true"] .user-oic-switch__thumb {
+    transform: translateX(1rem);
+}
+
+.user-oic-switch[aria-checked="true"] .user-oic-switch__text {
+    color: #1f3b60;
+}
+
+.user-oic-switch:focus-visible {
+    outline: 2px solid #1f3b60;
+    outline-offset: 4px;
+    border-radius: 3px;
+}
+
+.user-oic-switch--disabled {
+    cursor: default;
+}
+
 /* Match primary action buttons to the Add New Vehicle navy. */
 :is(button, a, input[type="submit"]):is([class~="bg-blue-500"], [class~="bg-blue-600"], [class~="bg-indigo-500"], [class~="bg-indigo-600"]),
 :is(button, a, input[type="submit"]):is([style*="background:#2563eb"], [style*="background: #2563eb"], [style*="background:#1d4ed8"]),

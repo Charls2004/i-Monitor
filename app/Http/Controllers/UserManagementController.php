@@ -106,7 +106,6 @@ class UserManagementController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->user_id, 'user_id')],
             'role' => ['required', 'in:'.self::ROLES],
             'password' => ['nullable', 'string', 'min:8'],
-            'is_active' => ['sometimes', 'in:0,1'],
         ]);
 
         $user->name = $validated['name'];
@@ -119,10 +118,6 @@ class UserManagementController extends Controller
             $user->secondary_role = null;
             $user->department = null;
             $user->department_id = null;
-        }
-
-        if (array_key_exists('is_active', $validated)) {
-            $user->is_active = (bool) $validated['is_active'];
         }
 
         if (! empty($validated['password'])) {
@@ -144,13 +139,13 @@ class UserManagementController extends Controller
         $this->ensureAdminMayManage($user);
 
         if (auth()->id() === $user->user_id) {
-            return back()->withErrors(['You cannot deactivate your own account.']);
+            return back()->withErrors(['You cannot change your own OIC assignment.']);
         }
 
         $user->is_active = ! $user->is_active;
         $user->save();
 
-        $status = $user->is_active ? 'activated' : 'deactivated';
+        $status = $user->is_active ? 'assigned as OIC' : 'removed from the OIC assignment';
 
         return back()->with('success', "User {$user->name} has been {$status}.");
     }

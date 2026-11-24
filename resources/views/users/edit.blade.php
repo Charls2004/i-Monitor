@@ -67,17 +67,6 @@
                     <p class="maint-field__hint">You cannot change your own role.</p>
                 @endif
             </div>
-            @if(auth()->id() !== $user->user_id)
-            <div class="maint-field">
-                <label class="maint-field__label">Account Status</label>
-                <div class="maint-field__box maint-field__box--plain">
-                    <select name="is_active">
-                        <option value="1" {{ old('is_active', $user->is_active ? '1' : '0') == '1' ? 'selected' : '' }}>Active</option>
-                        <option value="0" {{ old('is_active', $user->is_active ? '1' : '0') == '0' ? 'selected' : '' }}>Inactive</option>
-                    </select>
-                </div>
-            </div>
-            @endif
         </div>
         <div class="maint-modal__footer">
             <a href="{{ route('users.index') }}" class="maint-btn-cancel">Cancel</a>
