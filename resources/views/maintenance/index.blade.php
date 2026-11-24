@@ -3,7 +3,6 @@
 
 @section('page_css')
 <style>
-    .im-page-header #openStaffDefectModalBtn,
     .im-page-action-row .maint-search-btn {
         background: #1e3a5f !important;
         border-color: #1e3a5f !important;
@@ -11,7 +10,6 @@
         box-shadow: 0 2px 8px rgba(30, 58, 95, 0.22) !important;
     }
 
-    .im-page-header #openStaffDefectModalBtn:hover,
     .im-page-action-row .maint-search-btn:hover {
         background: #294c75 !important;
         border-color: #294c75 !important;

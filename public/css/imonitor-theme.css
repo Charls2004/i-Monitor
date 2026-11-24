@@ -3005,21 +3005,28 @@ select.maint-field__input:focus {
 }
 
 .im-page-header .maint-btn-inline,
+.im-page-header .maint-btn-submit,
 .im-page-header .im-filter-btn--primary,
+.im-page-header .im-filter-bar .im-filter-btn--primary,
 .im-navy-page-header .maint-btn-inline,
+.im-navy-page-header .maint-btn-submit,
 .ws-page-header .ws-new-btn {
-    color: #ffffff !important;
-    background: #1e3a5f !important;
-    border-color: #1e3a5f !important;
-    box-shadow: 0 2px 8px rgba(30, 58, 95, 0.22) !important;
+    color: #0f1f3d !important;
+    background: #bfdbfe !important;
+    border-color: #bfdbfe !important;
+    box-shadow: 0 2px 8px rgba(15, 31, 61, 0.18) !important;
 }
 
 .im-page-header .maint-btn-inline:hover,
+.im-page-header .maint-btn-submit:hover,
 .im-page-header .im-filter-btn--primary:hover,
+.im-page-header .im-filter-bar .im-filter-btn--primary:hover,
 .im-navy-page-header .maint-btn-inline:hover,
+.im-navy-page-header .maint-btn-submit:hover,
 .ws-page-header .ws-new-btn:hover {
-    background: #294c75 !important;
-    border-color: #294c75 !important;
+    color: #0f1f3d !important;
+    background: #93c5fd !important;
+    border-color: #93c5fd !important;
 }
 
 .im-page-header .maint-btn-action,
