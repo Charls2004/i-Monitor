@@ -55,8 +55,9 @@
         overflow-y: auto;
         overscroll-behavior: contain;
     }
-    /* Keep six compact compliance rows visible; extra rows scroll. */
+    /* Keep the document lists at a fixed height; extra rows scroll. */
     .dash-six-row-panel {
+        height: 294px;
         max-height: 294px;
     }
     .dash-scroll-panel::-webkit-scrollbar {
@@ -68,6 +69,15 @@
     .dash-scroll-panel::-webkit-scrollbar-thumb {
         background: #CBD5E1;
         border-radius: 9999px;
+    }
+
+    .dashboard-fleet-blue [data-fleet-remarks] span {
+        background: #eaf1f9 !important;
+        color: #1e3a5f !important;
+    }
+
+    .dashboard-fleet-blue [data-fleet-document] {
+        color: #1e3a5f !important;
     }
 
     /* Pagination controls for paginated tables */
@@ -571,7 +581,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 items-stretch">
         {{-- Expiring Vehicle Documents Panel (2 cols) --}}
         <div class="lg:col-span-2">
-            <div class="bg-[#FFFBEB] border border-black rounded-xl shadow-sm overflow-hidden h-full">
+            <div class="bg-white border border-black rounded-xl shadow-sm overflow-hidden h-full">
                 <div class="px-5 py-4 flex items-center justify-between navy-card-header">
                     <h3 class="text-sm font-bold text-white">Expiring Vehicle Documents</h3>
                     <a href="{{ route('vehicle-documents.index') }}" class="dashboard-view-all-btn">View All Documents &rarr;</a>
@@ -764,7 +774,7 @@
                                     <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-900 font-semibold">
                                         {{ $slip->plate_number ?: 'N/A' }}
                                     </td>
-                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-right font-bold text-blue-600">
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-right font-bold text-black">
                                         {{ number_format($slip->quantity, 2) }} {{ $slip->unit ?: 'L' }}
                                     </td>
                                     <td class="px-5 py-3.5 whitespace-nowrap text-xs text-center text-slate-500">
@@ -836,7 +846,7 @@
                                     <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-600">
                                         {{ $fuelRec->user->name ?? 'N/A' }}
                                     </td>
-                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-right font-bold text-blue-600">
+                                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-right font-bold text-black">
                                         {{ number_format($fuelRec->liters, 2) }} L
                                     </td>
                                     <td class="px-5 py-3.5 whitespace-nowrap text-xs text-right font-bold text-slate-900">
@@ -931,7 +941,7 @@
         </div>
 
         {{-- Tab 4: Comprehensive Fleet Status --}}
-        <div id="tab-panel-fleet-status" class="dashboard-tab-panel hidden">
+        <div id="tab-panel-fleet-status" class="dashboard-tab-panel dashboard-fleet-blue hidden">
             <div class="maint-table-card maint-table-card--fluid">
                 <div class="maint-table-card__header flex justify-between items-center navy-card-header">
                     <div class="flex items-center space-x-2">

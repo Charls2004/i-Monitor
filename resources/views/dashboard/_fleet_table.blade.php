@@ -70,7 +70,7 @@
                             </div>
                         </div>
                     </td>
-                    <td class="px-5 py-3.5 align-middle">
+                    <td class="px-5 py-3.5 align-middle" data-fleet-remarks>
                         @if($vehicle->remarks)
                             <span class="px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-700 truncate max-w-full inline-block" title="{{ $vehicle->remarks }}">
                                 {{ $vehicle->remarks }}
@@ -81,10 +81,10 @@
                             </span>
                         @endif
                     </td>
-                    <td class="px-5 py-3.5 text-xs {{ $regColor }}">
+                    <td class="px-5 py-3.5 text-xs {{ $regColor }}" data-fleet-document>
                         {{ $regStatus }}
                     </td>
-                    <td class="px-5 py-3.5 text-xs {{ $insColor }}">
+                    <td class="px-5 py-3.5 text-xs {{ $insColor }}" data-fleet-document>
                         {{ $insStatus }}
                     </td>
                     <td class="px-5 py-3.5 whitespace-nowrap text-center">
