@@ -773,9 +773,11 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm">
-                            @if($vehicle->status === 'unserviceable')
+                            @if($vehicle->has_open_repair)
+                                <span class="maint-badge maint-badge--info">To Repair</span>
+                            @elseif($vehicle->status === 'unserviceable')
                                 <span class="maint-badge maint-badge--danger">Unserviceable</span>
-                            @elseif($vehicle->remarks)
+                            @elseif($vehicle->remarks && $vehicle->remarks !== 'To Repair')
                                 <span class="maint-badge maint-badge--info">{{ $vehicle->remarks }}</span>
                             @endif
                         </td>

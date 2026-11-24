@@ -36,9 +36,7 @@ class DefectMaintenanceService
             ],
         );
 
-        if ($maintenance->wasRecentlyCreated) {
-            $this->repairRemarks->add($maintenance, $approvedBy);
-        }
+        $this->repairRemarks->add($maintenance, $approvedBy);
 
         $defect->update([
             'status' => 'maintenance_created',

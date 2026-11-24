@@ -99,4 +99,42 @@ class MaintenanceRepairRemarkTest extends TestCase
         $this->actingAs($staff)->patch(route('maintenance.restore', $maintenance));
         $this->assertNull($vehicle->refresh()->remarks);
     }
+
+    public function test_vehicle_directory_derives_to_repair_badge_from_open_maintenance(): void
+    {
+        $staff = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $vehicle = Vehicle::factory()->create(['status' => 'serviceable']);
+        $maintenance = $this->createRecord($staff, $vehicle);
+        $vehicle->update(['remarks' => null]);
+
+        $this->actingAs($staff)->get(route('vehicles.index'))
+            ->assertOk()
+            ->assertSee('class="maint-badge maint-badge--info">To Repair</span>', false);
+
+        $maintenance->update(['repaired_at' => now(), 'repaired_by' => $staff->user_id]);
+        $vehicle->update(['remarks' => 'To Repair']);
+        $this->actingAs($staff)->get(route('vehicles.index'))
+            ->assertOk()
+            ->assertDontSee('class="maint-badge maint-badge--info">To Repair</span>', false);
+    }
+
+    public function test_backfill_reconciles_old_remarks_and_is_safe_to_run_twice(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff2', 'is_active' => true]);
+        $openVehicle = Vehicle::factory()->create();
+        $staleVehicle = Vehicle::factory()->create(['remarks' => 'To Repair']);
+        $this->createRecord($staff, $openVehicle);
+        $openVehicle->update(['remarks' => null]);
+
+        $migration = require database_path('migrations/2026_11_25_000002_backfill_vehicle_to_repair_remarks.php');
+        $migration->up();
+        $this->assertSame('To Repair', $openVehicle->refresh()->remarks);
+        $this->assertNull($staleVehicle->refresh()->remarks);
+        $auditCount = ActivityLog::count();
+
+        $migration->up();
+        $this->assertSame($auditCount, ActivityLog::count());
+        $this->assertSame('To Repair', $openVehicle->refresh()->remarks);
+        $this->assertNull($staleVehicle->refresh()->remarks);
+    }
 }

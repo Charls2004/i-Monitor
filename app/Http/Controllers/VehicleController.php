@@ -23,6 +23,7 @@ class VehicleController extends Controller
     public function index(Request $request)
     {
         $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance'])
+            ->withExists(['openRepairs as has_open_repair'])
             ->where('status', 'serviceable')
             ->where('vehicle_type', '!=', 'machinery'); // Machinery is managed exclusively by Fuel Staff
         
@@ -75,6 +76,7 @@ class VehicleController extends Controller
     public function archived(Request $request)
     {
         $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance'])
+            ->withExists(['openRepairs as has_open_repair'])
             ->where('status', 'unserviceable')
             ->where('vehicle_type', '!=', 'machinery'); // Machinery is Fuel Staff only
         

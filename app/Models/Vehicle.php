@@ -73,6 +73,14 @@ class Vehicle extends Model
         return $this->hasMany(Maintenance::class, 'vehicle_id');
     }
 
+    public function openRepairs(): HasMany
+    {
+        return $this->maintenances()
+            ->where('is_paid', false)
+            ->whereNull('repaired_at')
+            ->whereNull('archived_at');
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(Document::class, 'vehicle_id');

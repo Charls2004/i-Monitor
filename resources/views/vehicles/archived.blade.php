@@ -208,7 +208,9 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm">
-                            @if($vehicle->remarks)
+                            @if($vehicle->has_open_repair)
+                                <span class="maint-badge maint-badge--info">To Repair</span>
+                            @elseif($vehicle->remarks && $vehicle->remarks !== 'To Repair')
                                 <span class="maint-badge maint-badge--info">{{ $vehicle->remarks }}</span>
                             @else
                                 <span class="maint-badge maint-badge--danger">Unserviceable</span>
