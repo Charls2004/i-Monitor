@@ -116,11 +116,9 @@ class DashboardController extends Controller
             })->values()->toArray();
         }
 
-        // Staff & Fuel expense comparison totals
-        $staff1Total = Expense::whereIn('category', ['registration', 'insurance'])->sum('amount');
+        // Maintenance and fuel expense comparison totals
         $staff2Total = Expense::where('category', 'maintenance')->sum('amount');
         $staffExpenseComparison = [
-            ['staff' => 'Registration & Insurance', 'amount' => (float) $staff1Total],
             ['staff' => 'Maintenance', 'amount' => (float) $staff2Total],
             ['staff' => 'Fuel Management', 'amount' => (float) $totalFuelExpenses],
         ];

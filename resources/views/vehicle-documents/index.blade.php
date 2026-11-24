@@ -126,19 +126,6 @@
                     </div>
                 </div>
 
-                <div class="maint-field">
-                    <label class="maint-field__label">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        Amount (PHP)
-                    </label>
-                    <div class="maint-field__box">
-                        <input type="number" step="0.01" name="amount" value="{{ old('amount') }}" placeholder="0.00" required>
-                    </div>
-                    @error('amount')
-                        <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
-                    @enderror
-                </div>
-
                 <div class="maint-form-section">
                     <p class="maint-form-section__title">Registration Documents</p>
                     <p class="maint-form-section__hint">Upload images only (JPG, JPEG, PNG, max 5MB). OR is required; CR is optional.</p>
@@ -244,16 +231,6 @@
                             <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
                         @enderror
                     </div>
-                </div>
-
-                <div class="maint-field">
-                    <label class="maint-field__label">Amount (PHP)</label>
-                    <div class="maint-field__box">
-                        <input type="number" step="0.01" name="amount" value="{{ old('amount') }}" placeholder="0.00" required>
-                    </div>
-                    @error('amount')
-                        <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
-                    @enderror
                 </div>
 
                 <div class="maint-form-section">

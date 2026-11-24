@@ -152,7 +152,7 @@ class VehicleDocumentController extends Controller
             'cr_number' => ['required', 'string', 'max:255', $this->uniqueToOtherVehicles('registrations', 'cr_number', $vehicleId)],
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
-            'amount' => ['required', 'numeric', 'min:0'],
+            'amount' => ['sometimes', 'numeric', 'min:0'],
             'or_document' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
             'cr_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
         ], [
@@ -178,7 +178,7 @@ class VehicleDocumentController extends Controller
                 'cr_number' => $validated['cr_number'],
                 'issue_date' => $validated['issue_date'],
                 'expiry_date' => $validated['expiry_date'],
-                'amount' => $validated['amount'],
+                'amount' => $validated['amount'] ?? 0,
             ]);
 
             $vehicle->touch();
@@ -272,7 +272,7 @@ class VehicleDocumentController extends Controller
             'policy_number' => ['required', 'string', 'max:255', $this->uniqueToOtherVehicles('insurances', 'policy_number', $vehicleId)],
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
-            'amount' => ['required', 'numeric', 'min:0'],
+            'amount' => ['sometimes', 'numeric', 'min:0'],
             'insurance_document' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
         ], [
             'insurance_document.required' => 'The insurance policy document image is required.',
@@ -291,7 +291,7 @@ class VehicleDocumentController extends Controller
                 'policy_number' => $validated['policy_number'],
                 'issue_date' => $validated['issue_date'],
                 'expiry_date' => $validated['expiry_date'],
-                'amount' => $validated['amount'],
+                'amount' => $validated['amount'] ?? 0,
             ]);
 
             $vehicle->touch();

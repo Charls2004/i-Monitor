@@ -439,9 +439,9 @@
      ========================================================= --}}
 @if(auth()->user()->hasRole('admin'))
 
-    {{-- Key Metrics Row (6 Stat Cards with thin colored left borders & cohesive Lucide outline icons) --}}
+    {{-- Key Metrics Row --}}
     <div class="mb-8">
-        <div class="dashboard-admin-stats grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div class="dashboard-admin-stats grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             {{-- Total Fleet Card (Blue border & Car icon) --}}
             <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
                 <span class="dashboard-stat-card__title text-xs" title="Total fleet">Total fleet</span>
@@ -479,17 +479,6 @@
                 <span class="dashboard-stat-card__value text-xl tracking-tight">₱{{ number_format($paidMaintenanceTotal, 2) }}</span>
                     <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
                         <x-icon name="maintenance" size="stat" stroke-linecap="round" stroke-linejoin="round" />
-                    </span>
-                </div>
-            </div>
-
-            {{-- Registration & Insurance Cost Card --}}
-            <div class="dashboard-stat-card dashboard-stat-card--orange bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
-                <span class="dashboard-stat-card__title text-xs" title="Total registration and insurance cost">Reg. &amp; ins. cost</span>
-                <div class="mt-3 flex items-center justify-between">
-                <span class="dashboard-stat-card__value text-xl tracking-tight">&#8369;{{ number_format(collect($registryCostBreakdown)->sum('amount'), 2) }}</span>
-                    <span class="dashboard-stat-card__icon inline-flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0">
-                        <x-icon name="document" size="stat" />
                     </span>
                 </div>
             </div>
@@ -549,7 +538,7 @@
             <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden h-full flex flex-col justify-between">
                 <div class="px-5 py-4 flex items-center justify-between navy-card-header">
                     <div>
-                        <h3 class="text-sm font-bold text-white">Vehicle & Fuel Expense Comparison</h3>
+                        <h3 class="text-sm font-bold text-white">Maintenance &amp; Fuel Expense Comparison</h3>
                         <p class="text-xs text-slate-300">Operational spending by category.</p>
                     </div>
                 </div>
@@ -1311,7 +1300,7 @@
         const categories = staffData.map(d => d.staff);
         const amounts = staffData.map(d => d.amount);
 
-        const colorPalette = ['#3B82F6', '#F59E0B', '#10B981'];
+        const colorPalette = ['#F59E0B', '#10B981'];
         const formatCurrency = (val) => '₱' + Number(val).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
         new Chart(expenseCtx, {

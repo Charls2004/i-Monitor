@@ -72,6 +72,30 @@ class VehicleDocumentRenewalTest extends TestCase
         $response->assertSee('FLT-001 (Backhoe)');
     }
 
+    public function test_new_registration_and_insurance_save_without_amount_inputs(): void
+    {
+        $this->actingAs($this->admin)->post(route('vehicle-documents.registration.store'), [
+            'vehicle_id' => $this->motorcycle->vehicle_id,
+            'or_number' => 'OR-NO-AMOUNT',
+            'cr_number' => 'CR-NO-AMOUNT',
+            'issue_date' => '2026-02-01',
+            'expiry_date' => '2027-02-01',
+            'or_document' => UploadedFile::fake()->create('receipt.jpg', 200, 'image/jpeg'),
+        ])->assertSessionHas('success');
+
+        $this->actingAs($this->admin)->post(route('vehicle-documents.insurance.store'), [
+            'vehicle_id' => $this->fourWheels->vehicle_id,
+            'provider' => 'Test insurer',
+            'policy_number' => 'POL-NO-AMOUNT',
+            'issue_date' => '2026-02-01',
+            'expiry_date' => '2027-02-01',
+            'insurance_document' => UploadedFile::fake()->create('policy.jpg', 200, 'image/jpeg'),
+        ])->assertSessionHas('success');
+
+        $this->assertEquals(0.0, (float) Registration::where('or_number', 'OR-NO-AMOUNT')->firstOrFail()->amount);
+        $this->assertEquals(0.0, (float) Insurance::where('policy_number', 'POL-NO-AMOUNT')->firstOrFail()->amount);
+    }
+
     public function test_floater_records_do_not_appear_in_registration_records_table_or_badge_count(): void
     {
         // Add historical registration for floater directly to DB
