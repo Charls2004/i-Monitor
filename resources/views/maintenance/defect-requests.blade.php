@@ -159,69 +159,6 @@
     </div>
 </div>
 
-{{-- Declined history is separate from the active staff queue and is view-only. --}}
-<div class="maint-table-card defect-queue-card mt-6">
-    <div class="maint-table-card__header">
-        <h3>Declined History</h3>
-        <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">{{ $declinedRequests->count() }} DECLINED</span>
-    </div>
-    <div class="maint-table-card__scroll defect-queue-scroll w-full">
-        <table class="defect-queue-table divide-y divide-gray-200">
-            <colgroup>
-                <col style="width:9%;">
-                <col style="width:19%;">
-                <col style="width:12%;">
-                <col style="width:9%;">
-                <col style="width:11%;">
-                <col style="width:13%;">
-                <col style="width:11%;">
-                <col style="width:16%;">
-            </colgroup>
-            <thead><tr>
-                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Ref No.</th>
-                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Driver</th>
-                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Vehicle</th>
-                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Severity</th>
-                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Date</th>
-                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Description</th>
-                <th class="px-3 py-3 text-left text-xs font-medium uppercase">Status</th>
-                <th class="px-3 py-3 text-right text-xs font-medium uppercase">Actions</th>
-            </tr></thead>
-            <tbody class="divide-y divide-gray-200">
-            @forelse($declinedRequests as $req)
-                <tr style="background:#FFF5F5;">
-                    <td data-label="Ref No." class="px-3 py-4 text-sm font-bold">{{ $req->ref_number }}</td>
-                    <td data-label="Driver" class="px-3 py-4 text-sm text-gray-700">
-                        <div class="defect-cell-ellipsis" title="{{ $req->reporter?->name ?? 'Unknown driver' }}">{{ $req->reporter?->name ?? '—' }}</div>
-                        <div class="defect-cell-ellipsis defect-driver-department" title="{{ $req->reporter?->department ?: $req->department ?: 'No Department' }}">{{ $req->reporter?->department ?: $req->department ?: 'No Department' }}</div>
-                    </td>
-                    <td data-label="Vehicle" class="px-3 py-4 text-sm text-gray-700"><div class="defect-cell-ellipsis" title="{{ $req->vehicle?->vehicle_display_identifier ?? 'No vehicle' }}">{{ $req->vehicle?->vehicle_display_identifier ?? '—' }}</div></td>
-                    <td data-label="Severity" class="px-3 py-4 text-sm">{{ $req->severity_label }}</td>
-                    <td data-label="Date" class="px-3 py-4 text-sm whitespace-nowrap">{{ $req->defect_date?->format('M d, Y') }}</td>
-                    <td data-label="Description" class="px-3 py-4 text-sm text-gray-700"><div class="defect-cell-ellipsis" title="{{ $req->description }}">{{ $req->description ?: '—' }}</div></td>
-                    <td data-label="Status" class="px-3 py-4 text-sm">
-                        <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Declined</span>
-                        @if($req->feedback)<div class="mt-1 text-xs font-semibold text-red-700">Feedback: {!! e($req->feedback) !!}</div>@endif
-                    </td>
-                    <td data-label="Actions" class="px-3 py-4 text-right">
-                        <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View details"
-                                data-id="{{ $req->defect_report_id }}" data-status="rejected" data-ref_number="{{ $req->ref_number }}"
-                                data-driver_name="{{ $req->reporter?->name ? $req->reporter->name.' - '.($req->reporter->department ?: $req->department ?: 'No Department') : '' }}" data-vehicle_id="{{ $req->vehicle_id }}"
-                                data-vehicle="{{ $req->vehicle->vehicle_display_identifier ?? '' }}" data-severity="{{ $req->severity }}"
-                                data-date="{{ $req->defect_date?->format('Y-m-d') }}" data-date_display="{{ $req->defect_date?->format('M d, Y') }}"
-                                data-description="{{ $req->description }}" data-additional_notes="{{ $req->additional_notes ?? '' }}"
-                                data-items="{{ json_encode($req->items ?? []) }}" onclick="openPreviewAdminDefectModal(this.dataset)">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                        </button>
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="8" class="px-6 py-8 text-center text-sm text-gray-500">{{ $search === '' ? 'No declined defect requests.' : 'No declined requests match your search.' }}</td></tr>
-            @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
 </div>
 
 <style>

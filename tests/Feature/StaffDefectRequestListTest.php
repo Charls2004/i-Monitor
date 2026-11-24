@@ -12,7 +12,7 @@ class StaffDefectRequestListTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_staff_queue_and_declined_history_sort_by_reference_number_and_selected_options(): void
+    public function test_staff_queue_sorts_by_reference_number_and_hides_declined_history(): void
     {
         $staff = User::factory()->create(['role' => 'staff2']);
         $alpha = User::factory()->create(['name' => 'Alpha Driver']);
@@ -45,7 +45,10 @@ class StaffDefectRequestListTest extends TestCase
             ->assertSee('data-live-search-results="#defectRequestResults"', false)
             ->assertSee('Reference no. (low to high)')
             ->assertViewHas('sort', 'oldest')
-            ->assertSeeInOrder([$first->ref_number, $second->ref_number, $firstDeclined->ref_number, $secondDeclined->ref_number]);
+            ->assertSeeInOrder([$first->ref_number, $second->ref_number])
+            ->assertDontSee('Declined History')
+            ->assertDontSee($firstDeclined->ref_number)
+            ->assertDontSee($secondDeclined->ref_number);
 
         foreach (['newest', 'severity_high', 'driver', 'vehicle'] as $sort) {
             $this->get(route('maintenance.defect-requests', ['sort' => $sort]))
@@ -64,7 +67,7 @@ class StaffDefectRequestListTest extends TestCase
             ->assertViewHas('sort', 'oldest');
     }
 
-    public function test_staff_queue_searches_both_tables_with_the_same_term(): void
+    public function test_admin_queue_searches_active_requests_without_showing_declined_history(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $driver = User::factory()->create(['name' => 'Sample Driver']);
@@ -89,6 +92,7 @@ class StaffDefectRequestListTest extends TestCase
                 ->assertOk()
                 ->assertViewHas('activeRequests', fn ($reports) => $reports->modelKeys() === [$active->getKey()])
                 ->assertViewHas('declinedRequests', fn ($reports) => $reports->modelKeys() === [$declined->getKey()])
+                ->assertDontSee($declined->ref_number)
                 ->assertDontSee($other->ref_number);
         }
 
@@ -100,7 +104,7 @@ class StaffDefectRequestListTest extends TestCase
         $this->get(route('maintenance.defect-requests', ['search' => 'unmatched request']))
             ->assertOk()
             ->assertSee('No active requests match your search.')
-            ->assertSee('No declined requests match your search.');
+            ->assertDontSee('No declined requests match your search.');
     }
 
     private function report(User $driver, Vehicle $vehicle, array $overrides = []): DefectReport
