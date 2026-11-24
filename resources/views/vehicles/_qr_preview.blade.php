@@ -26,11 +26,10 @@
         </div>
         <img id="vehicleQrDialogImage" class="vehicle-qr-dialog__image" alt="Vehicle QR code">
         <div class="vehicle-qr-dialog__downloads">
-            <a data-vehicle-qr-format="jpeg" href="#">Download JPEG (default)</a>
+            <a data-vehicle-qr-format="jpeg" href="#">Download JPEG</a>
             <a data-vehicle-qr-format="png" href="#">Download PNG</a>
             <a data-vehicle-qr-format="pdf" href="#">Download PDF</a>
         </div>
-        <p class="vehicle-qr-dialog__hint">JPEG is the default download format.</p>
     </div>
 </dialog>
 

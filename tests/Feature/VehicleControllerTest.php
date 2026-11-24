@@ -121,7 +121,7 @@ class VehicleControllerTest extends TestCase
             ->assertOk()
             ->assertSee('data-vehicle-qr-open', false)
             ->assertSee('<details class="vehicle-profile__qr-download-dropdown">', false)
-            ->assertSee('JPEG (default)')
+            ->assertSee('>JPEG</a>', false)
             ->assertSee('format=png')
             ->assertSee('format=pdf');
 
