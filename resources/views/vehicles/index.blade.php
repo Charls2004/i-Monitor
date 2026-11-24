@@ -3,6 +3,26 @@
 
 @section('page_css')
 <style>
+    .vehicle-directory-filters .maint-search-btn,
+    .vehicle-directory-add-btn {
+        background: #1e3a5f !important;
+        border-color: #1e3a5f !important;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(30, 58, 95, 0.22);
+    }
+
+    .vehicle-directory-filters .maint-search-btn:hover,
+    .vehicle-directory-add-btn:hover {
+        background: #294c75 !important;
+        border-color: #294c75 !important;
+    }
+
+    .vehicle-directory-table .vehicle-directory-due-badge {
+        background-color: #eaf1f9;
+        border: 1px solid #b7cbe1;
+        color: #1e3a5f;
+    }
+
     .vehicle-actions-cell {
         vertical-align: middle;
     }
@@ -560,7 +580,7 @@
 
     <div class="im-page-action-row">
         <div class="flex flex-col sm:flex-row flex-wrap items-start sm:items-center justify-start gap-3">
-            <div class="w-full sm:w-auto flex-1 sm:flex-none">
+            <div class="vehicle-directory-filters w-full sm:w-auto flex-1 sm:flex-none">
                 @include('partials.list-filter-open', [
                     'action' => route('vehicles.index'),
                     'search' => $search ?? '',
@@ -599,7 +619,7 @@
                     @include('partials.action-icons', ['name' => 'archive'])
                     <span>Archived</span>
                 </a>
-                <button type="button" id="openAddVehicleModal" class="maint-btn-inline whitespace-nowrap flex-shrink-0">
+                <button type="button" id="openAddVehicleModal" class="maint-btn-inline vehicle-directory-add-btn whitespace-nowrap flex-shrink-0">
                     @include('partials.action-icons', ['name' => 'add'])
                     Add New Vehicle
                 </button>
@@ -721,9 +741,9 @@
                             @elseif($latestReg)
                                 @php $regDays = \Carbon\Carbon::parse($latestReg->expiry_date)->diffInDays(now(), false); @endphp
                                 @if($regDays > 0)
-                                    <span class="maint-badge maint-badge--danger">Expired</span>
+                                    <span class="maint-badge vehicle-directory-due-badge">Expired</span>
                                 @elseif($regDays > -30)
-                                    <span class="maint-badge maint-badge--repair">{{ \Carbon\Carbon::parse($latestReg->expiry_date)->format('M d, Y') }}</span>
+                                    <span class="maint-badge vehicle-directory-due-badge">{{ \Carbon\Carbon::parse($latestReg->expiry_date)->format('M d, Y') }}</span>
                                 @else
                                     <span class="text-gray-600">{{ \Carbon\Carbon::parse($latestReg->expiry_date)->format('M d, Y') }}</span>
                                 @endif
@@ -736,9 +756,9 @@
                             @if($latestIns)
                                 @php $insDays = \Carbon\Carbon::parse($latestIns->expiry_date)->diffInDays(now(), false); @endphp
                                 @if($insDays > 0)
-                                    <span class="maint-badge maint-badge--danger">Expired</span>
+                                    <span class="maint-badge vehicle-directory-due-badge">Expired</span>
                                 @elseif($insDays > -30)
-                                    <span class="maint-badge maint-badge--repair">{{ \Carbon\Carbon::parse($latestIns->expiry_date)->format('M d, Y') }}</span>
+                                    <span class="maint-badge vehicle-directory-due-badge">{{ \Carbon\Carbon::parse($latestIns->expiry_date)->format('M d, Y') }}</span>
                                 @else
                                     <span class="text-gray-600">{{ \Carbon\Carbon::parse($latestIns->expiry_date)->format('M d, Y') }}</span>
                                 @endif
