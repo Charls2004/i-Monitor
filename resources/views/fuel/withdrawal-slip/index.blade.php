@@ -115,6 +115,23 @@
     vertical-align: middle;
     white-space: nowrap;
 }
+@media (min-width: 640px) {
+    .ws-slip-table.sticky-table--rows > tbody > tr { align-items: stretch; }
+    .ws-slip-table.sticky-table--rows > tbody > tr > td {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+    }
+    .ws-slip-table.sticky-table--rows > tbody > tr > td[data-label="Driver / Operator"],
+    .ws-slip-table.sticky-table--rows > tbody > tr > td[data-label="Status"] {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+    }
+    .ws-slip-table.sticky-table--rows > tbody > tr > td[data-label="Actions"] {
+        justify-content: flex-end;
+    }
+}
 .ws-slip-table td .text-xs {
     white-space: nowrap;
 }
