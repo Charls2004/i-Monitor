@@ -3,6 +3,12 @@
 
 @section('content')
 <style>
+    .fuel-external-request,
+    .fuel-external-request:hover,
+    .fuel-external-request > td,
+    .fuel-external-request:hover > td { background-color: #eff6ff; }
+    .fuel-external-request > td:first-child { border-left: 4px solid #1e3a5f; }
+    .fuel-external-request__label { color: #1e3a5f; }
     .navy-card-header {
         background-color: #0F1F3D !important;
         color: #ffffff !important;
@@ -116,7 +122,7 @@
         </div>
 
         {{-- Pending Fuel Requests Card --}}
-        <div class="bg-white border border-slate-200 border-l-4 border-l-violet-500 rounded-xl p-4 shadow-sm hover:shadow transition-all">
+        <div class="bg-white border border-slate-200 border-l-4 rounded-xl p-4 shadow-sm hover:shadow transition-all">
             <div class="flex items-center justify-between">
                 <span class="metric-title text-xs font-bold uppercase tracking-wider">Pending Fuel Requests</span>
                 <span class="metric-badge px-2 py-0.5 text-[10px] font-semibold rounded">Slip Requests</span>
@@ -221,9 +227,9 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($recentRequests as $requestItem)
-                        <tr class="hover:bg-slate-50 transition-colors {{ $requestItem['external'] ? 'bg-violet-50 border-l-4 border-violet-500' : '' }}">
+                        <tr class="hover:bg-slate-50 transition-colors {{ $requestItem['external'] ? 'fuel-external-request' : '' }}">
                             <td class="px-5 py-3.5 text-slate-600 font-medium">{{ $requestItem['date']?->format('M d, Y') }}</td>
-                            <td class="px-5 py-3.5 font-semibold text-slate-900">{{ $requestItem['type'] }} @if($requestItem['external'])<span class="block text-xs text-violet-700">Requested by: {{ $requestItem['requested_by'] }}</span>@endif</td>
+                            <td class="px-5 py-3.5 font-semibold text-slate-900">{{ $requestItem['type'] }} @if($requestItem['external'])<span class="fuel-external-request__label block text-xs">Requested by: {{ $requestItem['requested_by'] }}</span>@endif</td>
                             <td class="px-5 py-3.5 font-medium text-slate-700">{{ $requestItem['vehicle'] ?: '—' }}</td>
                             <td class="px-5 py-3.5 text-right font-bold text-emerald-600">{{ ucfirst($requestItem['status']) }}</td>
                         </tr>

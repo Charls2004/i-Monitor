@@ -3,6 +3,12 @@
 
 @section('content')
 <style>
+    .notification-external-request,
+    .notification-external-request:hover,
+    .notification-external-request > td,
+    .notification-external-request:hover > td { background-color: #eff6ff; }
+    .notification-external-request > td:first-child { border-left: 4px solid #1e3a5f; }
+    .notification-external-request__label { color: #1e3a5f; }
     .reminder-days-urgent {
         display: inline-block;
         padding: 2px 6px;
@@ -710,10 +716,10 @@
                             && (int) $slip->driver_home_department_id === (int) $viewer->department_id;
                         $slipPlateNumber = $slip?->plate_number ?? ($notification->data['details']['vehicle'] ?? null);
                     @endphp
-                    <tr class="hover:bg-gray-50 transition-colors {{ $isExternalDepartmentRequest ? 'bg-violet-50 border-l-4 border-violet-500' : 'bg-red-50/30' }}">
+                    <tr class="hover:bg-gray-50 transition-colors {{ $isExternalDepartmentRequest ? 'notification-external-request' : 'bg-red-50/30' }}">
                         <td data-label="Vehicle" class="px-6 py-4 whitespace-nowrap">
                             <span class="text-sm font-semibold text-gray-900">{{ $slipPlateNumber ?: $vehicleLabel($notification->vehicle) }}</span>
-                            @if($isExternalDepartmentRequest)<span class="mt-1 block text-xs font-semibold text-violet-700">Requested by: {{ $slip->requestingDepartment?->name ?? 'Another department' }}</span>@endif
+                            @if($isExternalDepartmentRequest)<span class="notification-external-request__label mt-1 block text-xs font-semibold">Requested by: {{ $slip->requestingDepartment?->name ?? 'Another department' }}</span>@endif
                         </td>
                         <td data-label="Message" class="px-6 py-4 w-1/2">
                             <div class="text-sm font-bold text-gray-900">{{ $notification->title }}</div>
