@@ -3076,6 +3076,41 @@ select.maint-field__input:focus {
    SHARED STICKY TABLES
    The table wrapper scrolls below the card title; column headers stay sticky.
    ================================================================ */
+.sticky-table--rows {
+    display: block;
+    position: relative;
+}
+.sticky-table--rows > thead {
+    display: block;
+    background: #162d4a;
+}
+.sticky-table--rows > tbody {
+    display: block;
+    max-height: min(70vh, calc(100dvh - 11rem));
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+}
+.sticky-table--rows > thead > tr,
+.sticky-table--rows > tbody > tr {
+    display: grid;
+    width: 100%;
+    grid-template-columns: var(--sticky-table-columns);
+    align-items: center;
+}
+.sticky-table--rows > thead > tr {
+    box-sizing: border-box;
+    padding-right: var(--sticky-table-body-gutter, 0px);
+}
+.sticky-table--rows > tbody > tr > td[colspan] { grid-column: 1 / -1; }
+@media (max-width: 639px) {
+    .sticky-table--rows.im-mobile-cards > tbody {
+        max-height: none;
+        overflow: visible;
+        scrollbar-gutter: auto;
+    }
+}
 .sticky-table {
     --sticky-table-title-height: 0px;
     position: relative;

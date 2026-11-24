@@ -1352,7 +1352,7 @@ document.addEventListener('keydown', function(e) {
         <div class="app-dialog__hint"><kbd>Esc</kbd> to cancel</div>
     </div>
 </div>
-<script src="{{ asset('js/sticky-tables.js') }}"></script>
+<script src="{{ asset('js/sticky-tables.js') }}?v={{ filemtime(public_path('js/sticky-tables.js')) }}"></script>
 <script>
 (function () {
     'use strict';
