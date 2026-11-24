@@ -299,8 +299,8 @@
     $daysLeftBadge = function ($due_date) {
         if (!$due_date) return '<span class="text-gray-400">—</span>';
         $days = (int) \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($due_date)->startOfDay(), false);
-        if ($days < 0) return '<span class="text-red-800 font-semibold">' . abs($days) . ' ' . \Illuminate\Support\Str::plural('day', abs($days)) . ' overdue</span>';
-        if ($days === 0) return '<span class="text-red-800 font-semibold">Due today</span>';
+        if ($days < 0) return '<span class="text-red-600 font-semibold">' . abs($days) . ' ' . \Illuminate\Support\Str::plural('day', abs($days)) . ' overdue</span>';
+        if ($days === 0) return '<span class="text-red-600 font-semibold">Due today</span>';
         $color = $days <= 7 ? 'text-orange-600' : 'text-black';
         return '<span class="' . $color . ' font-semibold">' . $days . ' ' . \Illuminate\Support\Str::plural('day', $days) . ' left</span>';
     };
