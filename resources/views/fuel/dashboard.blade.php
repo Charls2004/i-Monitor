@@ -48,6 +48,15 @@
     .fuel-dashboard-stats .metric-icon {
         color: #1e3a5f;
     }
+    .fuel-dashboard-count-badge {
+        background-color: #dbeafe !important;
+        color: #0f1f3d !important;
+        border: 1px solid #bfdbfe;
+    }
+    .fuel-recent-requests-table thead th {
+        background-color: #162d4a !important;
+        color: #ffffff !important;
+    }
 </style>
 
 {{-- Top Bar Header: Navy (#0F1F3D / #1E3A5F) background --}}
@@ -187,7 +196,7 @@
         <div class="px-5 py-4 flex items-center justify-between navy-card-header">
             <div class="flex items-center gap-2.5">
                 <h3 class="text-sm font-bold text-white">{{ $isDriver ? 'My Assigned Vehicles' : 'Department Vehicles' }}</h3>
-                <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #3b82f6 !important; color: #ffffff !important;">{{ $managedAssets->count() }} Vehicles</span>
+                <span class="fuel-dashboard-count-badge px-2.5 py-0.5 text-[11px] font-semibold rounded-full">{{ $managedAssets->count() }} Vehicles</span>
             </div>
             <a href="{{ route('fuel.assets.index') }}" class="dashboard-view-all-btn">Manage &rarr;</a>
         </div>
@@ -211,12 +220,12 @@
         <div class="px-5 py-4 flex items-center justify-between navy-card-header">
             <div class="flex items-center gap-2.5">
                 <h3 class="text-sm font-bold text-white">{{ $isDriver ? 'Recent My Requests' : 'Recent Department Requests' }}</h3>
-                <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #10b981 !important; color: #ffffff !important;">{{ count($recentRequests) }} Recent</span>
+                <span class="fuel-dashboard-count-badge px-2.5 py-0.5 text-[11px] font-semibold rounded-full">{{ count($recentRequests) }} Recent</span>
             </div>
             <a href="{{ route('fuel.withdrawal-slip.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="fuel-recent-requests-table w-full text-sm">
                 <thead class="bg-slate-50 border-b border-slate-200">
                     <tr>
                         <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Date</th>
