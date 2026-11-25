@@ -1995,7 +1995,7 @@ function openPreviewWsModal(data) {
     document.getElementById('pvWsSlipNo').textContent = data.slip_number || '—';
     document.getElementById('pvWsDate').textContent = data.date_display || data.date || '—';
     document.getElementById('pvWsDriver').textContent = data.driver_name || '—';
-    document.getElementById('pvWsChargedTo').textContent = data.charged_to || '—';
+    document.getElementById('pvWsPassenger').textContent = data.passenger_name || '—';
     document.getElementById('pvWsPlate').textContent = data.plate_number || '—';
     document.getElementById('pvWsDestinations').textContent = data.destinations || '?';
     document.getElementById('pvWsStatus').textContent = (data.status || '—').toUpperCase();
