@@ -378,6 +378,23 @@
     letter-spacing: 0.04em;
 }
 
+/* Fuel Records uses the same muted blue palette as its navy table header. */
+#fuelRecordsLiveResults {
+    border-color: #cbd9e9;
+}
+
+#fuelRecordsLiveResults tbody tr:nth-child(even) {
+    background: #f3f7fc;
+}
+
+#fuelRecordsLiveResults tbody tr:hover {
+    background: #eaf2fb;
+}
+
+#fuelRecordsLiveResults tbody td:not(:last-child) {
+    color: #1e3a5f;
+}
+
 .maint-table-card--fluid {
     width: 100%;
 }

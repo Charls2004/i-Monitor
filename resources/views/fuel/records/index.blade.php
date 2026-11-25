@@ -158,19 +158,19 @@
                     <tr>
                         <td class="px-3 py-3 text-sm">
                             <div class="font-medium">{{ $record->receipt?->receipt_date?->format('M d, Y') ?? 'N/A' }}</div>
-                            <div class="text-xs text-gray-500">Rep: {{ $record->period_label }}</div>
+                            <div class="text-xs text-slate-500">Rep: {{ $record->period_label }}</div>
                         </td>
                         <td class="px-3 py-3 text-sm">
-                            <div class="font-medium text-gray-900 break-words">{{ $record->vehicle?->vehicle_display_identifier }}</div>
-                            <div class="text-xs text-gray-500">{{ $record->vehicle?->fuel_service_category }}</div>
+                            <div class="font-medium text-slate-800 break-words">{{ $record->vehicle?->vehicle_display_identifier }}</div>
+                            <div class="text-xs text-slate-500">{{ $record->vehicle?->fuel_service_category }}</div>
                         </td>
-                        <td class="px-3 py-3 text-sm text-right font-medium text-blue-600">{{ number_format($record->receipt_liters, 2) }} L</td>
-                        <td class="px-3 py-3 text-sm text-right font-medium text-green-600">₱{{ number_format($record->receipt_amount, 2) }}</td>
-                        <td class="px-3 py-3 text-sm text-right text-gray-600">₱{{ number_format($record->price_per_liter, 2) }}</td>
+                        <td class="px-3 py-3 text-sm text-right font-medium text-blue-800">{{ number_format($record->receipt_liters, 2) }} L</td>
+                        <td class="px-3 py-3 text-sm text-right font-medium text-blue-800">₱{{ number_format($record->receipt_amount, 2) }}</td>
+                        <td class="px-3 py-3 text-sm text-right text-slate-600">₱{{ number_format($record->price_per_liter, 2) }}</td>
                         <td class="px-3 py-3 text-sm text-center">
                             @php
                                 $status = $record->record_status;
-                                $badgeClass = $status === 'Complete' ? 'bg-green-100 text-green-800' : ($status === 'Incomplete' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800');
+                                $badgeClass = $status === 'Complete' ? 'bg-blue-100 text-blue-900' : ($status === 'Incomplete' ? 'bg-blue-50 text-blue-800 ring-1 ring-blue-200' : 'bg-slate-100 text-slate-700');
                             @endphp
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium {{ $badgeClass }}">
                                 {{ $status }}
@@ -178,7 +178,7 @@
                         </td>
                         <td class="px-3 py-3 text-sm text-center">
                             @php $slipNumber = $record->sourceSlip?->slip_number ?? $record->withdrawalSlip?->slip_number; @endphp
-                            <span class="font-medium text-gray-700">{{ $slipNumber ? '#'.$slipNumber : '—' }}</span>
+                            <span class="font-medium text-slate-700">{{ $slipNumber ? '#'.$slipNumber : '—' }}</span>
                         </td>
                         <td class="px-3 py-3 text-right">
                             <div class="flex justify-end space-x-2">
