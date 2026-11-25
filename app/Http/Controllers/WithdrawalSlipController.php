@@ -28,8 +28,8 @@ class WithdrawalSlipController extends FuelController
     {
         $user = $request->user();
 
-        // Only dept head / admin / fuel_staff may call this
-        if (! $user->hasAnyRole(['department_head', 'admin', 'fuel_staff'])) {
+        if (! $user->hasAnyRole(['department_head', 'admin', 'fuel_staff', 'driver'])
+            || ($user->hasRole('driver') && (int) $user->user_id !== (int) $driver->user_id)) {
             abort(403);
         }
 
@@ -43,10 +43,11 @@ class WithdrawalSlipController extends FuelController
 
         $vehicles = Vehicle::whereIn('vehicle_id', $vehicleIds)
             ->orderBy('plate_number')
-            ->get(['vehicle_id', 'plate_number', 'engine_number', 'chassis_number', 'body_number'])
+            ->get(['vehicle_id', 'plate_number', 'engine_number', 'chassis_number', 'body_number', 'department'])
             ->map(fn($v) => [
                 'id'         => $v->vehicle_id,
                 'identifier' => $v->fuel_identifier ?? $v->plate_number ?? $v->engine_number ?? $v->chassis_number ?? 'Vehicle #'.$v->vehicle_id,
+                'department' => $v->department ?: 'Unassigned',
             ]);
 
         return response()->json($vehicles);
@@ -56,17 +57,23 @@ class WithdrawalSlipController extends FuelController
     {
         $user = $request->user();
         if (! $user->hasAnyRole(['department_head', 'admin', 'fuel_staff'])) abort(403);
-        $departmentIds = collect([$user->department_id, $department->department_id])->filter()->unique();
-        $departmentNames = Department::whereIn('department_id', $departmentIds)->pluck('name');
+        if ($user->hasRole('department_head') && $user->department_id) {
+            $department = Department::find($user->department_id) ?? $department;
+        }
+        $departments = Department::query()->get(['department_id', 'name']);
+        $vehicles = Vehicle::query()->get()->sortBy(function (Vehicle $vehicle) use ($department, $departments): string {
+            $ownerId = $this->matchingDepartmentId($vehicle->department, $departments);
+            return sprintf('%d|%s|%s', $ownerId === $department->department_id ? 0 : 1,
+                mb_strtolower(trim((string) $vehicle->department)), mb_strtolower($vehicle->fuel_identifier));
+        })->values();
         return response()->json(
-            Vehicle::query()->whereIn('department', $departmentNames)
-                ->orderByRaw('CASE WHEN LOWER(TRIM(department)) = ? THEN 0 ELSE 1 END', [mb_strtolower(trim($department->name))])
-                ->orderBy('department')->orderBy('plate_number')->get()
+            $vehicles
                 ->map(fn (Vehicle $vehicle) => [
                     'id' => $vehicle->vehicle_id,
                     'identifier' => $vehicle->fuel_identifier ?? $vehicle->plate_number ?? $vehicle->engine_number ?? 'Vehicle #'.$vehicle->vehicle_id,
                     'department' => $vehicle->department ?: 'Unassigned',
-                    'is_requesting_department' => strcasecmp(trim((string) $vehicle->department), trim($department->name)) === 0,
+                    'department_id' => $this->matchingDepartmentId($vehicle->department, $departments),
+                    'is_requesting_department' => $this->matchingDepartmentId($vehicle->department, $departments) === $department->department_id,
                 ])->values()
         );
     }
@@ -269,6 +276,7 @@ class WithdrawalSlipController extends FuelController
             'charged_to'  => ['nullable', 'string', 'max:255'],
             'driver_name' => ['required', 'string', 'max:255'],
             'plate_number'=> ['required', 'string', 'max:255'],
+            'vehicle_id' => ['nullable', 'integer', 'exists:vehicles,vehicle_id'],
             'approved_by' => ['nullable', 'string', 'max:255'],
             'quantity'    => ['nullable', 'numeric', 'min:0.01'],
             'unit'        => ['nullable', 'in:LITERS'],
@@ -296,6 +304,14 @@ class WithdrawalSlipController extends FuelController
         }
 
         $validated['driver_name'] = $targetDriver->name;
+        $selectedVehicle = $this->selectedVehicle($validated);
+        if ($user->hasRole('driver') && (
+            ($selectedVehicle && ! DriverVehicleAssignment::query()
+                ->where('user_id', $user->user_id)->where('vehicle_id', $selectedVehicle->vehicle_id)->exists())
+            || (! $selectedVehicle && DriverVehicleAssignment::query()->where('user_id', $user->user_id)->exists())
+        )) {
+            throw ValidationException::withMessages(['plate_number' => 'Select one of your assigned vehicles.']);
+        }
         $creatorRole = $user->currentRole();
         $selectedHead = $user->hasRole('department_head')
             ? $user
@@ -322,21 +338,6 @@ class WithdrawalSlipController extends FuelController
             $selectedHead = $eligibleHeads->first();
         }
 
-        if ($user->hasAnyRole(['admin', 'fuel_staff', 'department_head'])) {
-            // Department Heads may request fuel with a driver and vehicle from another
-            // department. The request remains owned by the Department Head's department,
-            // while the selected driver's department remains the driver's home department.
-            $allowedDepartmentIds = collect([
-                $user->department_id,
-                $requestingDepartmentId,
-                $targetDriver->department_id,
-            ])->filter()->unique();
-            $allowedDepartmentNames = Department::whereIn('department_id', $allowedDepartmentIds)->pluck('name');
-            $plateExists = Vehicle::whereIn('department', $allowedDepartmentNames)->get()
-                ->contains(fn (Vehicle $vehicle) => $vehicle->fuel_identifier === $validated['plate_number']);
-            if (! $plateExists) return back()->withInput()->withErrors(['plate_number' => 'Select a vehicle assigned to your department or the requesting department.']);
-        }
-
         if ($user->hasRole('driver')) {
             $status = 'pending_dept_head';
         } elseif ($user->hasRole('department_head')) {
@@ -355,6 +356,8 @@ class WithdrawalSlipController extends FuelController
             'created_by_role' => $creatorRole,
             'status'    => $status,
             'driver_home_department_id' => $targetDriver->department_id,
+            'vehicle_id' => $selectedVehicle?->vehicle_id,
+            'vehicle_department_id' => $this->vehicleDepartmentId($selectedVehicle),
             'requesting_department_id' => $requestingDepartmentId,
             'admin_fallback' => $status === 'pending_dept_head' && $eligibleHeads->isEmpty(),
         ];
@@ -608,17 +611,20 @@ class WithdrawalSlipController extends FuelController
             'driver_id'   => ['nullable', 'integer', 'exists:users,user_id'],
             'department_head_id' => ['nullable', 'integer', 'exists:users,user_id'],
             'resubmit_declined' => ['sometimes', 'boolean'],
+            'vehicle_id' => ['nullable', 'integer', 'exists:vehicles,vehicle_id'],
             'requesting_department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
             ...$this->driverSectionRules(),
         ]);
 
         $requestedDeclinedResubmission = $request->boolean('resubmit_declined');
+        $previousVehicleDepartmentId = null;
 
-        DB::transaction(function () use ($withdrawalSlip, $validated, $request, $requestedDeclinedResubmission): void {
+        DB::transaction(function () use ($withdrawalSlip, $validated, $request, $requestedDeclinedResubmission, &$previousVehicleDepartmentId): void {
             $lockedSlip = FuelWithdrawalSlip::query()
                 ->whereKey($withdrawalSlip->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+            $previousVehicleDepartmentId = $lockedSlip->vehicle_department_id;
 
             if ($lockedSlip->isApproved()) {
                 abort(403, 'Approved withdrawal slips cannot be edited.');
@@ -701,6 +707,22 @@ class WithdrawalSlipController extends FuelController
                 $updateData['plate_number'] = $lockedSlip->plate_number;
             }
 
+            $plateChanged = $updateData['plate_number'] !== $lockedSlip->plate_number;
+            $selectedVehicle = $staffEditIdentityLocked
+                ? $lockedSlip->vehicle
+                : $this->selectedVehicle($updateData);
+            if ($user->hasRole('driver') && (
+                ($selectedVehicle && ! DriverVehicleAssignment::query()
+                    ->where('user_id', $user->user_id)->where('vehicle_id', $selectedVehicle->vehicle_id)->exists())
+                || (! $selectedVehicle && DriverVehicleAssignment::query()->where('user_id', $user->user_id)->exists())
+            )) {
+                throw ValidationException::withMessages(['plate_number' => 'Select one of your assigned vehicles.']);
+            }
+            $updateData['vehicle_id'] = $selectedVehicle?->vehicle_id ?: ($plateChanged ? null : $lockedSlip->vehicle_id);
+            $updateData['vehicle_department_id'] = $selectedVehicle
+                ? $this->vehicleDepartmentId($selectedVehicle)
+                : ($plateChanged ? null : $lockedSlip->vehicle_department_id);
+
             if ($isDeclinedResubmission) {
                 $updateData['slip_number'] = $lockedSlip->slip_number;
                 $updateData['status'] = $user->hasRole('department_head')
@@ -734,6 +756,9 @@ class WithdrawalSlipController extends FuelController
         });
 
         $withdrawalSlip->refresh();
+        if ((int) $withdrawalSlip->vehicle_department_id !== (int) $previousVehicleDepartmentId) {
+            app(FuelWorkflowNotificationService::class)->vehicleDepartmentChanged($withdrawalSlip, $request->user());
+        }
 
         $slipNumber = $withdrawalSlip->slip_number ?? $withdrawalSlip->fuel_withdrawal_slip_id;
         $this->logFuelActivity('withdrawal_slip_update', "Updated withdrawal slip #{$slipNumber}");
@@ -774,6 +799,44 @@ class WithdrawalSlipController extends FuelController
         $rules['trip_remarks'] = ['nullable', 'string', 'max:2000'];
 
         return $rules;
+    }
+
+    private function selectedVehicle(array $data): ?Vehicle
+    {
+        $vehicle = ! empty($data['vehicle_id'])
+            ? Vehicle::find($data['vehicle_id'])
+            : Vehicle::query()->where('plate_number', $data['plate_number'])
+                ->orWhere('engine_number', $data['plate_number'])
+                ->orWhere('serial_number', $data['plate_number'])
+                ->orWhere('body_number', $data['plate_number'])->first();
+
+        if (! empty($data['vehicle_id']) && $vehicle?->fuel_identifier !== $data['plate_number']) {
+            throw ValidationException::withMessages(['plate_number' => 'The selected vehicle does not match its plate number.']);
+        }
+
+        return $vehicle;
+    }
+
+    private function vehicleDepartmentId(?Vehicle $vehicle): ?int
+    {
+        if (! $vehicle || blank($vehicle->department)) return null;
+
+        return $this->matchingDepartmentId($vehicle->department, Department::query()->get(['department_id', 'name']));
+    }
+
+    private function matchingDepartmentId(?string $name, $departments): ?int
+    {
+        $needle = mb_strtolower(trim((string) $name));
+        if ($needle === '') return null;
+        $exact = $departments->first(fn (Department $department) => mb_strtolower(trim($department->name)) === $needle);
+        if ($exact) return $exact->department_id;
+
+        $prefixMatches = $departments->filter(function (Department $department) use ($needle): bool {
+            $candidate = mb_strtolower(trim($department->name));
+            return str_starts_with($needle, $candidate.' ') || str_starts_with($candidate, $needle.' ');
+        });
+
+        return $prefixMatches->count() === 1 ? $prefixMatches->first()->department_id : null;
     }
 
     private function nextSlipNumber(): string

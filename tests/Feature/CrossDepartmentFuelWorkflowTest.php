@@ -49,7 +49,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         }
     }
 
-    public function test_staff_creator_is_approved_and_defaults_charged_to_for_record(): void
+    public function test_staff_creator_is_approved_and_preserves_legacy_charge_for_record(): void
     {
         $staff = $this->user('fuel_staff');
         $requestingHead = $this->user('department_head', 'GSO');
@@ -71,7 +71,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         }
 
         $this->actingAs($staff)->post(route('fuel.records.store'), $this->recordPayload($vehicle, $slip))->assertRedirect();
-        $this->assertDatabaseHas('fuel_records', ['slip_id' => $slip->getKey(), 'charged_to' => 'M.O']);
+        $this->assertDatabaseHas('fuel_records', ['slip_id' => $slip->getKey(), 'charged_to' => 'Special Project']);
     }
 
     public function test_staff_approval_adds_uncategorized_vehicle_to_managed_assets(): void
@@ -248,7 +248,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         }
     }
 
-    public function test_department_vehicle_picker_prioritizes_selected_heads_department(): void
+    public function test_department_vehicle_picker_prioritizes_the_current_heads_department(): void
     {
         $head = $this->user('department_head', 'HR');
         $gsoHead = $this->user('department_head', 'GSO');
@@ -259,9 +259,9 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->getJson(route('fuel.withdrawal-slip.department-vehicles', $gsoHead->department_id))
             ->assertOk();
 
-        $this->assertSame('GSO-002', $response->json('0.identifier'));
+        $this->assertSame('HR-001', $response->json('0.identifier'));
         $this->assertTrue($response->json('0.is_requesting_department'));
-        $this->assertSame('HR-001', $response->json('1.identifier'));
+        $this->assertSame('GSO-002', $response->json('1.identifier'));
     }
 
     private function user(string $role, ?string $department = null, array $extra = []): User
@@ -275,6 +275,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             'slip_number' => fake()->unique()->numerify('####'), 'date' => '2026-11-13', 'charged_to' => 'M.O',
             'driver_id' => $driver->user_id, 'driver_name' => $driver->name, 'plate_number' => 'TEST-01',
             'quantity' => 10, 'unit' => 'LITERS', 'particulars' => 'XCS', 'purpose' => 'Official travel',
+            'passenger_name' => 'Authorized Passenger', 'destinations' => 'Municipal Hall',
             'requesting_department_id' => $departmentId ?: $driver->department_id,
         ], $extra);
     }

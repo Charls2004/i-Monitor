@@ -22,6 +22,8 @@ class FuelWithdrawalSlip extends Model
         'charged_to',
         'driver_name',
         'plate_number',
+        'vehicle_id',
+        'vehicle_department_id',
         'passenger_name',
         'destinations',
         'time_departure_office',
@@ -114,6 +116,16 @@ class FuelWithdrawalSlip extends Model
     public function homeDepartment(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'driver_home_department_id', 'department_id');
+    }
+
+    public function vehicle(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class, 'vehicle_id', 'vehicle_id');
+    }
+
+    public function vehicleDepartment(): BelongsTo
+    {
+        return $this->belongsTo(Department::class, 'vehicle_department_id', 'department_id');
     }
 
     public function requestingDepartment(): BelongsTo

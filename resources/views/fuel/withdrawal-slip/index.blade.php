@@ -475,9 +475,17 @@
     pointer-events: none;
 }
 .ws-dropdown-list {
-    max-height: 9rem;
+    max-height: 15rem;
     overflow-y: auto;
     padding: 0.3rem;
+}
+.ws-vehicle-group__title {
+    display: block;
+    padding: 0.45rem 0.65rem 0.25rem;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #f8fafc;
 }
 .ws-dropdown-item {
     width: 100%;
@@ -745,7 +753,7 @@
         <table class="ws-slip-table im-mobile-cards">
             <thead>
                 <tr>
-                    <th>Slip #</th>
+                    <th>Request Ref. #</th>
                     <th>Date</th>
                     <th>Driver / Operator</th>
                     <th>Plate / Body No.</th>
@@ -782,7 +790,7 @@
                     data-dept_head_department="{{ $slip->departmentHead?->department }}"
                     data-owner_department="{{ $slip->creator?->department }}"
                     data-created_by_role="{{ $slip->created_by_role }}">
-                    <td data-label="Slip #">
+                    <td data-label="Request Ref. #">
                         <span class="ws-slip-badge">
                             <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
                             {{ $slip->slip_number ?? '—' }}
@@ -859,6 +867,7 @@
                                             data-passenger_name="{{ $slip->passenger_name }}"
                                             data-destinations="{{ $slip->destinations }}"
                                             data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
+                                            data-vehicle-id="{{ $slip->vehicle_id }}"
                                             data-status="{{ $slip->status }}"
                                             data-issued_by="{{ $slip->issued_by ?? $slip->creator?->name ?? '—' }}"
                                             data-dept_head_id="{{ $slip->dept_head_id }}"
@@ -887,6 +896,7 @@
                                             data-passenger_name="{{ $slip->passenger_name }}"
                                             data-destinations="{{ $slip->destinations }}"
                                             data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
+                                            data-vehicle-id="{{ $slip->vehicle_id }}"
                                             data-approved_by="{{ $slip->approved_by }}"
                                             data-dept_head_id="{{ $slip->dept_head_id }}"
                                             data-dept_head_name="{{ $slip->departmentHead?->name }}"
@@ -929,6 +939,7 @@
                                             data-passenger_name="{{ $slip->passenger_name }}"
                                             data-destinations="{{ $slip->destinations }}"
                                             data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
+                                            data-vehicle-id="{{ $slip->vehicle_id }}"
                                             data-status="{{ $slip->status }}"
                                             data-issued_by="{{ $slip->issued_by ?? $slip->creator?->name ?? '—' }}"
                                             data-is_approved="{{ $slip->isApproved() ? '1' : '0' }}"
@@ -1007,7 +1018,7 @@
             </div>
             <div class="ws-slip-no-badge">
                 <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
-                Slip #<span id="slipNoDisplay">{{ $nextSlipNumber }}</span>
+                Req. Reference #<span id="slipNoDisplay">{{ $nextSlipNumber }}</span>
             </div>
             <button type="button" class="ws-modal-close" id="closeWsModalBtn" title="Close" aria-label="Close"><x-icon name="close" size="heading" /></button>
         </div>
@@ -1021,7 +1032,7 @@
                 <div class="ws-section-title">A. To be filled by the administrative Official Authorizing Official Travel · Required</div>
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
                     <div class="ws-field">
-                        <label for="slip_number">No.</label>
+                        <label for="slip_number">Request Reference No.</label>
                         <input id="slip_number" type="text" name="slip_number" class="ws-input"
                             value="{{ $nextSlipNumber }}" readonly
                             style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;"
@@ -1130,6 +1141,7 @@
                 {{-- Plate/Body No. --}}
                 <div class="ws-field" style="margin-bottom:1rem;">
                     <label>Government Car to be used, Plate No.</label>
+                    <input type="hidden" name="vehicle_id" id="vehicle_id_val" value="{{ old('vehicle_id') }}">
                     <input type="text" name="plate_number" id="plate_number_val" value="{{ old('plate_number', '') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
                     @php
                         $plateOptions = $managedAssets->map(fn($a) => $a->fuel_identifier)->toArray();
@@ -1138,7 +1150,7 @@
                         'dropId'   => 'plateDropdown',
                         'options'  => $plateOptions,
                         'selected' => old('plate_number', ''),
-                        'placeholder' => 'Select plate/body no....',
+                        'placeholder' => 'Search plate or department...',
                         'hiddenId' => 'plate_number_val',
                         'searchAsField' => true,
                         'allowAdd' => false,
@@ -1322,6 +1334,7 @@ function configureFuelDepartmentHead(department, savedHead = null, locked = true
 }
 
 function resetModalToCreate() {
+    vehicleFetchGeneration++;
     const form = document.getElementById('withdrawalSlipForm');
     form.action = "{{ route('fuel.withdrawal-slip.store') }}";
     document.getElementById('wsFormMethod').value = 'POST';
@@ -1361,6 +1374,7 @@ function resetModalToCreate() {
         }
     } else {
         configureFuelDepartmentHead(initialDepartment, null, fuelHeadLockedForRequest);
+        fetchDriverVehicles(@json(auth()->id()));
     }
 }
 
@@ -1495,48 +1509,63 @@ if (requestingDepartmentSelect) {
     });
 }
 
-function fetchDriverVehicles(driverId, preselectPlate = null) {
+let vehicleFetchGeneration = 0;
+function fetchDriverVehicles(driverId, preselectPlate = null, preselectVehicleId = null) {
+    const generation = ++vehicleFetchGeneration;
     const requesting = document.getElementById('requesting_department_id');
     const departmentId = requesting?.value || '';
-    const url = departmentId
-        ? '/fuel/withdrawal-slip/department-vehicles/' + departmentId
-        : '/fuel/withdrawal-slip/driver-vehicles/' + driverId;
-    fetch(url)
-        .then(res => res.json())
+    const useDriverAssignments = fuelCurrentUserRole === 'driver';
+    const url = useDriverAssignments
+        ? '/fuel/withdrawal-slip/driver-vehicles/' + (driverId || @json(auth()->id()))
+        : departmentId
+            ? '/fuel/withdrawal-slip/department-vehicles/' + departmentId
+            : '/fuel/withdrawal-slip/driver-vehicles/' + driverId;
+    return fetch(url)
+        .then(res => { if (!res.ok) throw new Error('Vehicle list unavailable'); return res.json(); })
         .then(vehicles => {
+            if (generation !== vehicleFetchGeneration) return;
             const wrap = document.getElementById('plateDropdown');
             if (!wrap) return;
             const list = wrap.querySelector('.ws-dropdown-list');
             if (!list) return;
             list.innerHTML = '';
-
+            const groups = new Map();
             vehicles.forEach(v => {
+                const department = v.department || 'Unassigned';
+                if (!groups.has(department)) {
+                    const group = document.createElement('div');
+                    group.className = 'ws-vehicle-group';
+                    const title = document.createElement('strong');
+                    title.className = 'ws-vehicle-group__title';
+                    title.textContent = department + (v.is_requesting_department ? ' ? Your Department' : '');
+                    group.appendChild(title);
+                    list.appendChild(group);
+                    groups.set(department, group);
+                }
                 const item = document.createElement('button');
                 item.type = 'button';
                 item.className = 'ws-dropdown-item';
                 item.dataset.value = v.identifier;
+                item.dataset.search = `${v.identifier} ${department}`.toLowerCase();
+                item.dataset.vehicleId = v.id;
                 const label = document.createElement('span');
                 label.className = 'ws-dropdown-item-label';
-                label.textContent = v.department ? `${v.identifier} — ${v.department}` : v.identifier;
+                label.textContent = v.identifier;
                 item.appendChild(label);
                 item.addEventListener('click', function(e) {
                     e.preventDefault();
-                    setDropdownVal(wrap, v.identifier);
+                    setDropdownVal(wrap, v.identifier, v.id);
                 });
-                list.appendChild(item);
+                groups.get(department).appendChild(item);
             });
-
-            if (preselectPlate) {
-                setDropdownVal(wrap, preselectPlate);
-            } else if (vehicles.length === 1) {
-                setDropdownVal(wrap, vehicles[0].identifier);
-            } else {
-                setDropdownVal(wrap, '');
-            }
+            const selected = vehicles.find(v => String(v.id) === String(preselectVehicleId))
+                || vehicles.find(v => v.identifier === preselectPlate);
+            if (selected) setDropdownVal(wrap, selected.identifier, selected.id);
+            else setDropdownVal(wrap, '');
         });
 }
 
-function setDropdownVal(wrap, val) {
+function setDropdownVal(wrap, val, vehicleId = null) {
     const hiddenId = wrap.dataset.hiddenId;
     const hidden = hiddenId ? document.getElementById(hiddenId) : null;
     const toggleVal = wrap.querySelector('.ws-toggle-val');
@@ -1545,6 +1574,7 @@ function setDropdownVal(wrap, val) {
     const list = wrap.querySelector('.ws-dropdown-list');
 
     if (hidden) hidden.value = val;
+    if (wrap.id === 'plateDropdown') document.getElementById('vehicle_id_val').value = vehicleId || '';
     if (field) field.value = val || '';
     if (toggleVal) {
         toggleVal.textContent = val || (toggle ? toggle.dataset.placeholder : '');
@@ -1610,7 +1640,7 @@ function openEditWsModal(slip) {
         document.getElementById('driver_name_val').value = driverName;
         syncFuelDriverPickerSelection();
         if (found && driverSelect.value) {
-            fetchDriverVehicles(driverSelect.value, plateNumber);
+            fetchDriverVehicles(driverSelect.value, plateNumber, slip.vehicleId || slip.vehicle_id || null);
         } else {
             const plateWrap = document.getElementById('plateDropdown');
             if (plateWrap) setDropdownVal(plateWrap, plateNumber);
@@ -1717,6 +1747,7 @@ document.addEventListener('keydown', function(e) {
 // Re-open modal if there are validation errors (form was submitted but failed)
 @if($errors->any())
 openModal();
+fetchDriverVehicles(@json(old('driver_id', auth()->id())), @json(old('plate_number')), @json(old('vehicle_id')));
 @endif
 
 // ===================== DROPDOWN LOGIC =====================
@@ -1747,9 +1778,12 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
         filter = (filter || '').toLowerCase();
         let visible = 0;
         list.querySelectorAll('.ws-dropdown-item').forEach(function(item) {
-            const match = item.dataset.value.toLowerCase().includes(filter);
+            const match = (item.dataset.search || item.dataset.value.toLowerCase()).includes(filter);
             item.style.display = match ? '' : 'none';
             if (match) visible++;
+        });
+        list.querySelectorAll('.ws-vehicle-group').forEach(group => {
+            group.style.display = [...group.querySelectorAll('.ws-dropdown-item')].some(item => item.style.display !== 'none') ? '' : 'none';
         });
         if (emptyEl) emptyEl.style.display = visible === 0 ? '' : 'none';
     }
@@ -1842,6 +1876,7 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
         searchEl.addEventListener('focus', openPanel);
         searchEl.addEventListener('input', function() {
             if (searchAsField && hidden) hidden.value = '';
+            if (wrap.id === 'plateDropdown') document.getElementById('vehicle_id_val').value = '';
             wrap.classList.add('is-open');
             renderList(this.value);
         });
@@ -1875,7 +1910,7 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
         <div class="ws-card__body" style="padding:1.5rem;font-size:0.875rem;color:#374151;">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;background:#f9fafb;padding:1rem;border-radius:0.75rem;border:1px solid #e5e7eb;margin-bottom:1rem;">
                 <div>
-                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Slip Number</span>
+                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Request Reference No.</span>
                     <strong style="color:#111827;" id="pvWsSlipNo">—</strong>
                 </div>
                 <div>

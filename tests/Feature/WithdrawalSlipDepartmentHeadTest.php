@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\FuelRecord;
 use App\Models\Department;
+use App\Models\DriverVehicleAssignment;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\FuelDriverDirectory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -321,6 +323,105 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             ->assertSee('12.50')
             ->assertSee('8.00')
             ->assertSee('Road inspection completed');
+    }
+
+    public function test_department_head_sees_own_vehicles_first_and_external_owners_are_notified(): void
+    {
+        $requestingHead = $this->user('department_head', 'HR');
+        $driver = $this->user('driver', 'GSO');
+        $driverHead = $this->user('department_head', 'GSO');
+        $vehicleHead = $this->user('department_head', 'PESO');
+        $hrVehicle = Vehicle::factory()->create(['department' => 'HR', 'plate_number' => 'HR-100']);
+        $pesoVehicle = Vehicle::factory()->create(['department' => 'PESO Carmen', 'plate_number' => 'PESO-200']);
+
+        $vehicles = $this->actingAs($requestingHead)
+            ->getJson(route('fuel.withdrawal-slip.department-vehicles', $requestingHead->department_id))
+            ->assertOk()->json();
+        $this->assertSame($hrVehicle->vehicle_id, $vehicles[0]['id']);
+        $this->assertTrue(collect($vehicles)->contains('id', $pesoVehicle->vehicle_id));
+
+        $this->actingAs($requestingHead)->post(route('fuel.withdrawal-slip.store'), $this->createPayload([
+            'driver_id' => $driver->user_id,
+            'driver_name' => $driver->name,
+            'plate_number' => $pesoVehicle->fuel_identifier,
+            'vehicle_id' => $pesoVehicle->vehicle_id,
+        ]))->assertRedirect(route('fuel.withdrawal-slip.index'));
+
+        $slip = FuelWithdrawalSlip::firstOrFail();
+        $this->assertSame($pesoVehicle->vehicle_id, $slip->vehicle_id);
+        $this->assertSame($vehicleHead->department_id, $slip->vehicle_department_id);
+        foreach ([$driver, $driverHead, $vehicleHead] as $recipient) {
+            $this->assertDatabaseHas('notifications', [
+                'user_id' => $recipient->user_id,
+                'fuel_withdrawal_slip_id' => $slip->getKey(),
+            ]);
+        }
+    }
+
+    public function test_department_head_driver_picker_groups_own_department_first(): void
+    {
+        $head = $this->user('department_head', 'HR');
+        $localDriver = $this->user('driver', 'HR');
+        $externalDriver = $this->user('driver', 'GSO');
+
+        $groups = app(FuelDriverDirectory::class)->groupedFor($head->department_id);
+        $this->assertSame($localDriver->user_id, $groups['my_department']->first()['user_id']);
+        $this->assertSame($externalDriver->user_id, $groups['other_departments']->first()['user_id']);
+    }
+
+    public function test_editing_to_an_external_vehicle_notifies_its_department_head(): void
+    {
+        $requestingHead = $this->user('department_head', 'HR');
+        $driver = $this->user('driver', 'HR');
+        $vehicleHead = $this->user('department_head', 'PESO');
+        $hrVehicle = Vehicle::factory()->create(['department' => 'HR', 'plate_number' => 'HR-101']);
+        $pesoVehicle = Vehicle::factory()->create(['department' => 'PESO', 'plate_number' => 'PESO-201']);
+
+        $this->actingAs($requestingHead)->post(route('fuel.withdrawal-slip.store'), $this->createPayload([
+            'driver_id' => $driver->user_id,
+            'driver_name' => $driver->name,
+            'plate_number' => $hrVehicle->fuel_identifier,
+            'vehicle_id' => $hrVehicle->vehicle_id,
+        ]))->assertRedirect(route('fuel.withdrawal-slip.index'));
+        $slip = FuelWithdrawalSlip::firstOrFail();
+
+        $this->actingAs($requestingHead)->putJson(route('fuel.withdrawal-slip.update', $slip), $this->payload($slip, [
+            'plate_number' => $pesoVehicle->fuel_identifier,
+            'vehicle_id' => $pesoVehicle->vehicle_id,
+        ]))->assertOk();
+
+        $this->assertSame($vehicleHead->department_id, $slip->fresh()->vehicle_department_id);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $vehicleHead->user_id,
+            'fuel_withdrawal_slip_id' => $slip->getKey(),
+            'title' => "Driver's Trip Ticket Uses Your Department Vehicle",
+        ]);
+    }
+
+    public function test_driver_vehicle_picker_and_submission_use_only_assigned_vehicles(): void
+    {
+        $driver = $this->user('driver', 'HR');
+        $this->user('department_head', 'HR');
+        $assigned = Vehicle::factory()->create(['department' => 'HR', 'plate_number' => 'HR-DRIVER']);
+        $other = Vehicle::factory()->create(['department' => 'GSO', 'plate_number' => 'GSO-OTHER']);
+        DriverVehicleAssignment::create(['user_id' => $driver->user_id, 'vehicle_id' => $assigned->vehicle_id]);
+
+        $this->actingAs($driver)
+            ->getJson(route('fuel.withdrawal-slip.driver-vehicles', $driver))
+            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $assigned->vehicle_id);
+
+        $this->actingAs($driver)->postJson(route('fuel.withdrawal-slip.store'), $this->createPayload([
+            'driver_name' => $driver->name,
+            'plate_number' => $other->fuel_identifier,
+            'vehicle_id' => $other->vehicle_id,
+        ]))->assertUnprocessable()->assertJsonValidationErrors('plate_number');
+
+        $this->actingAs($driver)->post(route('fuel.withdrawal-slip.store'), $this->createPayload([
+            'driver_name' => $driver->name,
+            'plate_number' => $assigned->fuel_identifier,
+            'vehicle_id' => $assigned->vehicle_id,
+        ]))->assertRedirect(route('fuel.withdrawal-slip.index'));
+        $this->assertSame($assigned->vehicle_id, FuelWithdrawalSlip::firstOrFail()->vehicle_id);
     }
 
     public function test_department_without_an_eligible_head_routes_to_admin_fallback(): void
