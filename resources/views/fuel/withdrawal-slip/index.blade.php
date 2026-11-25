@@ -2036,7 +2036,7 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
             @endunless
             <div style="display:flex;gap:0.5rem;align-items:center;">
                 @if(auth()->user()->hasRole('fuel_staff'))
-                    <button type="button" id="pvWsEditDriverBtn" class="ws-btn-cancel" style="background:#2563eb;color:#fff;border-color:#1d4ed8;">Edit Part B</button>
+                    <button type="button" id="pvWsEditDriverBtn" class="ws-btn-cancel" style="background:#2563eb;color:#fff;border-color:#1d4ed8;">Edit</button>
                     <button type="submit" id="pvWsSaveDriverBtn" form="pvWsDriverForm" class="ws-btn-save" style="display:none;">Save Part B</button>
                 @endif
                 <button type="button" onclick="closePreviewWsModal()" class="ws-btn-cancel">Close</button>
@@ -2140,7 +2140,7 @@ function openPreviewWsModal(data) {
                 field.disabled = !editing;
                 field.style.background = editing ? '#fff' : '#f8fafc';
             });
-            editDriverBtn.textContent = editing ? 'Cancel Edit' : 'Edit Part B';
+            editDriverBtn.textContent = editing ? 'Cancel Edit' : 'Edit';
             saveDriverBtn.style.display = editing ? 'inline-flex' : 'none';
             approveForm.style.display = editing ? 'none' : (data.can_approve === '1' ? 'inline' : 'none');
             declineBtn.style.display = editing ? 'none' : (data.can_approve === '1' ? 'inline' : 'none');
