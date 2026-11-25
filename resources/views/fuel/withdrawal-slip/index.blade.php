@@ -1536,7 +1536,7 @@ function fetchDriverVehicles(driverId, preselectPlate = null, preselectVehicleId
                     group.className = 'ws-vehicle-group';
                     const title = document.createElement('strong');
                     title.className = 'ws-vehicle-group__title';
-                    title.textContent = department + (v.is_requesting_department ? ' ? Your Department' : '');
+                    title.textContent = v.is_requesting_department ? 'Your Department' : department;
                     group.appendChild(title);
                     list.appendChild(group);
                     groups.set(department, group);
