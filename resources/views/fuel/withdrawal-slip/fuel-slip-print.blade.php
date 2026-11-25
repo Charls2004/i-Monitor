@@ -25,7 +25,7 @@
         table { width: 100%; border-collapse: collapse; margin-top: 9mm; table-layout: fixed; font-size: 17px; text-align: center; }
         th { background: #111; color: #fff; padding: 2mm; }
         td { border: 1px solid #111; height: 11mm; font-weight: bold; }
-        .words { text-align: left; padding-left: 5mm; font-size: 14px; }
+        .words { text-align: center; font-size: 14px; }
         .approved { margin-top: 3mm; font-size: 16px; font-weight: bold; }
         .signature { width: 65%; margin: 18mm auto 0; border-bottom: 1px solid #111; text-align: center; font-size: 15px; font-weight: bold; min-height: 8mm; }
         .note { position: absolute; bottom: 5mm; left: 8mm; font-size: 16px; }

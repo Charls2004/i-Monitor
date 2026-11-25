@@ -277,7 +277,7 @@ class WithdrawalSlipController extends FuelController
             'approved_by' => ['nullable', 'string', 'max:255'],
             'quantity'    => ['nullable', 'numeric', 'min:0.01'],
             'unit'        => ['nullable', 'in:LITERS'],
-            'particulars' => ['nullable', 'in:XCS'],
+            'particulars' => ['nullable', 'in:XCS,DIESEL'],
             'passenger_name' => ['required', 'string', 'max:255'],
             'destinations' => ['required', 'string', 'max:2000'],
             'purpose'     => ['required', 'string', 'max:1000'],
@@ -498,16 +498,15 @@ class WithdrawalSlipController extends FuelController
     public function saveFuelIssue(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
         $validated = $request->validate([
-            'charged_to' => ['required', 'string', 'max:255'],
             'quantity' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
-            'particulars' => ['required', 'in:XCS'],
+            'particulars' => ['required', 'in:XCS,DIESEL'],
         ]);
 
         DB::transaction(function () use ($withdrawalSlip, $validated): void {
             $slip = FuelWithdrawalSlip::query()->whereKey($withdrawalSlip->getKey())->lockForUpdate()->firstOrFail();
             abort_unless($slip->isApproved(), 422, 'This trip ticket is not approved.');
             abort_if($slip->isUsedInRecord(), 422, 'This ticket is already linked to a fuel record.');
-            $slip->update($validated + ['unit' => 'LITERS']);
+            $slip->update($validated + ['unit' => 'LITERS', 'charged_to' => 'M.O']);
         });
 
         $this->logFuelActivity('withdrawal_slip_fuel_issue', "Entered fuel for withdrawal slip #{$withdrawalSlip->slip_number}");
@@ -662,7 +661,7 @@ class WithdrawalSlipController extends FuelController
             'approved_by' => ['nullable', 'string', 'max:255'],
             'quantity'    => ['nullable', 'numeric', 'min:0.01'],
             'unit'        => ['nullable', 'in:LITERS'],
-            'particulars' => ['nullable', 'in:XCS'],
+            'particulars' => ['nullable', 'in:XCS,DIESEL'],
             'passenger_name' => ['required', 'string', 'max:255'],
             'destinations' => ['required', 'string', 'max:2000'],
             'purpose'     => ['required', 'string', 'max:1000'],

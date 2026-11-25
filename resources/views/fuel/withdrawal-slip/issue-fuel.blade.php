@@ -17,15 +17,18 @@
     .fuel-slip-details { margin-top: 24px; font-size: 15px; }
     .fuel-slip-details .fuel-slip-line { margin-bottom: 6px; }
     .fuel-slip-details label, .fuel-slip-details .fuel-slip-label { width: 160px; flex: none; font-weight: 700; }
-    .fuel-slip-details input { width: 100%; border: 0; border-bottom: 1px solid #20242b; border-radius: 0; outline: none; background: transparent; padding: 1px 6px 2px; font-size: 14px; font-weight: 700; color: #111827; }
-    .fuel-slip-details input:focus, .fuel-slip-table input:focus, .fuel-slip-table select:focus { border-color: #1d4ed8; box-shadow: inset 0 -2px #1d4ed8; }
+    .fuel-slip-table input:focus { outline: 2px solid #1e3a5f; outline-offset: -3px; }
     .fuel-slip-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 22px; text-align: center; }
     .fuel-slip-table th { background: #161616; color: #fff; font-size: 15px; padding: 5px; font-weight: 800; }
     .fuel-slip-table td { border: 1px solid #20242b; height: 29px; font-size: 14px; font-weight: 700; }
     .fuel-slip-table input, .fuel-slip-table select { width: 100%; height: 28px; border: 0; background: transparent; text-align: center; font: inherit; color: #111827; padding: 2px 5px; }
+    .fuel-slip-table td.fuel-slip-particulars { position: relative; }
+    .fuel-slip-table .fuel-slip-particulars select { box-sizing: border-box; appearance: none !important; -webkit-appearance: none !important; background: transparent !important; background-image: none !important; border-radius: 0 !important; box-shadow: none !important; outline: none; padding: 2px 20px; cursor: pointer; }
+    .fuel-slip-table .fuel-slip-particulars select:focus-visible { outline: 2px solid #1e3a5f; outline-offset: -3px; }
+    .fuel-slip-table .fuel-slip-particulars::after { content: ''; position: absolute; right: 8px; top: 50%; transform: translateY(-25%); border: 4px solid transparent; border-top-color: #334155; pointer-events: none; }
     .fuel-slip-table input[type=number] { appearance: textfield; -moz-appearance: textfield; }
     .fuel-slip-table input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
-    .fuel-slip-table .fuel-slip-words { text-align: left; padding: 3px 7px; font-size: 11px; }
+    .fuel-slip-table .fuel-slip-words { text-align: center; padding: 3px 7px; font-size: 11px; }
     .fuel-slip-approved { margin-top: 8px; font-size: 15px; font-weight: 700; }
     .fuel-slip-signature { width: 65%; margin: 45px auto 0; border-bottom: 1px solid #20242b; min-height: 21px; text-align: center; font-size: 14px; font-weight: 700; }
     .fuel-slip-note { position: absolute; bottom: 12px; left: 24px; font-size: 13px; }
@@ -45,7 +48,6 @@
         .fuel-slip-meta, .fuel-slip-details { font-size: 14px; }
         .fuel-slip-meta { width: 67%; }
         .fuel-slip-details label, .fuel-slip-details .fuel-slip-label { width: 120px; }
-        .fuel-slip-details input { font-size: 14px; }
         .fuel-slip-table th, .fuel-slip-table td { font-size: 14px; }
         .fuel-slip-table .fuel-slip-words { font-size: 12px; }
         .fuel-slip-error { margin-left: 120px; }
@@ -70,8 +72,7 @@
                     <div class="fuel-slip-line"><span>Date:</span><span class="fuel-slip-value">{{ $slip->date?->format('F j, Y') }}</span></div>
                 </div>
                 <div class="fuel-slip-details">
-                    <div class="fuel-slip-line"><label for="charged_to">Charged to: <span style="color:#dc2626">*</span></label><input id="charged_to" name="charged_to" type="text" maxlength="255" required value="{{ old('charged_to', $slip->charged_to ?: 'M.O') }}" placeholder="Office or department"></div>
-                    @error('charged_to') <p class="fuel-slip-error">{{ $message }}</p> @enderror
+                    <div class="fuel-slip-line"><span class="fuel-slip-label">Charged to:</span><span class="fuel-slip-value" style="text-align:left">M.O</span></div>
                     <div class="fuel-slip-line"><span class="fuel-slip-label">Driver/Operator:</span><span class="fuel-slip-value" style="text-align:left">{{ $slip->driver_name }}</span></div>
                     <div class="fuel-slip-line"><span class="fuel-slip-label">Plate/Body No.:</span><span class="fuel-slip-value" style="text-align:left">{{ $slip->plate_number }}</span></div>
                 </div>
@@ -81,7 +82,7 @@
                         <tr>
                             <td><input id="quantity" name="quantity" type="number" step="0.01" min="0.01" max="999999.99" required value="{{ old('quantity', $slip->quantity) }}" aria-label="Quantity of fuel in liters" placeholder="0.00"></td>
                             <td>LITERS</td>
-                            <td><select id="particulars" name="particulars" required aria-label="Particulars"><option value="XCS" {{ old('particulars', $slip->particulars ?: 'XCS') === 'XCS' ? 'selected' : '' }}>XCS</option></select></td>
+                            <td class="fuel-slip-particulars"><select id="particulars" name="particulars" required aria-label="Particulars"><option value="XCS" {{ old('particulars', $slip->particulars ?: 'XCS') === 'XCS' ? 'selected' : '' }}>XCS</option><option value="DIESEL" {{ old('particulars', $slip->particulars) === 'DIESEL' ? 'selected' : '' }}>DIESEL</option></select></td>
                         </tr>
                         <tr><td class="fuel-slip-words" id="fuelSlipWords">&nbsp;</td><td></td><td></td></tr>
                         <tr><td></td><td></td><td></td></tr>

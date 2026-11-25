@@ -163,12 +163,14 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee($driver->name)
             ->assertSee('TEST-01')
-            ->assertSee('name="charged_to" type="text" maxlength="255" required value="M.O"', false)
+            ->assertSee('<span class="fuel-slip-value" style="text-align:left">M.O</span>', false)
+            ->assertDontSee('name="charged_to"', false)
+            ->assertSee('<option value="DIESEL"', false)
             ->assertSee('<span>No.</span><span class="fuel-slip-value"></span>', false)
             ->assertSee('name="quantity"', false);
 
         $this->actingAs($staff)->patch(route('fuel.withdrawal-slip.save-fuel-issue', $slip), [
-            'charged_to' => 'M.O', 'quantity' => '3', 'particulars' => 'XCS',
+            'charged_to' => 'Changed by request', 'quantity' => '3', 'particulars' => 'DIESEL',
             'driver_name' => 'Tampered Driver', 'plate_number' => 'FAKE-01',
         ])->assertRedirect(route('fuel.withdrawal-slip.fuel-slip.print', $slip));
 
@@ -177,11 +179,14 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->assertSame('TEST-01', $slip->plate_number);
         $this->assertSame('3.00', $slip->quantity);
         $this->assertSame('LITERS', $slip->unit);
+        $this->assertSame('M.O', $slip->charged_to);
+        $this->assertSame('DIESEL', $slip->particulars);
         $this->actingAs($staff)->get(route('fuel.withdrawal-slip.fuel-slip.print', $slip))
             ->assertOk()
             ->assertSee('WITHDRAWAL SLIP')
             ->assertSee('THREE')
             ->assertSee('M.O')
+            ->assertSee('DIESEL')
             ->assertSee('<span>No.</span><span class="line"></span>', false)
             ->assertSee('<div class="signature"></div>', false)
             ->assertSee($driver->name)
