@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 use App\Models\Vehicle;
+use App\Services\DepartmentOptionDirectory;
 
 class DepartmentUserManagementController extends Controller
 {
@@ -55,7 +56,7 @@ class DepartmentUserManagementController extends Controller
             'users'       => $users,
             'search'      => $search ?? '',
             'sort'        => $sort,
-            'departments' => User::whereNotNull('department')->where('department', '!=', '')->pluck('department')->unique()->sort()->values(),
+            'departments' => app(DepartmentOptionDirectory::class)->all(),
             'allVehicles' => $allVehicles,
         ]);
     }
@@ -149,7 +150,7 @@ class DepartmentUserManagementController extends Controller
         }
         return view('department_users.edit', [
             'user'        => $department_user,
-            'departments' => User::whereNotNull('department')->where('department', '!=', '')->pluck('department')->unique()->sort()->values(),
+            'departments' => app(DepartmentOptionDirectory::class)->all(),
         ]);
     }
 

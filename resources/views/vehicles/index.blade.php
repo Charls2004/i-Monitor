@@ -945,7 +945,7 @@
                     'id' => 'addVehicleAssignedToSelect',
                     'label' => 'Assigned To',
                     'required' => true,
-                'category' => 'assigned_to',
+                'category' => 'department_name',
                 'options' => $vehicleFormOptions['assigned_to'] ?? collect(),
                 'value' => old('assigned_to'),
                 'placeholder' => 'Select a department / person',

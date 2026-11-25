@@ -97,6 +97,29 @@ class VehicleControllerTest extends TestCase
         $this->assertDatabaseCount('vehicle_form_options', 1);
     }
 
+    public function test_assigned_to_and_department_head_forms_share_added_values(): void
+    {
+        $url = route('vehicles.form-options.store');
+
+        $this->actingAs($this->staff1User)->postJson($url, [
+            'category' => 'department_name', 'value' => 'Municipal Planning',
+        ])->assertOk();
+
+        $this->actingAs($this->adminUser)->get(route('department-users.index'))
+            ->assertOk()
+            ->assertViewHas('departments', fn (array $departments) => in_array('Municipal Planning', $departments, true));
+
+        $this->postJson($url, [
+            'category' => 'department_name', 'value' => 'Mayor Office',
+        ])->assertOk();
+
+        $this->actingAs($this->staff1User)->get(route('vehicles.index'))
+            ->assertOk()
+            ->assertViewHas('vehicleFormOptions', fn (array $options) =>
+                in_array('Municipal Planning', $options['assigned_to'], true)
+                && in_array('Mayor Office', $options['assigned_to'], true));
+    }
+
     public function test_vehicle_profiles_and_qr_downloads_require_registration_access(): void
     {
         $profile = route('vehicle.profile', $this->serviceableVehicle);

@@ -10,6 +10,7 @@ use App\Models\Registration;
 use App\Models\Vehicle;
 use App\Models\VehicleFormOption;
 use App\Services\VehicleQrService;
+use App\Services\DepartmentOptionDirectory;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -805,23 +806,13 @@ class VehicleController extends Controller
 
     private function getVehicleFormOptions(): array
     {
-        $assignedTo = $this->pluckVehicleFormOptions('assigned_to');
-        $userDepartments = \App\Models\User::whereNotNull('department')
-            ->select('department')
-            ->distinct()
-            ->pluck('department')
-            ->map(fn ($value) => $this->normalizeVehicleFormOptionValue($value))
-            ->filter()
-            ->values()
-            ->all();
-
-        $mergedAssignedTo = collect($assignedTo)->merge($userDepartments)->unique()->sort()->values()->all();
+        $departments = app(DepartmentOptionDirectory::class)->all();
 
         return [
             'specific_vehicle_type' => $this->pluckVehicleFormOptions('specific_vehicle_type'),
             'classification_model' => $this->pluckVehicleFormOptions('classification_model'),
-            'assigned_to' => $mergedAssignedTo,
-            'department' => $this->pluckVehicleFormOptions('department'),
+            'assigned_to' => $departments,
+            'department' => $departments,
             'remarks' => $this->pluckVehicleFormOptions('remarks'),
         ];
     }
@@ -893,7 +884,7 @@ class VehicleController extends Controller
     public function storeFormOption(Request $request)
     {
         $validated = $request->validate([
-            'category' => ['required', Rule::in(['specific_vehicle_type', 'classification_model', 'assigned_to', 'remarks'])],
+            'category' => ['required', Rule::in(['specific_vehicle_type', 'classification_model', 'assigned_to', 'department_name', 'remarks'])],
             'value' => ['required', 'string', 'max:255'],
         ]);
 
@@ -902,7 +893,8 @@ class VehicleController extends Controller
             return response()->json(['message' => 'Enter a value before adding.'], 422);
         }
 
-        VehicleFormOption::firstOrCreate(['category' => $validated['category'], 'value' => $value]);
+        $category = $validated['category'] === 'assigned_to' ? 'department_name' : $validated['category'];
+        VehicleFormOption::firstOrCreate(['category' => $category, 'value' => $value]);
 
         return response()->json(['value' => $value]);
     }
