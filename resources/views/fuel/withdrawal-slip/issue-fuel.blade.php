@@ -9,7 +9,7 @@
     .fuel-slip-banner img { position: absolute; left: 14px; top: 30px; width: 70px; height: 70px; object-fit: contain; clip-path: circle(48% at 50% 50%); }
     .fuel-slip-location { padding-top: 5px; font-size: 12px; font-weight: 800; line-height: 1.05; letter-spacing: .02em; text-shadow: 1px 1px 2px #182d54; }
     .fuel-slip-ornament { position: absolute; top: 44px; left: 0; right: 0; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-shadow: 1px 1px 2px #182d54; }
-    .fuel-slip-office { margin-top: 24px; padding-left: 70px; font-size: 26px; font-weight: 900; letter-spacing: .045em; white-space: nowrap; text-shadow: 1px 2px 3px #183054; }
+    .fuel-slip-office { margin-top: 24px; font-size: 26px; font-weight: 900; letter-spacing: .045em; white-space: nowrap; text-shadow: 1px 2px 3px #183054; }
     .fuel-slip-body { padding: 20px 24px 54px; }
     .fuel-slip-body h1 { margin: 0 0 8px; text-align: center; font-size: 22px; font-weight: 800; letter-spacing: .06em; }
     .fuel-slip-meta { width: 54%; margin-left: auto; font-size: 14px; }
@@ -43,7 +43,7 @@
         .fuel-slip-banner { height: 108px; }
         .fuel-slip-banner img { width: 65px; height: 65px; left: 7px; top: 38px; }
         .fuel-slip-location { font-size: 11px; }
-        .fuel-slip-office { margin-top: 24px; padding-left: 56px; font-size: clamp(15px,4vw,23px); }
+        .fuel-slip-office { margin-top: 24px; font-size: clamp(15px,4vw,23px); }
         .fuel-slip-body { padding: 20px 14px 65px; }
         .fuel-slip-body h1 { font-size: 23px; }
         .fuel-slip-meta, .fuel-slip-details { font-size: 14px; }

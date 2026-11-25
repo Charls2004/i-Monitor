@@ -13,7 +13,7 @@
         .banner-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: 0; }
         .banner .location { position: relative; z-index: 1; font-size: 13px; line-height: 1.08; letter-spacing: .2px; }
         .banner .ornament { position: absolute; z-index: 1; top: 14mm; left: 0; right: 0; font-size: 13px; letter-spacing: 1px; text-shadow: 1px 1px 2px #17315b; }
-        .banner .office { position: absolute; z-index: 1; left: 25mm; right: 2mm; bottom: 2mm; font-size: 28px; letter-spacing: 1px; text-shadow: 1px 1px 2px #17315b; }
+        .banner .office { position: absolute; z-index: 1; left: 2mm; right: 2mm; bottom: 2mm; font-size: 28px; letter-spacing: 1px; text-shadow: 1px 1px 2px #17315b; }
         .seal { position: absolute; z-index: 1; left: 4mm; top: 10mm; width: 27mm; height: 27mm; object-fit: contain; clip-path: circle(48% at 50% 50%); }
         .content { padding: 6mm 8mm 15mm; }
         h1 { text-align: center; font-size: 24px; letter-spacing: 1px; margin: 0 0 3mm; }
@@ -34,7 +34,12 @@
         .actions { text-align: center; margin: 15px; }
         .actions button, .actions a { background: #1e3a5f; color: white; border: 0; border-radius: 6px; padding: 10px 16px; text-decoration: none; cursor: pointer; font: 14px Arial, sans-serif; }
         @page { size: A4 portrait; margin: 0; }
-        @media print { body { background: white; } .sheet { margin: 0; box-shadow: none; } .actions { display: none; } }
+        @media print {
+            body { background: white; }
+            .sheet { margin: 0; padding: 0; box-shadow: none; }
+            .slip { width: 174mm; transform: scale(.6); transform-origin: top left; }
+            .actions { display: none; }
+        }
     </style>
 </head>
 <body>
