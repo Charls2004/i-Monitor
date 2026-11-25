@@ -2,50 +2,118 @@
 @section('title', 'Issue Fuel Withdrawal Slip')
 
 @section('content')
-<div class="max-w-3xl mx-auto">
-    <div class="rounded-xl px-6 py-5 mb-5 text-white" style="background:linear-gradient(110deg,#10203d,#203e67)">
-        <h1 class="text-xl font-bold">Withdrawal Slip</h1>
-        <p class="text-sm text-blue-100">Trip ticket #{{ $slip->slip_number }} has been approved. Enter the amount of fuel to issue.</p>
-    </div>
+<style>
+    .fuel-slip-wrap { max-width: 810px; margin: 0 auto 2rem; }
+    .fuel-slip-paper { background: #fff; border: 2px solid #20242b; min-height: 820px; position: relative; box-shadow: 0 8px 28px rgba(15,23,42,.12); }
+    .fuel-slip-banner { height: 150px; color: #fff; text-align: center; position: relative; background: url('{{ asset('images/withdrawal_header.jpeg') }}') center / 100% 100% no-repeat; }
+    .fuel-slip-banner img { position: absolute; left: 20px; top: 43px; width: 100px; height: 100px; object-fit: contain; }
+    .fuel-slip-location { padding-top: 7px; font-size: 17px; font-weight: 800; line-height: 1.05; letter-spacing: .02em; text-shadow: 1px 1px 2px #182d54; }
+    .fuel-slip-office { margin-top: 35px; padding-left: 100px; font-size: clamp(23px,4vw,38px); font-weight: 900; letter-spacing: .045em; white-space: nowrap; text-shadow: 1px 2px 3px #183054; }
+    .fuel-slip-body { padding: 28px 35px 75px; }
+    .fuel-slip-body h1 { margin: 0 0 12px; text-align: center; font-size: 31px; font-weight: 800; letter-spacing: .06em; }
+    .fuel-slip-meta { width: 54%; margin-left: auto; font-size: 20px; }
+    .fuel-slip-line { display: flex; align-items: baseline; gap: 8px; margin: 4px 0; }
+    .fuel-slip-value { min-width: 0; flex: 1; border-bottom: 1px solid #20242b; text-align: center; font-weight: 700; padding: 1px 8px 3px; }
+    .fuel-slip-details { margin-top: 35px; font-size: 21px; }
+    .fuel-slip-details .fuel-slip-line { margin-bottom: 8px; }
+    .fuel-slip-details label, .fuel-slip-details .fuel-slip-label { width: 230px; flex: none; font-weight: 700; }
+    .fuel-slip-details input { width: 100%; border: 0; border-bottom: 1px solid #20242b; border-radius: 0; outline: none; background: transparent; padding: 1px 8px 3px; font-size: 20px; font-weight: 700; color: #111827; }
+    .fuel-slip-details input:focus, .fuel-slip-table input:focus, .fuel-slip-table select:focus { border-color: #1d4ed8; box-shadow: inset 0 -2px #1d4ed8; }
+    .fuel-slip-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 32px; text-align: center; }
+    .fuel-slip-table th { background: #161616; color: #fff; font-size: 21px; padding: 8px; font-weight: 800; }
+    .fuel-slip-table td { border: 1px solid #20242b; height: 42px; font-size: 19px; font-weight: 700; }
+    .fuel-slip-table input, .fuel-slip-table select { width: 100%; height: 40px; border: 0; background: transparent; text-align: center; font: inherit; color: #111827; padding: 2px 8px; }
+    .fuel-slip-table input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+    .fuel-slip-table input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .fuel-slip-table .fuel-slip-words { text-align: left; padding: 4px 10px; font-size: 16px; }
+    .fuel-slip-approved { margin-top: 12px; font-size: 21px; font-weight: 700; }
+    .fuel-slip-signature { width: 65%; margin: 65px auto 0; border-bottom: 1px solid #20242b; min-height: 30px; text-align: center; font-size: 19px; font-weight: 700; }
+    .fuel-slip-note { position: absolute; bottom: 17px; left: 35px; font-size: 18px; }
+    .fuel-slip-error { color: #b91c1c; font-size: 13px; margin: 3px 0 0 230px; }
+    .fuel-slip-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+    .fuel-slip-actions a, .fuel-slip-actions button { display: inline-flex; align-items: center; border-radius: 7px; padding: 10px 16px; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .fuel-slip-actions a { border: 1px solid #cbd5e1; color: #334155; background: #fff; }
+    .fuel-slip-actions button { border: 1px solid #1e3a5f; background: #1e3a5f; color: #fff; }
+    @media (max-width: 650px) {
+        .fuel-slip-paper { min-height: 720px; }
+        .fuel-slip-banner { height: 108px; }
+        .fuel-slip-banner img { width: 65px; height: 65px; left: 7px; top: 38px; }
+        .fuel-slip-location { font-size: 11px; }
+        .fuel-slip-office { margin-top: 24px; padding-left: 56px; font-size: clamp(15px,4vw,23px); }
+        .fuel-slip-body { padding: 20px 14px 65px; }
+        .fuel-slip-body h1 { font-size: 23px; }
+        .fuel-slip-meta, .fuel-slip-details { font-size: 14px; }
+        .fuel-slip-meta { width: 67%; }
+        .fuel-slip-details label, .fuel-slip-details .fuel-slip-label { width: 120px; }
+        .fuel-slip-details input { font-size: 14px; }
+        .fuel-slip-table th, .fuel-slip-table td { font-size: 14px; }
+        .fuel-slip-table .fuel-slip-words { font-size: 12px; }
+        .fuel-slip-error { margin-left: 120px; }
+        .fuel-slip-note { left: 14px; font-size: 12px; }
+    }
+</style>
 
-    <form method="POST" action="{{ route('fuel.withdrawal-slip.save-fuel-issue', $slip) }}" class="bg-white rounded-xl shadow border border-slate-200 p-6 space-y-5">
+<div class="fuel-slip-wrap">
+    <form method="POST" action="{{ route('fuel.withdrawal-slip.save-fuel-issue', $slip) }}">
         @csrf
         @method('PATCH')
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Reference No.</label><div class="rounded-lg border bg-slate-50 px-3 py-2 font-semibold">{{ $slip->slip_number }}</div></div>
-            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Date</label><div class="rounded-lg border bg-slate-50 px-3 py-2 font-semibold">{{ $slip->date?->format('M d, Y') }}</div></div>
-            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Driver / Operator</label><div class="rounded-lg border bg-slate-50 px-3 py-2 font-semibold">{{ $slip->driver_name }}</div></div>
-            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Plate / Body No.</label><div class="rounded-lg border bg-slate-50 px-3 py-2 font-semibold">{{ $slip->plate_number }}</div></div>
-            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Approved By</label><div class="rounded-lg border bg-slate-50 px-3 py-2 font-semibold">{{ $slip->approved_by }}</div></div>
+        <div class="fuel-slip-paper">
+            <div class="fuel-slip-banner">
+                <img src="{{ asset('images/orglogo.png') }}" alt="Municipality of Carmen seal">
+                <div class="fuel-slip-location">Republic of the Philippines<br>Province of Davao del Norte<br>Municipality of Carmen</div>
+                <div class="fuel-slip-office">OFFICE OF THE MAYOR</div>
+            </div>
+            <div class="fuel-slip-body">
+                <h1>WITHDRAWAL SLIP</h1>
+                <div class="fuel-slip-meta">
+                    <div class="fuel-slip-line"><span>No.</span><span class="fuel-slip-value">{{ $slip->slip_number }}</span></div>
+                    <div class="fuel-slip-line"><span>Date:</span><span class="fuel-slip-value">{{ $slip->date?->format('F j, Y') }}</span></div>
+                </div>
+                <div class="fuel-slip-details">
+                    <div class="fuel-slip-line"><label for="charged_to">Charged to: <span style="color:#dc2626">*</span></label><input id="charged_to" name="charged_to" type="text" maxlength="255" required value="{{ old('charged_to', $slip->charged_to) }}" placeholder="Office or department"></div>
+                    @error('charged_to') <p class="fuel-slip-error">{{ $message }}</p> @enderror
+                    <div class="fuel-slip-line"><span class="fuel-slip-label">Driver/Operator:</span><span class="fuel-slip-value" style="text-align:left">{{ $slip->driver_name }}</span></div>
+                    <div class="fuel-slip-line"><span class="fuel-slip-label">Plate/Body No.:</span><span class="fuel-slip-value" style="text-align:left">{{ $slip->plate_number }}</span></div>
+                </div>
+                <table class="fuel-slip-table">
+                    <thead><tr><th>Quantity <span style="color:#fca5a5">*</span></th><th>Unit</th><th>Particulars <span style="color:#fca5a5">*</span></th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td><input id="quantity" name="quantity" type="number" step="0.01" min="0.01" max="999999.99" required value="{{ old('quantity', $slip->quantity) }}" aria-label="Quantity of fuel in liters" placeholder="0.00"></td>
+                            <td>LITERS</td>
+                            <td><select id="particulars" name="particulars" required aria-label="Particulars"><option value="XCS" {{ old('particulars', $slip->particulars ?: 'XCS') === 'XCS' ? 'selected' : '' }}>XCS</option></select></td>
+                        </tr>
+                        <tr><td class="fuel-slip-words" id="fuelSlipWords">&nbsp;</td><td></td><td></td></tr>
+                        <tr><td></td><td></td><td></td></tr>
+                        <tr><td></td><td></td><td></td></tr>
+                    </tbody>
+                </table>
+                @error('quantity') <p style="color:#b91c1c;font-size:13px;margin-top:5px">{{ $message }}</p> @enderror
+                @error('particulars') <p style="color:#b91c1c;font-size:13px;margin-top:5px">{{ $message }}</p> @enderror
+                <div class="fuel-slip-approved">Approved by:</div>
+                <div class="fuel-slip-signature">{{ $slip->approved_by }}</div>
+            </div>
+            <div class="fuel-slip-note">Note: Any alteration on this slip is invalid.</div>
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-5">
-            <div>
-                <label for="charged_to" class="block text-sm font-semibold mb-1">Charged To <span class="text-red-600">*</span></label>
-                <input id="charged_to" name="charged_to" type="text" maxlength="255" required value="{{ old('charged_to', $slip->charged_to) }}" class="w-full rounded-lg border-slate-300" placeholder="Office or department">
-                @error('charged_to') <p class="text-sm text-red-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label for="quantity" class="block text-sm font-semibold mb-1">Quantity of Fuel (Liters) <span class="text-red-600">*</span></label>
-                <input id="quantity" name="quantity" type="number" step="0.01" min="0.01" max="999999.99" required value="{{ old('quantity', $slip->quantity) }}" class="w-full rounded-lg border-slate-300" placeholder="0.00">
-                @error('quantity') <p class="text-sm text-red-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label for="particulars" class="block text-sm font-semibold mb-1">Particulars <span class="text-red-600">*</span></label>
-                <select id="particulars" name="particulars" required class="w-full rounded-lg border-slate-300">
-                    <option value="XCS" {{ old('particulars', $slip->particulars ?: 'XCS') === 'XCS' ? 'selected' : '' }}>XCS</option>
-                </select>
-                @error('particulars') <p class="text-sm text-red-600 mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label class="block text-sm font-semibold mb-1">Unit</label>
-                <div class="rounded-lg border bg-slate-50 px-3 py-2 font-semibold">LITERS</div>
-            </div>
-        </div>
-        <div class="flex justify-end gap-2 border-t pt-5">
-            <a href="{{ route('fuel.withdrawal-slip.index') }}" class="rounded-lg border px-4 py-2 text-sm font-semibold text-slate-700">Back</a>
-            <button type="submit" class="rounded-lg px-4 py-2 text-sm font-semibold text-white" style="background:#1e3a5f">Save and Print Withdrawal Slip</button>
-        </div>
+        <div class="fuel-slip-actions"><a href="{{ route('fuel.withdrawal-slip.index') }}">Back</a><button type="submit">Save and Print Withdrawal Slip</button></div>
     </form>
 </div>
+<script>
+(() => {
+    const input = document.getElementById('quantity');
+    const output = document.getElementById('fuelSlipWords');
+    const ones = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN', 'NINETEEN'];
+    const tens = ['', '', 'TWENTY', 'THIRTY', 'FORTY', 'FIFTY', 'SIXTY', 'SEVENTY', 'EIGHTY', 'NINETY'];
+    const spell = n => n < 20 ? ones[n] : n < 100 ? tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '') : n < 1000 ? ones[Math.floor(n / 100)] + ' HUNDRED' + (n % 100 ? ' ' + spell(n % 100) : '') : spell(Math.floor(n / 1000)) + ' THOUSAND' + (n % 1000 ? ' ' + spell(n % 1000) : '');
+    function updateWords() {
+        const n = Number(input.value);
+        if (!input.value || !Number.isFinite(n) || n <= 0) { output.textContent = ''; return; }
+        const whole = Math.floor(n);
+        const cents = Math.round((n - whole) * 100);
+        output.textContent = (whole ? spell(whole) : 'ZERO') + (cents ? ' AND ' + String(cents).padStart(2, '0') + '/100' : '');
+    }
+    input.addEventListener('input', updateWords);
+    updateWords();
+})();
+</script>
 @endsection
