@@ -255,42 +255,53 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->assertSame($firstHead->user_id, $slip->fresh()->dept_head_id);
     }
 
-    public function test_driver_create_auto_assigns_first_active_head_and_records_creator(): void
+    public function test_driver_cannot_create_a_new_trip_ticket(): void
     {
         $driver = $this->user('driver', 'Engineering');
-        $firstHead = $this->user('department_head', 'Engineering', 'ALPHA HEAD');
-        $this->user('department_head', 'Engineering', 'ZULU HEAD');
+
+        $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertDontSee('id="openWsModalBtn"', false);
 
         $this->actingAs($driver)
             ->post(route('fuel.withdrawal-slip.store'), $this->createPayload([
-                'department_head_id' => null,
                 'driver_name' => $driver->name,
             ]))
-            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+            ->assertForbidden();
 
-        $slip = FuelWithdrawalSlip::latest('fuel_withdrawal_slip_id')->firstOrFail();
-        $this->assertSame($firstHead->user_id, $slip->dept_head_id);
-        $this->assertSame($driver->user_id, $slip->created_by);
-        $this->assertSame('driver', $slip->created_by_role);
+        $this->assertDatabaseCount('fuel_withdrawal_slips', 0);
+    }
+
+    public function test_department_head_can_select_drivers_from_own_and_other_departments(): void
+    {
+        $head = $this->user('department_head', 'Engineering');
+        $ownDriver = $this->user('driver', 'Engineering');
+        $otherDriver = $this->user('driver', 'GSO');
+
+        $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertSee('New Driver\'s Trip Ticket')
+            ->assertSee('value="'.$ownDriver->user_id.'"', false)
+            ->assertSee('value="'.$otherDriver->user_id.'"', false);
     }
 
     public function test_trip_ticket_requires_part_a_and_saves_without_fuel_fields(): void
     {
         $driver = $this->user('driver', 'Engineering');
-        $this->user('department_head', 'Engineering');
-        $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'))
+        $head = $this->user('department_head', 'Engineering');
+        $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
             ->assertDontSee('name="slip_number"', false)
             ->assertDontSee('id="slipNoDisplay"', false);
-        $payload = array_diff_key($this->createPayload(['driver_name' => $driver->name]), array_flip([
+        $payload = array_diff_key($this->createPayload(['driver_id' => $driver->user_id, 'driver_name' => $driver->name]), array_flip([
             'charged_to', 'quantity', 'unit', 'particulars',
         ]));
 
-        $this->actingAs($driver)->postJson(route('fuel.withdrawal-slip.store'), array_diff_key(
+        $this->actingAs($head)->postJson(route('fuel.withdrawal-slip.store'), array_diff_key(
             $payload, array_flip(['passenger_name', 'destinations', 'purpose'])
         ))->assertUnprocessable()->assertJsonValidationErrors(['passenger_name', 'destinations', 'purpose']);
 
-        $this->actingAs($driver)->post(route('fuel.withdrawal-slip.store'), $payload)
+        $this->actingAs($head)->post(route('fuel.withdrawal-slip.store'), $payload)
             ->assertRedirect(route('fuel.withdrawal-slip.index'));
 
         $slip = FuelWithdrawalSlip::firstOrFail();
@@ -308,9 +319,10 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
     {
         $driver = $this->user('driver', 'Engineering');
         $fuelStaff = $this->user('fuel_staff');
-        $this->user('department_head', 'Engineering');
+        $head = $this->user('department_head', 'Engineering');
 
-        $this->actingAs($driver)->post(route('fuel.withdrawal-slip.store'), $this->createPayload([
+        $this->actingAs($head)->post(route('fuel.withdrawal-slip.store'), $this->createPayload([
+            'driver_id' => $driver->user_id,
             'driver_name' => $driver->name,
             'time_departure_office' => '08:30',
             'approx_distance' => '12.50',
@@ -403,7 +415,7 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         ]);
     }
 
-    public function test_driver_vehicle_picker_and_submission_use_only_assigned_vehicles(): void
+    public function test_driver_vehicle_picker_remains_available_but_creation_is_forbidden(): void
     {
         $driver = $this->user('driver', 'HR');
         $this->user('department_head', 'HR');
@@ -419,34 +431,27 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             'driver_name' => $driver->name,
             'plate_number' => $other->fuel_identifier,
             'vehicle_id' => $other->vehicle_id,
-        ]))->assertUnprocessable()->assertJsonValidationErrors('plate_number');
+        ]))->assertForbidden();
 
         $this->actingAs($driver)->post(route('fuel.withdrawal-slip.store'), $this->createPayload([
             'driver_name' => $driver->name,
             'plate_number' => $assigned->fuel_identifier,
             'vehicle_id' => $assigned->vehicle_id,
-        ]))->assertRedirect(route('fuel.withdrawal-slip.index'));
-        $this->assertSame($assigned->vehicle_id, FuelWithdrawalSlip::firstOrFail()->vehicle_id);
+        ]))->assertForbidden();
+        $this->assertDatabaseCount('fuel_withdrawal_slips', 0);
     }
 
-    public function test_department_without_an_eligible_head_routes_to_admin_fallback(): void
+    public function test_driver_cannot_create_when_department_has_no_head(): void
     {
-        $admin = $this->user('admin');
         $driver = $this->user('driver', 'No Head Department');
 
         $this->actingAs($driver)
             ->postJson(route('fuel.withdrawal-slip.store'), $this->createPayload([
                 'driver_name' => $driver->name,
             ]))
-            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+            ->assertForbidden();
 
-        $slip = FuelWithdrawalSlip::firstOrFail();
-        $this->assertTrue($slip->admin_fallback);
-        $this->assertSame('pending_dept_head', $slip->status);
-        $this->assertDatabaseHas('notifications', [
-            'user_id' => $admin->user_id,
-            'fuel_withdrawal_slip_id' => $slip->getKey(),
-        ]);
+        $this->assertDatabaseCount('fuel_withdrawal_slips', 0);
     }
 
     private function user(string $role, ?string $department = null, ?string $name = null): User

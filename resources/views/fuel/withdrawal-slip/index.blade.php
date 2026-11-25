@@ -681,10 +681,12 @@
             Approved Slips
         </a>
         @endif
+        @unless(auth()->user()->hasRole('driver'))
         <button type="button" class="ws-new-btn" id="openWsModalBtn">
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
             New Driver's Trip Ticket
         </button>
+        @endunless
     </div>
 </div>
 
@@ -753,7 +755,7 @@
         <div class="ws-empty">
             <svg class="ws-empty__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             <div class="ws-empty__title">No Withdrawal Slips Yet</div>
-            <div class="ws-empty__text">Click "New Driver's Trip Ticket" above to create your first slip.</div>
+            <div class="ws-empty__text">{{ auth()->user()->hasRole('driver') ? 'No trip tickets are available yet.' : 'Click "New Driver\'s Trip Ticket" above to create your first slip.' }}</div>
         </div>
         @else
         <table class="ws-slip-table im-mobile-cards">
@@ -1536,7 +1538,7 @@ function fetchDriverVehicles(driverId, preselectPlate = null, preselectVehicleId
                     group.className = 'ws-vehicle-group';
                     const title = document.createElement('strong');
                     title.className = 'ws-vehicle-group__title';
-                    title.textContent = v.is_requesting_department ? 'Your Department' : department;
+                    title.textContent = v.is_requesting_department ? 'YOUR DEPARTMENT' : department;
                     group.appendChild(title);
                     list.appendChild(group);
                     groups.set(department, group);

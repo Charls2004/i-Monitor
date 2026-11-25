@@ -167,12 +167,13 @@ Route::middleware('auth')->group(function (): void {
         Route::patch('/records/{fuelRecord}/restore', [FuelRecordController::class, 'restore'])->name('records.restore');
     });
 
-    // Withdrawal Slips: All fuel roles can create/list, department head & fuel staff can approve/edit/decline
+    // Drivers may view and update existing slips, but only heads, fuel staff, and admins may create them.
     Route::middleware('role:admin,fuel_staff,driver,department_head')->prefix('fuel')->name('fuel.')->group(function (): void {
         Route::get('/withdrawal-slip', [WithdrawalSlipController::class, 'index'])->name('withdrawal-slip.index');
         Route::get('/withdrawal-slip/driver-vehicles/{driver}', [WithdrawalSlipController::class, 'driverVehicles'])->name('withdrawal-slip.driver-vehicles');
         Route::get('/withdrawal-slip/department-vehicles/{department}', [WithdrawalSlipController::class, 'departmentVehicles'])->name('withdrawal-slip.department-vehicles');
-        Route::post('/withdrawal-slip', [WithdrawalSlipController::class, 'store'])->name('withdrawal-slip.store');
+        Route::post('/withdrawal-slip', [WithdrawalSlipController::class, 'store'])
+            ->middleware('role:admin,fuel_staff,department_head')->name('withdrawal-slip.store');
         Route::get('/withdrawal-slip/{withdrawalSlip}/print', [WithdrawalSlipController::class, 'print'])->name('withdrawal-slip.print');
         Route::get('/withdrawal-slip/{withdrawalSlip}/edit', [WithdrawalSlipController::class, 'edit'])->name('withdrawal-slip.edit');
         Route::put('/withdrawal-slip/{withdrawalSlip}', [WithdrawalSlipController::class, 'update'])->name('withdrawal-slip.update');
