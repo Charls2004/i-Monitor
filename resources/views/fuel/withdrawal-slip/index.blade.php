@@ -1268,7 +1268,7 @@ function resetModalToCreate() {
     form.action = "{{ route('fuel.withdrawal-slip.store') }}";
     document.getElementById('wsFormMethod').value = 'POST';
     document.getElementById('resubmit_declined').value = '0';
-    document.getElementById('wsModalHeaderTitle').textContent = 'OFFICE OF THE MAYOR – New Driver's Trip Ticket';
+    document.getElementById('wsModalHeaderTitle').textContent = "OFFICE OF THE MAYOR – New Driver's Trip Ticket";
 
     document.getElementById('slip_number').value = "{{ $nextSlipNumber }}";
     document.getElementById('slipNoDisplay').textContent = "{{ $nextSlipNumber }}";
@@ -1520,7 +1520,7 @@ function openEditWsModal(slip) {
     form.action = '/fuel/withdrawal-slip/' + slipId;
     document.getElementById('wsFormMethod').value = 'PUT';
     document.getElementById('resubmit_declined').value = isDeclined ? '1' : '0';
-    document.getElementById('wsModalHeaderTitle').textContent = 'OFFICE OF THE MAYOR – Edit Driver's Trip Ticket #' + (slipNumber || slipId);
+    document.getElementById('wsModalHeaderTitle').textContent = "OFFICE OF THE MAYOR – Edit Driver's Trip Ticket #" + (slipNumber || slipId);
 
     document.getElementById('slip_number').value = slipNumber;
     document.getElementById('slipNoDisplay').textContent = slipNumber || '—';
