@@ -464,6 +464,11 @@
     box-shadow: none;
     color: #111827;
 }
+.ws-driver-picker .ws-dropdown-toggle { cursor: text; }
+.ws-driver-picker .ws-dropdown-toggle:focus-within { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
+.ws-driver-picker .ws-dropdown-field { outline: none; cursor: text; }
+.ws-driver-picker .ws-dropdown-field::placeholder { color: #9ca3af; }
+.ws-required { color: #dc2626; margin-left: 0.15rem; }
 .ws-dropdown-search-icon {
     position: absolute;
     left: 1.3rem;
@@ -1073,7 +1078,7 @@
                         <div id="department_head_help" class="text-xs mt-1 text-gray-500"></div>
                     </div>
                     <div class="ws-field">
-                        <label>Name of Driver of the Vehicle</label>
+                        <label for="{{ auth()->user()->hasRole('driver') ? 'driver_name_val' : 'driverPickerInput' }}">Name of Driver of the Vehicle <span class="ws-required" aria-hidden="true">*</span></label>
                         @if(auth()->user()->hasRole('driver'))
                             {{-- Auto-filled and locked for driver users --}}
                             <input type="text" name="driver_name" id="driver_name_val"
@@ -1084,14 +1089,11 @@
                                    required>
                         @else
                             <div class="ws-driver-picker" id="driverPicker" style="position:relative;">
-                                <button type="button" class="ws-dropdown-toggle" id="driverPickerToggle" aria-haspopup="listbox" aria-expanded="false">
-                                    <span id="driverPickerLabel" class="ws-toggle-val placeholder">Select Driver...</span>
+                                <div class="ws-dropdown-toggle" id="driverPickerToggle">
+                                    <input type="text" id="driverPickerInput" class="ws-dropdown-field" placeholder="Select or search driver..." autocomplete="off" role="combobox" aria-haspopup="listbox" aria-controls="driverPickerList" aria-expanded="false">
                                     <svg class="ws-dropdown-caret" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.03l3.71-3.8a.75.75 0 1 1 1.08 1.04l-4.24 4.34a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
-                                </button>
+                                </div>
                                 <div class="ws-dropdown-panel" id="driverPickerPanel">
-                                    <div class="ws-dropdown-search-wrap" style="position:relative;">
-                                        <input type="search" id="driver_search" class="ws-dropdown-search" placeholder="Search drivers..." autocomplete="off">
-                                    </div>
                                     <div id="driverPickerList" class="ws-dropdown-list" role="listbox">
                                         <div class="ws-driver-group" data-driver-group="my"><strong class="ws-driver-group-label">Selected Department</strong></div>
                                         <div class="ws-driver-group" data-driver-group="other"><strong class="ws-driver-group-label">Other Departments</strong></div>
@@ -1116,7 +1118,7 @@
                         @endif
                     </div>
                     <div class="ws-field">
-                        <label for="date">Date</label>
+                        <label for="date">Date <span class="ws-required" aria-hidden="true">*</span></label>
                         <input id="date" type="date" name="date" class="ws-input"
                             value="{{ old('date', $today) }}" required>
                     </div>
@@ -1124,7 +1126,7 @@
 
                 {{-- Plate/Body No. --}}
                 <div class="ws-field" style="margin-bottom:1rem;">
-                    <label>Government Car to be used, Plate No.</label>
+                    <label>Government Car to be used, Plate No. <span class="ws-required" aria-hidden="true">*</span></label>
                     <input type="hidden" name="vehicle_id" id="vehicle_id_val" value="{{ old('vehicle_id') }}">
                     <input type="text" name="plate_number" id="plate_number_val" value="{{ old('plate_number', '') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
                     @php
@@ -1145,15 +1147,15 @@
 
                 <div class="ws-section-title">Travel Details</div>
                 <div class="ws-field" style="margin-bottom:1rem;">
-                    <label for="passenger_name">Name of Authorized Passenger</label>
+                    <label for="passenger_name">Name of Authorized Passenger <span class="ws-required" aria-hidden="true">*</span></label>
                     <input id="passenger_name" name="passenger_name" type="text" class="ws-input" maxlength="255" value="{{ old('passenger_name') }}" required>
                 </div>
                 <div class="ws-field" style="margin-bottom:1rem;">
-                    <label for="destinations">Place/s to be Visited/Inspected</label>
+                    <label for="destinations">Place/s to be Visited/Inspected <span class="ws-required" aria-hidden="true">*</span></label>
                     <textarea id="destinations" name="destinations" class="ws-input" rows="2" maxlength="2000" required>{{ old('destinations') }}</textarea>
                 </div>
                 <div class="ws-field" style="margin-bottom:1rem;">
-                    <label for="purpose">Purpose</label>
+                    <label for="purpose">Purpose <span class="ws-required" aria-hidden="true">*</span></label>
                     <textarea id="purpose" name="purpose" class="ws-input" rows="2" maxlength="1000" required>{{ old('purpose') }}</textarea>
                 </div>
 
@@ -1396,7 +1398,7 @@ function regroupFuelDrivers(preferredDepartmentId) {
     const mine = groups[0];
     const others = groups[1];
     if (!mine || !others) return;
-    [...select.querySelectorAll('option[value]')].forEach(option => {
+    [...select.querySelectorAll('option[value]')].filter(option => option.value).forEach(option => {
         (String(option.dataset.departmentId) === String(preferredDepartmentId) ? mine : others).appendChild(option);
     });
     const selected = select.options[select.selectedIndex];
@@ -1423,7 +1425,7 @@ function renderFuelDriverPicker(preferredDepartmentId = '') {
     otherGroup.innerHTML = '<strong class="ws-driver-group-label">Other Departments</strong>';
     list.append(otherGroup);
 
-    [...select.querySelectorAll('option[value]')].forEach(option => {
+    [...select.querySelectorAll('option[value]')].filter(option => option.value).forEach(option => {
         const isPreferred = String(option.dataset.departmentId) === String(preferredDepartmentId);
         const item = document.createElement('button');
         item.type = 'button';
@@ -1432,10 +1434,9 @@ function renderFuelDriverPicker(preferredDepartmentId = '') {
         item.textContent = option.textContent;
         item.addEventListener('click', () => {
             select.value = option.value;
-            document.getElementById('driverPickerLabel').textContent = option.textContent;
-            document.getElementById('driverPickerLabel').classList.remove('placeholder');
+            document.getElementById('driverPickerInput').value = option.textContent;
             document.getElementById('driverPickerPanel').style.display = 'none';
-            document.getElementById('driverPickerToggle').setAttribute('aria-expanded', 'false');
+            document.getElementById('driverPickerInput').setAttribute('aria-expanded', 'false');
             onDriverSelectChange(select);
         });
         (isPreferred ? selectedGroup : otherGroup).appendChild(item);
@@ -1449,34 +1450,50 @@ function renderFuelDriverPicker(preferredDepartmentId = '') {
 
 function syncFuelDriverPickerSelection() {
     const select = document.getElementById('driver_select_field');
-    const label = document.getElementById('driverPickerLabel');
-    if (!select || !label) return;
+    const input = document.getElementById('driverPickerInput');
+    if (!select || !input) return;
     const option = select.options[select.selectedIndex];
-    label.textContent = option?.value ? option.textContent : 'Select Driver...';
-    label.classList.toggle('placeholder', !option?.value);
+    input.value = option?.value ? option.textContent : '';
 }
 
 (function initializeFuelDriverPicker() {
     const picker = document.getElementById('driverPicker');
     const toggle = document.getElementById('driverPickerToggle');
     const panel = document.getElementById('driverPickerPanel');
-    const search = document.getElementById('driver_search');
-    if (!picker || !toggle || !panel) return;
+    const input = document.getElementById('driverPickerInput');
+    if (!picker || !toggle || !panel || !input) return;
     const requesting = document.getElementById('requesting_department_id');
     renderFuelDriverPicker(requesting?.value || '');
     syncFuelDriverPickerSelection();
     toggle.addEventListener('click', event => {
         event.stopPropagation();
-        const opening = panel.style.display !== 'block';
-        panel.style.display = opening ? 'block' : 'none';
-        toggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
-        if (opening) { search.value = ''; filterFuelDrivers(''); search.focus(); }
+        if (input.disabled) return;
+        const wasClosed = panel.style.display !== 'block';
+        panel.style.display = 'block';
+        input.setAttribute('aria-expanded', 'true');
+        filterFuelDrivers('');
+        if (event.target !== input) input.focus();
+        if (wasClosed && document.getElementById('driver_select_field').value) input.select();
     });
-    search.addEventListener('input', () => filterFuelDrivers(search.value));
+    input.addEventListener('input', () => {
+        document.getElementById('driver_select_field').value = '';
+        document.getElementById('driver_name_val').value = '';
+        panel.style.display = 'block';
+        input.setAttribute('aria-expanded', 'true');
+        filterFuelDrivers(input.value);
+    });
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            panel.style.display = 'none';
+            input.setAttribute('aria-expanded', 'false');
+            syncFuelDriverPickerSelection();
+        }
+    });
     document.addEventListener('click', event => {
         if (!picker.contains(event.target)) {
             panel.style.display = 'none';
-            toggle.setAttribute('aria-expanded', 'false');
+            input.setAttribute('aria-expanded', 'false');
+            if (!document.getElementById('driver_select_field').value) syncFuelDriverPickerSelection();
         }
     });
 })();
@@ -1652,11 +1669,11 @@ function setFuelStaffEditLocks(isEditing) {
         dateInput.style.cursor = locked ? 'not-allowed' : '';
     }
 
-    const driverToggle = document.getElementById('driverPickerToggle');
-    if (driverToggle) {
-        driverToggle.disabled = locked;
-        driverToggle.style.background = locked ? '#f3f4f6' : '';
-        driverToggle.style.cursor = locked ? 'not-allowed' : '';
+    const driverInput = document.getElementById('driverPickerInput');
+    if (driverInput) {
+        driverInput.disabled = locked;
+        driverInput.parentElement.style.background = locked ? '#f3f4f6' : '';
+        driverInput.parentElement.style.cursor = locked ? 'not-allowed' : '';
     }
 
     const plateToggle = document.querySelector('#plateDropdown .ws-dropdown-toggle');
