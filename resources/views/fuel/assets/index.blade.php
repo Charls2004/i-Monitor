@@ -92,14 +92,14 @@
 @endif
 
 <div class="w-full">
-    <div class="maint-table-card" style="border: 1px solid #facc15;">
-        <div class="maint-table-card__header" style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; background: #1E3A5F !important; color: #fff; border-bottom: 1px solid #facc15; border-radius: 0.5rem 0.5rem 0 0;">
+    <div class="maint-table-card" style="border: 1px solid #93b4d8;">
+        <div class="maint-table-card__header" style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; background: #1E3A5F !important; color: #fff; border-bottom: 1px solid #93b4d8; border-radius: 0.5rem 0.5rem 0 0;">
             <div style="display: flex; align-items: center; gap: 8px;">
                 <h3 style="color: #fff !important;">Your Managed Assets</h3>
-                <span class="maint-badge maint-badge--info" style="background-color: #fef08a; color: #854d0e; border: none;">{{ $managedAssets->count() }}</span>
+                <span class="maint-badge maint-badge--info" style="background-color: #dbeafe; color: #1e3a5f; border: none;">{{ $managedAssets->count() }}</span>
             </div>
             <div class="text-xs text-gray-300 flex items-center gap-1.5 font-normal">
-                <span class="inline-block w-3 h-3 rounded-sm" style="background-color: #fef2f2; border: 1px solid #ef4444;"></span>
+                <span class="inline-block w-3 h-3 rounded-sm" style="background-color: #eaf3ff; border: 1px solid #3b6fa8;"></span>
                 <span>Highlighted rows indicate assets that are not yet categorized.</span>
             </div>
         </div>
@@ -154,7 +154,7 @@
                             $isUncategorized = empty($asset->fuel_service_category);
                             $isUnserviceable = $asset->status === 'unserviceable';
                         @endphp
-                        <tr @if($isUnserviceable) style="background-color: #fff7ed; border-left: 4px solid #f97316; opacity: 0.85;" title="Marked as Unserviceable" @elseif($isUncategorized) style="background-color: #fef2f2; border-left: 4px solid #ef4444;" title="Uncategorized Asset" @endif>
+                        <tr @if($isUnserviceable) style="background-color: #e5effb; border-left: 4px solid #1e3a5f; opacity: 0.85;" title="Marked as Unserviceable" @elseif($isUncategorized) style="background-color: #eaf3ff; border-left: 4px solid #3b6fa8;" title="Uncategorized Asset" @endif>
                             <td class="px-4 py-3">
                                 @if($asset->image_url)
                                     <img src="{{ $asset->image_url }}" alt="Vehicle Image" width="48" height="48" loading="lazy" class="w-12 h-12 object-cover rounded" />
@@ -165,7 +165,7 @@
                             <td class="px-4 py-3 text-sm font-medium">
                                 {{ $asset->vehicle_display_identifier }}
                                 @if($asset->status === 'unserviceable')
-                                    <span style="display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding:1px 6px;background:#fed7aa;color:#9a3412;font-size:0.65rem;font-weight:700;border-radius:999px;vertical-align:middle;">
+                                    <span style="display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding:1px 6px;background:#c9dcf3;color:#1e3a5f;font-size:0.65rem;font-weight:700;border-radius:999px;vertical-align:middle;">
                                         <svg width="8" height="8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                         Unserviceable
                                     </span>
