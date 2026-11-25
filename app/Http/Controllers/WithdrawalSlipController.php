@@ -483,8 +483,65 @@ class WithdrawalSlipController extends FuelController
         $slipNumber = $withdrawalSlip->slip_number ?? $withdrawalSlip->fuel_withdrawal_slip_id;
         $this->logFuelActivity('withdrawal_slip_approve', "Approved withdrawal slip #{$slipNumber}");
 
-        return redirect()->route('fuel.records.create', ['ws_id' => $withdrawalSlip->getKey()])
-            ->with('success', "Trip ticket #{$slipNumber} approved. Complete the fuel record using the saved ticket details.");
+        return redirect()->route('fuel.withdrawal-slip.issue-fuel', $withdrawalSlip)
+            ->with('success', "Trip ticket #{$slipNumber} approved. Enter the fuel amount for the withdrawal slip.");
+    }
+
+    public function issueFuel(FuelWithdrawalSlip $withdrawalSlip)
+    {
+        abort_unless($withdrawalSlip->isApproved(), 403, 'Approve the trip ticket before issuing fuel.');
+        abort_if($withdrawalSlip->isUsedInRecord(), 422, 'This ticket is already linked to a fuel record.');
+
+        return view('fuel.withdrawal-slip.issue-fuel', ['slip' => $withdrawalSlip]);
+    }
+
+    public function saveFuelIssue(Request $request, FuelWithdrawalSlip $withdrawalSlip)
+    {
+        $validated = $request->validate([
+            'charged_to' => ['required', 'string', 'max:255'],
+            'quantity' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
+            'particulars' => ['required', 'in:XCS'],
+        ]);
+
+        DB::transaction(function () use ($withdrawalSlip, $validated): void {
+            $slip = FuelWithdrawalSlip::query()->whereKey($withdrawalSlip->getKey())->lockForUpdate()->firstOrFail();
+            abort_unless($slip->isApproved(), 422, 'This trip ticket is not approved.');
+            abort_if($slip->isUsedInRecord(), 422, 'This ticket is already linked to a fuel record.');
+            $slip->update($validated + ['unit' => 'LITERS']);
+        });
+
+        $this->logFuelActivity('withdrawal_slip_fuel_issue', "Entered fuel for withdrawal slip #{$withdrawalSlip->slip_number}");
+
+        return redirect()->route('fuel.withdrawal-slip.fuel-slip.print', $withdrawalSlip)
+            ->with('auto_print', true);
+    }
+
+    public function printFuelSlip(FuelWithdrawalSlip $withdrawalSlip)
+    {
+        abort_unless($withdrawalSlip->isApproved() && $withdrawalSlip->quantity !== null, 403,
+            'Enter the fuel amount before printing the withdrawal slip.');
+
+        return view('fuel.withdrawal-slip.fuel-slip-print', [
+            'slip' => $withdrawalSlip,
+            'quantityWords' => $this->fuelQuantityWords((float) $withdrawalSlip->quantity),
+        ]);
+    }
+
+    private function fuelQuantityWords(float $quantity): string
+    {
+        $ones = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE',
+            'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN', 'NINETEEN'];
+        $tens = ['', '', 'TWENTY', 'THIRTY', 'FORTY', 'FIFTY', 'SIXTY', 'SEVENTY', 'EIGHTY', 'NINETY'];
+        $spell = function (int $number) use (&$spell, $ones, $tens): string {
+            if ($number < 20) return $ones[$number];
+            if ($number < 100) return $tens[intdiv($number, 10)].($number % 10 ? ' '.$ones[$number % 10] : '');
+            if ($number < 1000) return $ones[intdiv($number, 100)].' HUNDRED'.($number % 100 ? ' '.$spell($number % 100) : '');
+            return $spell(intdiv($number, 1000)).' THOUSAND'.($number % 1000 ? ' '.$spell($number % 1000) : '');
+        };
+        $whole = (int) floor($quantity);
+        $cents = (int) round(($quantity - $whole) * 100);
+
+        return ($whole ? $spell($whole) : 'ZERO').($cents ? sprintf(' AND %02d/100', $cents) : '');
     }
 
     /**

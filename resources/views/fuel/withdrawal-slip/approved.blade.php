@@ -646,6 +646,12 @@
                     </td>
                     <td data-label="Actions" style="text-align:right; white-space:nowrap;">
                         <div class="maint-row-actions">
+                            @if($slip->quantity !== null || !$slip->isUsedInRecord())
+                                <a href="{{ $slip->quantity !== null ? route('fuel.withdrawal-slip.fuel-slip.print', $slip) : route('fuel.withdrawal-slip.issue-fuel', $slip) }}"
+                                   class="maint-icon-btn maint-icon-btn--neutral maint-icon-btn--labeled">
+                                    {{ $slip->quantity !== null ? 'Fuel Slip' : 'Issue Fuel' }}
+                                </a>
+                            @endif
                             @if(!$slip->isUsedInRecord())
                                 <a href="{{ route('fuel.records.create', [
                                         'ws_id'           => $slip->fuel_withdrawal_slip_id,

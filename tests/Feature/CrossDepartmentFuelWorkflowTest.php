@@ -96,7 +96,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
 
         $this->actingAs($staff)
             ->patch(route('fuel.withdrawal-slip.approve', $slip))
-            ->assertRedirect(route('fuel.records.create', ['ws_id' => $slip->getKey()]));
+            ->assertRedirect(route('fuel.withdrawal-slip.issue-fuel', $slip));
 
         $this->actingAs($staff)
             ->get(route('fuel.records.create', ['ws_id' => $slip->getKey()]))
@@ -131,7 +131,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
 
         $this->actingAs($admin)
             ->patch(route('fuel.withdrawal-slip.approve', $slip))
-            ->assertRedirect(route('fuel.records.create', ['ws_id' => $slip->getKey()]));
+            ->assertRedirect(route('fuel.withdrawal-slip.issue-fuel', $slip));
 
         $this->assertSame('approved', $slip->fresh()->status);
         $this->assertDatabaseHas('activity_logs', [
@@ -144,6 +144,44 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertOk()
             ->assertViewHas('approvedSlips', fn ($slips) => $slips->contains('fuel_withdrawal_slip_id', $slip->getKey()))
             ->assertSee('ADMIN-WS-01');
+    }
+
+    public function test_approved_trip_ticket_opens_fuel_issue_form_and_prints_classic_withdrawal_slip(): void
+    {
+        $staff = $this->user('fuel_staff');
+        $driver = $this->user('driver', 'HR');
+        Vehicle::factory()->create(['plate_number' => 'TEST-01']);
+        $slip = FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'status' => 'pending_staff', 'quantity' => null, 'unit' => null,
+            'charged_to' => null, 'particulars' => null,
+        ]));
+
+        $this->actingAs($staff)->get(route('fuel.withdrawal-slip.fuel-slip.print', $slip))->assertForbidden();
+        $this->actingAs($staff)->patch(route('fuel.withdrawal-slip.approve', $slip))
+            ->assertRedirect(route('fuel.withdrawal-slip.issue-fuel', $slip));
+        $this->actingAs($staff)->get(route('fuel.withdrawal-slip.issue-fuel', $slip))
+            ->assertOk()
+            ->assertSee($driver->name)
+            ->assertSee('TEST-01')
+            ->assertSee('name="quantity"', false);
+
+        $this->actingAs($staff)->patch(route('fuel.withdrawal-slip.save-fuel-issue', $slip), [
+            'charged_to' => 'M.O', 'quantity' => '3', 'particulars' => 'XCS',
+            'driver_name' => 'Tampered Driver', 'plate_number' => 'FAKE-01',
+        ])->assertRedirect(route('fuel.withdrawal-slip.fuel-slip.print', $slip));
+
+        $slip->refresh();
+        $this->assertSame($driver->name, $slip->driver_name);
+        $this->assertSame('TEST-01', $slip->plate_number);
+        $this->assertSame('3.00', $slip->quantity);
+        $this->assertSame('LITERS', $slip->unit);
+        $this->actingAs($staff)->get(route('fuel.withdrawal-slip.fuel-slip.print', $slip))
+            ->assertOk()
+            ->assertSee('WITHDRAWAL SLIP')
+            ->assertSee('THREE')
+            ->assertSee('M.O')
+            ->assertSee($driver->name)
+            ->assertSee('TEST-01');
     }
 
     public function test_fuel_staff_withdrawal_list_counts_dedicated_approved_slips(): void

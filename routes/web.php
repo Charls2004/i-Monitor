@@ -188,6 +188,9 @@ Route::middleware('auth')->group(function (): void {
     // Approved slips are an admin/fuel-staff record, separate from the active request queue.
     Route::middleware('role:admin,fuel_staff')->prefix('fuel')->name('fuel.')->group(function (): void {
         Route::get('/withdrawal-slip/approved', [WithdrawalSlipController::class, 'approved'])->name('withdrawal-slip.approved');
+        Route::get('/withdrawal-slip/{withdrawalSlip}/issue-fuel', [WithdrawalSlipController::class, 'issueFuel'])->name('withdrawal-slip.issue-fuel');
+        Route::patch('/withdrawal-slip/{withdrawalSlip}/issue-fuel', [WithdrawalSlipController::class, 'saveFuelIssue'])->name('withdrawal-slip.save-fuel-issue');
+        Route::get('/withdrawal-slip/{withdrawalSlip}/fuel-slip/print', [WithdrawalSlipController::class, 'printFuelSlip'])->name('withdrawal-slip.fuel-slip.print');
     });
 
     Route::middleware('role:admin,fuel_staff')->prefix('fuel')->name('fuel.')->group(function (): void {
