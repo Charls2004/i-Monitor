@@ -12,6 +12,7 @@
         .banner { height: 37mm; position: relative; color: white; text-align: center; padding-top: 1.5mm; font-weight: bold; overflow: hidden; }
         .banner-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: 0; }
         .banner .location { position: relative; z-index: 1; font-size: 13px; line-height: 1.08; letter-spacing: .2px; }
+        .banner .ornament { position: absolute; z-index: 1; top: 14mm; left: 0; right: 0; font-size: 13px; letter-spacing: 1px; text-shadow: 1px 1px 2px #17315b; }
         .banner .office { position: absolute; z-index: 1; left: 25mm; right: 2mm; bottom: 2mm; font-size: 28px; letter-spacing: 1px; text-shadow: 1px 1px 2px #17315b; }
         .seal { position: absolute; z-index: 1; left: 4mm; top: 10mm; width: 27mm; height: 27mm; object-fit: contain; clip-path: circle(48% at 50% 50%); }
         .content { padding: 6mm 8mm 15mm; }
@@ -43,6 +44,7 @@
                 <img class="banner-art" src="{{ asset('images/withdrawal_header.jpeg') }}" alt="">
                 <img class="seal" src="{{ asset('images/orglogo.png') }}" alt="Carmen municipal seal">
                 <div class="location">Republic of the Philippines<br>Province of Davao del Norte<br>Municipality of Carmen</div>
+                <div class="ornament" aria-hidden="true">-oOo-</div>
                 <div class="office">OFFICE OF THE MAYOR</div>
             </header>
             <div class="content">

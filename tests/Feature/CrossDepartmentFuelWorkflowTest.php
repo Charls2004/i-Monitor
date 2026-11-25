@@ -185,6 +185,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('WITHDRAWAL SLIP')
             ->assertSee('class="banner-art" src="'.asset('images/withdrawal_header.jpeg').'"', false)
+            ->assertSee('<div class="ornament" aria-hidden="true">-oOo-</div>', false)
             ->assertSee('THREE')
             ->assertSee('M.O')
             ->assertSee('DIESEL')

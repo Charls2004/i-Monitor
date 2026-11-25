@@ -8,6 +8,7 @@
     .fuel-slip-banner { height: 104px; color: #fff; text-align: center; position: relative; background: url('{{ asset('images/withdrawal_header.jpeg') }}') center / 100% 100% no-repeat; }
     .fuel-slip-banner img { position: absolute; left: 14px; top: 30px; width: 70px; height: 70px; object-fit: contain; clip-path: circle(48% at 50% 50%); }
     .fuel-slip-location { padding-top: 5px; font-size: 12px; font-weight: 800; line-height: 1.05; letter-spacing: .02em; text-shadow: 1px 1px 2px #182d54; }
+    .fuel-slip-ornament { position: absolute; top: 44px; left: 0; right: 0; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-shadow: 1px 1px 2px #182d54; }
     .fuel-slip-office { margin-top: 24px; padding-left: 70px; font-size: 26px; font-weight: 900; letter-spacing: .045em; white-space: nowrap; text-shadow: 1px 2px 3px #183054; }
     .fuel-slip-body { padding: 20px 24px 54px; }
     .fuel-slip-body h1 { margin: 0 0 8px; text-align: center; font-size: 22px; font-weight: 800; letter-spacing: .06em; }
@@ -63,6 +64,7 @@
             <div class="fuel-slip-banner">
                 <img src="{{ asset('images/orglogo.png') }}" alt="Municipality of Carmen seal">
                 <div class="fuel-slip-location">Republic of the Philippines<br>Province of Davao del Norte<br>Municipality of Carmen</div>
+                <div class="fuel-slip-ornament" aria-hidden="true">-oOo-</div>
                 <div class="fuel-slip-office">OFFICE OF THE MAYOR</div>
             </div>
             <div class="fuel-slip-body">
