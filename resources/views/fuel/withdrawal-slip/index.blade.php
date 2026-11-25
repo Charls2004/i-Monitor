@@ -591,6 +591,14 @@
 
 /* Divider */
 .ws-divider { border: none; border-top: 1.5px solid #e5e7eb; margin: 1.1rem 0; }
+.ws-preview-value {
+    min-height: 2.45rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+    background: #f8fafc;
+}
+.ws-preview-value--multiline { min-height: 3.5rem; }
 
 /* Section title */
 .ws-section-title {
@@ -1892,64 +1900,102 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
 
 </script>
 
-<!-- Read-Only Preview Withdrawal Slip Modal -->
+<!-- Read-only Driver's Trip Ticket approval preview -->
 <div class="ws-modal-backdrop" id="previewWsModalBackdrop">
-    <div class="ws-modal" style="max-width:36rem;">
-        <div class="ws-card__header" style="background:linear-gradient(135deg,#0f172a,#1e3a5f);">
-            <img src="{{ asset('images/orglogo.png') }}" alt="Org Logo" style="width:40px;height:40px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;">
+    <div class="ws-modal">
+        <div class="ws-card__header">
+            <img src="{{ asset('images/orglogo.png') }}" alt="Org Logo" style="width:44px;height:44px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;">
             <div style="flex:1">
-                <div style="font-size:0.68rem;color:rgba(255,255,255,0.78);font-weight:500;letter-spacing:0.04em;">MUNICIPALITY OF CARMEN — FUEL MANAGEMENT</div>
-                <h3 id="previewWsTitle">Withdrawal Slip Details</h3>
-            </div>
-            <div class="ws-slip-no-badge">
-                Slip #<span id="previewWsSlipNo">—</span>
+                <div style="font-size:0.68rem;color:rgba(255,255,255,0.78);font-weight:500;letter-spacing:0.04em;margin-bottom:2px;">Republic of the Philippines · Province of Davao del Norte · Municipality of Carmen</div>
+                <h3>OFFICE OF THE MAYOR – Driver's Trip Ticket</h3>
             </div>
             <button type="button" class="ws-modal-close" onclick="closePreviewWsModal()" title="Close" aria-label="Close"><x-icon name="close" size="heading" /></button>
         </div>
-        <div class="ws-card__body" style="padding:1.5rem;font-size:0.875rem;color:#374151;">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;background:#f9fafb;padding:1rem;border-radius:0.75rem;border:1px solid #e5e7eb;margin-bottom:1rem;">
-                <div>
-                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Request Reference No.</span>
-                    <strong style="color:#111827;" id="pvWsSlipNo">—</strong>
+        <div class="ws-card__body">
+            <div class="ws-section-title">A. To be filled by the administrative Official Authorizing Official Travel · Required</div>
+            <div class="ws-form-grid" style="margin-bottom:1rem;">
+                <div class="ws-field">
+                    <label>Name of Driver of the Vehicle <span class="ws-required" aria-hidden="true">*</span></label>
+                    <div class="ws-input ws-preview-value" id="pvWsDriver">—</div>
                 </div>
-                <div>
-                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Date</span>
-                    <strong style="color:#111827;" id="pvWsDate">—</strong>
-                </div>
-                <div>
-                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Driver / Operator</span>
-                    <strong style="color:#111827;" id="pvWsDriver">—</strong>
-                </div>
-                <div>
-                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Authorized Passenger</span>
-                    <strong style="color:#111827;" id="pvWsPassenger">—</strong>
-                </div>
-                <div>
-                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Plate / Body No.</span>
-                    <strong style="color:#111827;" id="pvWsPlate">—</strong>
-                </div>
-                <div>
-                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Places to Visit</span>
-                    <strong style="color:#111827;" id="pvWsDestinations">—</strong>
-                </div>
-                <div>
-                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Status</span>
-                    <span id="pvWsStatus">—</span>
+                <div class="ws-field">
+                    <label>Date <span class="ws-required" aria-hidden="true">*</span></label>
+                    <div class="ws-input ws-preview-value" id="pvWsDate">—</div>
                 </div>
             </div>
-            <div style="margin-bottom:1rem;">
-                <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;margin-bottom:0.25rem;">Issued / Created By</span>
-                <div style="background:#f3f4f6;padding:0.5rem 0.75rem;border-radius:0.5rem;font-weight:500;" id="pvWsIssuedBy">—</div>
+            <div class="ws-field" style="margin-bottom:1rem;">
+                <label>Government Car to be used, Plate No. <span class="ws-required" aria-hidden="true">*</span></label>
+                <div class="ws-input ws-preview-value" id="pvWsPlate">—</div>
             </div>
-            <div style="margin-bottom:1rem;">
-                <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;margin-bottom:0.25rem;">Purpose / Notes</span>
-                <div style="background:#f3f4f6;padding:0.5rem 0.75rem;border-radius:0.5rem;white-space:pre-wrap;min-height:3rem;" id="pvWsPurpose">None</div>
+            <hr class="ws-divider">
+            <div class="ws-section-title">Travel Details</div>
+            <div class="ws-field" style="margin-bottom:1rem;">
+                <label>Name of Authorized Passenger <span class="ws-required" aria-hidden="true">*</span></label>
+                <div class="ws-input ws-preview-value" id="pvWsPassenger">—</div>
+            </div>
+            <div class="ws-field" style="margin-bottom:1rem;">
+                <label>Place/s to be Visited/Inspected <span class="ws-required" aria-hidden="true">*</span></label>
+                <div class="ws-input ws-preview-value ws-preview-value--multiline" id="pvWsDestinations">—</div>
+            </div>
+            <div class="ws-field" style="margin-bottom:1rem;">
+                <label>Purpose <span class="ws-required" aria-hidden="true">*</span></label>
+                <div class="ws-input ws-preview-value ws-preview-value--multiline" id="pvWsPurpose">—</div>
+            </div>
+            <hr class="ws-divider">
+            <div class="ws-section-title">B. To be Filled by the Driver · Optional</div>
+            <div class="ws-form-grid" style="margin-bottom:1rem;">
+                @foreach([
+                    'time_departure_office' => '1. Time of departure from Office/Garage',
+                    'time_issued_office' => '2. Issue by Office from stock',
+                    'time_departure_from' => '3. Time of Departure from (per No. 4)',
+                    'time_arrival_office' => '4. Time of Arrival back to Office/Garage',
+                    'approx_distance' => '5. Approximate distance Travelled (to and from), km',
+                ] as $field => $label)
+                    <div class="ws-field">
+                        <label>{{ $label }}</label>
+                        <div class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}">—</div>
+                    </div>
+                @endforeach
+            </div>
+            <div class="ws-section-title">6. Gasoline issued, purchased and consumed</div>
+            <div class="ws-form-grid" style="margin-bottom:1rem;">
+                @foreach([
+                    'gas_balance_a' => 'a. Balance in tank, liters',
+                    'gas_issued_b' => 'b. Issued by Office from Stock, liters',
+                    'gas_purchased_c' => 'c. Add-purchased during Trip, liters',
+                    'gas_used_d' => 'd. Deduct: Used during the trip, liters',
+                    'gas_ending_e' => 'e. Balance in Tank at the End of Trip, liters',
+                ] as $field => $label)
+                    <div class="ws-field">
+                        <label>{{ $label }}</label>
+                        <div class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}">—</div>
+                    </div>
+                @endforeach
+            </div>
+            <div class="ws-form-grid" style="margin-bottom:1rem;">
+                @foreach([
+                    'gear_oil' => '7. Gear Oil Issued, liters',
+                    'lube_oil' => '8. Lubricants Oil Issued, liters',
+                    'grease' => '9. Grease Issued, liters',
+                    'speedo_begin' => '10. Speedometer at beginning, km',
+                    'speedo_end' => '10. Speedometer at end, km',
+                    'speedo_distance' => '10. Distance travelled, km',
+                ] as $field => $label)
+                    <div class="ws-field">
+                        <label>{{ $label }}</label>
+                        <div class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}">—</div>
+                    </div>
+                @endforeach
+            </div>
+            <div class="ws-field">
+                <label>11. Remarks</label>
+                <div class="ws-input ws-preview-value ws-preview-value--multiline" data-preview-trip-field="trip_remarks">—</div>
             </div>
         </div>
-        <div style="background:#f9fafb;padding:1rem 1.5rem;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;">
+        <div class="ws-modal-actions" style="justify-content:space-between;align-items:center;">
             <button type="button" id="pvWsEditBtn" class="ws-btn-cancel" style="background:#2563eb;color:#fff;border-color:#1d4ed8;">
                 <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 002-2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                Edit Slip
+                Edit Ticket
             </button>
             <div style="display:flex;gap:0.5rem;align-items:center;">
                 <button type="button" onclick="closePreviewWsModal()" class="ws-btn-cancel">Close</button>
@@ -1990,17 +2036,22 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
 
 <script>
 function openPreviewWsModal(data) {
-    document.getElementById('previewWsTitle').textContent = 'Withdrawal Slip Details — #' + (data.slip_number || data.id);
-    document.getElementById('previewWsSlipNo').textContent = data.slip_number || data.id;
-    document.getElementById('pvWsSlipNo').textContent = data.slip_number || '—';
     document.getElementById('pvWsDate').textContent = data.date_display || data.date || '—';
     document.getElementById('pvWsDriver').textContent = data.driver_name || '—';
     document.getElementById('pvWsPassenger').textContent = data.passenger_name || '—';
     document.getElementById('pvWsPlate').textContent = data.plate_number || '—';
-    document.getElementById('pvWsDestinations').textContent = data.destinations || '?';
-    document.getElementById('pvWsStatus').textContent = (data.status || '—').toUpperCase();
-    document.getElementById('pvWsIssuedBy').textContent = data.issued_by || '—';
-    document.getElementById('pvWsPurpose').textContent = data.purpose || 'None';
+    document.getElementById('pvWsDestinations').textContent = data.destinations || '—';
+    document.getElementById('pvWsPurpose').textContent = data.purpose || '—';
+
+    let tripDetails = {};
+    try {
+        tripDetails = JSON.parse(data.tripDetails || '{}') || {};
+    } catch (error) {
+        tripDetails = {};
+    }
+    document.querySelectorAll('#previewWsModalBackdrop [data-preview-trip-field]').forEach(field => {
+        field.textContent = tripDetails[field.dataset.previewTripField] || '—';
+    });
 
     const editBtn = document.getElementById('pvWsEditBtn');
     editBtn.style.display = data.can_edit === '1' ? 'inline-flex' : 'none';
