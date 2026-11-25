@@ -5,14 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Withdrawal Slip</title>
     <style>
-        * { box-sizing: border-box; }
+        * { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
         body { margin: 0; background: #e5e7eb; color: #111; font-family: Arial, sans-serif; }
         .sheet { width: 210mm; min-height: 297mm; margin: 12px auto; background: white; padding: 18mm 18mm; box-shadow: 0 2px 12px #0002; }
         .slip { border: 1.5px solid #111; width: 100%; min-height: 218mm; position: relative; }
-        .banner { height: 37mm; position: relative; background: url('{{ asset('images/withdrawal_header.jpeg') }}') center / 100% 100% no-repeat; color: white; text-align: center; padding-top: 1.5mm; font-weight: bold; }
-        .banner .location { font-size: 13px; line-height: 1.08; letter-spacing: .2px; }
-        .banner .office { margin-top: 10mm; font-size: 28px; letter-spacing: 1px; text-shadow: 1px 1px 2px #17315b; }
-        .seal { position: absolute; left: 4mm; top: 11mm; width: 27mm; height: 27mm; object-fit: contain; }
+        .banner { height: 37mm; position: relative; color: white; text-align: center; padding-top: 1.5mm; font-weight: bold; overflow: hidden; }
+        .banner-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: 0; }
+        .banner .location { position: relative; z-index: 1; font-size: 13px; line-height: 1.08; letter-spacing: .2px; }
+        .banner .office { position: absolute; z-index: 1; left: 25mm; right: 2mm; bottom: 2mm; font-size: 28px; letter-spacing: 1px; text-shadow: 1px 1px 2px #17315b; }
+        .seal { position: absolute; z-index: 1; left: 4mm; top: 10mm; width: 27mm; height: 27mm; object-fit: contain; }
         .content { padding: 6mm 8mm 15mm; }
         h1 { text-align: center; font-size: 24px; letter-spacing: 1px; margin: 0 0 3mm; }
         .meta { width: 52%; margin-left: auto; font-size: 16px; }
@@ -39,6 +40,7 @@
     <main class="sheet">
         <div class="slip">
             <header class="banner">
+                <img class="banner-art" src="{{ asset('images/withdrawal_header.jpeg') }}" alt="">
                 <img class="seal" src="{{ asset('images/orglogo.png') }}" alt="Carmen municipal seal">
                 <div class="location">Republic of the Philippines<br>Province of Davao del Norte<br>Municipality of Carmen</div>
                 <div class="office">OFFICE OF THE MAYOR</div>

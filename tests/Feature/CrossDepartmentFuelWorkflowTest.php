@@ -184,6 +184,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->actingAs($staff)->get(route('fuel.withdrawal-slip.fuel-slip.print', $slip))
             ->assertOk()
             ->assertSee('WITHDRAWAL SLIP')
+            ->assertSee('class="banner-art" src="'.asset('images/withdrawal_header.jpeg').'"', false)
             ->assertSee('THREE')
             ->assertSee('M.O')
             ->assertSee('DIESEL')
