@@ -38,7 +38,8 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $slip = FuelWithdrawalSlip::firstOrFail();
         $this->assertTrue($slip->outside_lgu);
         Storage::disk('local')->assertExists($slip->mayor_request_document_path);
-        $this->get(route('fuel.withdrawal-slip.mayor-request', $slip))->assertOk();
+        $preview = $this->get(route('fuel.withdrawal-slip.mayor-request', $slip))->assertOk();
+        $this->assertStringStartsWith('inline;', $preview->headers->get('Content-Disposition'));
         $this->actingAs($otherHead)->get(route('fuel.withdrawal-slip.mayor-request', $slip))->assertForbidden();
     }
 

@@ -1089,7 +1089,11 @@ class WithdrawalSlipController extends FuelController
         $path = $withdrawalSlip->mayor_request_document_path;
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
-        return Storage::disk('local')->download($path, 'mayor-signed-request-'.($withdrawalSlip->slip_number ?: $withdrawalSlip->getKey()).'.'.pathinfo($path, PATHINFO_EXTENSION));
+        return Storage::disk('local')->response(
+            $path,
+            'mayor-signed-request-'.($withdrawalSlip->slip_number ?: $withdrawalSlip->getKey()).'.'.pathinfo($path, PATHINFO_EXTENSION),
+            ['X-Content-Type-Options' => 'nosniff']
+        );
     }
 
     private function fuelStaffApproverName(?FuelWithdrawalSlip $slip = null, ?User $actor = null): ?string

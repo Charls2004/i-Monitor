@@ -599,6 +599,27 @@
     background: #f8fafc;
 }
 .ws-preview-value--multiline { min-height: 3.5rem; }
+.ws-mayor-request-preview {
+    padding: 1rem;
+    border: 1px solid #9eb8d6;
+    border-left: 4px solid #1e3a5f;
+    border-radius: 0.65rem;
+    background: #edf4fc;
+}
+.ws-mayor-request-preview .ws-mayor-request-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    align-self: flex-start;
+    padding: 0.55rem 0.8rem;
+    border-radius: 0.45rem;
+    background: #1e3a5f;
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+.ws-mayor-request-preview .ws-mayor-request-link:hover { background: #152b48; }
 
 /* Section title */
 .ws-section-title {
@@ -1256,7 +1277,7 @@
                     <label for="mayor_request_document">Request document signed by the Mayor <span class="ws-required" aria-hidden="true">*</span></label>
                     <input id="mayor_request_document" name="mayor_request_document" type="file" class="ws-input" accept=".pdf,.jpg,.jpeg,.png">
                     <small>PDF, JPG, or PNG, up to 10 MB.</small>
-                    <a id="existingMayorRequestDocument" href="#" target="_blank" style="display:none;color:#1e3a5f;font-size:0.8rem;">View current signed request</a>
+                    <a id="existingMayorRequestDocument" href="#" target="_blank" rel="noopener" style="display:none;color:#1e3a5f;font-size:0.8rem;">Preview current signed request</a>
                 </div>
             </div>{{-- end card body --}}
 
@@ -1998,9 +2019,13 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                 <label>Purpose <span class="ws-required" aria-hidden="true">*</span></label>
                 <div class="ws-input ws-preview-value ws-preview-value--multiline" id="pvWsPurpose">—</div>
             </div>
-            <div class="ws-field" id="pvOutsideLguField" style="display:none;margin-bottom:1rem;">
-                <label>Request outside the LGU</label>
-                <a id="pvMayorRequestDocument" href="#" target="_blank" style="color:#1e3a5f;font-size:0.875rem;">View Mayor-signed request document</a>
+            <div class="ws-field ws-mayor-request-preview" id="pvOutsideLguField" style="display:none;margin-bottom:1rem;">
+                <label>Request outside the LGU · Mayor-signed document</label>
+                <a id="pvMayorRequestDocument" class="ws-mayor-request-link" href="#" target="_blank" rel="noopener">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    Preview signed request
+                </a>
+                <span id="pvMayorRequestMissing" style="display:none;color:#9f1239;font-size:0.82rem;font-weight:600;">No signed document attached</span>
             </div>
             <hr class="ws-divider">
             @if(auth()->user()->hasRole('fuel_staff'))
@@ -2136,6 +2161,7 @@ function openPreviewWsModal(data) {
     document.getElementById('pvOutsideLguField').style.display = outsideLgu ? 'flex' : 'none';
     const mayorRequestLink = document.getElementById('pvMayorRequestDocument');
     mayorRequestLink.style.display = outsideLgu && data.hasMayorRequest === '1' ? 'inline' : 'none';
+    document.getElementById('pvMayorRequestMissing').style.display = outsideLgu && data.hasMayorRequest !== '1' ? 'inline' : 'none';
     mayorRequestLink.href = '/fuel/withdrawal-slip/' + data.id + '/mayor-request';
 
     let tripDetails = {};
