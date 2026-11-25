@@ -146,6 +146,39 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertSee('ADMIN-WS-01');
     }
 
+    public function test_approved_queue_excludes_slips_already_used_in_a_fuel_record(): void
+    {
+        $staff = $this->user('fuel_staff');
+        $driver = $this->user('driver', 'HR');
+        $vehicle = Vehicle::factory()->create(['plate_number' => 'QUEUE-01']);
+        FuelStaffAsset::create([
+            'user_id' => $staff->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'assigned_by_user_id' => $staff->user_id,
+        ]);
+        $usedSlip = FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'USED-WS-01', 'plate_number' => 'QUEUE-01',
+        ]));
+        $availableSlip = FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'OPEN-WS-02', 'plate_number' => 'QUEUE-01',
+        ]));
+
+        $this->actingAs($staff)->post(route('fuel.records.store'), $this->recordPayload($vehicle, $usedSlip))
+            ->assertRedirect();
+
+        $this->get(route('fuel.withdrawal-slip.approved'))
+            ->assertOk()
+            ->assertViewHas('approvedSlips', fn ($slips) => $slips->total() === 1
+                && $slips->contains('fuel_withdrawal_slip_id', $availableSlip->getKey())
+                && ! $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey()));
+
+        // Older links may exist only on the Fuel Record side.
+        $usedSlip->update(['fuel_record_id' => null]);
+        $this->get(route('fuel.withdrawal-slip.approved'))
+            ->assertViewHas('approvedSlips', fn ($slips) => $slips->total() === 1
+                && ! $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey()));
+    }
+
     public function test_approved_trip_ticket_opens_fuel_issue_form_and_prints_classic_withdrawal_slip(): void
     {
         $staff = $this->user('fuel_staff');

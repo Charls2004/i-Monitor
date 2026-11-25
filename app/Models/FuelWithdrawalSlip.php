@@ -192,7 +192,12 @@ class FuelWithdrawalSlip extends Model
 
     public function scopeAvailableForRecord($query)
     {
-        return $query->standalone()->active()->where('status', 'approved')->whereNull('fuel_record_id');
+        return $query->standalone()->active()->where('status', 'approved')
+            ->whereNull('fuel_record_id')
+            ->whereNotExists(function ($records) {
+                $records->selectRaw('1')->from('fuel_records')
+                    ->whereColumn('fuel_records.slip_id', 'fuel_withdrawal_slips.fuel_withdrawal_slip_id');
+            });
     }
 
     public function scopeActive($query)

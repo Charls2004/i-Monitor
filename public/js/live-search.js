@@ -175,6 +175,14 @@
             if (!isComposing) scheduleUpdate();
         });
 
+        if (form.hasAttribute('data-live-search-auto')) {
+            form.addEventListener('change', function (event) {
+                if (event.target.matches('select')) {
+                    updateResults();
+                }
+            });
+        }
+
         form.addEventListener('submit', function (event) {
             event.preventDefault();
             updateResults();

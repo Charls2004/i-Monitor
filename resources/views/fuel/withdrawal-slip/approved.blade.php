@@ -634,9 +634,9 @@
                     <td data-label="Date">{{ $slip->date ? $slip->date->format('m/d/Y') : '—' }}</td>
                     <td data-label="Driver / Operator">{{ $slip->driver_name ?? '—' }}</td>
                     <td data-label="Plate / Body No.">{{ $slip->plate_number ?? '—' }}</td>
-                    <td data-label="Qty" style="font-weight:600;">{{ $slip->quantity ? number_format($slip->quantity, 2) : '—' }}</td>
-                    <td data-label="Unit">{{ $slip->unit ?? '—' }}</td>
-                    <td data-label="Particulars">{{ $slip->particulars ?? '—' }}</td>
+                    <td data-label="Passenger">{{ $slip->passenger_name ?: '—' }}</td>
+                    <td data-label="Places">{{ $slip->destinations ?: '—' }}</td>
+                    <td data-label="Purpose">{{ $slip->purpose ?: '—' }}</td>
                     <td data-label="Status">
                         @if($slip->isPending())
                             <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#fef3c7;color:#92400e;font-size:0.75rem;font-weight:600;border-radius:999px;">Pending</span>

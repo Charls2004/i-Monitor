@@ -39,10 +39,11 @@
         action="{{ route('fuel.records.index') }}"
         class="space-y-4"
         data-live-search
+        data-live-search-auto
         data-live-search-results="#fuelRecordsLiveResults"
-        data-live-search-defaults="{{ json_encode(['sort' => 'newest', 'start_date' => '', 'end_date' => '', 'year' => '', 'month' => '', 'category' => '', 'status' => '']) }}"
+        data-live-search-defaults="{{ json_encode(['sort' => 'newest', 'year' => '', 'month' => '', 'category' => '']) }}"
     >
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
             <!-- Search -->
             <div class="flex flex-col">
                 <label class="text-xs font-medium text-gray-700 mb-1">Search</label>
@@ -51,16 +52,6 @@
                     <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                         <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     </div>
-                </div>
-            </div>
-
-            <!-- Date Range -->
-            <div class="flex flex-col">
-                <label class="text-xs font-medium text-gray-700 mb-1">Date Range</label>
-                <div class="flex items-center space-x-2">
-                    <input type="date" name="start_date" value="{{ $startDate }}" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                    <span class="text-gray-400 text-sm">to</span>
-                    <input type="date" name="end_date" value="{{ $endDate }}" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
                 </div>
             </div>
 
@@ -97,16 +88,6 @@
                 </select>
             </div>
 
-            <!-- Status -->
-            <div class="flex flex-col">
-                <label class="text-xs font-medium text-gray-700 mb-1">Status</label>
-                <select name="status" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                    <option value="">All Statuses</option>
-                    <option value="complete" {{ $statusFilter == 'complete' ? 'selected' : '' }}>Complete</option>
-                    <option value="incomplete" {{ $statusFilter == 'incomplete' ? 'selected' : '' }}>Incomplete</option>
-                </select>
-            </div>
-
             <!-- Sort -->
             <div class="flex flex-col">
                 <label class="text-xs font-medium text-gray-700 mb-1">Sort</label>
@@ -126,9 +107,6 @@
             <a href="{{ route('fuel.records.index') }}" class="maint-btn-cancel w-full sm:w-auto text-center justify-center flex items-center" data-live-search-clear>
                 Clear
             </a>
-            <button type="submit" class="maint-btn-confirm w-full sm:w-auto text-center justify-center flex items-center">
-                Filter
-            </button>
         </div>
     </form>
 </div>

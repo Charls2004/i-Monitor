@@ -1227,7 +1227,7 @@ class WithdrawalSlipController extends FuelController
         $search = $request->input('ws_search', '');
         $sort   = $request->input('ws_sort', 'latest');
 
-        $query = FuelWithdrawalSlip::query()->standalone()->active()->where('status', 'approved')->with(['fuelRecord', 'creator']);
+        $query = FuelWithdrawalSlip::query()->availableForRecord()->with(['fuelRecord', 'creator']);
 
         $user = $request->user();
         if ($user->hasRole('driver')) {
