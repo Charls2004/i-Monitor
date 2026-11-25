@@ -75,6 +75,28 @@ class VehicleControllerTest extends TestCase
         $this->actingAs($this->staff2User)->get(route('vehicles.archived'))->assertStatus(403);
     }
 
+    public function test_vehicle_form_options_added_by_staff_are_available_to_admin(): void
+    {
+        $url = route('vehicles.form-options.store');
+
+        $this->actingAs($this->staff2User)->postJson($url, [
+            'category' => 'specific_vehicle_type', 'value' => 'Mini Bus',
+        ])->assertForbidden();
+
+        $this->actingAs($this->staff1User)->postJson($url, [
+            'category' => 'specific_vehicle_type', 'value' => '  Mini   Bus  ',
+        ])->assertOk()->assertJsonPath('value', 'Mini Bus');
+
+        $this->actingAs($this->adminUser)->get(route('vehicles.index'))
+            ->assertOk()
+            ->assertViewHas('vehicleFormOptions', fn (array $options) => in_array('Mini Bus', $options['specific_vehicle_type'], true));
+
+        $this->postJson($url, [
+            'category' => 'specific_vehicle_type', 'value' => 'Mini Bus',
+        ])->assertOk();
+        $this->assertDatabaseCount('vehicle_form_options', 1);
+    }
+
     public function test_vehicle_profiles_and_qr_downloads_require_registration_access(): void
     {
         $profile = route('vehicle.profile', $this->serviceableVehicle);

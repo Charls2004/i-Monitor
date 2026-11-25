@@ -10,30 +10,7 @@
             return normalizeValue(left).toLowerCase() === normalizeValue(right).toLowerCase();
         }
 
-        function storageKey(category) {
-            return `i-monitor.vehicle-form-options.${category}`;
-        }
-
-        function readState(category) {
-            try {
-                const raw = window.localStorage.getItem(storageKey(category));
-                const parsed = raw ? JSON.parse(raw) : {};
-
-                return {
-                    added: Array.isArray(parsed.added) ? parsed.added.map(normalizeValue).filter(Boolean) : [],
-                    removed: Array.isArray(parsed.removed) ? parsed.removed.map(normalizeValue).filter(Boolean) : [],
-                };
-            } catch (error) {
-                return { added: [], removed: [] };
-            }
-        }
-
-        function writeState(category, state) {
-            window.localStorage.setItem(storageKey(category), JSON.stringify({
-                added: Array.from(new Set((state.added || []).map(normalizeValue).filter(Boolean))),
-                removed: Array.from(new Set((state.removed || []).map(normalizeValue).filter(Boolean))),
-            }));
-        }
+        const sharedOptions = new Map();
 
         function uniqueSorted(values) {
             const seen = new Map();
@@ -182,19 +159,12 @@
             const list = manager.querySelector('.vehicle-option-manager__list');
             const emptyState = manager.querySelector('.vehicle-option-manager__empty');
             const category = manager.dataset.optionCategory;
-            const state = readState(category);
             const selectedValue = getManagerValue(manager);
             const searchValue = getSearchValue(manager);
             const baseOptions = getBaseOptions(manager);
-            const merged = uniqueSorted([...baseOptions, ...state.added, selectedValue]);
-            const removed = state.removed.map(normalizeValue).filter(Boolean);
+            const merged = uniqueSorted([...baseOptions, ...(sharedOptions.get(category) || []), selectedValue]);
             const visibleValues = merged.filter(value => {
                 if (!value) {
-                    return false;
-                }
-
-                const isRemoved = removed.some(removedValue => sameValue(removedValue, value));
-                if (isRemoved && !sameValue(value, selectedValue)) {
                     return false;
                 }
 
@@ -243,30 +213,7 @@
                         selectOption(manager, value);
                     });
 
-                    const deleteBtn = document.createElement('button');
-                    deleteBtn.type = 'button';
-                    deleteBtn.className = 'flex-shrink-0 text-red-400 hover:text-red-600 p-1.5 rounded hover:bg-red-50 transition-colors ml-1';
-                    deleteBtn.innerHTML = '<svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>';
-                    deleteBtn.title = 'Delete option';
-                    
-                    deleteBtn.addEventListener('click', async function(e) {
-                        e.stopPropagation();
-                        const confirmed = await AppDialog.confirm({
-                            title: 'Delete this item?',
-                            message: 'This action cannot be undone.',
-                            confirmText: 'Delete',
-                            cancelText: 'Cancel',
-                            variant: 'danger',
-                            record: value
-                        });
-
-                        if (confirmed) {
-                            deleteOptionValue(manager, value);
-                        }
-                    });
-
                     row.appendChild(optionButton);
-                    row.appendChild(deleteBtn);
                     list.appendChild(row);
                 });
             }
@@ -288,7 +235,7 @@
             setOpenState(manager, false);
         }
 
-        function addOption(manager) {
+        async function addOption(manager) {
             const input = manager.querySelector('.vehicle-option-manager__input');
             const category = manager.dataset.optionCategory;
             const value = normalizeValue(input?.value);
@@ -299,10 +246,9 @@
                 return;
             }
 
-            const state = readState(category);
-            const currentOptions = uniqueSorted([...getBaseOptions(manager), ...state.added, getManagerValue(manager)]);
+            const currentOptions = uniqueSorted([...getBaseOptions(manager), ...(sharedOptions.get(category) || []), getManagerValue(manager)]);
 
-            if (currentOptions.some(existing => sameValue(existing, value) && !state.removed.some(removedValue => sameValue(removedValue, value)))) {
+            if (currentOptions.some(existing => sameValue(existing, value))) {
                 setManagerValue(manager, value);
                 if (input) {
                     input.value = '';
@@ -313,45 +259,33 @@
                 return;
             }
 
-            state.added = state.added.filter(item => !sameValue(item, value));
-            state.removed = state.removed.filter(item => !sameValue(item, value));
-            state.added.push(value);
-            writeState(category, state);
+            const addButton = manager.querySelector('.vehicle-option-manager__add');
+            if (addButton) addButton.disabled = true;
+            try {
+                const response = await fetch(@json(route('vehicles.form-options.store')), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ category, value }),
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.message || 'Could not save this option.');
 
-            setManagerValue(manager, value);
-            if (input) {
-                input.value = '';
+                const savedValue = normalizeValue(result.value);
+                sharedOptions.set(category, uniqueSorted([...(sharedOptions.get(category) || []), savedValue]));
+                document.querySelectorAll('.vehicle-option-manager').forEach(other => {
+                    if (other.dataset.optionCategory === category) renderOptions(other);
+                });
+                setManagerValue(manager, savedValue);
+                if (input) input.value = '';
+                clearFeedback(manager);
+                setOpenState(manager, true);
+                setFeedback(manager, 'Option saved for registration staff and admin.', 'success');
+            } catch (error) {
+                setFeedback(manager, error.message || 'Could not save this option.', 'error');
+            } finally {
+                if (addButton) addButton.disabled = false;
             }
-
-            clearFeedback(manager);
-            renderOptions(manager);
-            setOpenState(manager, true);
-            setFeedback(manager, 'Option added for this browser.', 'success');
-        }
-
-        function deleteOptionValue(manager, value) {
-            const category = manager.dataset.optionCategory;
-
-            if (!value) {
-                return;
-            }
-
-            const state = readState(category);
-            state.added = state.added.filter(item => !sameValue(item, value));
-            state.removed = state.removed.filter(item => !sameValue(item, value));
-            state.removed.push(value);
-            writeState(category, state);
-
-            if (sameValue(getManagerValue(manager), value)) {
-                setManagerValue(manager, '');
-            }
-
-            clearFeedback(manager);
-            renderOptions(manager);
-            setOpenState(manager, true);
-            // After the list is re-rendered and panel is open, recalculate panel position to avoid misalignment
-            positionPanel(manager);
-            setFeedback(manager, `"${value}" removed from future choices.`, 'success');
         }
 
         document.querySelectorAll('.vehicle-option-manager').forEach(manager => {

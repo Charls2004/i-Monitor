@@ -8,6 +8,7 @@ use App\Models\FuelWithdrawalSlip;
 use App\Models\Insurance;
 use App\Models\Registration;
 use App\Models\Vehicle;
+use App\Models\VehicleFormOption;
 use App\Services\VehicleQrService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
@@ -870,7 +871,7 @@ class VehicleController extends Controller
 
     private function pluckVehicleFormOptions(string $column): array
     {
-        return Vehicle::query()
+        $vehicleValues = Vehicle::query()
             ->whereNotNull($column)
             ->select($column)
             ->distinct()
@@ -880,6 +881,30 @@ class VehicleController extends Controller
             ->filter()
             ->values()
             ->all();
+
+        return collect($vehicleValues)
+            ->merge(VehicleFormOption::query()->where('category', $column)->pluck('value'))
+            ->unique(fn ($value) => mb_strtolower($value))
+            ->sortBy(fn ($value) => mb_strtolower($value))
+            ->values()
+            ->all();
+    }
+
+    public function storeFormOption(Request $request)
+    {
+        $validated = $request->validate([
+            'category' => ['required', Rule::in(['specific_vehicle_type', 'classification_model', 'assigned_to', 'remarks'])],
+            'value' => ['required', 'string', 'max:255'],
+        ]);
+
+        $value = $this->normalizeVehicleFormOptionValue($validated['value']);
+        if ($value === null) {
+            return response()->json(['message' => 'Enter a value before adding.'], 422);
+        }
+
+        VehicleFormOption::firstOrCreate(['category' => $validated['category'], 'value' => $value]);
+
+        return response()->json(['value' => $value]);
     }
 
 }

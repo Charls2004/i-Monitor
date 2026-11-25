@@ -91,6 +91,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/vehicle/{vehicle}/qr-download', [VehicleController::class, 'downloadQr'])->middleware('throttle:30,1')->name('vehicle.qr.download');
         Route::get('/scanner', [VehicleController::class, 'scanner'])->name('scanner.index');
         Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
+        Route::post('/vehicles/form-options', [VehicleController::class, 'storeFormOption'])->name('vehicles.form-options.store');
         Route::get('/vehicles/archived', [VehicleController::class, 'archived'])->name('vehicles.archived');
         Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
         Route::post('/vehicles/ocr/extract', [OcrController::class, 'extractRegistration'])->middleware('throttle:10,1')->name('vehicles.ocr.extract');
