@@ -1027,16 +1027,6 @@
             <div class="ws-card__body">
                 <div class="ws-section-title">A. To be filled by the administrative Official Authorizing Official Travel · Required</div>
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
-                    <div class="ws-field" style="grid-column:1/-1;">
-                        <label for="date">Date</label>
-                        <input id="date" type="date" name="date" class="ws-input"
-                            value="{{ old('date', $today) }}" required>
-                    </div>
-                </div>
-
-                {{-- ===== CHARGED TO & DRIVER ===== --}}
-                <div class="ws-section-title">Vehicle & Personnel</div>
-                <div class="ws-form-grid" style="margin-bottom:1rem;">
                     <div class="ws-field" style="display:none">
                         <label for="requesting_department_id">Requesting Department</label>
                         @if(auth()->user()->hasAnyRole(['driver', 'department_head']))
@@ -1082,7 +1072,7 @@
                         <input type="hidden" id="department_head_id" name="department_head_id" value="{{ old('department_head_id') }}">
                         <div id="department_head_help" class="text-xs mt-1 text-gray-500"></div>
                     </div>
-                    <div class="ws-field" style="order:2">
+                    <div class="ws-field">
                         <label>Name of Driver of the Vehicle</label>
                         @if(auth()->user()->hasRole('driver'))
                             {{-- Auto-filled and locked for driver users --}}
@@ -1124,6 +1114,11 @@
                             </select>
                             <input type="hidden" name="driver_name" id="driver_name_val" value="{{ old('driver_name', '') }}" required>
                         @endif
+                    </div>
+                    <div class="ws-field">
+                        <label for="date">Date</label>
+                        <input id="date" type="date" name="date" class="ws-input"
+                            value="{{ old('date', $today) }}" required>
                     </div>
                 </div>
 
