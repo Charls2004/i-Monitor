@@ -162,6 +162,8 @@ class RequestEditedNotificationTest extends TestCase
             'unit' => 'LITERS',
             'particulars' => 'XCS',
             'purpose' => 'Official travel',
+            'passenger_name' => 'Authorized Passenger',
+            'destinations' => 'Municipal Hall',
             'user_id' => $driver->user_id,
             'status' => 'pending_dept_head',
         ]);
@@ -178,6 +180,8 @@ class RequestEditedNotificationTest extends TestCase
                 'unit' => 'LITERS',
                 'particulars' => 'XCS',
                 'purpose' => 'Official travel',
+                'passenger_name' => 'Authorized Passenger',
+                'destinations' => 'Municipal Hall',
             ])
             ->assertRedirect(route('fuel.withdrawal-slip.index'));
 

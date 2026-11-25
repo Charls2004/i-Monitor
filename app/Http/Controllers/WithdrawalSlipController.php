@@ -546,6 +546,7 @@ class WithdrawalSlipController extends FuelController
     public function edit(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+        abort_if($request->user()->hasRole('fuel_staff'), 403, 'Fuel Staff cannot edit submitted trip tickets.');
 
         if ($withdrawalSlip->isApproved() || $withdrawalSlip->status === 'approved') {
             abort(403, 'Approved withdrawal slips cannot be edited.');
@@ -566,6 +567,7 @@ class WithdrawalSlipController extends FuelController
     public function update(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+        abort_if($request->user()->hasRole('fuel_staff'), 403, 'Fuel Staff cannot edit submitted trip tickets.');
 
         if ($withdrawalSlip->isApproved() || $withdrawalSlip->status === 'approved') {
             if ($request->wantsJson() || $request->ajax()) {

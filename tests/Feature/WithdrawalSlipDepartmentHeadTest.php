@@ -50,45 +50,32 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->assertSame($savedHead->user_id, $slip->fresh()->dept_head_id);
     }
 
-    public function test_fuel_staff_edit_preserves_request_identity_and_notifies_driver_and_department_head(): void
+    public function test_fuel_staff_can_review_but_cannot_edit_submitted_trip_ticket(): void
     {
         $fuelStaff = $this->user('fuel_staff', 'GSO');
         $driver = $this->user('driver', 'Engineering');
-        $otherDriver = $this->user('driver', 'GSO');
         $head = $this->user('department_head', 'Engineering');
         $slip = $this->slip($driver, $head, $driver, 'driver');
-        $originalNumber = $slip->slip_number;
+        $slip->update(['status' => 'pending_staff']);
+
+        $this->actingAs($fuelStaff)
+            ->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertSee('data-can_edit="0"', false)
+            ->assertDontSee('id="pvWsEditBtn"', false);
+
+        $this->actingAs($fuelStaff)
+            ->get(route('fuel.withdrawal-slip.edit', $slip))
+            ->assertForbidden();
 
         $this->actingAs($fuelStaff)
             ->putJson(route('fuel.withdrawal-slip.update', $slip), $this->payload($slip, [
-                'slip_number' => '9999',
-                'charged_to' => 'OTHER',
-                'driver_id' => $otherDriver->user_id,
-                'driver_name' => $otherDriver->name,
-                'date' => '2026-12-31',
-                'plate_number' => 'FORGED-999',
-                'quantity' => 15,
+                'passenger_name' => 'Changed by Fuel Staff',
+                'purpose' => 'Changed by Fuel Staff',
             ]))
-            ->assertOk();
+            ->assertForbidden();
 
-        $slip->refresh();
-        $this->assertSame($originalNumber, $slip->slip_number);
-        $this->assertSame('M.O', $slip->charged_to);
-        $this->assertSame($driver->user_id, $slip->user_id);
-        $this->assertSame($driver->name, $slip->driver_name);
-        $this->assertSame('2026-11-12', $slip->date->toDateString());
-        $this->assertSame('ABC-1234', $slip->plate_number);
-        $this->assertSame('15.00', $slip->quantity);
-        $this->assertDatabaseHas('notifications', [
-            'user_id' => $driver->user_id,
-            'fuel_withdrawal_slip_id' => $slip->getKey(),
-            'expiry_type' => 'fuel_edited',
-        ]);
-        $this->assertDatabaseHas('notifications', [
-            'user_id' => $head->user_id,
-            'fuel_withdrawal_slip_id' => $slip->getKey(),
-            'expiry_type' => 'fuel_edited',
-        ]);
+        $this->assertNotSame('Changed by Fuel Staff', $slip->fresh()->purpose);
     }
 
     public function test_department_head_created_slip_is_locked(): void
@@ -148,7 +135,8 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->actingAs($head)
             ->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
-            ->assertSee(route('fuel.withdrawal-slip.print', $slip), false);
+            ->assertSee('VISIBLE UNTIL FUEL RECORD')
+            ->assertDontSee(route('fuel.withdrawal-slip.print', $slip), false);
 
         $vehicle = Vehicle::factory()->create(['department' => 'Engineering']);
         $record = FuelRecord::create([
@@ -169,32 +157,48 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             ->assertDontSee(route('fuel.withdrawal-slip.print', $slip), false);
     }
 
-    public function test_staff_or_admin_created_slip_head_can_be_changed_by_staff_or_admin(): void
+    public function test_department_head_can_print_or_download_a_ticket_awaiting_fuel_staff(): void
     {
-        foreach (['fuel_staff', 'admin'] as $viewerRole) {
-            $viewer = $this->user($viewerRole);
-            $driver = $this->user('driver', 'Engineering');
-            $firstHead = $this->user('department_head', 'Engineering');
-            $secondHead = $this->user('department_head', 'Engineering');
-            $creator = $this->user('fuel_staff');
-            $slip = $this->slip($driver, $firstHead, $creator, 'fuel_staff');
+        $head = $this->user('department_head', 'Engineering');
+        $driver = $this->user('driver', 'Engineering');
+        $slip = $this->slip($driver, $head, $head, 'department_head');
+        $slip->update(['status' => 'pending_staff']);
 
-            $this->actingAs($viewer)
-                ->putJson(route('fuel.withdrawal-slip.update', $slip), $this->payload($slip, [
-                    'department_head_id' => $secondHead->user_id,
-                ]))
-                ->assertOk();
+        $printUrl = route('fuel.withdrawal-slip.print', $slip);
+        $this->actingAs($head)
+            ->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertSee('href="'.$printUrl.'"', false)
+            ->assertSee('href="'.$printUrl.'?download=1"', false);
 
-            $this->assertSame($secondHead->user_id, $slip->fresh()->dept_head_id);
-            $notification = Notification::where('fuel_withdrawal_slip_id', $slip->fuel_withdrawal_slip_id)
-                ->where('expiry_type', 'fuel_edited')
-                ->firstOrFail();
-            $this->assertContains([
-                'label' => 'Department head',
-                'old' => $firstHead->name,
-                'new' => $secondHead->name,
-            ], $notification->data['changes']);
-        }
+        $this->actingAs($head)->get($printUrl)->assertOk()->assertSee("DRIVER'S TRIP TICKET", false);
+        $this->actingAs($head)->get($printUrl.'?download=1')->assertOk();
+    }
+
+    public function test_admin_can_change_the_head_on_a_staff_created_slip(): void
+    {
+        $admin = $this->user('admin');
+        $driver = $this->user('driver', 'Engineering');
+        $firstHead = $this->user('department_head', 'Engineering');
+        $secondHead = $this->user('department_head', 'Engineering');
+        $creator = $this->user('fuel_staff');
+        $slip = $this->slip($driver, $firstHead, $creator, 'fuel_staff');
+
+        $this->actingAs($admin)
+            ->putJson(route('fuel.withdrawal-slip.update', $slip), $this->payload($slip, [
+                'department_head_id' => $secondHead->user_id,
+            ]))
+            ->assertOk();
+
+        $this->assertSame($secondHead->user_id, $slip->fresh()->dept_head_id);
+        $notification = Notification::where('fuel_withdrawal_slip_id', $slip->fuel_withdrawal_slip_id)
+            ->where('expiry_type', 'fuel_edited')
+            ->firstOrFail();
+        $this->assertContains([
+            'label' => 'Department head',
+            'old' => $firstHead->name,
+            'new' => $secondHead->name,
+        ], $notification->data['changes']);
     }
 
     public function test_head_from_another_department_is_rejected(): void

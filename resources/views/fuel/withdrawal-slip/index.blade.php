@@ -964,7 +964,7 @@
                                              data-dept_head_department="{{ $slip->departmentHead?->department }}"
                                              data-owner_department="{{ $slip->creator?->department }}"
                                              data-created_by_role="{{ $slip->created_by_role }}"
-                                            data-can_edit="{{ (!$slip->isDeclined() || $canEditDeclined) ? '1' : '0' }}"
+                                            data-can_edit="{{ !auth()->user()->hasRole('fuel_staff') && (!$slip->isDeclined() || $canEditDeclined) ? '1' : '0' }}"
                                             data-can_approve="{{ (auth()->user()->hasRole('department_head') && $slip->isPendingDeptHead()) || ((auth()->user()->hasRole('fuel_staff') || auth()->user()->hasRole('admin')) && $slip->isPendingStaff()) ? '1' : '0' }}"
                                             data-approve_url="{{ auth()->user()->hasRole('department_head') ? route('fuel.withdrawal-slip.dept-head-approve', $slip) : route('fuel.withdrawal-slip.approve', $slip) }}"
                                             onclick="openPreviewWsModal(this.dataset)">
@@ -975,6 +975,17 @@
                                             title="Decline this slip" aria-label="Decline this slip">
                                         Decline
                                     </button>
+                                    @endif
+
+                                    @if(auth()->user()->hasRole('department_head') && $slip->isPendingStaff())
+                                        <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
+                                           class="maint-icon-btn maint-icon-btn--print" title="Print Driver's Trip Ticket" aria-label="Print Driver's Trip Ticket" target="_blank">
+                                            @include('partials.action-icons', ['name' => 'print'])
+                                        </a>
+                                        <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
+                                           class="maint-icon-btn maint-icon-btn--download" title="Download Driver's Trip Ticket" aria-label="Download Driver's Trip Ticket" target="_blank">
+                                            @include('partials.action-icons', ['name' => 'download'])
+                                        </a>
                                     @endif
 
                                 @else
@@ -998,15 +1009,16 @@
                                         </a>
                                     @endif
 
-                                    <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
-                                       class="maint-icon-btn maint-icon-btn--print" title="Print this slip" aria-label="Print this slip" target="_blank">
-                                        @include('partials.action-icons', ['name' => 'print'])
-                                    </a>
-
-                                    <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
-                                       class="maint-icon-btn maint-icon-btn--download" title="Download this slip" aria-label="Download this slip" target="_blank">
-                                        @include('partials.action-icons', ['name' => 'download'])
-                                    </a>
+                                    @unless(auth()->user()->hasRole('department_head'))
+                                        <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
+                                           class="maint-icon-btn maint-icon-btn--print" title="Print this slip" aria-label="Print this slip" target="_blank">
+                                            @include('partials.action-icons', ['name' => 'print'])
+                                        </a>
+                                        <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
+                                           class="maint-icon-btn maint-icon-btn--download" title="Download this slip" aria-label="Download this slip" target="_blank">
+                                            @include('partials.action-icons', ['name' => 'download'])
+                                        </a>
+                                    @endunless
                                 @endif
                             @endif
                         </div>
@@ -1993,10 +2005,12 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
             </div>
         </div>
         <div class="ws-modal-actions" style="justify-content:space-between;align-items:center;">
+            @unless(auth()->user()->hasRole('fuel_staff'))
             <button type="button" id="pvWsEditBtn" class="ws-btn-cancel" style="background:#2563eb;color:#fff;border-color:#1d4ed8;">
                 <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 002-2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 Edit Ticket
             </button>
+            @endunless
             <div style="display:flex;gap:0.5rem;align-items:center;">
                 <button type="button" onclick="closePreviewWsModal()" class="ws-btn-cancel">Close</button>
                 <button type="button" id="pvWsDeclineBtn" class="ws-btn-cancel" style="background:#dc2626;color:#fff;display:none;">Decline</button>
@@ -2054,11 +2068,13 @@ function openPreviewWsModal(data) {
     });
 
     const editBtn = document.getElementById('pvWsEditBtn');
-    editBtn.style.display = data.can_edit === '1' ? 'inline-flex' : 'none';
-    editBtn.onclick = function() {
-        closePreviewWsModal();
-        handleEditWsBtn(data);
-    };
+    if (editBtn) {
+        editBtn.style.display = data.can_edit === '1' ? 'inline-flex' : 'none';
+        editBtn.onclick = function() {
+            closePreviewWsModal();
+            handleEditWsBtn(data);
+        };
+    }
 
     const approveForm = document.getElementById('pvWsApproveForm');
     const declineBtn = document.getElementById('pvWsDeclineBtn');
