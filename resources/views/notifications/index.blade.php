@@ -167,6 +167,7 @@
 
     .notification-feed-table .notification-feed-copy,
     .notification-feed-table .notification-feed-title {
+        width: 100%;
         max-width: 100%;
         overflow-wrap: anywhere;
         word-break: break-word;
@@ -721,7 +722,7 @@
                             <span class="text-sm font-semibold text-gray-900">{{ $slipPlateNumber ?: $vehicleLabel($notification->vehicle) }}</span>
                             @if($isExternalDepartmentRequest)<span class="notification-external-request__label mt-1 block text-xs font-semibold">Requested by: {{ $slip->requestingDepartment?->name ?? 'Another department' }}</span>@endif
                         </td>
-                        <td data-label="Message" class="px-6 py-4 w-1/2">
+                        <td data-label="Message" class="px-6 py-4 min-w-0">
                             <div class="text-sm font-bold text-gray-900">{{ $notification->title }}</div>
                             @if(($notification->data['template'] ?? null) === 'fuel_workflow')
                                 @include('notifications._fuel-workflow-message', ['notification' => $notification])
