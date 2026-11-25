@@ -8,7 +8,8 @@
         @page { size: A4 portrait; margin: 0; }
         * { box-sizing: border-box; }
         body { margin: 0; color: #111; background: #e5e7eb; font-family: Arial, sans-serif; }
-        .ticket-page { width: 210mm; min-height: 297mm; margin: 16px auto; padding: 17mm 18mm; background: white; box-shadow: 0 3px 18px #0002; }
+        .ticket-page { position: relative; width: 210mm; min-height: 297mm; margin: 16px auto; padding: 17mm 18mm; background: white; box-shadow: 0 3px 18px #0002; }
+        .ticket-cut-line, .ticket-reference { display: none; }
         .trip-ticket { width: 100%; font-size: 10pt; line-height: 1.25; }
         .trip-ticket__header { display: grid; grid-template-columns: 24mm 1fr 24mm; align-items: center; gap: 4mm; margin-bottom: 5mm; }
         .trip-ticket__logo { width: 23mm; height: 23mm; object-fit: contain; }
@@ -61,6 +62,10 @@
             .trip-ticket__noted { width: 42mm; margin: 4mm 2mm 0 auto; }
             .trip-ticket__approval { margin: 3mm 0 0 2mm; }
             .trip-ticket__mayor { width: 38mm; margin-top: 4mm; }
+            .ticket-cut-line { display: block; position: absolute; top: 260mm; left: 100mm; right: 6mm; border-top: 1px dashed #334155; }
+            .ticket-cut-line span { position: absolute; top: -2.5mm; left: 0; padding-right: 2mm; background: white; font-size: 6pt; }
+            .ticket-reference { display: flex; position: absolute; top: 270mm; right: 10mm; width: 70mm; min-height: 12mm; border: 1px solid #334155; align-items: center; justify-content: center; gap: 3mm; font-size: 7pt; }
+            .ticket-reference strong { font-size: 10pt; }
             .print-actions { display: none !important; }
         }
     </style>
@@ -68,6 +73,11 @@
 <body>
     <main class="ticket-page">
         @include('fuel.withdrawal-slip.partials.trip-ticket')
+        <div class="ticket-cut-line" aria-hidden="true"><span>✂ CUT HERE</span></div>
+        <div class="ticket-reference">
+            <span>REQUEST REF. NO.</span>
+            <strong>#{{ $slip->slip_number ?: str_pad((string) $slip->getKey(), 4, '0', STR_PAD_LEFT) }}</strong>
+        </div>
     </main>
     <div class="print-actions">
         <button type="button" onclick="window.print()">Print Ticket</button>
