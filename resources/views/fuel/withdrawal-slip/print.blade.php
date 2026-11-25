@@ -38,7 +38,29 @@
         .print-actions button, .print-actions a { padding: 10px 18px; border: 0; border-radius: 6px; background: #1e3a5f; color: white; text-decoration: none; cursor: pointer; }
         @media print {
             html, body { width: 210mm; height: 297mm; margin: 0; background: white; }
-            .ticket-page { width: 210mm; height: 297mm; min-height: 0; margin: 0; box-shadow: none; overflow: hidden; }
+            .ticket-page { width: 210mm; height: 297mm; min-height: 0; margin: 0; padding: 8mm 6mm 6mm 109mm; box-shadow: none; overflow: hidden; }
+            .trip-ticket { font-size: 7pt; line-height: 1.15; }
+            .trip-ticket__header { grid-template-columns: 14mm 1fr; gap: 2mm; margin-bottom: 2mm; }
+            .trip-ticket__logo { width: 14mm; height: 14mm; }
+            .trip-ticket__heading { grid-column: 2; }
+            .trip-ticket__heading h2 { margin-top: 2mm; font-size: 8pt; }
+            .trip-ticket__date { width: 36mm; margin-bottom: 3mm; }
+            .trip-ticket__write-line { min-height: 3.5mm; }
+            .trip-ticket__section { margin-top: 2mm; }
+            .trip-ticket__section-title { margin-bottom: 2mm; }
+            .trip-ticket__row { gap: 1mm; min-height: 5.8mm; margin-left: 2mm; }
+            .trip-ticket__number { flex-basis: 3mm; }
+            .trip-ticket__line { min-width: 8mm; min-height: 3mm; }
+            .trip-ticket__unit { min-width: 12mm; }
+            .trip-ticket__row--sub, .trip-ticket__row--reading { margin-left: 6mm; }
+            .trip-ticket__row--sub > :first-child { flex-basis: 3mm; }
+            .trip-ticket__row--total > :nth-child(2) { min-width: 20mm; }
+            .trip-ticket__certification { margin-top: 3mm; }
+            .trip-ticket__signature { width: 38mm; margin: 4mm 2mm 0 auto; }
+            .trip-ticket__signature-line { min-height: 3.5mm; }
+            .trip-ticket__noted { width: 42mm; margin: 4mm 2mm 0 auto; }
+            .trip-ticket__approval { margin: 3mm 0 0 2mm; }
+            .trip-ticket__mayor { width: 38mm; margin-top: 4mm; }
             .print-actions { display: none !important; }
         }
     </style>
