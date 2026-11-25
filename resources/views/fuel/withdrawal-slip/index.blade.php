@@ -858,6 +858,7 @@
                                             data-purpose="{{ $slip->purpose }}"
                                             data-passenger_name="{{ $slip->passenger_name }}"
                                             data-destinations="{{ $slip->destinations }}"
+                                            data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
                                             data-status="{{ $slip->status }}"
                                             data-issued_by="{{ $slip->issued_by ?? $slip->creator?->name ?? '—' }}"
                                             data-dept_head_id="{{ $slip->dept_head_id }}"
@@ -885,6 +886,7 @@
                                             data-purpose="{{ $slip->purpose }}"
                                             data-passenger_name="{{ $slip->passenger_name }}"
                                             data-destinations="{{ $slip->destinations }}"
+                                            data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
                                             data-approved_by="{{ $slip->approved_by }}"
                                             data-dept_head_id="{{ $slip->dept_head_id }}"
                                             data-dept_head_name="{{ $slip->departmentHead?->name }}"
@@ -926,6 +928,7 @@
                                             data-purpose="{{ $slip->purpose }}"
                                             data-passenger_name="{{ $slip->passenger_name }}"
                                             data-destinations="{{ $slip->destinations }}"
+                                            data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
                                             data-status="{{ $slip->status }}"
                                             data-issued_by="{{ $slip->issued_by ?? $slip->creator?->name ?? '—' }}"
                                             data-is_approved="{{ $slip->isApproved() ? '1' : '0' }}"
@@ -1015,7 +1018,7 @@
             <input type="hidden" name="resubmit_declined" id="resubmit_declined" value="0">
             <div class="ws-card__body">
                 {{-- ===== SLIP META ===== --}}
-                <div class="ws-section-title">Slip Details</div>
+                <div class="ws-section-title">A. To be filled by the administrative Official Authorizing Official Travel · Required</div>
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
                     <div class="ws-field">
                         <label for="slip_number">No.</label>
@@ -1144,7 +1147,7 @@
 
                 <hr class="ws-divider">
 
-                <div class="ws-section-title">Official Travel Details</div>
+                <div class="ws-section-title">Travel Details</div>
                 <div class="ws-field" style="margin-bottom:1rem;">
                     <label for="passenger_name">Name of Authorized Passenger</label>
                     <input id="passenger_name" name="passenger_name" type="text" class="ws-input" maxlength="255" value="{{ old('passenger_name') }}" required>
@@ -1156,6 +1159,60 @@
                 <div class="ws-field" style="margin-bottom:1rem;">
                     <label for="purpose">Purpose</label>
                     <textarea id="purpose" name="purpose" class="ws-input" rows="2" maxlength="1000" required>{{ old('purpose') }}</textarea>
+                </div>
+
+                <hr class="ws-divider">
+                <div class="ws-section-title">B. To be Filled by the Driver · Optional</div>
+                <div class="ws-form-grid" style="margin-bottom:1rem;">
+                    @foreach([
+                        'time_departure_office' => '1. Time of departure from Office/Garage',
+                        'time_issued_office' => '2. Issue by Office from stock',
+                        'time_departure_from' => '3. Time of Departure from (per No. 4)',
+                        'time_arrival_office' => '4. Time of Arrival back to Office/Garage',
+                    ] as $field => $label)
+                        <div class="ws-field">
+                            <label for="{{ $field }}">{{ $label }}</label>
+                            <input id="{{ $field }}" name="{{ $field }}" type="time" class="ws-input" value="{{ old($field) }}">
+                        </div>
+                    @endforeach
+                    <div class="ws-field">
+                        <label for="approx_distance">5. Approximate distance Travelled (to and from), km</label>
+                        <input id="approx_distance" name="approx_distance" type="number" min="0" step="0.01" class="ws-input" value="{{ old('approx_distance') }}">
+                    </div>
+                </div>
+                <div class="ws-section-title">6. Gasoline issued, purchased and consumed</div>
+                <div class="ws-form-grid" style="margin-bottom:1rem;">
+                    @foreach([
+                        'gas_balance_a' => 'a. Balance in tank, liters',
+                        'gas_issued_b' => 'b. Issued by Office from Stock, liters',
+                        'gas_purchased_c' => 'c. Add-purchased during Trip, liters',
+                        'gas_used_d' => 'd. Deduct: Used during the trip, liters',
+                        'gas_ending_e' => 'e. Balance in Tank at the End of Trip, liters',
+                    ] as $field => $label)
+                        <div class="ws-field">
+                            <label for="{{ $field }}">{{ $label }}</label>
+                            <input id="{{ $field }}" name="{{ $field }}" type="number" min="0" step="0.01" class="ws-input" value="{{ old($field) }}">
+                        </div>
+                    @endforeach
+                </div>
+                <div class="ws-form-grid" style="margin-bottom:1rem;">
+                    @foreach([
+                        'gear_oil' => '7. Gear Oil Issued, liters',
+                        'lube_oil' => '8. Lubricants Oil Issued, liters',
+                        'grease' => '9. Grease Issued, liters',
+                        'speedo_begin' => '10. Speedometer at beginning, km',
+                        'speedo_end' => '10. Speedometer at end, km',
+                        'speedo_distance' => '10. Distance travelled, km',
+                    ] as $field => $label)
+                        <div class="ws-field">
+                            <label for="{{ $field }}">{{ $label }}</label>
+                            <input id="{{ $field }}" name="{{ $field }}" type="number" min="0" step="0.01" class="ws-input" value="{{ old($field) }}">
+                        </div>
+                    @endforeach
+                </div>
+                <div class="ws-field">
+                    <label for="trip_remarks">11. Remarks</label>
+                    <textarea id="trip_remarks" name="trip_remarks" class="ws-input" rows="2" maxlength="2000">{{ old('trip_remarks') }}</textarea>
                 </div>
             </div>{{-- end card body --}}
 
@@ -1215,6 +1272,7 @@ const fuelDriverDepartments = @json($driverDepartmentMap ?? []);
 const fuelCurrentUserDepartment = @json(auth()->user()->department);
 const fuelCurrentUserRole = @json(auth()->user()->currentRole());
 const fuelViewerMayEditHead = ['admin', 'fuel_staff'].includes(fuelCurrentUserRole);
+const tripDriverFields = @json(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS);
 let fuelHeadLockedForRequest = true;
 
 function configureFuelDepartmentHead(department, savedHead = null, locked = true) {
@@ -1279,6 +1337,7 @@ function resetModalToCreate() {
     document.getElementById('passenger_name').required = true;
     document.getElementById('destinations').required = true;
     document.getElementById('purpose').required = true;
+    tripDriverFields.forEach(field => { document.getElementById(field).value = ''; });
     setFuelStaffEditLocks(false);
 
     const driverSelect = document.getElementById('driver_select_field');
@@ -1532,6 +1591,11 @@ function openEditWsModal(slip) {
     document.getElementById('passenger_name').required = Boolean(passengerName);
     document.getElementById('destinations').required = Boolean(destinations);
     document.getElementById('purpose').required = Boolean(passengerName);
+    const tripDetails = JSON.parse(slip.tripDetails || slip.trip_details || '{}');
+    tripDriverFields.forEach(field => {
+        const value = tripDetails[field] ?? '';
+        document.getElementById(field).value = field.startsWith('time_') && value ? String(value).slice(0, 5) : value;
+    });
 
     const driverSelect = document.getElementById('driver_select_field');
     if (driverSelect) {

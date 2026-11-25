@@ -239,6 +239,8 @@ class WithdrawalSlipDeclinedResubmissionTest extends TestCase
             'unit' => 'LITERS',
             'particulars' => 'XCS',
             'purpose' => 'Official travel',
+            'passenger_name' => 'Authorized Passenger',
+            'destinations' => 'Municipal Hall',
             'user_id' => $driver->user_id,
             'dept_head_id' => $head->user_id,
             'created_by' => $driver->user_id,
@@ -261,6 +263,8 @@ class WithdrawalSlipDeclinedResubmissionTest extends TestCase
             'unit' => $slip->unit,
             'particulars' => $slip->particulars,
             'purpose' => $slip->purpose,
+            'passenger_name' => $slip->passenger_name,
+            'destinations' => $slip->destinations,
             'department_head_id' => $slip->dept_head_id,
             'resubmit_declined' => 1,
         ], $overrides);

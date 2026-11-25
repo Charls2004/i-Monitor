@@ -18,7 +18,6 @@ use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Validation\Rule;
 
 class WithdrawalSlipController extends FuelController
 {
@@ -280,6 +279,7 @@ class WithdrawalSlipController extends FuelController
             'driver_id'   => ['nullable', 'integer', 'exists:users,user_id'],
             'department_head_id' => ['nullable', 'integer', 'exists:users,user_id'],
             'requesting_department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
+            ...$this->driverSectionRules(),
         ]);
 
         $user = $request->user();
@@ -602,13 +602,14 @@ class WithdrawalSlipController extends FuelController
             'quantity'    => ['nullable', 'numeric', 'min:0.01'],
             'unit'        => ['nullable', 'in:LITERS'],
             'particulars' => ['nullable', 'in:XCS'],
-            'passenger_name' => [Rule::requiredIf($withdrawalSlip->passenger_name !== null), 'nullable', 'string', 'max:255'],
-            'destinations' => [Rule::requiredIf($withdrawalSlip->destinations !== null), 'nullable', 'string', 'max:2000'],
-            'purpose'     => [Rule::requiredIf($withdrawalSlip->passenger_name !== null), 'nullable', 'string', 'max:1000'],
+            'passenger_name' => ['required', 'string', 'max:255'],
+            'destinations' => ['required', 'string', 'max:2000'],
+            'purpose'     => ['required', 'string', 'max:1000'],
             'driver_id'   => ['nullable', 'integer', 'exists:users,user_id'],
             'department_head_id' => ['nullable', 'integer', 'exists:users,user_id'],
             'resubmit_declined' => ['sometimes', 'boolean'],
             'requesting_department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
+            ...$this->driverSectionRules(),
         ]);
 
         $requestedDeclinedResubmission = $request->boolean('resubmit_declined');
@@ -757,6 +758,22 @@ class WithdrawalSlipController extends FuelController
         }
 
         $this->ensureCanAccessWithdrawalSlip($request, $slip);
+    }
+
+    private function driverSectionRules(): array
+    {
+        $rules = [];
+        foreach (['time_departure_office', 'time_issued_office', 'time_departure_from', 'time_arrival_office'] as $field) {
+            $rules[$field] = ['nullable', 'date_format:H:i'];
+        }
+        foreach (['approx_distance', 'gas_balance_a', 'gas_issued_b', 'gas_purchased_c',
+            'gas_used_d', 'gas_ending_e', 'gear_oil', 'lube_oil', 'grease',
+            'speedo_begin', 'speedo_end', 'speedo_distance'] as $field) {
+            $rules[$field] = ['nullable', 'numeric', 'min:0'];
+        }
+        $rules['trip_remarks'] = ['nullable', 'string', 'max:2000'];
+
+        return $rules;
     }
 
     private function nextSlipNumber(): string

@@ -293,6 +293,34 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->assertNull($slip->quantity);
         $this->assertNull($slip->unit);
         $this->assertNull($slip->particulars);
+        $this->assertNull($slip->time_departure_office);
+        $this->assertNull($slip->gas_balance_a);
+    }
+
+    public function test_optional_driver_section_is_saved_and_printed(): void
+    {
+        $driver = $this->user('driver', 'Engineering');
+        $fuelStaff = $this->user('fuel_staff');
+        $this->user('department_head', 'Engineering');
+
+        $this->actingAs($driver)->post(route('fuel.withdrawal-slip.store'), $this->createPayload([
+            'driver_name' => $driver->name,
+            'time_departure_office' => '08:30',
+            'approx_distance' => '12.50',
+            'gas_balance_a' => '3.00',
+            'gas_issued_b' => '5.00',
+            'trip_remarks' => 'Road inspection completed',
+        ]))->assertRedirect(route('fuel.withdrawal-slip.index'));
+
+        $slip = FuelWithdrawalSlip::firstOrFail();
+        $this->assertSame('08:30', $slip->time_departure_office);
+        $this->assertSame('Road inspection completed', $slip->trip_remarks);
+        $this->actingAs($fuelStaff)->get(route('fuel.withdrawal-slip.print', $slip))
+            ->assertOk()
+            ->assertSee('8:30')
+            ->assertSee('12.50')
+            ->assertSee('8.00')
+            ->assertSee('Road inspection completed');
     }
 
     public function test_department_without_an_eligible_head_routes_to_admin_fallback(): void
@@ -338,6 +366,8 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             'unit' => 'LITERS',
             'particulars' => 'XCS',
             'purpose' => 'Official travel',
+            'passenger_name' => 'Authorized Passenger',
+            'destinations' => 'Municipal Hall',
             'user_id' => $driver->user_id,
             'dept_head_id' => $head->user_id,
             'created_by' => $creator?->user_id,
@@ -361,6 +391,8 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             'unit' => $slip->unit,
             'particulars' => $slip->particulars,
             'purpose' => $slip->purpose,
+            'passenger_name' => $slip->passenger_name,
+            'destinations' => $slip->destinations,
             'department_head_id' => $slip->dept_head_id,
         ], $overrides);
     }

@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class FuelWithdrawalSlip extends Model
 {
+    public const DRIVER_SECTION_FIELDS = [
+        'time_departure_office', 'time_issued_office', 'time_departure_from',
+        'time_arrival_office', 'approx_distance', 'gas_balance_a', 'gas_issued_b',
+        'gas_purchased_c', 'gas_used_d', 'gas_ending_e', 'gear_oil', 'lube_oil',
+        'grease', 'speedo_begin', 'speedo_end', 'speedo_distance', 'trip_remarks',
+    ];
+
     protected $primaryKey = 'fuel_withdrawal_slip_id';
 
     protected $fillable = [
@@ -17,6 +24,23 @@ class FuelWithdrawalSlip extends Model
         'plate_number',
         'passenger_name',
         'destinations',
+        'time_departure_office',
+        'time_issued_office',
+        'time_departure_from',
+        'time_arrival_office',
+        'approx_distance',
+        'gas_balance_a',
+        'gas_issued_b',
+        'gas_purchased_c',
+        'gas_used_d',
+        'gas_ending_e',
+        'gear_oil',
+        'lube_oil',
+        'grease',
+        'speedo_begin',
+        'speedo_end',
+        'speedo_distance',
+        'trip_remarks',
         'approved_by',
         'issued_by',
         'quantity',
@@ -46,6 +70,18 @@ class FuelWithdrawalSlip extends Model
         return [
             'date' => 'date',
             'quantity' => 'decimal:2',
+            'approx_distance' => 'decimal:2',
+            'gas_balance_a' => 'decimal:2',
+            'gas_issued_b' => 'decimal:2',
+            'gas_purchased_c' => 'decimal:2',
+            'gas_used_d' => 'decimal:2',
+            'gas_ending_e' => 'decimal:2',
+            'gear_oil' => 'decimal:2',
+            'lube_oil' => 'decimal:2',
+            'grease' => 'decimal:2',
+            'speedo_begin' => 'decimal:2',
+            'speedo_end' => 'decimal:2',
+            'speedo_distance' => 'decimal:2',
             'is_archived' => 'boolean',
             'dept_head_approved_at' => 'datetime',
             'declined_at' => 'datetime',

@@ -1,3 +1,8 @@
+@php
+    $tripTime = fn ($value) => $value ? \Carbon\Carbon::parse($value)->format('g:i') : '';
+    $tripMeridiem = fn ($value) => $value ? (\Carbon\Carbon::parse($value)->format('a') === 'am' ? 'a.m.' : 'p.m.') : 'a.m./p.m.';
+    $gasTotal = collect([$slip->gas_balance_a, $slip->gas_issued_b, $slip->gas_purchased_c]);
+@endphp
 <section class="trip-ticket" aria-label="Driver's Trip Ticket">
     <header class="trip-ticket__header">
         <img
@@ -53,73 +58,73 @@
         <div class="trip-ticket__row">
             <span class="trip-ticket__number">1.</span>
             <span>Time of departure from Office/Garage</span>
-            <span class="trip-ticket__line"></span><span class="trip-ticket__unit">a.m./p.m.</span>
+            <span class="trip-ticket__line trip-ticket__line--value">{{ $tripTime($slip->time_departure_office) }}</span><span class="trip-ticket__unit">{{ $tripMeridiem($slip->time_departure_office) }}</span>
         </div>
         <div class="trip-ticket__row">
             <span class="trip-ticket__number">2.</span>
             <span>Issue by Office from stock</span>
-            <span class="trip-ticket__line"></span><span class="trip-ticket__unit">a.m./p.m.</span>
+            <span class="trip-ticket__line trip-ticket__line--value">{{ $tripTime($slip->time_issued_office) }}</span><span class="trip-ticket__unit">{{ $tripMeridiem($slip->time_issued_office) }}</span>
         </div>
         <div class="trip-ticket__row">
             <span class="trip-ticket__number">3.</span>
             <span>Time of Departure from (per No. 4)</span>
-            <span class="trip-ticket__line"></span><span class="trip-ticket__unit">a.m./p.m.</span>
+            <span class="trip-ticket__line trip-ticket__line--value">{{ $tripTime($slip->time_departure_from) }}</span><span class="trip-ticket__unit">{{ $tripMeridiem($slip->time_departure_from) }}</span>
         </div>
         <div class="trip-ticket__row">
             <span class="trip-ticket__number">4.</span>
             <span>Time of Arrival back to Office/Garage</span>
-            <span class="trip-ticket__line"></span><span class="trip-ticket__unit">a.m./p.m.</span>
+            <span class="trip-ticket__line trip-ticket__line--value">{{ $tripTime($slip->time_arrival_office) }}</span><span class="trip-ticket__unit">{{ $tripMeridiem($slip->time_arrival_office) }}</span>
         </div>
         <div class="trip-ticket__row">
             <span class="trip-ticket__number">5.</span>
             <span>Approximate distance Travelled (to and from)</span>
-            <span class="trip-ticket__line"></span><span class="trip-ticket__unit">km</span>
+            <span class="trip-ticket__line trip-ticket__line--value">{{ $slip->approx_distance }}</span><span class="trip-ticket__unit">km</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--label">
             <span class="trip-ticket__number">6.</span>
             <span>Gasoline issued, purchased and consumed:</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--sub">
-            <span>a.</span><span>Balance in tank</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">liters</span>
+            <span>a.</span><span>Balance in tank</span><span class="trip-ticket__line trip-ticket__line--value">{{ $slip->gas_balance_a }}</span><span class="trip-ticket__unit">liters</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--sub">
-            <span>b.</span><span>Issued by Office from Stock</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">liters</span>
+            <span>b.</span><span>Issued by Office from Stock</span><span class="trip-ticket__line trip-ticket__line--value">{{ $slip->gas_issued_b }}</span><span class="trip-ticket__unit">liters</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--sub">
-            <span>c.</span><span>Add-purchased during Trip</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">liters</span>
+            <span>c.</span><span>Add-purchased during Trip</span><span class="trip-ticket__line trip-ticket__line--value">{{ $slip->gas_purchased_c }}</span><span class="trip-ticket__unit">liters</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--sub trip-ticket__row--total">
-            <span></span><span>TOTAL</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">liters</span>
+            <span></span><span>TOTAL</span><span class="trip-ticket__line trip-ticket__line--value">{{ $gasTotal->contains(fn ($value) => $value !== null) ? number_format($gasTotal->sum(), 2) : '' }}</span><span class="trip-ticket__unit">liters</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--sub">
-            <span>d.</span><span>Deduct: Used during the trip (to and from)</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">liters</span>
+            <span>d.</span><span>Deduct: Used during the trip (to and from)</span><span class="trip-ticket__line trip-ticket__line--value">{{ $slip->gas_used_d }}</span><span class="trip-ticket__unit">liters</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--sub">
-            <span>e.</span><span>Balance in Tank at the End of Trip</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">liters</span>
+            <span>e.</span><span>Balance in Tank at the End of Trip</span><span class="trip-ticket__line trip-ticket__line--value">{{ $slip->gas_ending_e }}</span><span class="trip-ticket__unit">liters</span>
         </div>
         <div class="trip-ticket__row">
-            <span class="trip-ticket__number">7.</span><span>Gear Oil Issued</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">liters</span>
+            <span class="trip-ticket__number">7.</span><span>Gear Oil Issued</span><span class="trip-ticket__line trip-ticket__line--value">{{ $slip->gear_oil }}</span><span class="trip-ticket__unit">liters</span>
         </div>
         <div class="trip-ticket__row">
-            <span class="trip-ticket__number">8.</span><span>Lubricants Oil Issued</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">liters</span>
+            <span class="trip-ticket__number">8.</span><span>Lubricants Oil Issued</span><span class="trip-ticket__line trip-ticket__line--value">{{ $slip->lube_oil }}</span><span class="trip-ticket__unit">liters</span>
         </div>
         <div class="trip-ticket__row">
-            <span class="trip-ticket__number">9.</span><span>Grease Issued</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">liters</span>
+            <span class="trip-ticket__number">9.</span><span>Grease Issued</span><span class="trip-ticket__line trip-ticket__line--value">{{ $slip->grease }}</span><span class="trip-ticket__unit">liters</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--label">
             <span class="trip-ticket__number">10.</span><span>Speedometer readings, if any:</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--reading">
-            <span>At beginning of trip</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">miles/kms</span>
+            <span>At beginning of trip</span><span class="trip-ticket__line trip-ticket__line--value">{{ $slip->speedo_begin }}</span><span class="trip-ticket__unit">miles/kms</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--reading">
-            <span>At end of trip</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">miles/kms</span>
+            <span>At end of trip</span><span class="trip-ticket__line trip-ticket__line--value">{{ $slip->speedo_end }}</span><span class="trip-ticket__unit">miles/kms</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--reading">
-            <span>Distance travelled (per 5 above)</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">miles/kms</span>
+            <span>Distance travelled (per 5 above)</span><span class="trip-ticket__line trip-ticket__line--value">{{ $slip->speedo_distance }}</span><span class="trip-ticket__unit">miles/kms</span>
         </div>
         <div class="trip-ticket__row">
-            <span class="trip-ticket__number">11.</span><span>Remarks:</span><span class="trip-ticket__line"></span>
+            <span class="trip-ticket__number">11.</span><span>Remarks:</span><span class="trip-ticket__line trip-ticket__line--value">{{ $slip->trip_remarks }}</span>
         </div>
     </div>
 
