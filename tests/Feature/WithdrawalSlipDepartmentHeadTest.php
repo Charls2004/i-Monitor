@@ -278,6 +278,10 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
     {
         $driver = $this->user('driver', 'Engineering');
         $this->user('department_head', 'Engineering');
+        $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertDontSee('name="slip_number"', false)
+            ->assertDontSee('id="slipNoDisplay"', false);
         $payload = array_diff_key($this->createPayload(['driver_name' => $driver->name]), array_flip([
             'charged_to', 'quantity', 'unit', 'particulars',
         ]));
@@ -290,6 +294,7 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             ->assertRedirect(route('fuel.withdrawal-slip.index'));
 
         $slip = FuelWithdrawalSlip::firstOrFail();
+        $this->assertNotNull($slip->slip_number);
         $this->assertSame('Authorized Passenger', $slip->passenger_name);
         $this->assertSame('Municipal Hall', $slip->destinations);
         $this->assertNull($slip->quantity);

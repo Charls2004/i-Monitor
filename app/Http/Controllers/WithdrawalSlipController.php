@@ -103,9 +103,6 @@ class WithdrawalSlipController extends FuelController
                 ->values();
         }
 
-        // A real slip number is assigned atomically only after submission.
-        $nextSlipNumber = 'Generated on submit';
-
         // Dropdown options
         $savedChargedTo = FuelWithdrawalSlip::whereNotNull('charged_to')
             ->distinct()->pluck('charged_to')->filter()->unique()->values()->toArray();
@@ -239,7 +236,6 @@ class WithdrawalSlipController extends FuelController
 
         return view('fuel.withdrawal-slip.index', [
             'managedAssets'       => $managedAssets,
-            'nextSlipNumber'      => $nextSlipNumber,
             'chargedToOptions'    => $chargedToOptions,
             'driverOptions'       => $driverOptions,
             'recentSlips'         => $recentSlips,

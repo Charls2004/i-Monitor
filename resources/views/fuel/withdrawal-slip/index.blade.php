@@ -481,11 +481,12 @@
 }
 .ws-vehicle-group__title {
     display: block;
-    padding: 0.45rem 0.65rem 0.25rem;
-    color: #475569;
+    padding: 0.5rem 0.65rem;
+    color: #1e3a5f;
     font-size: 0.72rem;
     font-weight: 700;
-    background: #f8fafc;
+    background: #d3e1f2;
+    border-top: 1px solid #b7cbe4;
 }
 .ws-dropdown-item {
     width: 100%;
@@ -1016,10 +1017,6 @@
                 <div style="font-size:0.68rem;color:rgba(255,255,255,0.78);font-weight:500;letter-spacing:0.04em;margin-bottom:2px;">Republic of the Philippines · Province of Davao del Norte · Municipality of Carmen</div>
                 <h3 id="wsModalHeaderTitle">OFFICE OF THE MAYOR – New Driver's Trip Ticket</h3>
             </div>
-            <div class="ws-slip-no-badge">
-                <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
-                Req. Reference #<span id="slipNoDisplay">{{ $nextSlipNumber }}</span>
-            </div>
             <button type="button" class="ws-modal-close" id="closeWsModalBtn" title="Close" aria-label="Close"><x-icon name="close" size="heading" /></button>
         </div>
 
@@ -1028,17 +1025,9 @@
             <input type="hidden" name="_method" id="wsFormMethod" value="POST">
             <input type="hidden" name="resubmit_declined" id="resubmit_declined" value="0">
             <div class="ws-card__body">
-                {{-- ===== SLIP META ===== --}}
                 <div class="ws-section-title">A. To be filled by the administrative Official Authorizing Official Travel · Required</div>
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
-                    <div class="ws-field">
-                        <label for="slip_number">Request Reference No.</label>
-                        <input id="slip_number" type="text" name="slip_number" class="ws-input"
-                            value="{{ $nextSlipNumber }}" readonly
-                            style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;"
-                            oninput="document.getElementById('slipNoDisplay').textContent = this.value || '—'">
-                    </div>
-                    <div class="ws-field">
+                    <div class="ws-field" style="grid-column:1/-1;">
                         <label for="date">Date</label>
                         <input id="date" type="date" name="date" class="ws-input"
                             value="{{ old('date', $today) }}" required>
@@ -1341,8 +1330,6 @@ function resetModalToCreate() {
     document.getElementById('resubmit_declined').value = '0';
     document.getElementById('wsModalHeaderTitle').textContent = "OFFICE OF THE MAYOR – New Driver's Trip Ticket";
 
-    document.getElementById('slip_number').value = "{{ $nextSlipNumber }}";
-    document.getElementById('slipNoDisplay').textContent = "{{ $nextSlipNumber }}";
     document.getElementById('date').value = "{{ $today }}";
     document.getElementById('passenger_name').value = '';
     document.getElementById('destinations').value = '';
@@ -1611,8 +1598,6 @@ function openEditWsModal(slip) {
     document.getElementById('resubmit_declined').value = isDeclined ? '1' : '0';
     document.getElementById('wsModalHeaderTitle').textContent = "OFFICE OF THE MAYOR – Edit Driver's Trip Ticket #" + (slipNumber || slipId);
 
-    document.getElementById('slip_number').value = slipNumber;
-    document.getElementById('slipNoDisplay').textContent = slipNumber || '—';
     document.getElementById('date').value = dateVal;
     setFuelStaffEditLocks(true);
     document.getElementById('passenger_name').value = passengerName;
