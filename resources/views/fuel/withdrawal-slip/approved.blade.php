@@ -88,6 +88,7 @@
 }
 .ws-slip-table {
     width: 100%;
+    min-width: 1180px;
     border-collapse: collapse;
     font-size: 0.875rem;
 }
@@ -106,10 +107,17 @@
     white-space: nowrap;
 }
 .ws-slip-table td {
-    padding: 0.75rem 1rem;
+    padding: 0.75rem 0.65rem;
     border-bottom: 1px solid #f3f4f6;
     color: #374151;
     vertical-align: middle;
+    white-space: nowrap;
+}
+.ws-slip-table td:nth-child(5),
+.ws-slip-table td:nth-child(6),
+.ws-slip-table td:nth-child(7) {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .ws-slip-table tbody tr:last-child td {
     border-bottom: none;
@@ -130,6 +138,7 @@
     font-size: 0.75rem;
     font-weight: 700;
     padding: 0.2rem 0.65rem;
+    white-space: nowrap;
 }
 
 .ws-slip-row--used {
@@ -634,9 +643,9 @@
                     <td data-label="Date">{{ $slip->date ? $slip->date->format('m/d/Y') : '—' }}</td>
                     <td data-label="Driver / Operator">{{ $slip->driver_name ?? '—' }}</td>
                     <td data-label="Plate / Body No.">{{ $slip->plate_number ?? '—' }}</td>
-                    <td data-label="Passenger">{{ $slip->passenger_name ?: '—' }}</td>
-                    <td data-label="Places">{{ $slip->destinations ?: '—' }}</td>
-                    <td data-label="Purpose">{{ $slip->purpose ?: '—' }}</td>
+                    <td data-label="Passenger" title="{{ $slip->passenger_name }}">{{ $slip->passenger_name ?: '—' }}</td>
+                    <td data-label="Places" title="{{ $slip->destinations }}">{{ $slip->destinations ?: '—' }}</td>
+                    <td data-label="Purpose" title="{{ $slip->purpose }}">{{ $slip->purpose ?: '—' }}</td>
                     <td data-label="Status">
                         @if($slip->isPending())
                             <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#fef3c7;color:#92400e;font-size:0.75rem;font-weight:600;border-radius:999px;">Pending</span>
