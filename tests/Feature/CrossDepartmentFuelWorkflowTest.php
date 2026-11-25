@@ -90,11 +90,26 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $slip = FuelWithdrawalSlip::create($this->slipAttributes($driver, [
             'plate_number' => $vehicle->plate_number,
             'status' => 'pending_staff',
+            'gas_balance_a' => 3.5,
+            'gas_purchased_c' => 2,
         ]));
 
         $this->actingAs($staff)
             ->patch(route('fuel.withdrawal-slip.approve', $slip))
-            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+            ->assertRedirect(route('fuel.records.create', ['ws_id' => $slip->getKey()]));
+
+        $this->actingAs($staff)
+            ->get(route('fuel.records.create', ['ws_id' => $slip->getKey()]))
+            ->assertOk()
+            ->assertViewHas('wsPrefill', fn (array $prefill) =>
+                $prefill['driver_name'] === $driver->name
+                && $prefill['plate_number'] === $vehicle->plate_number
+                && $prefill['slip_number'] === $slip->slip_number
+                && $prefill['gas_balance_a'] === '3.50'
+                && $prefill['gas_purchased_c'] === '2.00'
+            )
+            ->assertSee('name="withdrawal_slip[driver_name]" value="'.$driver->name.'"', false)
+            ->assertSee('name="withdrawal_slip[plate_number]" value="'.$vehicle->plate_number.'"', false);
 
         $this->assertDatabaseHas('fuel_staff_assets', [
             'user_id' => $staff->user_id,
@@ -116,7 +131,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
 
         $this->actingAs($admin)
             ->patch(route('fuel.withdrawal-slip.approve', $slip))
-            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+            ->assertRedirect(route('fuel.records.create', ['ws_id' => $slip->getKey()]));
 
         $this->assertSame('approved', $slip->fresh()->status);
         $this->assertDatabaseHas('activity_logs', [

@@ -199,6 +199,9 @@ class FuelRecordController extends FuelController
                 'particulars' => $sourceSlip->particulars,
                 'approved_by' => $sourceSlip->approved_by,
             ];
+            foreach (FuelWithdrawalSlip::DRIVER_SECTION_FIELDS as $field) {
+                $wsPrefill[$field] = $sourceSlip->$field;
+            }
         }
 
         $prefillVehicleId = null;

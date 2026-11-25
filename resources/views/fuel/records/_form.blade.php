@@ -196,20 +196,20 @@
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Estimated balance in tank (L)</label>
                     <div class="maint-field__box">
-                        <input type="number" id="gas_a" name="trip_ticket[gas_balance_a]" value="{{ old('trip_ticket.gas_balance_a', $record->tripTicket?->gas_balance_a) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
+                        <input type="number" id="gas_a" name="trip_ticket[gas_balance_a]" value="{{ old('trip_ticket.gas_balance_a', $record->tripTicket?->gas_balance_a ?? ($wsPrefill['gas_balance_a'] ?? '')) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
                     </div>
                 </div>
 
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Issued by office from stock (L)</label>
                     <div class="maint-field__box {{ $lockClass }}">
-                        <input type="number" id="gas_b" name="trip_ticket[gas_issued_b]" value="{{ old('trip_ticket.gas_issued_b', $record->tripTicket?->gas_issued_b ?? ($wsPrefill['quantity'] ?? '')) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00" {{ $lockAttr }}>
+                        <input type="number" id="gas_b" name="trip_ticket[gas_issued_b]" value="{{ old('trip_ticket.gas_issued_b', $record->tripTicket?->gas_issued_b ?? ($wsPrefill['gas_issued_b'] ?? ($wsPrefill['quantity'] ?? ''))) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00" {{ $lockAttr }}>
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Add-Purchased during trip (L) <span class="text-gray-400 font-normal text-xs">(optional)</span></label>
                     <div class="maint-field__box">
-                        <input type="number" id="gas_c" name="trip_ticket[gas_purchased_c]" value="{{ old('trip_ticket.gas_purchased_c', $record->tripTicket?->gas_purchased_c) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
+                        <input type="number" id="gas_c" name="trip_ticket[gas_purchased_c]" value="{{ old('trip_ticket.gas_purchased_c', $record->tripTicket?->gas_purchased_c ?? ($wsPrefill['gas_purchased_c'] ?? '')) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
                     </div>
                 </div>
                 <div class="maint-field mb-0">
@@ -222,7 +222,7 @@
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Deduct: Used during the trip (to and from) (L)</label>
                     <div class="maint-field__box">
-                        <input type="number" id="gas_d" name="trip_ticket[gas_used_d]" value="{{ old('trip_ticket.gas_used_d', $record->tripTicket?->gas_used_d) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
+                        <input type="number" id="gas_d" name="trip_ticket[gas_used_d]" value="{{ old('trip_ticket.gas_used_d', $record->tripTicket?->gas_used_d ?? ($wsPrefill['gas_used_d'] ?? '')) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
                     </div>
                     <div id="gas_warning" class="text-xs text-red-500 hidden mt-1 font-medium">⚠ Used exceeds total!</div>
                 </div>

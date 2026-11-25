@@ -483,8 +483,8 @@ class WithdrawalSlipController extends FuelController
         $slipNumber = $withdrawalSlip->slip_number ?? $withdrawalSlip->fuel_withdrawal_slip_id;
         $this->logFuelActivity('withdrawal_slip_approve', "Approved withdrawal slip #{$slipNumber}");
 
-        return redirect()->route('fuel.withdrawal-slip.index')
-            ->with('success', "Withdrawal slip #{$slipNumber} has been approved.");
+        return redirect()->route('fuel.records.create', ['ws_id' => $withdrawalSlip->getKey()])
+            ->with('success', "Trip ticket #{$slipNumber} approved. Complete the fuel record using the saved ticket details.");
     }
 
     /**
