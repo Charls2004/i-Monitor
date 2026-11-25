@@ -26,6 +26,8 @@ class RequestEditedNotificationService
         'charged_to' => 'Charged to',
         'driver_name' => 'Driver',
         'plate_number' => 'Vehicle',
+        'passenger_name' => 'Authorized passenger',
+        'destinations' => 'Places to visit',
         'approved_by' => 'Approved by',
         'quantity' => 'Quantity',
         'unit' => 'Unit',

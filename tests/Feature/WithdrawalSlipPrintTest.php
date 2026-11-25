@@ -22,7 +22,7 @@ class WithdrawalSlipPrintTest extends TestCase
             'is_active' => true,
         ]);
         $slip = $this->slip($driver);
-        $slip->update(['dept_head_id' => $head->user_id]);
+        $slip->update(['dept_head_id' => $head->user_id, 'passenger_name' => 'Ana Passenger', 'destinations' => 'Municipal Hall']);
 
         $response = $this->actingAs($fuelStaff)->get(route('fuel.withdrawal-slip.print', $slip));
 
@@ -32,7 +32,10 @@ class WithdrawalSlipPrintTest extends TestCase
         $response->assertSee('MUNICIPALITY OF CARMEN');
         $response->assertSee('Juan Dela Cruz');
         $response->assertSee('ABC-1234');
-        $response->assertSee('FUEL STAFF APPROVER');
+        $response->assertSee('Ana Passenger');
+        $response->assertSee('Municipal Hall');
+        $response->assertDontSee('WITHDRAWAL SLIP');
+        $response->assertDontSee('0123');
         $response->assertSee('OFFICIAL FIELD INSPECTION');
         $response->assertSee('MARIA DEPARTMENT HEAD');
         $response->assertSee(asset('images/main-report.png'), false);
@@ -58,7 +61,7 @@ class WithdrawalSlipPrintTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_legacy_slip_recovers_fuel_staff_approver_from_activity_log(): void
+    public function test_legacy_slip_with_missing_approver_still_prints(): void
     {
         $fuelStaff = User::factory()->create([
             'role' => 'fuel_staff',
@@ -77,10 +80,10 @@ class WithdrawalSlipPrintTest extends TestCase
         $this->actingAs($fuelStaff)
             ->get(route('fuel.withdrawal-slip.print', $slip))
             ->assertOk()
-            ->assertSee('ACTUAL FUEL STAFF');
+            ->assertSee("DRIVER'S TRIP TICKET", false);
     }
 
-    public function test_admin_final_approval_prints_the_default_active_fuel_staff_name(): void
+    public function test_admin_final_approval_still_prints_trip_ticket(): void
     {
         $admin = User::factory()->create([
             'role' => 'admin',
@@ -105,7 +108,7 @@ class WithdrawalSlipPrintTest extends TestCase
         $this->actingAs($admin)
             ->get(route('fuel.withdrawal-slip.print', $slip))
             ->assertOk()
-            ->assertSee(strtoupper($fuelStaff->name))
+            ->assertSee("DRIVER'S TRIP TICKET", false)
             ->assertDontSee(strtoupper($admin->name));
     }
 

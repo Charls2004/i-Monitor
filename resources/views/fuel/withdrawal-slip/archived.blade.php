@@ -633,9 +633,9 @@
                     <th>Date</th>
                     <th>Driver / Operator</th>
                     <th>Plate / Body No.</th>
-                    <th>Qty</th>
-                    <th>Unit</th>
-                    <th>Particulars</th>
+                    <th>Passenger</th>
+                    <th>Places</th>
+                    <th>Purpose</th>
                     <th>Status</th>
                     <th style="text-align:right;">Actions</th>
                 </tr>

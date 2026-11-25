@@ -75,7 +75,10 @@ class FuelWorkflowNotificationService
             'home_department' => $slip->homeDepartment?->name,
             'requesting_department' => $slip->requestingDepartment?->name,
             'vehicle' => $slip->plate_number,
-            'quantity' => trim(number_format((float) $slip->quantity, 2)).' '.$slip->unit,
+            'passenger_name' => $slip->passenger_name,
+            'destinations' => $slip->destinations,
+            'purpose' => $slip->purpose,
+            'quantity' => $slip->quantity !== null ? trim(number_format((float) $slip->quantity, 2)).' '.$slip->unit : null,
             'charged_to' => $slip->charged_to,
             'status' => $slip->status,
         ];

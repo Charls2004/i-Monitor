@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 
 class WithdrawalSlipController extends FuelController
 {
@@ -256,11 +257,6 @@ class WithdrawalSlipController extends FuelController
      */
     public function store(Request $request)
     {
-        $request->merge([
-            'charged_to' => 'M.O',
-            'particulars' => 'XCS',
-        ]);
-
         // Drivers may only submit requests for their own department. Replace
         // the client value so a modified form cannot route to another one.
         if ($request->user()->hasAnyRole(['driver', 'department_head'])) {
@@ -271,14 +267,16 @@ class WithdrawalSlipController extends FuelController
 
         $validated = $request->validate([
             'date'        => ['required', 'date'],
-            'charged_to'  => ['required', 'string', 'max:255'],
+            'charged_to'  => ['nullable', 'string', 'max:255'],
             'driver_name' => ['required', 'string', 'max:255'],
             'plate_number'=> ['required', 'string', 'max:255'],
             'approved_by' => ['nullable', 'string', 'max:255'],
-            'quantity'    => ['required', 'numeric', 'min:0.01'],
-            'unit'        => ['required', 'in:LITERS'],
-            'particulars' => ['required', 'in:XCS'],
-            'purpose'     => ['nullable', 'string', 'max:1000'],
+            'quantity'    => ['nullable', 'numeric', 'min:0.01'],
+            'unit'        => ['nullable', 'in:LITERS'],
+            'particulars' => ['nullable', 'in:XCS'],
+            'passenger_name' => ['required', 'string', 'max:255'],
+            'destinations' => ['required', 'string', 'max:2000'],
+            'purpose'     => ['required', 'string', 'max:1000'],
             'driver_id'   => ['nullable', 'integer', 'exists:users,user_id'],
             'department_head_id' => ['nullable', 'integer', 'exists:users,user_id'],
             'requesting_department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
@@ -584,8 +582,8 @@ class WithdrawalSlipController extends FuelController
         // These values are system-controlled for every role.
         $request->merge([
             'slip_number' => $withdrawalSlip->slip_number,
-            'charged_to' => 'M.O',
-            'particulars' => 'XCS',
+            'charged_to' => $withdrawalSlip->charged_to,
+            'particulars' => $withdrawalSlip->particulars,
         ]);
 
         if ($request->user()->hasRole('driver')) {
@@ -597,14 +595,16 @@ class WithdrawalSlipController extends FuelController
         $validated = $request->validate([
             'slip_number' => ['nullable', 'string', 'max:50'],
             'date'        => ['required', 'date'],
-            'charged_to'  => ['required', 'string', 'max:255'],
+            'charged_to'  => ['nullable', 'string', 'max:255'],
             'driver_name' => ['required', 'string', 'max:255'],
             'plate_number'=> ['required', 'string', 'max:255'],
             'approved_by' => ['nullable', 'string', 'max:255'],
-            'quantity'    => ['required', 'numeric', 'min:0.01'],
-            'unit'        => ['required', 'in:LITERS'],
-            'particulars' => ['required', 'in:XCS'],
-            'purpose'     => ['nullable', 'string', 'max:1000'],
+            'quantity'    => ['nullable', 'numeric', 'min:0.01'],
+            'unit'        => ['nullable', 'in:LITERS'],
+            'particulars' => ['nullable', 'in:XCS'],
+            'passenger_name' => [Rule::requiredIf($withdrawalSlip->passenger_name !== null), 'nullable', 'string', 'max:255'],
+            'destinations' => [Rule::requiredIf($withdrawalSlip->destinations !== null), 'nullable', 'string', 'max:2000'],
+            'purpose'     => [Rule::requiredIf($withdrawalSlip->passenger_name !== null), 'nullable', 'string', 'max:1000'],
             'driver_id'   => ['nullable', 'integer', 'exists:users,user_id'],
             'department_head_id' => ['nullable', 'integer', 'exists:users,user_id'],
             'resubmit_declined' => ['sometimes', 'boolean'],
@@ -880,15 +880,6 @@ class WithdrawalSlipController extends FuelController
             'creator',
             'createdBy',
         ]);
-
-        // The withdrawal slip signature belongs to Fuel Staff even when an
-        // Administrator performs the final workflow action as a fallback.
-        if ($withdrawalSlip->isApproved()) {
-            $withdrawalSlip->setAttribute(
-                'approved_by',
-                $this->fuelStaffApproverName($withdrawalSlip) ?: ''
-            );
-        }
 
         $notedByName = $this->notedDepartmentHeadName($withdrawalSlip);
 

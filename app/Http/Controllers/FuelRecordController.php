@@ -607,16 +607,21 @@ class FuelRecordController extends FuelController
         $tripData = array_merge($request->input('trip_ticket', []), [
             'driver_name' => $slip->driver_name,
             'plate_number' => $slip->plate_number,
-            'gas_issued_b' => $slip->quantity,
+            'gas_issued_b' => $slip->quantity ?? $request->input('trip_ticket.gas_issued_b'),
         ]);
 
         $authoritative = [
             'source_withdrawal_slip_id' => $slip->getKey(),
             'withdrawal_slip' => $slipData,
             'trip_ticket' => $tripData,
-            'liters' => $slip->quantity,
             'transaction_date' => $slip->date?->format('Y-m-d'),
         ];
+
+        // Trip tickets do not request fuel. Fuel Staff enters actual liters
+        // when the linked fuel record is created; legacy slips retain theirs.
+        if ($slip->quantity !== null) {
+            $authoritative['liters'] = $slip->quantity;
+        }
 
         if ($includeVehicle) {
             $managedVehicles = $request->user()->hasRole('admin')

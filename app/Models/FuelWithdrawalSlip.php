@@ -15,6 +15,8 @@ class FuelWithdrawalSlip extends Model
         'charged_to',
         'driver_name',
         'plate_number',
+        'passenger_name',
+        'destinations',
         'approved_by',
         'issued_by',
         'quantity',

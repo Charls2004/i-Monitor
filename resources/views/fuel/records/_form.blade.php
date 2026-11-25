@@ -110,8 +110,8 @@
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Quantity (Liters) <span class="text-red-500">*</span></label>
-                    <div class="maint-field__box {{ $lockClass }}">
-                        <input type="number" id="ws_quantity" name="withdrawal_slip[quantity]" value="{{ $wsVal('quantity', $record->liters) }}" step="0.01" min="0" oninput="checkLiters(); updateWords()" {{ $lockAttr }}>
+                    <div class="maint-field__box {{ $isWsLocked && $wsVal('quantity') !== null ? $lockClass : '' }}">
+                        <input type="number" id="ws_quantity" name="withdrawal_slip[quantity]" value="{{ $wsVal('quantity', $record->liters) }}" step="0.01" min="0" oninput="checkLiters(); updateWords()" {{ $isWsLocked && $wsVal('quantity') !== null ? $lockAttr : '' }}>
                     </div>
                     <div id="ws_warning" class="text-xs text-amber-600 hidden mt-1 font-medium">⚠ Quantity differs from Fuel Summary liters.</div>
                     <p id="ws_quantity_words" class="maint-field__hint text-blue-700 font-medium"></p>

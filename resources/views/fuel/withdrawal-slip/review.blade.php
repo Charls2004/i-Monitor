@@ -251,10 +251,6 @@
                 <div class="review-field__label">Date</div>
                 <div class="review-field__value">{{ $slip->date ? $slip->date->format('F d, Y') : '&mdash;' }}</div>
             </div>
-            <div class="review-field">
-                <div class="review-field__label">Charged To</div>
-                <div class="review-field__value review-field__value--large">{{ $slip->charged_to ?? '&mdash;' }}</div>
-            </div>
 
             <div class="review-section-label">Driver Information</div>
 
@@ -267,28 +263,14 @@
                 <div class="review-field__value">{{ $slip->plate_number ?? '&mdash;' }}</div>
             </div>
 
-            <div class="review-section-label">Fuel Request</div>
+            <div class="review-section-label">Official Travel</div>
             <div class="review-field" style="grid-column:1/-1">
                 <div class="review-field__label">Department Routing</div>
-                <div class="review-field__value">Driver from: {{ $slip->homeDepartment?->name ?? 'Unresolved' }} | Requested by: {{ $slip->requestingDepartment?->name ?? 'Admin fallback' }} | Charged to: {{ $slip->charged_to ?? 'M.O' }}</div>
+                <div class="review-field__value">Driver from: {{ $slip->homeDepartment?->name ?? 'Unresolved' }} | Requested by: {{ $slip->requestingDepartment?->name ?? 'Admin fallback' }}</div>
             </div>
 
-            <table class="review-qty-table">
-                <thead>
-                    <tr>
-                        <th>Quantity</th>
-                        <th>Unit</th>
-                        <th>Particulars</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>{{ $slip->quantity ? number_format((float)$slip->quantity, 2) : '&mdash;' }}</td>
-                        <td>{{ strtoupper($slip->unit ?? 'LITERS') }}</td>
-                        <td>{{ strtoupper($slip->particulars ?? 'XCS') }}</td>
-                    </tr>
-                </tbody>
-            </table>
+            <div class="review-field"><div class="review-field__label">Authorized Passenger</div><div class="review-field__value">{{ $slip->passenger_name ?: '—' }}</div></div>
+            <div class="review-field"><div class="review-field__label">Places to Visit</div><div class="review-field__value">{{ $slip->destinations ?: '—' }}</div></div>
 
             <div class="review-field" style="margin-top: 1rem;">
                 <div class="review-field__label" style="width: auto; padding-right: 1rem;">Purpose / Reason</div>

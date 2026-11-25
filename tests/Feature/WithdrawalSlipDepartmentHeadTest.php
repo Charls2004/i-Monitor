@@ -272,6 +272,29 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->assertSame('driver', $slip->created_by_role);
     }
 
+    public function test_trip_ticket_requires_part_a_and_saves_without_fuel_fields(): void
+    {
+        $driver = $this->user('driver', 'Engineering');
+        $this->user('department_head', 'Engineering');
+        $payload = array_diff_key($this->createPayload(['driver_name' => $driver->name]), array_flip([
+            'charged_to', 'quantity', 'unit', 'particulars',
+        ]));
+
+        $this->actingAs($driver)->postJson(route('fuel.withdrawal-slip.store'), array_diff_key(
+            $payload, array_flip(['passenger_name', 'destinations', 'purpose'])
+        ))->assertUnprocessable()->assertJsonValidationErrors(['passenger_name', 'destinations', 'purpose']);
+
+        $this->actingAs($driver)->post(route('fuel.withdrawal-slip.store'), $payload)
+            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+
+        $slip = FuelWithdrawalSlip::firstOrFail();
+        $this->assertSame('Authorized Passenger', $slip->passenger_name);
+        $this->assertSame('Municipal Hall', $slip->destinations);
+        $this->assertNull($slip->quantity);
+        $this->assertNull($slip->unit);
+        $this->assertNull($slip->particulars);
+    }
+
     public function test_department_without_an_eligible_head_routes_to_admin_fallback(): void
     {
         $admin = $this->user('admin');
@@ -355,6 +378,8 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             'unit' => 'LITERS',
             'particulars' => 'XCS',
             'purpose' => 'Official travel',
+            'passenger_name' => 'Authorized Passenger',
+            'destinations' => 'Municipal Hall',
         ], $overrides);
     }
 }

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Withdrawal Slip')
+@section('title', "Driver's Trip Ticket")
 
 @section('page_css')
 <style>
@@ -657,8 +657,8 @@
 {{-- Page Header --}}
 <div class="ws-page-header">
     <div class="ws-page-header__left">
-        <h2>Withdrawal Slip</h2>
-        <p>Manage and track all issued withdrawal slips.</p>
+        <h2>Driver's Trip Tickets</h2>
+        <p>Manage and track official travel tickets.</p>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;">
         @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff']))
@@ -669,7 +669,7 @@
         @endif
         <button type="button" class="ws-new-btn" id="openWsModalBtn">
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            New Withdrawal Slip
+            New Driver's Trip Ticket
         </button>
     </div>
 </div>
@@ -739,7 +739,7 @@
         <div class="ws-empty">
             <svg class="ws-empty__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             <div class="ws-empty__title">No Withdrawal Slips Yet</div>
-            <div class="ws-empty__text">Click "New Withdrawal Slip" above to create your first slip.</div>
+            <div class="ws-empty__text">Click "New Driver's Trip Ticket" above to create your first slip.</div>
         </div>
         @else
         <table class="ws-slip-table im-mobile-cards">
@@ -749,9 +749,9 @@
                     <th>Date</th>
                     <th>Driver / Operator</th>
                     <th>Plate / Body No.</th>
-                    <th>Qty</th>
-                    <th>Unit</th>
-                    <th>Particulars</th>
+                    <th>Authorized Passenger</th>
+                    <th>Places to Visit</th>
+                    <th>Purpose</th>
                     <th>Status</th>
                     <th style="text-align:right;"></th>
                 </tr>
@@ -791,13 +791,13 @@
                     <td data-label="Date">{{ $slip->date ? $slip->date->format('m/d/Y') : '—' }}</td>
                     <td data-label="Driver / Operator">
                         <div>{{ $slip->driver_name ?? '—' }}</div>
-                        <div class="text-xs text-gray-500">Driver from: {{ $slip->homeDepartment?->name ?? 'Unresolved' }} | Requested by: {{ $slip->requestingDepartment?->name ?? 'Admin fallback' }} | Charged to: {{ $slip->charged_to ?? 'M.O' }}</div>
+                        <div class="text-xs text-gray-500">Driver from: {{ $slip->homeDepartment?->name ?? 'Unresolved' }} | Requested by: {{ $slip->requestingDepartment?->name ?? 'Admin fallback' }}</div>
                         @if($isExternalDepartmentRequest)<span class="ws-external-dept-badge">Requested by: {{ $slip->requestingDepartment?->name ?? 'Another department' }}</span>@endif
                     </td>
                     <td data-label="Plate / Body No.">{{ $slip->plate_number ?? '—' }}</td>
-                    <td data-label="Qty" style="font-weight:600;">{{ $slip->quantity ? number_format($slip->quantity, 2) : '—' }}</td>
-                    <td data-label="Unit">{{ $slip->unit ?? '—' }}</td>
-                    <td data-label="Particulars">{{ $slip->particulars ?? '—' }}</td>
+                    <td data-label="Authorized Passenger">{{ $slip->passenger_name ?? '—' }}</td>
+                    <td data-label="Places to Visit">{{ $slip->destinations ?? '—' }}</td>
+                    <td data-label="Purpose">{{ $slip->purpose ?? '—' }}</td>
                     <td data-label="Status">
                         @if($slip->isRevised())
                             <span class="ws-revised-badge">Revised</span>
@@ -856,6 +856,8 @@
                                             data-unit="{{ $slip->unit }}"
                                             data-particulars="{{ $slip->particulars }}"
                                             data-purpose="{{ $slip->purpose }}"
+                                            data-passenger_name="{{ $slip->passenger_name }}"
+                                            data-destinations="{{ $slip->destinations }}"
                                             data-status="{{ $slip->status }}"
                                             data-issued_by="{{ $slip->issued_by ?? $slip->creator?->name ?? '—' }}"
                                             data-dept_head_id="{{ $slip->dept_head_id }}"
@@ -881,6 +883,8 @@
                                             data-unit="{{ $slip->unit }}"
                                             data-particulars="{{ $slip->particulars }}"
                                             data-purpose="{{ $slip->purpose }}"
+                                            data-passenger_name="{{ $slip->passenger_name }}"
+                                            data-destinations="{{ $slip->destinations }}"
                                             data-approved_by="{{ $slip->approved_by }}"
                                             data-dept_head_id="{{ $slip->dept_head_id }}"
                                             data-dept_head_name="{{ $slip->departmentHead?->name }}"
@@ -920,6 +924,8 @@
                                             data-unit="{{ $slip->unit }}"
                                             data-particulars="{{ $slip->particulars }}"
                                             data-purpose="{{ $slip->purpose }}"
+                                            data-passenger_name="{{ $slip->passenger_name }}"
+                                            data-destinations="{{ $slip->destinations }}"
                                             data-status="{{ $slip->status }}"
                                             data-issued_by="{{ $slip->issued_by ?? $slip->creator?->name ?? '—' }}"
                                             data-is_approved="{{ $slip->isApproved() ? '1' : '0' }}"
@@ -994,7 +1000,7 @@
             <img src="{{ asset('images/orglogo.png') }}" alt="Org Logo" style="width:44px;height:44px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;">
             <div style="flex:1">
                 <div style="font-size:0.68rem;color:rgba(255,255,255,0.78);font-weight:500;letter-spacing:0.04em;margin-bottom:2px;">Republic of the Philippines · Province of Davao del Norte · Municipality of Carmen</div>
-                <h3 id="wsModalHeaderTitle">OFFICE OF THE MAYOR – New Withdrawal Slip</h3>
+                <h3 id="wsModalHeaderTitle">OFFICE OF THE MAYOR – New Driver's Trip Ticket</h3>
             </div>
             <div class="ws-slip-no-badge">
                 <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
@@ -1028,7 +1034,7 @@
                 {{-- ===== CHARGED TO & DRIVER ===== --}}
                 <div class="ws-section-title">Vehicle & Personnel</div>
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
-                    <div class="ws-field" @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff'])) style="display:none" @endif>
+                    <div class="ws-field" style="display:none">
                         <label for="requesting_department_id">Requesting Department</label>
                         @if(auth()->user()->hasAnyRole(['driver', 'department_head']))
                             <input type="text" class="ws-input"
@@ -1051,7 +1057,7 @@
                             </select>
                         @endif
                     </div>
-                    <div class="ws-field" @if(auth()->user()->hasAnyRole(['driver', 'department_head'])) style="display:none" @else style="order:1" @endif>
+                    <div class="ws-field" style="display:none">
                         <label for="department_head_select_field">Department Head</label>
                         <select id="department_head_select_field" class="ws-input" aria-describedby="department_head_help">
                             @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff']))
@@ -1073,14 +1079,8 @@
                         <input type="hidden" id="department_head_id" name="department_head_id" value="{{ old('department_head_id') }}">
                         <div id="department_head_help" class="text-xs mt-1 text-gray-500"></div>
                     </div>
-                    <div class="ws-field" style="order:3">
-                        <label>Charged To</label>
-                        <input type="text" name="charged_to" id="charged_to_val" class="ws-input"
-                               value="M.O" readonly required
-                               style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;">
-                    </div>
                     <div class="ws-field" style="order:2">
-                        <label>Driver / Operator</label>
+                        <label>Name of Driver of the Vehicle</label>
                         @if(auth()->user()->hasRole('driver'))
                             {{-- Auto-filled and locked for driver users --}}
                             <input type="text" name="driver_name" id="driver_name_val"
@@ -1126,7 +1126,7 @@
 
                 {{-- Plate/Body No. --}}
                 <div class="ws-field" style="margin-bottom:1rem;">
-                    <label>Plate / Body No.</label>
+                    <label>Government Car to be used, Plate No.</label>
                     <input type="text" name="plate_number" id="plate_number_val" value="{{ old('plate_number', '') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
                     @php
                         $plateOptions = $managedAssets->map(fn($a) => $a->fuel_identifier)->toArray();
@@ -1144,79 +1144,18 @@
 
                 <hr class="ws-divider">
 
-                {{-- ===== FUEL DETAILS ===== --}}
-                <div class="ws-section-title">Fuel Details</div>
-                <div class="ws-form-grid ws-form-grid--3" style="margin-bottom:1rem;">
-                    <div class="ws-qty-wrap" style="display:flex;flex-direction:column;gap:0.35rem;">
-                        <label class="ws-field" style="gap:0.35rem;">
-                            <span style="font-size:0.78rem;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:0.04em;">Quantity</span>
-                            <input id="ws_quantity" type="number" name="quantity" class="ws-input"
-                                min="0.01" step="0.01" placeholder="e.g. 3"
-                                value="{{ old('quantity', '') }}"
-                                oninput="updateQtyWords(this.value)"
-                                required>
-                        </label>
-                        <div class="ws-qty-words" id="ws_qty_words">
-                            {{ old('quantity') ? '' : 'Amount in words' }}
-                        </div>
-                    </div>
-                    <div class="ws-field">
-                        <label>Unit</label>
-                        <input type="text" name="unit" id="unit_val" class="ws-input"
-                               value="LITERS" readonly required
-                               style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;">
-                    </div>
-                    <div class="ws-field">
-                        <label>Particulars</label>
-                        <input type="text" name="particulars" id="particulars_val" class="ws-input"
-                               value="XCS" readonly required
-                               style="background:#f3f4f6;cursor:not-allowed;color:#374151;font-weight:600;">
-                    </div>
-                </div>
-
-                {{-- Live preview table --}}
-                <div style="margin-bottom:1rem;overflow-x:auto;">
-                    <table class="ws-table">
-                        <thead>
-                            <tr>
-                                <th style="width:33%">Quantity</th>
-                                <th style="width:33%">Unit</th>
-                                <th style="width:33%">Particulars</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr id="previewNumRow">
-                                <td id="prev_qty">—</td>
-                                <td id="prev_unit">LITERS</td>
-                                <td id="prev_particulars">XCS</td>
-                            </tr>
-                            <tr class="is-words">
-                                <td id="prev_words" style="text-align:center;">—</td>
-                                <td></td>
-                                <td></td>
-                            </tr>
-                            <tr class="is-empty"><td></td><td></td><td></td></tr>
-                            <tr class="is-empty"><td></td><td></td><td></td></tr>
-                    </table>
-                </div>
-
-                {{-- Purpose / Reason --}}
+                <div class="ws-section-title">Official Travel Details</div>
                 <div class="ws-field" style="margin-bottom:1rem;">
-                    <label style="display:block;margin-bottom:0.25rem;">Purpose / Reason for Request <span style="color:#ef4444;">*</span></label>
-                    <textarea id="purpose" name="purpose" class="ws-input" rows="2" placeholder="e.g. For delivery trip to Manila, or refueling after daily route" style="width:100%;resize:vertical;" required>{{ old('purpose') }}</textarea>
+                    <label for="passenger_name">Name of Authorized Passenger</label>
+                    <input id="passenger_name" name="passenger_name" type="text" class="ws-input" maxlength="255" value="{{ old('passenger_name') }}" required>
                 </div>
-
-                <hr class="ws-divider">
-
-                {{-- ===== APPROVED BY ===== --}}
-                <div class="ws-section-title">Authorization</div>
-                <div class="ws-form-grid" style="margin-bottom:0.25rem;">
-                    <div class="ws-field">
-                        <label for="approved_by">Approved By</label>
-                        <input id="approved_by" type="text" name="approved_by" class="ws-input"
-                            value="" placeholder="Pending Approval..." readonly
-                            style="background:#f3f4f6;cursor:not-allowed;color:#9ca3af;font-style:italic;">
-                    </div>
+                <div class="ws-field" style="margin-bottom:1rem;">
+                    <label for="destinations">Place/s to be Visited/Inspected</label>
+                    <textarea id="destinations" name="destinations" class="ws-input" rows="2" maxlength="2000" required>{{ old('destinations') }}</textarea>
+                </div>
+                <div class="ws-field" style="margin-bottom:1rem;">
+                    <label for="purpose">Purpose</label>
+                    <textarea id="purpose" name="purpose" class="ws-input" rows="2" maxlength="1000" required>{{ old('purpose') }}</textarea>
                 </div>
             </div>{{-- end card body --}}
 
@@ -1224,7 +1163,7 @@
                 <button type="button" class="ws-btn-cancel" id="closeWsModalBtn2">Cancel</button>
                 <button type="submit" class="ws-btn-save" id="wsSaveButton">
                     <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                    Save Slip
+                    Save Ticket
                 </button>
             </div>
         </form>
@@ -1270,19 +1209,6 @@ function numberToWords(num) {
     if (dec > 0) words += ' AND ' + dec + '/100';
     return words;
 }
-
-function updateQtyWords(val) {
-    const words = numberToWords(val);
-    const el = document.getElementById('ws_qty_words');
-    const prevNum = document.getElementById('prev_qty');
-    const prevWords = document.getElementById('prev_words');
-    el.textContent = words || 'Amount in words';
-    prevNum.textContent = val || '—';
-    prevWords.textContent = words || '—';
-}
-
-function updatePreviewUnit(val)        { document.getElementById('prev_unit').textContent = val || '—'; }
-function updatePreviewParticulars(val) { document.getElementById('prev_particulars').textContent = val || '—'; }
 
 const fuelDepartmentHeads = @json($departmentHeadMap ?? []);
 const fuelDriverDepartments = @json($driverDepartmentMap ?? []);
@@ -1337,31 +1263,22 @@ function configureFuelDepartmentHead(department, savedHead = null, locked = true
     if (saveButton) saveButton.disabled = false;
 }
 
-(function() {
-    const qty = document.getElementById('ws_quantity').value;
-    if (qty) updateQtyWords(qty);
-    const unitHidden = document.getElementById('unit_val');
-    if (unitHidden) updatePreviewUnit(unitHidden.value);
-    const partHidden = document.getElementById('particulars_val');
-    if (partHidden) updatePreviewParticulars(partHidden.value);
-})();
-
 function resetModalToCreate() {
     const form = document.getElementById('withdrawalSlipForm');
     form.action = "{{ route('fuel.withdrawal-slip.store') }}";
     document.getElementById('wsFormMethod').value = 'POST';
     document.getElementById('resubmit_declined').value = '0';
-    document.getElementById('wsModalHeaderTitle').textContent = 'OFFICE OF THE MAYOR – New Withdrawal Slip';
+    document.getElementById('wsModalHeaderTitle').textContent = 'OFFICE OF THE MAYOR – New Driver's Trip Ticket';
 
     document.getElementById('slip_number').value = "{{ $nextSlipNumber }}";
     document.getElementById('slipNoDisplay').textContent = "{{ $nextSlipNumber }}";
     document.getElementById('date').value = "{{ $today }}";
-    document.getElementById('ws_quantity').value = '';
+    document.getElementById('passenger_name').value = '';
+    document.getElementById('destinations').value = '';
     document.getElementById('purpose').value = '';
-    document.getElementById('unit_val').value = 'LITERS';
-    document.getElementById('particulars_val').value = 'XCS';
-    updatePreviewUnit('LITERS');
-    updatePreviewParticulars('XCS');
+    document.getElementById('passenger_name').required = true;
+    document.getElementById('destinations').required = true;
+    document.getElementById('purpose').required = true;
     setFuelStaffEditLocks(false);
 
     const driverSelect = document.getElementById('driver_select_field');
@@ -1395,8 +1312,11 @@ function onDriverSelectChange(selectEl) {
     }
     const driverId = selectEl.value;
     const requestingSelect = document.getElementById('requesting_department_id');
+    if (fuelViewerMayEditHead && opt?.dataset.departmentId && requestingSelect) {
+        requestingSelect.value = opt.dataset.departmentId;
+    }
     const department = requestingSelect?.options[requestingSelect.selectedIndex]?.dataset.name || '';
-    if (!fuelViewerMayEditHead) configureFuelDepartmentHead(department, null, fuelHeadLockedForRequest);
+    configureFuelDepartmentHead(department, null, fuelHeadLockedForRequest);
     if (driverId) {
         fetchDriverVehicles(driverId);
     }
@@ -1583,11 +1503,9 @@ function openEditWsModal(slip) {
     const slipId = slip.id;
     const slipNumber = slip.slipNumber || slip.slip_number || '';
     const dateVal = slip.date || '';
-    const quantity = slip.quantity || '';
     const purpose = slip.purpose || '';
-    const chargedTo = slip.chargedTo || slip.charged_to || 'M.O';
-    const unitVal = slip.unit || 'LITERS';
-    const particularsVal = slip.particulars || 'XCS';
+    const passengerName = slip.passengerName || slip.passenger_name || '';
+    const destinations = slip.destinations || '';
     const driverName = slip.driverName || slip.driver_name || '';
     const userId = slip.userId || slip.user_id || '';
     const plateNumber = slip.plateNumber || slip.plate_number || '';
@@ -1602,26 +1520,18 @@ function openEditWsModal(slip) {
     form.action = '/fuel/withdrawal-slip/' + slipId;
     document.getElementById('wsFormMethod').value = 'PUT';
     document.getElementById('resubmit_declined').value = isDeclined ? '1' : '0';
-    document.getElementById('wsModalHeaderTitle').textContent = 'OFFICE OF THE MAYOR – Edit Withdrawal Slip #' + (slipNumber || slipId);
+    document.getElementById('wsModalHeaderTitle').textContent = 'OFFICE OF THE MAYOR – Edit Driver's Trip Ticket #' + (slipNumber || slipId);
 
     document.getElementById('slip_number').value = slipNumber;
     document.getElementById('slipNoDisplay').textContent = slipNumber || '—';
     document.getElementById('date').value = dateVal;
     setFuelStaffEditLocks(true);
-    document.getElementById('ws_quantity').value = quantity;
-    if (typeof updateQtyWords === 'function') updateQtyWords(quantity);
-
-    const purposeEl = document.getElementById('purpose');
-    if (purposeEl) purposeEl.value = purpose;
-
-    const chargedWrap = document.getElementById('chargedToDropdown');
-    if (chargedWrap) setDropdownVal(chargedWrap, chargedTo);
-
-    document.getElementById('unit_val').value = 'LITERS';
-    updatePreviewUnit('LITERS');
-
-    document.getElementById('particulars_val').value = 'XCS';
-    updatePreviewParticulars('XCS');
+    document.getElementById('passenger_name').value = passengerName;
+    document.getElementById('destinations').value = destinations;
+    document.getElementById('purpose').value = purpose;
+    document.getElementById('passenger_name').required = Boolean(passengerName);
+    document.getElementById('destinations').required = Boolean(destinations);
+    document.getElementById('purpose').required = Boolean(passengerName);
 
     const driverSelect = document.getElementById('driver_select_field');
     if (driverSelect) {
@@ -1787,8 +1697,8 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
             item.classList.toggle('is-selected', item.dataset.value === val);
         });
         closePanel();
-        if (previewFn === 'unit') updatePreviewUnit(val);
-        if (previewFn === 'particulars') updatePreviewParticulars(val);
+
+
     }
 
     function addOption(val) {
@@ -1913,20 +1823,16 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                     <strong style="color:#111827;" id="pvWsDriver">—</strong>
                 </div>
                 <div>
-                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Charged To</span>
-                    <strong style="color:#111827;" id="pvWsChargedTo">—</strong>
+                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Authorized Passenger</span>
+                    <strong style="color:#111827;" id="pvWsPassenger">—</strong>
                 </div>
                 <div>
                     <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Plate / Body No.</span>
                     <strong style="color:#111827;" id="pvWsPlate">—</strong>
                 </div>
                 <div>
-                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Quantity / Unit</span>
-                    <strong style="color:#111827;" id="pvWsQtyUnit">—</strong>
-                </div>
-                <div>
-                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Particulars</span>
-                    <strong style="color:#111827;" id="pvWsParticulars">—</strong>
+                    <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Places to Visit</span>
+                    <strong style="color:#111827;" id="pvWsDestinations">—</strong>
                 </div>
                 <div>
                     <span style="display:block;font-size:0.7rem;font-weight:600;color:#6b7280;text-transform:uppercase;">Status</span>
@@ -1993,8 +1899,7 @@ function openPreviewWsModal(data) {
     document.getElementById('pvWsDriver').textContent = data.driver_name || '—';
     document.getElementById('pvWsChargedTo').textContent = data.charged_to || '—';
     document.getElementById('pvWsPlate').textContent = data.plate_number || '—';
-    document.getElementById('pvWsQtyUnit').textContent = (data.quantity ? data.quantity : '') + ' ' + (data.unit ? data.unit : '');
-    document.getElementById('pvWsParticulars').textContent = data.particulars || '—';
+    document.getElementById('pvWsDestinations').textContent = data.destinations || '?';
     document.getElementById('pvWsStatus').textContent = (data.status || '—').toUpperCase();
     document.getElementById('pvWsIssuedBy').textContent = data.issued_by || '—';
     document.getElementById('pvWsPurpose').textContent = data.purpose || 'None';

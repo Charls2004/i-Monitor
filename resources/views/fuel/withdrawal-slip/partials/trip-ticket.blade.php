@@ -18,7 +18,7 @@
     </div>
 
     <div class="trip-ticket__section">
-        <p class="trip-ticket__section-title"><strong>A.</strong> To be filled by the administrative Official Authorizing Official Travell:</p>
+        <p class="trip-ticket__section-title"><strong>A.</strong> To be filled by the administrative Official Authorizing Official Travel:</p>
 
         <div class="trip-ticket__row">
             <span class="trip-ticket__number">1.</span>
@@ -33,12 +33,12 @@
         <div class="trip-ticket__row">
             <span class="trip-ticket__number">3.</span>
             <span>Name of Authorized Passenger</span>
-            <span class="trip-ticket__line"></span>
+            <span class="trip-ticket__line trip-ticket__line--value">{{ $slip->passenger_name }}</span>
         </div>
         <div class="trip-ticket__row">
             <span class="trip-ticket__number">4.</span>
-            <span>Place or Places to be Visited/Inspected</span>
-            <span class="trip-ticket__line"></span>
+            <span>Place/s to be Visited/Inspected</span>
+            <span class="trip-ticket__line trip-ticket__line--value">{{ $slip->destinations }}</span>
         </div>
         <div class="trip-ticket__row">
             <span class="trip-ticket__number">5.</span>
@@ -48,7 +48,7 @@
     </div>
 
     <div class="trip-ticket__section trip-ticket__section--driver">
-        <p class="trip-ticket__section-title"><strong>B.</strong> To be Filled by The Drive:</p>
+        <p class="trip-ticket__section-title"><strong>B.</strong> To be Filled by The Driver:</p>
 
         <div class="trip-ticket__row">
             <span class="trip-ticket__number">1.</span>
@@ -73,11 +73,11 @@
         <div class="trip-ticket__row">
             <span class="trip-ticket__number">5.</span>
             <span>Approximate distance Travelled (to and from)</span>
-            <span class="trip-ticket__line"></span><span class="trip-ticket__unit">a.m./p.m.</span>
+            <span class="trip-ticket__line"></span><span class="trip-ticket__unit">km</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--label">
             <span class="trip-ticket__number">6.</span>
-            <span>Gasoline issued, purchase and consumed:</span>
+            <span>Gasoline issued, purchased and consumed:</span>
         </div>
         <div class="trip-ticket__row trip-ticket__row--sub">
             <span>a.</span><span>Balance in tank</span><span class="trip-ticket__line"></span><span class="trip-ticket__unit">liters</span>
