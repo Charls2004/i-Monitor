@@ -35,7 +35,8 @@ class WithdrawalSlipPrintTest extends TestCase
         $response->assertSee('Ana Passenger');
         $response->assertSee('Municipal Hall');
         $response->assertDontSee('WITHDRAWAL SLIP');
-        $response->assertSee('✂ CUT HERE');
+        $response->assertSee('class="ticket-cut-line"', false);
+        $response->assertDontSee('CUT HERE');
         $response->assertSee('REQUEST REF. NO.');
         $response->assertSee('#0123');
         $response->assertSee('OFFICIAL FIELD INSPECTION');
