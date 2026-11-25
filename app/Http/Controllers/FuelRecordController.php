@@ -656,7 +656,7 @@ class FuelRecordController extends FuelController
             'authorized_passenger' => $slip->passenger_name,
             'places_visited' => $slip->destinations,
             'purpose' => $slip->purpose,
-            'gas_issued_b' => $slip->quantity ?? $request->input('trip_ticket.gas_issued_b'),
+            'gas_issued_b' => $slip->gas_issued_b ?? $slip->quantity ?? $request->input('trip_ticket.gas_issued_b'),
         ]);
 
         $authoritative = [

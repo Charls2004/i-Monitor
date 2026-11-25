@@ -252,9 +252,21 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             'destinations' => 'Municipal Hall',
             'purpose' => 'Site inspection',
             'time_departure_office' => '08:30',
+            'time_issued_office' => '09:00',
+            'time_departure_from' => '09:15',
+            'time_arrival_office' => '10:30',
             'approx_distance' => '12.50',
+            'gas_balance_a' => '2.00',
+            'gas_issued_b' => '8.00',
+            'gas_purchased_c' => '1.00',
+            'gas_used_d' => '3.00',
+            'gas_ending_e' => '8.00',
             'gear_oil' => '1.50',
+            'lube_oil' => '0.50',
+            'grease' => '0.25',
             'speedo_begin' => '1250.00',
+            'speedo_end' => '1275.00',
+            'speedo_distance' => '25.00',
             'trip_remarks' => 'Route checked',
         ]));
 
@@ -264,8 +276,14 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertSee('B. To be Filled by the Driver')
             ->assertSee('name="trip_ticket[authorized_passenger]" value="Authorized Passenger" readonly', false)
             ->assertSee('name="trip_ticket[places_visited]" rows="2" readonly>Municipal Hall</textarea>', false)
+            ->assertSee('name="trip_ticket[issued_by_office]" value="09:00"', false)
             ->assertSee('name="trip_ticket[approx_distance_km]" value="12.50"', false)
+            ->assertSee('name="trip_ticket[gas_balance_a]" value="2.00"', false)
+            ->assertSee('name="trip_ticket[gas_issued_b]" value="8.00"', false)
+            ->assertSee('name="trip_ticket[gas_ending_e]" value="8.00"', false)
             ->assertSee('name="trip_ticket[gear_oil]" value="1.50"', false)
+            ->assertSee('name="trip_ticket[lube_oil]" value="0.50"', false)
+            ->assertSee('name="trip_ticket[grease]" value="0.25"', false)
             ->assertSee('name="trip_ticket[speedo_begin]" value="1250.00"', false);
 
         $payload = $this->recordPayload($vehicle, $slip);
@@ -286,8 +304,13 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->assertSame('Municipal Hall', $ticket->places_visited);
         $this->assertSame('Site inspection', $ticket->purpose);
         $this->assertSame('12.50', $ticket->approx_distance_km);
+        $this->assertSame('8.00', $ticket->gas_issued_b);
         $this->assertSame('1.50', $ticket->gear_oil);
+        $this->assertSame('0.50', $ticket->lube_oil);
+        $this->assertSame('0.25', $ticket->grease);
         $this->assertSame('1250.00', $ticket->speedo_begin);
+        $this->assertSame('1275.00', $ticket->speedo_end);
+        $this->assertSame('25.00', $ticket->speedo_distance);
         $this->assertSame('Route checked', $ticket->remarks);
 
         $this->actingAs($staff)->get(route('fuel.records.edit', $record))

@@ -255,7 +255,7 @@
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Issued by office from stock (L)</label>
                     <div class="maint-field__box {{ $lockClass }}">
-                        <input type="number" id="gas_b" name="trip_ticket[gas_issued_b]" value="{{ old('trip_ticket.gas_issued_b', $record->tripTicket?->gas_issued_b ?? ($ticketPrefill['quantity'] ?? ($ticketPrefill['gas_issued_b'] ?? ''))) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00" {{ $lockAttr }}>
+                        <input type="number" id="gas_b" name="trip_ticket[gas_issued_b]" value="{{ old('trip_ticket.gas_issued_b', $record->tripTicket?->gas_issued_b ?? ($ticketPrefill['gas_issued_b'] ?? ($ticketPrefill['quantity'] ?? ''))) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00" {{ $lockAttr }}>
                     </div>
                 </div>
                 <div class="maint-field mb-0">
@@ -281,7 +281,7 @@
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Balance in tank at the end of trip (L)</label>
                     <div class="maint-field__box">
-                        <input type="number" id="gas_e" name="trip_ticket[gas_ending_e]" value="{{ old('trip_ticket.gas_ending_e', $record->tripTicket?->gas_ending_e) }}" step="0.01" class="bg-gray-50/80 font-semibold" readonly placeholder="Auto-calculated">
+                        <input type="number" id="gas_e" name="trip_ticket[gas_ending_e]" value="{{ $ticketValue('gas_ending_e') }}" step="0.01" class="bg-gray-50/80 font-semibold" readonly placeholder="Auto-calculated">
                     </div>
                     <p class="maint-field__hint">Total − Used</p>
                 </div>
@@ -412,7 +412,7 @@
 @endif
 
 <script>
-function calcGas() {
+function calcGas(preserveSavedEnd = false) {
     let a = parseFloat(document.getElementById('gas_a')?.value) || 0;
     let b = parseFloat(document.getElementById('gas_b')?.value) || 0;
     let cEl = document.getElementById('gas_c');
@@ -423,7 +423,7 @@ function calcGas() {
     if (totalField) totalField.value = total.toFixed(2);
     let end = total - d;
     let eField = document.getElementById('gas_e');
-    if (eField) eField.value = end.toFixed(2);
+    if (eField && (!preserveSavedEnd || eField.value === '')) eField.value = end.toFixed(2);
     let warning = document.getElementById('gas_warning');
     if (warning) {
         if (d > 0 && end < 0) {
@@ -510,7 +510,7 @@ function syncAssetFromPlate() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    calcGas();
+    calcGas(true);
     checkLiters();
     updateWords();
     syncAssetFromPlate();
