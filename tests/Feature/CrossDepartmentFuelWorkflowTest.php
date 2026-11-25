@@ -237,6 +237,70 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->assertSame('10.00', $record->tripTicket->gas_issued_b);
     }
 
+    public function test_fuel_record_shows_and_saves_the_full_approved_trip_ticket(): void
+    {
+        $staff = $this->user('fuel_staff');
+        $driver = $this->user('driver', 'HR');
+        $vehicle = Vehicle::factory()->create(['plate_number' => 'TEST-01']);
+        FuelStaffAsset::create([
+            'user_id' => $staff->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'assigned_by_user_id' => $staff->user_id,
+        ]);
+        $slip = FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'passenger_name' => 'Authorized Passenger',
+            'destinations' => 'Municipal Hall',
+            'purpose' => 'Site inspection',
+            'time_departure_office' => '08:30',
+            'approx_distance' => '12.50',
+            'gear_oil' => '1.50',
+            'speedo_begin' => '1250.00',
+            'trip_remarks' => 'Route checked',
+        ]));
+
+        $this->actingAs($staff)->get(route('fuel.records.create', ['ws_id' => $slip->getKey()]))
+            ->assertOk()
+            ->assertSee('A. To be filled by the administrative Official Authorizing Official Travel')
+            ->assertSee('B. To be Filled by the Driver')
+            ->assertSee('name="trip_ticket[authorized_passenger]" value="Authorized Passenger" readonly', false)
+            ->assertSee('name="trip_ticket[places_visited]" rows="2" readonly>Municipal Hall</textarea>', false)
+            ->assertSee('name="trip_ticket[approx_distance_km]" value="12.50"', false)
+            ->assertSee('name="trip_ticket[gear_oil]" value="1.50"', false)
+            ->assertSee('name="trip_ticket[speedo_begin]" value="1250.00"', false);
+
+        $payload = $this->recordPayload($vehicle, $slip);
+        $payload['trip_ticket'] = [
+            'driver_name' => 'Tampered Driver',
+            'plate_number' => 'FAKE-01',
+            'authorized_passenger' => 'Tampered Passenger',
+            'places_visited' => 'Tampered Place',
+            'purpose' => 'Tampered Purpose',
+        ];
+        $this->actingAs($staff)->post(route('fuel.records.store'), $payload)->assertRedirect();
+
+        $record = FuelRecord::with('tripTicket')->firstOrFail();
+        $ticket = $record->tripTicket;
+        $this->assertSame($driver->name, $ticket->driver_name);
+        $this->assertSame('TEST-01', $ticket->plate_number);
+        $this->assertSame('Authorized Passenger', $ticket->authorized_passenger);
+        $this->assertSame('Municipal Hall', $ticket->places_visited);
+        $this->assertSame('Site inspection', $ticket->purpose);
+        $this->assertSame('12.50', $ticket->approx_distance_km);
+        $this->assertSame('1.50', $ticket->gear_oil);
+        $this->assertSame('1250.00', $ticket->speedo_begin);
+        $this->assertSame('Route checked', $ticket->remarks);
+
+        $this->actingAs($staff)->get(route('fuel.records.edit', $record))
+            ->assertOk()
+            ->assertSee('name="trip_ticket[authorized_passenger]" value="Authorized Passenger" readonly', false);
+
+        $updatePayload = $this->recordPayload($vehicle, $slip);
+        $updatePayload['trip_ticket'] = ['authorized_passenger' => 'Changed on edit', 'purpose' => 'Changed on edit'];
+        $this->actingAs($staff)->put(route('fuel.records.update', $record), $updatePayload)->assertRedirect();
+        $this->assertSame('Authorized Passenger', $record->fresh()->tripTicket->authorized_passenger);
+        $this->assertSame('Site inspection', $record->fresh()->tripTicket->purpose);
+    }
+
     public function test_department_head_sees_fuel_records_requested_by_their_department(): void
     {
         $staff = $this->user('fuel_staff');

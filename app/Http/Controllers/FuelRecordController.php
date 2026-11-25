@@ -194,6 +194,9 @@ class FuelRecordController extends FuelController
                 'charged_to' => $sourceSlip->charged_to,
                 'driver_name' => $sourceSlip->driver_name,
                 'plate_number' => $sourceSlip->plate_number,
+                'passenger_name' => $sourceSlip->passenger_name,
+                'destinations' => $sourceSlip->destinations,
+                'purpose' => $sourceSlip->purpose,
                 'quantity' => $sourceSlip->quantity,
                 'unit' => $sourceSlip->unit,
                 'particulars' => $sourceSlip->particulars,
@@ -260,6 +263,7 @@ class FuelRecordController extends FuelController
                 'integer',
                 'exists:fuel_withdrawal_slips,fuel_withdrawal_slip_id',
             ],
+            ...$this->tripTicketRules(),
         ]);
 
         $this->ensureManagesVehicle($request, (int) $validated['vehicle_id']);
@@ -329,7 +333,7 @@ class FuelRecordController extends FuelController
         } else {
             $managedVehicles = $this->managedVehiclesQuery($request)->get();
         }
-        $fuelRecord->load(['receipt', 'withdrawalSlip', 'tripTicket', 'documents']);
+        $fuelRecord->load(['receipt', 'withdrawalSlip', 'tripTicket', 'sourceSlip', 'documents']);
 
         return view('fuel.records.edit', [
             'managedVehicles' => $managedVehicles,
@@ -373,6 +377,7 @@ class FuelRecordController extends FuelController
             'receipt_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
             'withdrawal_slip_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
             'trip_ticket_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp', 'max:10240'],
+            ...$this->tripTicketRules(),
         ]);
 
         $fuelRecord->update([
@@ -594,6 +599,27 @@ class FuelRecordController extends FuelController
         return null;
     }
 
+    private function tripTicketRules(): array
+    {
+        $rules = [
+            'trip_ticket.authorized_passenger' => ['nullable', 'string', 'max:255'],
+            'trip_ticket.places_visited' => ['nullable', 'string', 'max:2000'],
+            'trip_ticket.purpose' => ['nullable', 'string', 'max:2000'],
+            'trip_ticket.issued_by_office' => ['nullable', 'string', 'max:255'],
+            'trip_ticket.remarks' => ['nullable', 'string', 'max:2000'],
+        ];
+        foreach (['time_departure_office', 'time_departure_from', 'time_arrival_office'] as $field) {
+            $rules['trip_ticket.'.$field] = ['nullable', 'date_format:H:i'];
+        }
+        foreach (['approx_distance_km', 'gas_balance_a', 'gas_issued_b', 'gas_purchased_c',
+            'gas_used_d', 'gear_oil', 'lube_oil', 'grease', 'speedo_begin', 'speedo_end',
+            'speedo_distance'] as $field) {
+            $rules['trip_ticket.'.$field] = ['nullable', 'numeric', 'min:0'];
+        }
+
+        return $rules;
+    }
+
     private function applySourceSlipConstraints(Request $request, FuelWithdrawalSlip $slip, bool $includeVehicle): void
     {
         $slipData = array_merge($request->input('withdrawal_slip', []), [
@@ -607,9 +633,29 @@ class FuelRecordController extends FuelController
             'unit' => $slip->unit,
             'particulars' => $slip->particulars,
         ]);
-        $tripData = array_merge($request->input('trip_ticket', []), [
+        $tripDefaults = [
+            'time_departure_office' => $slip->time_departure_office ? substr($slip->time_departure_office, 0, 5) : null,
+            'issued_by_office' => $slip->time_issued_office,
+            'time_departure_from' => $slip->time_departure_from ? substr($slip->time_departure_from, 0, 5) : null,
+            'time_arrival_office' => $slip->time_arrival_office ? substr($slip->time_arrival_office, 0, 5) : null,
+            'approx_distance_km' => $slip->approx_distance,
+            'gas_balance_a' => $slip->gas_balance_a,
+            'gas_purchased_c' => $slip->gas_purchased_c,
+            'gas_used_d' => $slip->gas_used_d,
+            'gear_oil' => $slip->gear_oil,
+            'lube_oil' => $slip->lube_oil,
+            'grease' => $slip->grease,
+            'speedo_begin' => $slip->speedo_begin,
+            'speedo_end' => $slip->speedo_end,
+            'speedo_distance' => $slip->speedo_distance,
+            'remarks' => $slip->trip_remarks,
+        ];
+        $tripData = array_merge($tripDefaults, $request->input('trip_ticket', []), [
             'driver_name' => $slip->driver_name,
             'plate_number' => $slip->plate_number,
+            'authorized_passenger' => $slip->passenger_name,
+            'places_visited' => $slip->destinations,
+            'purpose' => $slip->purpose,
             'gas_issued_b' => $slip->quantity ?? $request->input('trip_ticket.gas_issued_b'),
         ]);
 

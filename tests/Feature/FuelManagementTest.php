@@ -318,9 +318,8 @@ class FuelManagementTest extends TestCase
             'driver_id' => $driver->user_id,
             'driver_name' => $driver->name,
             'plate_number' => $vehicle->plate_number,
-            'quantity' => 20,
-            'unit' => 'LITERS',
-            'particulars' => 'Diesel',
+            'passenger_name' => 'Authorized Passenger',
+            'destinations' => 'Municipal Hall',
             'purpose' => 'Official travel',
         ]);
 
@@ -328,7 +327,7 @@ class FuelManagementTest extends TestCase
         $slip = FuelWithdrawalSlip::firstOrFail();
         $this->assertSame('0001', $slip->slip_number);
         $this->assertNotSame('0100', $slip->slip_number, 'The client-submitted preview number must be ignored.');
-        $this->assertSame('XCS', $slip->particulars, 'Particulars must remain locked even when the request is modified.');
+        $this->assertNull($slip->particulars, 'Fuel particulars are entered after the trip ticket is approved.');
         $this->assertSame($driver->user_id, $slip->user_id);
         $this->assertSame($head->user_id, $slip->dept_head_id);
         $this->assertDatabaseHas('notifications', [

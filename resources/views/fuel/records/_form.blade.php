@@ -165,23 +165,75 @@
     </div>
 
     <!-- ==================== Driver's Trip Ticket ==================== -->
+    @php
+        $ticketPrefill = $wsPrefill;
+        if ($record->exists && $record->sourceSlip) {
+            $sourceTicket = $record->sourceSlip;
+            $ticketPrefill = array_merge($ticketPrefill, [
+                'date' => $sourceTicket->date?->format('Y-m-d'),
+                'driver_name' => $sourceTicket->driver_name,
+                'plate_number' => $sourceTicket->plate_number,
+                'passenger_name' => $sourceTicket->passenger_name,
+                'destinations' => $sourceTicket->destinations,
+                'purpose' => $sourceTicket->purpose,
+            ], $sourceTicket->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS));
+        }
+        $ticketValue = fn ($field, $sourceField = null) => old('trip_ticket.'.$field,
+            $record->tripTicket?->$field ?? ($ticketPrefill[$sourceField ?? $field] ?? ''));
+    @endphp
     <div class="maint-panel-card mb-6">
         <div class="maint-panel-card__header border-b border-gray-100 bg-gray-50/50 px-6 py-4">
             <h3 class="text-lg font-bold text-gray-900">Driver's Trip Ticket</h3>
         </div>
         <div class="p-6">
+            <h4 class="text-sm font-bold text-slate-700 border-b pb-2 mb-4">A. To be filled by the administrative Official Authorizing Official Travel</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div class="maint-field mb-0">
-                    <label class="maint-field__label">Name of Driver</label>
+                    <label class="maint-field__label">Date</label>
+                    <div class="maint-field__box {{ $lockClass }}"><input type="date" value="{{ $ticketPrefill['date'] ?? $record->transaction_date?->format('Y-m-d') ?? now()->format('Y-m-d') }}" readonly></div>
+                </div>
+                <div class="maint-field mb-0">
+                    <label class="maint-field__label">1. Name of Driver of the Vehicle</label>
                     <div class="maint-field__box {{ $lockClass }}">
-                        <input type="text" name="trip_ticket[driver_name]" value="{{ old('trip_ticket.driver_name', $record->tripTicket?->driver_name ?? ($wsPrefill['driver_name'] ?? '')) }}" {{ $lockAttr }}>
+                        <input type="text" name="trip_ticket[driver_name]" value="{{ $ticketValue('driver_name') }}" {{ $lockAttr }}>
                     </div>
                 </div>
                 <div class="maint-field mb-0">
-                    <label class="maint-field__label">Plate / Body / Engine Number</label>
+                    <label class="maint-field__label">2. Government Car to be used, Plate No.</label>
                     <div class="maint-field__box {{ $lockClass }}">
-                        <input type="text" name="trip_ticket[plate_number]" value="{{ old('trip_ticket.plate_number', $record->tripTicket?->plate_number ?? ($wsPrefill['plate_number'] ?? '')) }}" {{ $lockAttr }}>
+                        <input type="text" name="trip_ticket[plate_number]" value="{{ $ticketValue('plate_number') }}" {{ $lockAttr }}>
                     </div>
+                </div>
+                <div class="maint-field mb-0">
+                    <label class="maint-field__label">3. Name of Authorized Passenger</label>
+                    <div class="maint-field__box {{ $lockClass }}"><input type="text" name="trip_ticket[authorized_passenger]" value="{{ $ticketValue('authorized_passenger', 'passenger_name') }}" {{ $lockAttr }}></div>
+                </div>
+                <div class="maint-field mb-0">
+                    <label class="maint-field__label">4. Place/s to be Visited/Inspected</label>
+                    <div class="maint-field__box {{ $lockClass }}"><textarea name="trip_ticket[places_visited]" rows="2" {{ $lockAttr }}>{{ $ticketValue('places_visited', 'destinations') }}</textarea></div>
+                </div>
+                <div class="maint-field mb-0">
+                    <label class="maint-field__label">5. Purpose</label>
+                    <div class="maint-field__box {{ $lockClass }}"><textarea name="trip_ticket[purpose]" rows="2" {{ $lockAttr }}>{{ $ticketValue('purpose') }}</textarea></div>
+                </div>
+            </div>
+
+            <h4 class="text-sm font-bold text-slate-700 border-b pb-2 mb-4">B. To be Filled by the Driver <span class="font-normal text-slate-500">(optional)</span></h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                @foreach([
+                    ['time_departure_office', 'time_departure_office', '1. Time of departure from Office/Garage'],
+                    ['issued_by_office', 'time_issued_office', '2. Issue by Office from stock'],
+                    ['time_departure_from', 'time_departure_from', '3. Time of Departure from (per No. 4)'],
+                    ['time_arrival_office', 'time_arrival_office', '4. Time of Arrival back to Office/Garage'],
+                ] as [$field, $sourceField, $label])
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">{{ $label }}</label>
+                        <div class="maint-field__box"><input type="time" name="trip_ticket[{{ $field }}]" value="{{ substr((string) $ticketValue($field, $sourceField), 0, 5) }}"></div>
+                    </div>
+                @endforeach
+                <div class="maint-field mb-0">
+                    <label class="maint-field__label">5. Approximate distance Travelled (to and from), km</label>
+                    <div class="maint-field__box"><input type="number" name="trip_ticket[approx_distance_km]" value="{{ $ticketValue('approx_distance_km', 'approx_distance') }}" step="0.01" min="0"></div>
                 </div>
             </div>
 
@@ -189,27 +241,27 @@
             <div class="mt-4 mb-3">
                 <h5 class="font-semibold text-gray-700 border-b border-dashed border-gray-300 pb-2 text-sm uppercase tracking-wider flex items-center gap-2">
                     <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="text-amber-500"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13l-1.4 7h12.8M7 13h10M9 21a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z"/></svg>
-                    Gasoline issued, purchase, and consumed
+                    6. Gasoline issued, purchased and consumed
                 </h5>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Estimated balance in tank (L)</label>
                     <div class="maint-field__box">
-                        <input type="number" id="gas_a" name="trip_ticket[gas_balance_a]" value="{{ old('trip_ticket.gas_balance_a', $record->tripTicket?->gas_balance_a ?? ($wsPrefill['gas_balance_a'] ?? '')) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
+                        <input type="number" id="gas_a" name="trip_ticket[gas_balance_a]" value="{{ $ticketValue('gas_balance_a') }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
                     </div>
                 </div>
 
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Issued by office from stock (L)</label>
                     <div class="maint-field__box {{ $lockClass }}">
-                        <input type="number" id="gas_b" name="trip_ticket[gas_issued_b]" value="{{ old('trip_ticket.gas_issued_b', $record->tripTicket?->gas_issued_b ?? ($wsPrefill['gas_issued_b'] ?? ($wsPrefill['quantity'] ?? ''))) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00" {{ $lockAttr }}>
+                        <input type="number" id="gas_b" name="trip_ticket[gas_issued_b]" value="{{ old('trip_ticket.gas_issued_b', $record->tripTicket?->gas_issued_b ?? ($ticketPrefill['quantity'] ?? ($ticketPrefill['gas_issued_b'] ?? ''))) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00" {{ $lockAttr }}>
                     </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Add-Purchased during trip (L) <span class="text-gray-400 font-normal text-xs">(optional)</span></label>
                     <div class="maint-field__box">
-                        <input type="number" id="gas_c" name="trip_ticket[gas_purchased_c]" value="{{ old('trip_ticket.gas_purchased_c', $record->tripTicket?->gas_purchased_c ?? ($wsPrefill['gas_purchased_c'] ?? '')) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
+                        <input type="number" id="gas_c" name="trip_ticket[gas_purchased_c]" value="{{ $ticketValue('gas_purchased_c') }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
                     </div>
                 </div>
                 <div class="maint-field mb-0">
@@ -222,7 +274,7 @@
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Deduct: Used during the trip (to and from) (L)</label>
                     <div class="maint-field__box">
-                        <input type="number" id="gas_d" name="trip_ticket[gas_used_d]" value="{{ old('trip_ticket.gas_used_d', $record->tripTicket?->gas_used_d ?? ($wsPrefill['gas_used_d'] ?? '')) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
+                        <input type="number" id="gas_d" name="trip_ticket[gas_used_d]" value="{{ $ticketValue('gas_used_d') }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
                     </div>
                     <div id="gas_warning" class="text-xs text-red-500 hidden mt-1 font-medium">⚠ Used exceeds total!</div>
                 </div>
@@ -232,6 +284,25 @@
                         <input type="number" id="gas_e" name="trip_ticket[gas_ending_e]" value="{{ old('trip_ticket.gas_ending_e', $record->tripTicket?->gas_ending_e) }}" step="0.01" class="bg-gray-50/80 font-semibold" readonly placeholder="Auto-calculated">
                     </div>
                     <p class="maint-field__hint">Total − Used</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                @foreach([
+                    ['gear_oil', '7. Gear Oil Issued, liters'],
+                    ['lube_oil', '8. Lubricants Oil Issued, liters'],
+                    ['grease', '9. Grease Issued, liters'],
+                    ['speedo_begin', '10. Speedometer at beginning, km'],
+                    ['speedo_end', '10. Speedometer at end, km'],
+                    ['speedo_distance', '10. Distance travelled (per 5 above), km'],
+                ] as [$field, $label])
+                    <div class="maint-field mb-0">
+                        <label class="maint-field__label">{{ $label }}</label>
+                        <div class="maint-field__box"><input type="number" name="trip_ticket[{{ $field }}]" value="{{ $ticketValue($field) }}" step="0.01" min="0"></div>
+                    </div>
+                @endforeach
+                <div class="maint-field md:col-span-2 mb-0">
+                    <label class="maint-field__label">11. Remarks</label>
+                    <div class="maint-field__box"><textarea name="trip_ticket[remarks]" rows="2">{{ $ticketValue('remarks', 'trip_remarks') }}</textarea></div>
                 </div>
             </div>
         </div>

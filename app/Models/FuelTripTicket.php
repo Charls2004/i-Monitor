@@ -21,6 +21,7 @@ class FuelTripTicket extends Model
         'time_departure_from',
         'time_arrival_office',
         'approx_distance',
+        'approx_distance_km',
         'distance_unit',
         'gas_balance_a',
         'gas_issued_b',
@@ -40,6 +41,7 @@ class FuelTripTicket extends Model
     {
         return [
             'gas_balance_a' => 'decimal:2',
+            'approx_distance_km' => 'decimal:2',
             'gas_issued_b' => 'decimal:2',
             'gas_purchased_c' => 'decimal:2',
             'gas_used_d' => 'decimal:2',
