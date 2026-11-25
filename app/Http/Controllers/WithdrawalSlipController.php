@@ -18,6 +18,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class WithdrawalSlipController extends FuelController
@@ -281,6 +282,8 @@ class WithdrawalSlipController extends FuelController
             'passenger_name' => ['required', 'string', 'max:255'],
             'destinations' => ['required', 'string', 'max:2000'],
             'purpose'     => ['required', 'string', 'max:1000'],
+            'outside_lgu' => ['sometimes', 'boolean'],
+            'mayor_request_document' => ['required_if:outside_lgu,1', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'driver_id'   => ['nullable', 'integer', 'exists:users,user_id'],
             'department_head_id' => ['nullable', 'integer', 'exists:users,user_id'],
             'requesting_department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
@@ -345,6 +348,10 @@ class WithdrawalSlipController extends FuelController
 
         $slipAttributes = [
             ...$validated,
+            'outside_lgu' => $request->boolean('outside_lgu'),
+            'mayor_request_document_path' => $request->boolean('outside_lgu')
+                ? $request->file('mayor_request_document')->store('trip-ticket-mayor-requests', 'local')
+                : null,
             'issued_by' => $user->name,
             'approved_by' => $status === 'approved' ? $this->fuelStaffApproverName(null, $user) : null,
             'user_id'   => $targetDriver?->user_id ?? $user->user_id,
@@ -665,6 +672,11 @@ class WithdrawalSlipController extends FuelController
             'passenger_name' => ['required', 'string', 'max:255'],
             'destinations' => ['required', 'string', 'max:2000'],
             'purpose'     => ['required', 'string', 'max:1000'],
+            'outside_lgu' => ['sometimes', 'boolean'],
+            'mayor_request_document' => [
+                $request->boolean('outside_lgu') && ! $withdrawalSlip->mayor_request_document_path ? 'required' : 'nullable',
+                'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240',
+            ],
             'driver_id'   => ['nullable', 'integer', 'exists:users,user_id'],
             'department_head_id' => ['nullable', 'integer', 'exists:users,user_id'],
             'resubmit_declined' => ['sometimes', 'boolean'],
@@ -675,6 +687,7 @@ class WithdrawalSlipController extends FuelController
 
         $requestedDeclinedResubmission = $request->boolean('resubmit_declined');
         $previousVehicleDepartmentId = null;
+        $previousMayorRequestPath = $withdrawalSlip->mayor_request_document_path;
 
         DB::transaction(function () use ($withdrawalSlip, $validated, $request, $requestedDeclinedResubmission, &$previousVehicleDepartmentId): void {
             $lockedSlip = FuelWithdrawalSlip::query()
@@ -752,6 +765,13 @@ class WithdrawalSlipController extends FuelController
 
             $original = $lockedSlip->getOriginal();
             $updateData = collect($validated)->except(['driver_id', 'department_head_id', 'resubmit_declined'])->all();
+            $updateData['outside_lgu'] = $request->boolean('outside_lgu');
+            if ($request->boolean('outside_lgu') && $request->hasFile('mayor_request_document')) {
+                $updateData['mayor_request_document_path'] = $request->file('mayor_request_document')
+                    ->store('trip-ticket-mayor-requests', 'local');
+            } elseif (! $request->boolean('outside_lgu')) {
+                $updateData['mayor_request_document_path'] = null;
+            }
             $updateData['user_id'] = $targetDriver->user_id;
             $updateData['driver_name'] = $targetDriver->name;
             $updateData['driver_home_department_id'] = $targetDriver->department_id;
@@ -813,6 +833,9 @@ class WithdrawalSlipController extends FuelController
         });
 
         $withdrawalSlip->refresh();
+        if ($previousMayorRequestPath && $previousMayorRequestPath !== $withdrawalSlip->mayor_request_document_path) {
+            Storage::disk('local')->delete($previousMayorRequestPath);
+        }
         if ((int) $withdrawalSlip->vehicle_department_id !== (int) $previousVehicleDepartmentId) {
             app(FuelWorkflowNotificationService::class)->vehicleDepartmentChanged($withdrawalSlip, $request->user());
         }
@@ -1060,6 +1083,15 @@ class WithdrawalSlipController extends FuelController
         ])->setPaper('a4', 'portrait')->download("driver-trip-ticket-{$reference}.pdf");
     }
 
+    public function mayorRequestDocument(Request $request, FuelWithdrawalSlip $withdrawalSlip)
+    {
+        $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+        $path = $withdrawalSlip->mayor_request_document_path;
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->download($path, 'mayor-signed-request-'.($withdrawalSlip->slip_number ?: $withdrawalSlip->getKey()).'.'.pathinfo($path, PATHINFO_EXTENSION));
+    }
+
     private function fuelStaffApproverName(?FuelWithdrawalSlip $slip = null, ?User $actor = null): ?string
     {
         if ($actor?->hasRole('fuel_staff')) {
@@ -1162,7 +1194,11 @@ class WithdrawalSlipController extends FuelController
         }
 
         $slipNumber = $withdrawalSlip->slip_number ?? $withdrawalSlip->fuel_withdrawal_slip_id;
+        $mayorRequestPath = $withdrawalSlip->mayor_request_document_path;
         $withdrawalSlip->delete();
+        if ($mayorRequestPath) {
+            Storage::disk('local')->delete($mayorRequestPath);
+        }
 
         $this->logFuelActivity('withdrawal_slip_delete', "Deleted withdrawal slip #{$slipNumber}");
 

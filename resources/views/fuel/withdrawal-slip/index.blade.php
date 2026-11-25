@@ -882,6 +882,8 @@
                                             data-purpose="{{ $slip->purpose }}"
                                             data-passenger_name="{{ $slip->passenger_name }}"
                                             data-destinations="{{ $slip->destinations }}"
+                                            data-outside-lgu="{{ $slip->outside_lgu ? '1' : '0' }}"
+                                            data-has-mayor-request="{{ $slip->mayor_request_document_path ? '1' : '0' }}"
                                             data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
                                             data-vehicle-id="{{ $slip->vehicle_id }}"
                                             data-status="{{ $slip->status }}"
@@ -911,6 +913,8 @@
                                             data-purpose="{{ $slip->purpose }}"
                                             data-passenger_name="{{ $slip->passenger_name }}"
                                             data-destinations="{{ $slip->destinations }}"
+                                            data-outside-lgu="{{ $slip->outside_lgu ? '1' : '0' }}"
+                                            data-has-mayor-request="{{ $slip->mayor_request_document_path ? '1' : '0' }}"
                                             data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
                                             data-vehicle-id="{{ $slip->vehicle_id }}"
                                             data-approved_by="{{ $slip->approved_by }}"
@@ -954,6 +958,8 @@
                                             data-purpose="{{ $slip->purpose }}"
                                             data-passenger_name="{{ $slip->passenger_name }}"
                                             data-destinations="{{ $slip->destinations }}"
+                                            data-outside-lgu="{{ $slip->outside_lgu ? '1' : '0' }}"
+                                            data-has-mayor-request="{{ $slip->mayor_request_document_path ? '1' : '0' }}"
                                             data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
                                             data-vehicle-id="{{ $slip->vehicle_id }}"
                                             data-status="{{ $slip->status }}"
@@ -1053,7 +1059,7 @@
             <button type="button" class="ws-modal-close" id="closeWsModalBtn" title="Close" aria-label="Close"><x-icon name="close" size="heading" /></button>
         </div>
 
-        <form method="POST" action="{{ route('fuel.withdrawal-slip.store') }}" id="withdrawalSlipForm">
+        <form method="POST" action="{{ route('fuel.withdrawal-slip.store') }}" id="withdrawalSlipForm" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="_method" id="wsFormMethod" value="POST">
             <input type="hidden" name="resubmit_declined" id="resubmit_declined" value="0">
@@ -1240,6 +1246,18 @@
                     <label for="trip_remarks">11. Remarks</label>
                     <textarea id="trip_remarks" name="trip_remarks" class="ws-input" rows="2" maxlength="2000">{{ old('trip_remarks') }}</textarea>
                 </div>
+                <div class="ws-field" style="margin-top:1rem;">
+                    <label for="outside_lgu" style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                        <input id="outside_lgu" name="outside_lgu" type="checkbox" value="1" {{ old('outside_lgu') ? 'checked' : '' }} onchange="syncOutsideLguRequest()">
+                        Request outside the LGU?
+                    </label>
+                </div>
+                <div class="ws-field" id="mayorRequestDocumentField" style="margin-top:0.75rem;display:none;">
+                    <label for="mayor_request_document">Request document signed by the Mayor <span class="ws-required" aria-hidden="true">*</span></label>
+                    <input id="mayor_request_document" name="mayor_request_document" type="file" class="ws-input" accept=".pdf,.jpg,.jpeg,.png">
+                    <small>PDF, JPG, or PNG, up to 10 MB.</small>
+                    <a id="existingMayorRequestDocument" href="#" target="_blank" style="display:none;color:#1e3a5f;font-size:0.8rem;">View current signed request</a>
+                </div>
             </div>{{-- end card body --}}
 
             <div class="ws-modal-actions">
@@ -1347,6 +1365,17 @@ function configureFuelDepartmentHead(department, savedHead = null, locked = true
     if (saveButton) saveButton.disabled = false;
 }
 
+function syncOutsideLguRequest() {
+    const checked = document.getElementById('outside_lgu').checked;
+    const field = document.getElementById('mayorRequestDocumentField');
+    const input = document.getElementById('mayor_request_document');
+    const existingLink = document.getElementById('existingMayorRequestDocument');
+    field.style.display = checked ? 'flex' : 'none';
+    input.disabled = !checked;
+    input.required = checked && existingLink.style.display === 'none';
+}
+document.addEventListener('DOMContentLoaded', syncOutsideLguRequest);
+
 function resetModalToCreate() {
     vehicleFetchGeneration++;
     const form = document.getElementById('withdrawalSlipForm');
@@ -1359,6 +1388,10 @@ function resetModalToCreate() {
     document.getElementById('passenger_name').value = '';
     document.getElementById('destinations').value = '';
     document.getElementById('purpose').value = '';
+    document.getElementById('outside_lgu').checked = false;
+    document.getElementById('mayor_request_document').value = '';
+    document.getElementById('existingMayorRequestDocument').style.display = 'none';
+    syncOutsideLguRequest();
     document.getElementById('passenger_name').required = true;
     document.getElementById('destinations').required = true;
     document.getElementById('purpose').required = true;
@@ -1643,6 +1676,12 @@ function openEditWsModal(slip) {
     document.getElementById('passenger_name').value = passengerName;
     document.getElementById('destinations').value = destinations;
     document.getElementById('purpose').value = purpose;
+    document.getElementById('outside_lgu').checked = slip.outsideLgu === '1' || slip.outside_lgu === '1';
+    document.getElementById('mayor_request_document').value = '';
+    const existingRequestLink = document.getElementById('existingMayorRequestDocument');
+    existingRequestLink.style.display = slip.hasMayorRequest === '1' ? 'inline' : 'none';
+    existingRequestLink.href = '/fuel/withdrawal-slip/' + slipId + '/mayor-request';
+    syncOutsideLguRequest();
     document.getElementById('passenger_name').required = Boolean(passengerName);
     document.getElementById('destinations').required = Boolean(destinations);
     document.getElementById('purpose').required = Boolean(passengerName);
@@ -1959,6 +1998,10 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                 <label>Purpose <span class="ws-required" aria-hidden="true">*</span></label>
                 <div class="ws-input ws-preview-value ws-preview-value--multiline" id="pvWsPurpose">—</div>
             </div>
+            <div class="ws-field" id="pvOutsideLguField" style="display:none;margin-bottom:1rem;">
+                <label>Request outside the LGU</label>
+                <a id="pvMayorRequestDocument" href="#" target="_blank" style="color:#1e3a5f;font-size:0.875rem;">View Mayor-signed request document</a>
+            </div>
             <hr class="ws-divider">
             @if(auth()->user()->hasRole('fuel_staff'))
             <form method="POST" id="pvWsDriverForm" action="">
@@ -2089,6 +2132,11 @@ function openPreviewWsModal(data) {
     document.getElementById('pvWsPlate').textContent = data.plate_number || '—';
     document.getElementById('pvWsDestinations').textContent = data.destinations || '—';
     document.getElementById('pvWsPurpose').textContent = data.purpose || '—';
+    const outsideLgu = data.outsideLgu === '1';
+    document.getElementById('pvOutsideLguField').style.display = outsideLgu ? 'flex' : 'none';
+    const mayorRequestLink = document.getElementById('pvMayorRequestDocument');
+    mayorRequestLink.style.display = outsideLgu && data.hasMayorRequest === '1' ? 'inline' : 'none';
+    mayorRequestLink.href = '/fuel/withdrawal-slip/' + data.id + '/mayor-request';
 
     let tripDetails = {};
     try {

@@ -11,11 +11,36 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CrossDepartmentFuelWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_outside_lgu_ticket_requires_and_keeps_a_mayor_signed_request(): void
+    {
+        Storage::fake('local');
+        $head = $this->user('department_head', 'HR');
+        $otherHead = $this->user('department_head', 'GSO');
+        $driver = $this->user('driver', 'HR');
+
+        $this->actingAs($head)->post(route('fuel.withdrawal-slip.store'), $this->slipPayload($driver, null, [
+            'outside_lgu' => '1',
+        ]))->assertSessionHasErrors('mayor_request_document');
+
+        $this->post(route('fuel.withdrawal-slip.store'), $this->slipPayload($driver, null, [
+            'outside_lgu' => '1',
+            'mayor_request_document' => UploadedFile::fake()->create('signed-request.pdf', 100, 'application/pdf'),
+        ]))->assertRedirect();
+
+        $slip = FuelWithdrawalSlip::firstOrFail();
+        $this->assertTrue($slip->outside_lgu);
+        Storage::disk('local')->assertExists($slip->mayor_request_document_path);
+        $this->get(route('fuel.withdrawal-slip.mayor-request', $slip))->assertOk();
+        $this->actingAs($otherHead)->get(route('fuel.withdrawal-slip.mayor-request', $slip))->assertForbidden();
+    }
 
     public function test_dual_role_driver_can_create_only_while_acting_as_department_head(): void
     {

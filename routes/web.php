@@ -176,6 +176,7 @@ Route::middleware('auth')->group(function (): void {
             ->middleware('role:admin,fuel_staff,department_head')->name('withdrawal-slip.store');
         Route::get('/withdrawal-slip/{withdrawalSlip}/print', [WithdrawalSlipController::class, 'print'])->name('withdrawal-slip.print');
         Route::get('/withdrawal-slip/{withdrawalSlip}/download', [WithdrawalSlipController::class, 'download'])->name('withdrawal-slip.download');
+        Route::get('/withdrawal-slip/{withdrawalSlip}/mayor-request', [WithdrawalSlipController::class, 'mayorRequestDocument'])->name('withdrawal-slip.mayor-request');
         Route::get('/withdrawal-slip/{withdrawalSlip}/edit', [WithdrawalSlipController::class, 'edit'])->name('withdrawal-slip.edit');
         Route::put('/withdrawal-slip/{withdrawalSlip}', [WithdrawalSlipController::class, 'update'])->name('withdrawal-slip.update');
         Route::patch('/withdrawal-slip/{withdrawalSlip}/driver-section', [WithdrawalSlipController::class, 'updateDriverSection'])
