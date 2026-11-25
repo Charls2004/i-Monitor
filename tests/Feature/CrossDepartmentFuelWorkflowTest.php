@@ -163,6 +163,8 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee($driver->name)
             ->assertSee('TEST-01')
+            ->assertSee('name="charged_to" type="text" maxlength="255" required value="M.O"', false)
+            ->assertSee('<span>No.</span><span class="fuel-slip-value"></span>', false)
             ->assertSee('name="quantity"', false);
 
         $this->actingAs($staff)->patch(route('fuel.withdrawal-slip.save-fuel-issue', $slip), [
@@ -180,6 +182,8 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertSee('WITHDRAWAL SLIP')
             ->assertSee('THREE')
             ->assertSee('M.O')
+            ->assertSee('<span>No.</span><span class="line"></span>', false)
+            ->assertSee('<div class="signature"></div>', false)
             ->assertSee($driver->name)
             ->assertSee('TEST-01');
     }

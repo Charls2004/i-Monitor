@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Withdrawal Slip #{{ $slip->slip_number }}</title>
+    <title>Withdrawal Slip</title>
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; background: #e5e7eb; color: #111; font-family: Arial, sans-serif; }
@@ -46,7 +46,7 @@
             <div class="content">
                 <h1>WITHDRAWAL SLIP</h1>
                 <div class="meta">
-                    <div><span>No.</span><span class="line">{{ $slip->slip_number }}</span></div>
+                    <div><span>No.</span><span class="line"></span></div>
                     <div><span>Date:</span><span class="line">{{ $slip->date?->format('F j, Y') }}</span></div>
                 </div>
                 <div class="details">
@@ -64,7 +64,7 @@
                     </tbody>
                 </table>
                 <div class="approved">Approved by:</div>
-                <div class="signature">{{ $slip->approved_by }}</div>
+                <div class="signature"></div>
             </div>
             <div class="note">Note: Any alteration on this slip is invalid.</div>
         </div>
