@@ -861,7 +861,7 @@
                                        class="maint-icon-btn maint-icon-btn--print" title="Print approved slip" aria-label="Print approved slip" target="_blank">
                                         @include('partials.action-icons', ['name' => 'print'])
                                     </a>
-                                    <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
+                                    <a href="{{ route('fuel.withdrawal-slip.download', $slip->fuel_withdrawal_slip_id) }}"
                                        class="maint-icon-btn maint-icon-btn--download" title="Download approved slip" aria-label="Download approved slip" target="_blank">
                                         @include('partials.action-icons', ['name' => 'download'])
                                     </a>
@@ -928,7 +928,7 @@
                                        title="Print this slip" aria-label="Print this slip" target="_blank">
                                         @include('partials.action-icons', ['name' => 'print'])
                                     </a>
-                                    <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
+                                    <a href="{{ route('fuel.withdrawal-slip.download', $slip->fuel_withdrawal_slip_id) }}"
                                        class="maint-icon-btn maint-icon-btn--download"
                                        title="Download this slip" aria-label="Download this slip" target="_blank">
                                         @include('partials.action-icons', ['name' => 'download'])
@@ -982,7 +982,7 @@
                                            class="maint-icon-btn maint-icon-btn--print" title="Print Driver's Trip Ticket" aria-label="Print Driver's Trip Ticket" target="_blank">
                                             @include('partials.action-icons', ['name' => 'print'])
                                         </a>
-                                        <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
+                                        <a href="{{ route('fuel.withdrawal-slip.download', $slip->fuel_withdrawal_slip_id) }}"
                                            class="maint-icon-btn maint-icon-btn--download" title="Download Driver's Trip Ticket" aria-label="Download Driver's Trip Ticket" target="_blank">
                                             @include('partials.action-icons', ['name' => 'download'])
                                         </a>
@@ -1014,7 +1014,7 @@
                                            class="maint-icon-btn maint-icon-btn--print" title="Print this slip" aria-label="Print this slip" target="_blank">
                                             @include('partials.action-icons', ['name' => 'print'])
                                         </a>
-                                        <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
+                                        <a href="{{ route('fuel.withdrawal-slip.download', $slip->fuel_withdrawal_slip_id) }}"
                                            class="maint-icon-btn maint-icon-btn--download" title="Download this slip" aria-label="Download this slip" target="_blank">
                                             @include('partials.action-icons', ['name' => 'download'])
                                         </a>
@@ -2116,4 +2116,16 @@ function closeDeclineWsModal() {
     document.getElementById('declineWsModalBackdrop').classList.add('hidden');
 }
 </script>
+@if(session('ticket_download_id'))
+<script>
+window.addEventListener('load', function () {
+    const link = document.createElement('a');
+    link.href = @json(route('fuel.withdrawal-slip.download', session('ticket_download_id')));
+    link.download = '';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+});
+</script>
+@endif
 @endsection

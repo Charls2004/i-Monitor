@@ -62,8 +62,8 @@
             .trip-ticket__noted { width: 42mm; margin: 4mm 2mm 0 auto; }
             .trip-ticket__approval { margin: 3mm 0 0 2mm; }
             .trip-ticket__mayor { width: 38mm; margin-top: 4mm; }
-            .ticket-cut-line { display: block; position: absolute; top: 260mm; left: 100mm; right: 6mm; border-top: 1px dashed #334155; }
-            .ticket-reference { display: flex; position: absolute; top: 270mm; right: 10mm; width: 70mm; min-height: 12mm; border: 1px solid #334155; align-items: center; justify-content: center; gap: 3mm; font-size: 7pt; }
+            .ticket-cut-line { display: block; position: absolute; top: 260mm; left: 6mm; width: 95mm; border-top: 1px dashed #334155; }
+            .ticket-reference { display: flex; position: absolute; top: 270mm; left: 30mm; width: 70mm; min-height: 12mm; border: 1px solid #334155; align-items: center; justify-content: center; gap: 3mm; font-size: 7pt; }
             .ticket-reference strong { font-size: 10pt; }
             .print-actions { display: none !important; }
         }

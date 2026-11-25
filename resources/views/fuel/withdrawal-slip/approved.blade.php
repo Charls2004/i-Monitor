@@ -675,7 +675,7 @@
                             </a>
 
                             {{-- Download slip --}}
-                            <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}?download=1"
+                            <a href="{{ route('fuel.withdrawal-slip.download', $slip->fuel_withdrawal_slip_id) }}"
                                class="maint-icon-btn maint-icon-btn--download"
                                title="Download this slip" aria-label="Download this slip"
                                target="_blank">

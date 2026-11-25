@@ -175,6 +175,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/withdrawal-slip', [WithdrawalSlipController::class, 'store'])
             ->middleware('role:admin,fuel_staff,department_head')->name('withdrawal-slip.store');
         Route::get('/withdrawal-slip/{withdrawalSlip}/print', [WithdrawalSlipController::class, 'print'])->name('withdrawal-slip.print');
+        Route::get('/withdrawal-slip/{withdrawalSlip}/download', [WithdrawalSlipController::class, 'download'])->name('withdrawal-slip.download');
         Route::get('/withdrawal-slip/{withdrawalSlip}/edit', [WithdrawalSlipController::class, 'edit'])->name('withdrawal-slip.edit');
         Route::put('/withdrawal-slip/{withdrawalSlip}', [WithdrawalSlipController::class, 'update'])->name('withdrawal-slip.update');
         Route::patch('/withdrawal-slip/{withdrawalSlip}/dept-head-approve', [WithdrawalSlipController::class, 'deptHeadApprove'])->name('withdrawal-slip.dept-head-approve');

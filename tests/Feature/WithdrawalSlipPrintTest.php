@@ -53,6 +53,20 @@ class WithdrawalSlipPrintTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
+    public function test_download_returns_a_trip_ticket_pdf(): void
+    {
+        $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
+        $driver = User::factory()->create(['role' => 'driver', 'is_active' => true]);
+        $slip = $this->slip($driver);
+
+        $response = $this->actingAs($fuelStaff)->get(route('fuel.withdrawal-slip.download', $slip));
+
+        $response->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('content-type'));
+        $this->assertStringContainsString('driver-trip-ticket-0123.pdf', $response->headers->get('content-disposition'));
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+    }
+
     public function test_unrelated_driver_cannot_print_another_drivers_withdrawal_slip(): void
     {
         $owner = User::factory()->create(['role' => 'driver', 'is_active' => true]);

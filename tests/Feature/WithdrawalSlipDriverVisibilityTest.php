@@ -51,11 +51,19 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($driver)
+            ->get(route('fuel.withdrawal-slip.download', $pending))
+            ->assertForbidden();
+
+        $this->actingAs($driver)
             ->get(route('fuel.withdrawal-slip.print', $approved))
             ->assertOk();
 
         $this->actingAs($driver)
             ->get(route('fuel.withdrawal-slip.print', $approved).'?download=1')
+            ->assertOk();
+
+        $this->actingAs($driver)
+            ->get(route('fuel.withdrawal-slip.download', $approved))
             ->assertOk();
     }
 

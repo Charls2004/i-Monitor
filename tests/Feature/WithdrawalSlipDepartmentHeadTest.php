@@ -169,10 +169,10 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             ->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
             ->assertSee('href="'.$printUrl.'"', false)
-            ->assertSee('href="'.$printUrl.'?download=1"', false);
+            ->assertSee('href="'.route('fuel.withdrawal-slip.download', $slip).'"', false);
 
         $this->actingAs($head)->get($printUrl)->assertOk()->assertSee("DRIVER'S TRIP TICKET", false);
-        $this->actingAs($head)->get($printUrl.'?download=1')->assertOk();
+        $this->actingAs($head)->get(route('fuel.withdrawal-slip.download', $slip))->assertOk();
     }
 
     public function test_admin_can_change_the_head_on_a_staff_created_slip(): void
@@ -306,9 +306,13 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         ))->assertUnprocessable()->assertJsonValidationErrors(['passenger_name', 'destinations', 'purpose']);
 
         $this->actingAs($head)->post(route('fuel.withdrawal-slip.store'), $payload)
-            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+            ->assertRedirect(route('fuel.withdrawal-slip.index'))
+            ->assertSessionHas('ticket_download_id');
 
         $slip = FuelWithdrawalSlip::firstOrFail();
+        $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertSee(route('fuel.withdrawal-slip.download', $slip), false);
         $this->assertNotNull($slip->slip_number);
         $this->assertSame('Authorized Passenger', $slip->passenger_name);
         $this->assertSame('Municipal Hall', $slip->destinations);

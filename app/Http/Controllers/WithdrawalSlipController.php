@@ -14,6 +14,7 @@ use App\Services\RequestEditedNotificationService;
 use App\Services\FuelDepartmentRouter;
 use App\Services\FuelDriverDirectory;
 use App\Services\FuelWorkflowNotificationService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -379,7 +380,9 @@ class WithdrawalSlipController extends FuelController
                 ->with('success', 'Withdrawal slip saved. Ready to print.');
         }
 
-        return redirect()->route('fuel.withdrawal-slip.index')->with('success', $message);
+        return redirect()->route('fuel.withdrawal-slip.index')
+            ->with('success', $message)
+            ->with('ticket_download_id', $slip->getKey());
     }
 
     /**
@@ -965,6 +968,22 @@ class WithdrawalSlipController extends FuelController
             'slip' => $withdrawalSlip,
             'notedByName' => $notedByName,
         ]);
+    }
+
+    public function download(Request $request, FuelWithdrawalSlip $withdrawalSlip)
+    {
+        $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+        if ($request->user()->hasRole('driver')) {
+            abort_unless($withdrawalSlip->isApproved(), 403, 'This trip ticket is not yet approved for download.');
+        }
+
+        $withdrawalSlip->load(['homeDepartment', 'requestingDepartment', 'departmentHead', 'creator', 'createdBy']);
+        $reference = $withdrawalSlip->slip_number ?: str_pad((string) $withdrawalSlip->getKey(), 4, '0', STR_PAD_LEFT);
+
+        return Pdf::loadView('fuel.withdrawal-slip.download', [
+            'slip' => $withdrawalSlip,
+            'notedByName' => $this->notedDepartmentHeadName($withdrawalSlip),
+        ])->setPaper('a4', 'portrait')->download("driver-trip-ticket-{$reference}.pdf");
     }
 
     private function fuelStaffApproverName(?FuelWithdrawalSlip $slip = null, ?User $actor = null): ?string
