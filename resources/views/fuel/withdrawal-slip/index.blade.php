@@ -1954,6 +1954,10 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                 <div class="ws-input ws-preview-value ws-preview-value--multiline" id="pvWsPurpose">—</div>
             </div>
             <hr class="ws-divider">
+            @if(auth()->user()->hasRole('fuel_staff'))
+            <form method="POST" id="pvWsDriverForm" action="">
+                @csrf @method('PATCH')
+            @endif
             <div class="ws-section-title">B. To be Filled by the Driver · Optional</div>
             <div class="ws-form-grid" style="margin-bottom:1rem;">
                 @foreach([
@@ -1964,8 +1968,12 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                     'approx_distance' => '5. Approximate distance Travelled (to and from), km',
                 ] as $field => $label)
                     <div class="ws-field">
-                        <label>{{ $label }}</label>
-                        <div class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}">—</div>
+                        <label for="pv-{{ $field }}">{{ $label }}</label>
+                        @if(auth()->user()->hasRole('fuel_staff'))
+                            <input id="pv-{{ $field }}" name="{{ $field }}" type="{{ str_starts_with($field, 'time_') ? 'time' : 'number' }}" @unless(str_starts_with($field, 'time_')) min="0" step="0.01" @endunless class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}" placeholder="—" disabled>
+                        @else
+                            <div class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}">—</div>
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -1979,8 +1987,12 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                     'gas_ending_e' => 'e. Balance in Tank at the End of Trip, liters',
                 ] as $field => $label)
                     <div class="ws-field">
-                        <label>{{ $label }}</label>
-                        <div class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}">—</div>
+                        <label for="pv-{{ $field }}">{{ $label }}</label>
+                        @if(auth()->user()->hasRole('fuel_staff'))
+                            <input id="pv-{{ $field }}" name="{{ $field }}" type="number" min="0" step="0.01" class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}" placeholder="—" disabled>
+                        @else
+                            <div class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}">—</div>
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -1994,17 +2006,28 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                     'speedo_distance' => '10. Distance travelled, km',
                 ] as $field => $label)
                     <div class="ws-field">
-                        <label>{{ $label }}</label>
-                        <div class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}">—</div>
+                        <label for="pv-{{ $field }}">{{ $label }}</label>
+                        @if(auth()->user()->hasRole('fuel_staff'))
+                            <input id="pv-{{ $field }}" name="{{ $field }}" type="number" min="0" step="0.01" class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}" placeholder="—" disabled>
+                        @else
+                            <div class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}">—</div>
+                        @endif
                     </div>
                 @endforeach
             </div>
             <div class="ws-field">
-                <label>11. Remarks</label>
-                <div class="ws-input ws-preview-value ws-preview-value--multiline" data-preview-trip-field="trip_remarks">—</div>
+                <label for="pv-trip_remarks">11. Remarks</label>
+                @if(auth()->user()->hasRole('fuel_staff'))
+                    <textarea id="pv-trip_remarks" name="trip_remarks" class="ws-input ws-preview-value ws-preview-value--multiline" data-preview-trip-field="trip_remarks" maxlength="2000" placeholder="—" disabled></textarea>
+                @else
+                    <div class="ws-input ws-preview-value ws-preview-value--multiline" data-preview-trip-field="trip_remarks">—</div>
+                @endif
             </div>
+            @if(auth()->user()->hasRole('fuel_staff'))
+            </form>
+            @endif
         </div>
-        <div class="ws-modal-actions" style="justify-content:space-between;align-items:center;">
+        <div class="ws-modal-actions" style="justify-content:{{ auth()->user()->hasRole('fuel_staff') ? 'flex-end' : 'space-between' }};align-items:center;">
             @unless(auth()->user()->hasRole('fuel_staff'))
             <button type="button" id="pvWsEditBtn" class="ws-btn-cancel" style="background:#2563eb;color:#fff;border-color:#1d4ed8;">
                 <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 002-2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -2012,6 +2035,10 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
             </button>
             @endunless
             <div style="display:flex;gap:0.5rem;align-items:center;">
+                @if(auth()->user()->hasRole('fuel_staff'))
+                    <button type="button" id="pvWsEditDriverBtn" class="ws-btn-cancel" style="background:#2563eb;color:#fff;border-color:#1d4ed8;">Edit Part B</button>
+                    <button type="submit" id="pvWsSaveDriverBtn" form="pvWsDriverForm" class="ws-btn-save" style="display:none;">Save Part B</button>
+                @endif
                 <button type="button" onclick="closePreviewWsModal()" class="ws-btn-cancel">Close</button>
                 <button type="button" id="pvWsDeclineBtn" class="ws-btn-cancel" style="background:#dc2626;color:#fff;display:none;">Decline</button>
                 <form method="POST" id="pvWsApproveForm" action="" style="display:none;margin:0;">
@@ -2063,9 +2090,18 @@ function openPreviewWsModal(data) {
     } catch (error) {
         tripDetails = {};
     }
-    document.querySelectorAll('#previewWsModalBackdrop [data-preview-trip-field]').forEach(field => {
-        field.textContent = tripDetails[field.dataset.previewTripField] || '—';
-    });
+    const driverFields = document.querySelectorAll('#previewWsModalBackdrop [data-preview-trip-field]');
+    const fillDriverFields = () => {
+        driverFields.forEach(field => {
+            const value = tripDetails[field.dataset.previewTripField] ?? '';
+            if ('value' in field) {
+                field.value = field.type === 'time' && value ? String(value).slice(0, 5) : value;
+            } else {
+                field.textContent = value || '—';
+            }
+        });
+    };
+    fillDriverFields();
 
     const editBtn = document.getElementById('pvWsEditBtn');
     if (editBtn) {
@@ -2089,6 +2125,28 @@ function openPreviewWsModal(data) {
     } else {
         approveForm.style.display = 'none';
         declineBtn.style.display = 'none';
+    }
+
+    const driverForm = document.getElementById('pvWsDriverForm');
+    const editDriverBtn = document.getElementById('pvWsEditDriverBtn');
+    const saveDriverBtn = document.getElementById('pvWsSaveDriverBtn');
+    if (driverForm && editDriverBtn && saveDriverBtn) {
+        driverForm.action = '/fuel/withdrawal-slip/' + encodeURIComponent(data.id) + '/driver-section';
+        const canEditDriver = data.status === 'pending_staff';
+        editDriverBtn.style.display = canEditDriver ? 'inline-flex' : 'none';
+        const setDriverEditing = (editing) => {
+            if (!editing) fillDriverFields();
+            driverFields.forEach(field => {
+                field.disabled = !editing;
+                field.style.background = editing ? '#fff' : '#f8fafc';
+            });
+            editDriverBtn.textContent = editing ? 'Cancel Edit' : 'Edit Part B';
+            saveDriverBtn.style.display = editing ? 'inline-flex' : 'none';
+            approveForm.style.display = editing ? 'none' : (data.can_approve === '1' ? 'inline' : 'none');
+            declineBtn.style.display = editing ? 'none' : (data.can_approve === '1' ? 'inline' : 'none');
+        };
+        setDriverEditing(false);
+        editDriverBtn.onclick = () => setDriverEditing(saveDriverBtn.style.display === 'none');
     }
 
     const backdrop = document.getElementById('previewWsModalBackdrop');

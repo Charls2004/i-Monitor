@@ -178,6 +178,8 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/withdrawal-slip/{withdrawalSlip}/download', [WithdrawalSlipController::class, 'download'])->name('withdrawal-slip.download');
         Route::get('/withdrawal-slip/{withdrawalSlip}/edit', [WithdrawalSlipController::class, 'edit'])->name('withdrawal-slip.edit');
         Route::put('/withdrawal-slip/{withdrawalSlip}', [WithdrawalSlipController::class, 'update'])->name('withdrawal-slip.update');
+        Route::patch('/withdrawal-slip/{withdrawalSlip}/driver-section', [WithdrawalSlipController::class, 'updateDriverSection'])
+            ->middleware('role:fuel_staff')->name('withdrawal-slip.driver-section');
         Route::patch('/withdrawal-slip/{withdrawalSlip}/dept-head-approve', [WithdrawalSlipController::class, 'deptHeadApprove'])->name('withdrawal-slip.dept-head-approve');
         Route::patch('/withdrawal-slip/{withdrawalSlip}/decline', [WithdrawalSlipController::class, 'decline'])->name('withdrawal-slip.decline');
         Route::delete('/withdrawal-slip/{withdrawalSlip}', [WithdrawalSlipController::class, 'destroy'])->name('withdrawal-slip.destroy');

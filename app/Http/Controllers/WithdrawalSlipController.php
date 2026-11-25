@@ -775,6 +775,24 @@ class WithdrawalSlipController extends FuelController
         return redirect()->route('fuel.withdrawal-slip.index')->with('success', "Withdrawal slip #{$slipNumber} updated.");
     }
 
+    public function updateDriverSection(Request $request, FuelWithdrawalSlip $withdrawalSlip)
+    {
+        $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+        abort_unless($withdrawalSlip->isPendingStaff(), 422, 'Only tickets awaiting Fuel Staff review can be edited.');
+
+        $validated = $request->validate($this->driverSectionRules());
+
+        DB::transaction(function () use ($withdrawalSlip, $validated): void {
+            $lockedSlip = FuelWithdrawalSlip::query()->whereKey($withdrawalSlip->getKey())->lockForUpdate()->firstOrFail();
+            abort_unless($lockedSlip->isPendingStaff(), 422, 'Only tickets awaiting Fuel Staff review can be edited.');
+            $lockedSlip->update($validated);
+        });
+
+        $this->logFuelActivity('trip_ticket_driver_section_update', "Updated Part B of trip ticket #{$withdrawalSlip->slip_number}");
+
+        return redirect()->route('fuel.withdrawal-slip.index')->with('success', 'Driver section saved. The ticket is ready for review.');
+    }
+
     private function ensureCanResubmitDeclinedSlip(Request $request, FuelWithdrawalSlip $slip): void
     {
         $user = $request->user();
