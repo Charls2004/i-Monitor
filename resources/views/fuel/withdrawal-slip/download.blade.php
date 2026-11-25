@@ -27,9 +27,9 @@
     .row { width: 93mm; margin-left: 2mm; border-collapse: collapse; }
     .row td { height: 5mm; padding: 0; vertical-align: bottom; }
     .row .number { width: 4mm; }
-    .row .value { width: 18mm; border-bottom: 0.35pt solid #777; text-align: center; font-weight: bold; overflow-wrap: break-word; }
+    .row .label { width: 1%; white-space: nowrap; padding-right: 1mm; }
+    .row .value { border-bottom: 0.35pt solid #777; text-align: center; font-weight: bold; overflow-wrap: break-word; }
     .row .unit { width: 12mm; padding-left: 1mm; }
-    .row--a .value { width: 30mm; }
     .row--sub, .row--reading { width: 89mm; margin-left: 6mm; }
     .certification { margin: 3mm 0 0; text-align: center; }
     .signature { width: 38mm; margin: 4mm 2mm 0 auto; text-align: center; }
@@ -56,7 +56,7 @@
             ['Place/s to be Visited/Inspected', $slip->destinations],
             ['Purpose', strtoupper($slip->purpose ?? '')],
         ] as $index => [$label, $value])
-            <table class="row row--a"><tr><td class="number">{{ $index + 1 }}.</td><td>{{ $label }}</td><td class="value">{{ $value }}</td></tr></table>
+            <table class="row row--a"><tr><td class="number">{{ $index + 1 }}.</td><td class="label">{{ $label }}</td><td class="value">{{ $value }}</td></tr></table>
         @endforeach
         <div class="section-title">B. To be Filled by The Driver:</div>
         @foreach([
@@ -65,10 +65,10 @@
             ['Time of Departure from (per No. 4)', $slip->time_departure_from],
             ['Time of Arrival back to Office/Garage', $slip->time_arrival_office],
         ] as $index => [$label, $value])
-            <table class="row"><tr><td class="number">{{ $index + 1 }}.</td><td>{{ $label }}</td><td class="value">{{ $time($value) }}</td><td class="unit">{{ $value ? '' : 'a.m./p.m.' }}</td></tr></table>
+            <table class="row"><tr><td class="number">{{ $index + 1 }}.</td><td class="label">{{ $label }}</td><td class="value">{{ $time($value) }}</td><td class="unit">{{ $value ? '' : 'a.m./p.m.' }}</td></tr></table>
         @endforeach
-        <table class="row"><tr><td class="number">5.</td><td>Approximate distance Travelled (to and from)</td><td class="value">{{ $slip->approx_distance }}</td><td class="unit">km</td></tr></table>
-        <table class="row"><tr><td class="number">6.</td><td>Gasoline issued, purchased and consumed:</td><td class="value" style="border:0"></td><td class="unit"></td></tr></table>
+        <table class="row"><tr><td class="number">5.</td><td class="label">Approximate distance Travelled (to and from)</td><td class="value">{{ $slip->approx_distance }}</td><td class="unit">km</td></tr></table>
+        <table class="row"><tr><td class="number">6.</td><td class="label">Gasoline issued, purchased and consumed:</td><td class="value" style="border:0"></td><td class="unit"></td></tr></table>
         @foreach([
             ['a.', 'Balance in tank', $slip->gas_balance_a],
             ['b.', 'Issued by Office from Stock', $slip->gas_issued_b],
@@ -77,24 +77,24 @@
             ['d.', 'Deduct: Used during the trip (to and from)', $slip->gas_used_d],
             ['e.', 'Balance in Tank at the End of Trip', $slip->gas_ending_e],
         ] as [$number, $label, $value])
-            <table class="row row--sub"><tr><td class="number">{{ $number }}</td><td>{{ $label }}</td><td class="value">{{ $value }}</td><td class="unit">liters</td></tr></table>
+            <table class="row row--sub"><tr><td class="number">{{ $number }}</td><td class="label">{{ $label }}</td><td class="value">{{ $value }}</td><td class="unit">liters</td></tr></table>
         @endforeach
         @foreach([
             ['7.', 'Gear Oil Issued', $slip->gear_oil],
             ['8.', 'Lubricants Oil Issued', $slip->lube_oil],
             ['9.', 'Grease Issued', $slip->grease],
         ] as [$number, $label, $value])
-            <table class="row"><tr><td class="number">{{ $number }}</td><td>{{ $label }}</td><td class="value">{{ $value }}</td><td class="unit">liters</td></tr></table>
+            <table class="row"><tr><td class="number">{{ $number }}</td><td class="label">{{ $label }}</td><td class="value">{{ $value }}</td><td class="unit">liters</td></tr></table>
         @endforeach
-        <table class="row"><tr><td class="number">10.</td><td>Speedometer readings, if any:</td><td class="value" style="border:0"></td><td class="unit"></td></tr></table>
+        <table class="row"><tr><td class="number">10.</td><td class="label">Speedometer readings, if any:</td><td class="value" style="border:0"></td><td class="unit"></td></tr></table>
         @foreach([
             ['At beginning of trip', $slip->speedo_begin],
             ['At end of trip', $slip->speedo_end],
             ['Distance travelled (per 5 above)', $slip->speedo_distance],
         ] as [$label, $value])
-            <table class="row row--reading"><tr><td>{{ $label }}</td><td class="value">{{ $value }}</td><td class="unit">miles/kms</td></tr></table>
+            <table class="row row--reading"><tr><td class="label">{{ $label }}</td><td class="value">{{ $value }}</td><td class="unit">miles/kms</td></tr></table>
         @endforeach
-        <table class="row"><tr><td class="number">11.</td><td>Remarks:</td><td class="value" colspan="2">{{ $slip->trip_remarks }}</td></tr></table>
+        <table class="row"><tr><td class="number">11.</td><td class="label">Remarks:</td><td class="value" colspan="2">{{ $slip->trip_remarks }}</td></tr></table>
         <p class="certification">I hereby and certify to the correctness of the above statement of record of travel.</p>
         <div class="signature"><strong>{{ strtoupper($slip->driver_name ?? '') }}</strong>Driver</div>
         <p class="certification">I hereby certify that this vehicle used for official business as stated above.</p>

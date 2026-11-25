@@ -21,13 +21,14 @@
         .trip-ticket__section-title { margin: 0 0 3mm; font-weight: bold; }
         .trip-ticket__row { display: flex; align-items: baseline; gap: 2mm; min-height: 6mm; margin-left: 6mm; }
         .trip-ticket__number { flex: 0 0 5mm; }
+        .trip-ticket__row > span:nth-child(2):not(.trip-ticket__line), .trip-ticket__row--reading > span:first-child { flex: none; white-space: nowrap; }
         .trip-ticket__line { flex: 1; min-width: 12mm; min-height: 4mm; border-bottom: 1px solid #777; text-align: center; overflow-wrap: anywhere; }
         .trip-ticket__line--value { font-weight: bold; }
         .trip-ticket__unit { min-width: 19mm; }
         .trip-ticket__row--sub { margin-left: 18mm; }
         .trip-ticket__row--sub > :first-child { flex: 0 0 4mm; }
         .trip-ticket__row--reading { margin-left: 18mm; }
-        .trip-ticket__row--total > :nth-child(2) { min-width: 42mm; text-align: center; }
+        .trip-ticket__row--total > :nth-child(2) { min-width: 0; text-align: left; }
         .trip-ticket__certification { margin: 4mm 0 0; text-align: center; }
         .trip-ticket__signature { width: 55mm; margin: 7mm 6mm 0 auto; text-align: center; }
         .trip-ticket__signature-line { display: block; min-height: 5mm; border-bottom: 1px solid #111; font-weight: bold; }
@@ -55,7 +56,6 @@
             .trip-ticket__unit { min-width: 12mm; }
             .trip-ticket__row--sub, .trip-ticket__row--reading { margin-left: 6mm; }
             .trip-ticket__row--sub > :first-child { flex-basis: 3mm; }
-            .trip-ticket__row--total > :nth-child(2) { min-width: 20mm; }
             .trip-ticket__certification { margin-top: 3mm; }
             .trip-ticket__signature { width: 38mm; margin: 4mm 2mm 0 auto; }
             .trip-ticket__signature-line { min-height: 3.5mm; }
