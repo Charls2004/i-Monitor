@@ -29,6 +29,20 @@
         color: #991b1b;
     }
 
+    #addVehicleForm .vehicle-field--duplicate .maint-field__label { color: #b91c1c; }
+    #addVehicleForm .vehicle-field--duplicate .maint-field__box,
+    #addVehicleForm .vehicle-field--duplicate .maint-field__box input {
+        border-color: #dc2626 !important;
+        background: #fff7f7 !important;
+        box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.12);
+    }
+    #addVehicleForm .vehicle-field__error {
+        margin-top: 0.35rem;
+        color: #b91c1c;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
     .vehicle-actions-cell {
         vertical-align: middle;
     }
@@ -1758,11 +1772,12 @@
             resetFileInputs();
             clearAllOcrHighlights();
             form.querySelectorAll('.maint-field--invalid').forEach(el => el.classList.remove('maint-field--invalid'));
+            clearDuplicateErrors();
             if (vehicleTypeSelect) vehicleTypeSelect.value = 'motorcycle';
             toggleRegistrationFields();
         }
 
-        function setFormFeedback(message, type = 'success') {
+        function setFormFeedback(message, type = 'success', scroll = true) {
             if (!feedbackContainer) return;
             feedbackContainer.className = 'mb-4 whitespace-pre-line rounded-md border px-3 py-2 text-sm';
 
@@ -1776,7 +1791,51 @@
 
             feedbackContainer.textContent = message;
             feedbackContainer.classList.remove('hidden');
-            feedbackContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (scroll) feedbackContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        const uniqueIdentifierFields = new Set([
+            'file_no', 'plate_number', 'engine_number', 'chassis_number',
+            'or_number', 'cr_number', 'insurance_policy_number',
+        ]);
+
+        function clearDuplicateError(input) {
+            if (!input || !uniqueIdentifierFields.has(input.name)) return;
+            const field = input.closest('.maint-field');
+            field?.classList.remove('vehicle-field--duplicate');
+            field?.querySelector('.vehicle-field__error')?.remove();
+            input.removeAttribute('aria-invalid');
+            input.removeAttribute('aria-describedby');
+        }
+
+        function clearDuplicateErrors() {
+            uniqueIdentifierFields.forEach(name => clearDuplicateError(Array.from(form.elements).find(input => input.name === name)));
+        }
+
+        function showIdentifierErrors(errors) {
+            clearDuplicateErrors();
+            let firstInvalid = null;
+            uniqueIdentifierFields.forEach(name => {
+                const message = errors[name]?.[0];
+                const input = Array.from(form.elements).find(field => field.name === name);
+                const field = input?.closest('.maint-field');
+                if (!message || !field) return;
+
+                field.classList.add('vehicle-field--duplicate');
+                const error = document.createElement('p');
+                error.className = 'vehicle-field__error';
+                error.id = `add-vehicle-${name}-error`;
+                error.textContent = message;
+                field.appendChild(error);
+                input.setAttribute('aria-invalid', 'true');
+                input.setAttribute('aria-describedby', error.id);
+                firstInvalid ??= input;
+            });
+            if (firstInvalid) {
+                firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                firstInvalid.focus({ preventScroll: true });
+            }
+            return Boolean(firstInvalid);
         }
 
         function clearFormFeedback() {
@@ -1846,6 +1905,7 @@
                     submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
                 }
                 trackedFileFields.forEach(name => syncFileSelectionState(name));
+                clearDuplicateErrors();
                 clearFormFeedback();
                 setFormFeedback('Saving vehicle...', 'info');
 
@@ -1864,7 +1924,8 @@
                     if (!response.ok || !data.success) {
                         const errors = data.errors || {};
                         const message = Object.values(errors).flat().filter(Boolean).join('\n');
-                        setFormFeedback(message || data.message || 'Unable to save the vehicle. Please try again.', 'error');
+                        const hasIdentifierErrors = showIdentifierErrors(errors);
+                        setFormFeedback(message || data.message || 'Unable to save the vehicle. Please try again.', 'error', !hasIdentifierErrors);
                         // Re-enable submit button on error
                         if (submitBtn) {
                             submitBtn.disabled = false;
@@ -1900,6 +1961,7 @@
                     return;
                 }
                 if (target.matches('input, textarea, select')) {
+                    clearDuplicateError(target);
                     target.closest('[data-completeness-key]')?.classList.remove('maint-field--invalid');
                     renderCompletenessPanel();
                 }
@@ -1908,6 +1970,7 @@
             form.addEventListener('input', function (e) {
                 if (e.target.type === 'file') return;
                 if (e.target.matches('input, textarea, select')) {
+                    clearDuplicateError(e.target);
                     const ocrWrapper = e.target.closest('[data-ocr-field]');
                     if (ocrWrapper) {
                         if (String(e.target.value || '').trim()) {
@@ -1966,6 +2029,7 @@
         @if($errors->any())
             toggleRegistrationFields();
             openModal();
+            showIdentifierErrors(@json($errors->messages()));
         @else
             renderCompletenessPanel();
         @endif
