@@ -6,6 +6,7 @@ use App\Models\FuelRecord;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\DefectReport;
 use App\Models\Vehicle;
+use App\Services\SidebarCounts;
 use Illuminate\Http\Request;
 
 class FuelDashboardController extends FuelController
@@ -38,15 +39,16 @@ class FuelDashboardController extends FuelController
             ->where('is_archived', false)
             ->get();
 
-        $approvedSlips = FuelWithdrawalSlip::query()->standalone()->active()->where('status', 'approved')
-            ->whereYear('date', $currentYear)->whereMonth('date', $currentMonth)
-            ->when($isDepartmentHead, fn ($query) => $query->where(function ($scope) use ($user): void {
-                $scope->where('requesting_department_id', $user->department_id)
-                    ->orWhere('driver_home_department_id', $user->department_id);
-            }))
-            ->when(! $isDepartmentHead, fn ($query) => $query->where('user_id', $user->user_id))
-            ->get();
-        $monthlyLiters = $approvedSlips->sum('quantity');
+        $litersIssued = $user->hasRole('fuel_staff')
+            ? FuelWithdrawalSlip::query()->standalone()->where('status', 'approved')->whereNotNull('quantity')->sum('quantity')
+            : FuelWithdrawalSlip::query()->standalone()->active()->where('status', 'approved')
+                ->whereYear('date', $currentYear)->whereMonth('date', $currentMonth)
+                ->when($isDepartmentHead, fn ($query) => $query->where(function ($scope) use ($user): void {
+                    $scope->where('requesting_department_id', $user->department_id)
+                        ->orWhere('driver_home_department_id', $user->department_id);
+                }))
+                ->when(! $isDepartmentHead, fn ($query) => $query->where('user_id', $user->user_id))
+                ->sum('quantity');
         $monthlyExpense = $monthlyRecords->sum('expense_amount');
         $transactionCount = $monthlyRecords->count();
         
@@ -63,6 +65,9 @@ class FuelDashboardController extends FuelController
         $pendingDefectCount = 0;
         $pendingFuelCount = 0;
         $recentRequests = collect();
+        if ($user->hasRole('fuel_staff')) {
+            $pendingFuelCount = app(SidebarCounts::class)->actionableWithdrawalSlipsQuery($user)->count();
+        }
         if ($isDepartmentHead || $isDriver) {
             $defects = DefectReport::with('vehicle')->where('is_archived', false)
                 ->when($isDepartmentHead, fn ($query) => $query->where('department', $user->department))
@@ -98,7 +103,7 @@ class FuelDashboardController extends FuelController
             'managedVehiclesCount' => $managedVehiclesCount,
             'managedMachineryCount' => $managedMachineryCount,
             'categoryCounts' => $categoryCounts,
-            'monthlyLiters' => $monthlyLiters,
+            'litersIssued' => $litersIssued,
             'transactionCount' => $transactionCount,
             'recentRecords' => $recentRecords,
             'pendingDefectCount' => $pendingDefectCount,

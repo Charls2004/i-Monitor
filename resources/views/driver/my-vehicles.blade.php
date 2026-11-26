@@ -50,6 +50,13 @@
             overflow-wrap: anywhere;
         }
 
+        .my-vehicles-mobile-list__remarks {
+            margin-top: 0.25rem;
+            color: #6b7280;
+            font-size: 0.75rem;
+            overflow-wrap: anywhere;
+        }
+
         .my-vehicles-mobile-list__action {
             display: flex;
             justify-content: flex-end;
@@ -77,12 +84,15 @@
     <div class="maint-table-card__scroll overflow-x-auto">
         <div class="my-vehicles-mobile-list">
             <div class="my-vehicles-mobile-list__header">
-                <span>Plate / ID</span>
+                <span>Plate / ID and Remarks</span>
                 <span>Action</span>
             </div>
             @forelse($myVehicles as $vehicle)
                 <div class="my-vehicles-mobile-list__row">
-                    <span class="my-vehicles-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}</span>
+                    <div>
+                        <span class="my-vehicles-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}</span>
+                        <p class="my-vehicles-mobile-list__remarks">Remarks: {{ filled($vehicle->remarks) ? $vehicle->remarks : '—' }}</p>
+                    </div>
                     <div class="my-vehicles-mobile-list__action">
                         <a href="{{ route('driver.my-vehicles.show', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View vehicle information" aria-label="View {{ $vehicle->vehicle_display_identifier }} information">
                             @include('partials.action-icons', ['name' => 'view'])
@@ -99,6 +109,7 @@
                 <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Plate / ID</th>
                 <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Type</th>
                 <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Status</th>
+                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Remarks</th>
                 <th class="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider">Action</th>
             </tr></thead>
             <tbody class="bg-white divide-y divide-gray-200">
@@ -118,6 +129,7 @@
                         </td>
                         <td class="px-4 py-3 text-sm text-gray-600">{{ $vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }}</td>
                         <td class="px-4 py-3"><span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--paid' : 'maint-badge--repair' }}">{{ ucfirst($vehicle->status ?: 'Unknown') }}</span></td>
+                        <td class="px-4 py-3 text-sm text-gray-600 break-words">{{ filled($vehicle->remarks) ? $vehicle->remarks : '—' }}</td>
                         <td class="px-4 py-3 text-right">
                             <a href="{{ route('driver.my-vehicles.show', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View vehicle information" aria-label="View {{ $vehicle->vehicle_display_identifier }} information">
                                 @include('partials.action-icons', ['name' => 'view'])
@@ -125,7 +137,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="px-4 py-8 text-center text-sm text-gray-500">No vehicles are assigned to your department.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-sm text-gray-500">No vehicles are assigned to your department.</td></tr>
                 @endforelse
             </tbody>
         </table>

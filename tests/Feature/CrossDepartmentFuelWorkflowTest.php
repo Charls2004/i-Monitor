@@ -266,6 +266,64 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertViewHas('statusCounts', fn (array $counts) => $counts['approved'] === 1);
     }
 
+    public function test_fuel_staff_dashboard_counts_trip_tickets_awaiting_fuel_staff(): void
+    {
+        $staff = $this->user('fuel_staff');
+        $driver = $this->user('driver', 'HR');
+        $head = $this->user('department_head', 'HR');
+
+        FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'STAFF-1', 'status' => 'pending_staff', 'created_by' => $head->user_id,
+        ]));
+        FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'LEGACY-1', 'status' => 'pending', 'user_id' => $head->user_id,
+        ]));
+        FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'HEAD-1', 'status' => 'pending_dept_head',
+        ]));
+        FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'DONE-1', 'status' => 'approved',
+        ]));
+
+        $this->actingAs($staff)
+            ->get(route('fuel.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Pending Defect Requests')
+            ->assertViewHas('pendingFuelCount', 2);
+
+        $this->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'pending_staff']))
+            ->assertOk()
+            ->assertViewHas('statusCounts', fn (array $counts) => $counts['pending_staff'] === 2);
+    }
+
+    public function test_fuel_staff_dashboard_totals_quantities_on_released_withdrawal_slips(): void
+    {
+        $staff = $this->user('fuel_staff');
+        $driver = $this->user('driver', 'HR');
+
+        FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'ISSUED-1', 'date' => '2025-12-15', 'quantity' => 12.5,
+        ]));
+        FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'ISSUED-2', 'date' => '2026-11-25', 'quantity' => 7.25, 'is_archived' => true,
+        ]));
+        FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'NOT-ISSUED', 'quantity' => null,
+        ]));
+        FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'NOT-APPROVED', 'status' => 'pending_staff', 'quantity' => 50,
+        ]));
+        FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'RECORD-COPY', 'issued_by' => null, 'quantity' => 100,
+        ]));
+
+        $this->actingAs($staff)
+            ->get(route('fuel.dashboard'))
+            ->assertOk()
+            ->assertViewHas('litersIssued', 19.75)
+            ->assertSee('19.75');
+    }
+
     public function test_approved_slip_values_override_tampered_fuel_record_input(): void
     {
         $staff = $this->user('fuel_staff');

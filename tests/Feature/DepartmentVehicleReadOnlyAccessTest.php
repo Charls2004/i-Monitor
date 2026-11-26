@@ -20,7 +20,7 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
     {
         $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
         $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
-        $hrVehicle = Vehicle::factory()->create(['plate_number' => 'HR-001', 'assigned_to' => 'HR', 'department' => 'HR']);
+        $hrVehicle = Vehicle::factory()->create(['plate_number' => 'HR-001', 'assigned_to' => 'HR', 'department' => 'HR', 'remarks' => 'Needs tire inspection']);
         Vehicle::factory()->create(['plate_number' => 'GSO-001', 'assigned_to' => 'GSO', 'department' => 'GSO']);
 
         foreach ([$driver, $head] as $user) {
@@ -28,6 +28,8 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
                 ->get(route('driver.my-vehicles'))
                 ->assertOk()
                 ->assertSee('HR-001')
+                ->assertSee('Remarks')
+                ->assertSee('Needs tire inspection')
                 ->assertDontSee('GSO-001')
                 ->assertSee(route('driver.my-vehicles.show', $hrVehicle), false)
                 ->assertDontSee('Add Vehicle')
