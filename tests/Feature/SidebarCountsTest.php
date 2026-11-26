@@ -54,7 +54,7 @@ class SidebarCountsTest extends TestCase
         $this->actingAs($fuelStaff)
             ->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
-            ->assertSeeInOrder(['<span>Approved</span>', '<span>Pending Fuel Staff</span>'], false)
+            ->assertSeeInOrder(['<span>Approved</span>', '<span>Pending Request</span>'], false)
             ->assertSee('ws_status=approved', false)
             ->assertSee('aria-current="page"', false);
 

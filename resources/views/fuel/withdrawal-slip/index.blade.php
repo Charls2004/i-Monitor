@@ -813,7 +813,7 @@
 @php
     $withdrawalStatusPills = [
         'approved' => 'Approved',
-        'pending_staff' => 'Pending Fuel Staff',
+        'pending_staff' => 'Pending Request',
         'declined' => 'Declined',
     ];
 @endphp
