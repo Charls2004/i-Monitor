@@ -1061,8 +1061,10 @@
                                     {{-- Approved Slips Actions (Print & Download only, plus Create Record if applicable) --}}
                                     @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff']) && ($slip->quantity !== null || !$slip->isUsedInRecord()))
                                         <a href="{{ $slip->quantity !== null ? route('fuel.withdrawal-slip.fuel-slip.print', $slip) : route('fuel.withdrawal-slip.issue-fuel', $slip) }}"
-                                           class="maint-icon-btn maint-icon-btn--neutral maint-icon-btn--labeled">
-                                            {{ $slip->quantity !== null ? 'Fuel Slip' : 'Issue Fuel' }}
+                                           class="maint-icon-btn maint-icon-btn--neutral maint-icon-btn--labeled"
+                                           title="{{ $slip->quantity !== null ? 'View or print the completed Fuel Slip' : 'Create the Fuel Slip' }}"
+                                           aria-label="{{ $slip->quantity !== null ? 'View or print the completed Fuel Slip' : 'Create the Fuel Slip' }}">
+                                            {{ $slip->quantity !== null ? 'View / Print Slip' : 'Create Fuel Slip' }}
                                         </a>
                                     @endif
                                     @if($slip->quantity !== null && !$slip->isUsedInRecord() && !auth()->user()->hasRole('department_head'))

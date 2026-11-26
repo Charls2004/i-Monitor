@@ -223,7 +223,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertRedirect(route('fuel.withdrawal-slip.issue-fuel', $slip));
         $this->actingAs($staff)->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
-            ->assertSee('Issue Fuel')
+            ->assertSee('Create Fuel Slip')
             ->assertDontSee('Create Record');
         $this->actingAs($staff)->get(route('fuel.records.create', ['ws_id' => $slip->getKey()]))
             ->assertRedirect(route('fuel.withdrawal-slip.issue-fuel', $slip));
@@ -253,7 +253,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->assertSame('DIESEL', $slip->particulars);
         $this->actingAs($staff)->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
-            ->assertSee('Fuel Slip')
+            ->assertSee('View / Print Slip')
             ->assertSee('Create Record');
         $this->actingAs($staff)->get(route('fuel.withdrawal-slip.fuel-slip.print', $slip))
             ->assertOk()

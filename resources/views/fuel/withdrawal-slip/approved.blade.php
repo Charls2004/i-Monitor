@@ -657,11 +657,13 @@
                         <div class="maint-row-actions">
                             @if($slip->quantity !== null || !$slip->isUsedInRecord())
                                 <a href="{{ $slip->quantity !== null ? route('fuel.withdrawal-slip.fuel-slip.print', $slip) : route('fuel.withdrawal-slip.issue-fuel', $slip) }}"
-                                   class="maint-icon-btn maint-icon-btn--neutral maint-icon-btn--labeled">
-                                    {{ $slip->quantity !== null ? 'Fuel Slip' : 'Issue Fuel' }}
+                                   class="maint-icon-btn maint-icon-btn--neutral maint-icon-btn--labeled"
+                                   title="{{ $slip->quantity !== null ? 'View or print the completed Fuel Slip' : 'Create the Fuel Slip' }}"
+                                   aria-label="{{ $slip->quantity !== null ? 'View or print the completed Fuel Slip' : 'Create the Fuel Slip' }}">
+                                    {{ $slip->quantity !== null ? 'View / Print Slip' : 'Create Fuel Slip' }}
                                 </a>
                             @endif
-                            @if(!$slip->isUsedInRecord())
+                            @if($slip->quantity !== null && !$slip->isUsedInRecord())
                                 <a href="{{ route('fuel.records.create', [
                                         'ws_id'           => $slip->fuel_withdrawal_slip_id,
                                         'ws_slip_number'  => $slip->slip_number,
@@ -675,9 +677,9 @@
                                         'ws_approved_by'  => $slip->approved_by,
                                     ]) }}"
                                    class="maint-icon-btn maint-icon-btn--neutral maint-icon-btn--labeled"
-                                   title="Use this slip to create a Fuel Record" aria-label="Use this slip in a fuel record">
+                                   title="Create a Fuel Record" aria-label="Create a Fuel Record">
                                     <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-                                    Use in Record
+                                    Create Record
                                 </a>
                             @endif
 
