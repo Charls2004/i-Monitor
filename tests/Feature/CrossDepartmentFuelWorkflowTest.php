@@ -221,6 +221,14 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->actingAs($staff)->get(route('fuel.withdrawal-slip.fuel-slip.print', $slip))->assertForbidden();
         $this->actingAs($staff)->patch(route('fuel.withdrawal-slip.approve', $slip))
             ->assertRedirect(route('fuel.withdrawal-slip.issue-fuel', $slip));
+        $this->actingAs($staff)->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertSee('Issue Fuel')
+            ->assertDontSee('Create Record');
+        $this->actingAs($staff)->get(route('fuel.records.create', ['ws_id' => $slip->getKey()]))
+            ->assertRedirect(route('fuel.withdrawal-slip.issue-fuel', $slip));
+        $this->actingAs($staff)->post(route('fuel.records.store'), $this->recordPayload(Vehicle::where('plate_number', 'TEST-01')->firstOrFail(), $slip))
+            ->assertSessionHasErrors('source_withdrawal_slip_id');
         $this->actingAs($staff)->get(route('fuel.withdrawal-slip.issue-fuel', $slip))
             ->assertOk()
             ->assertSee($driver->name)
@@ -243,6 +251,10 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->assertSame('LITERS', $slip->unit);
         $this->assertSame('M.O', $slip->charged_to);
         $this->assertSame('DIESEL', $slip->particulars);
+        $this->actingAs($staff)->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertSee('Fuel Slip')
+            ->assertSee('Create Record');
         $this->actingAs($staff)->get(route('fuel.withdrawal-slip.fuel-slip.print', $slip))
             ->assertOk()
             ->assertSee('WITHDRAWAL SLIP')

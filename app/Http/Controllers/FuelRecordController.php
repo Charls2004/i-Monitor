@@ -194,6 +194,10 @@ class FuelRecordController extends FuelController
                 return redirect()->route('fuel.withdrawal-slip.index')
                     ->with('error', 'This withdrawal slip must be approved and unused.');
             }
+            if ($sourceSlip->quantity === null) {
+                return redirect()->route('fuel.withdrawal-slip.issue-fuel', $sourceSlip)
+                    ->with('error', 'Issue fuel before using this trip ticket in a Fuel Record.');
+            }
 
             $wsPrefill = [
                 'id' => $sourceSlip->getKey(),
@@ -239,6 +243,11 @@ class FuelRecordController extends FuelController
         if ($request->filled('source_withdrawal_slip_id')) {
             $sourceSlip = FuelWithdrawalSlip::availableForRecord()
                 ->findOrFail($request->integer('source_withdrawal_slip_id'));
+            if ($sourceSlip->quantity === null) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'source_withdrawal_slip_id' => 'Issue fuel before using this trip ticket in a Fuel Record.',
+                ]);
+            }
             $this->applySourceSlipConstraints($request, $sourceSlip, includeVehicle: true);
         } else {
             $this->enforceFuelStaffPartBLock($request);
@@ -285,10 +294,10 @@ class FuelRecordController extends FuelController
                     ->whereKey($validated['source_withdrawal_slip_id'])
                     ->lockForUpdate()->firstOrFail();
 
-                if (! $sourceSlip->isApproved() || $sourceSlip->fuel_record_id !== null
+                if (! $sourceSlip->isApproved() || $sourceSlip->quantity === null || $sourceSlip->fuel_record_id !== null
                     || FuelRecord::where('slip_id', $sourceSlip->getKey())->exists()) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
-                        'source_withdrawal_slip_id' => 'The withdrawal slip must be approved and unused.',
+                        'source_withdrawal_slip_id' => 'The withdrawal slip must have issued fuel, be approved, and remain unused.',
                     ]);
                 }
             }
