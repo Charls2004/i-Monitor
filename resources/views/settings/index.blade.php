@@ -67,7 +67,7 @@
                     <div class="maint-field">
                         <label class="maint-field__label">Role</label>
                         <div class="maint-field__box">
-                            <input type="text" disabled value="{{ match($user->currentRole()) { 'admin' => 'Administrator', 'staff1' => 'OIC - Staff · Registration', 'staff2' => 'OIC - Staff · Maintenance', 'fuel_staff' => 'OIC - Staff · Fuel', 'department_head' => 'Department Head', 'driver' => 'Driver', default => ucfirst(str_replace('_', ' ', $user->currentRole())) } }}">
+                            <input type="text" disabled value="{{ match($user->currentRole()) { 'admin' => 'Administrator', 'staff1' => 'OIC - Registration', 'staff2' => 'OIC - Maintenance', 'fuel_staff' => 'OIC - Fuel', 'department_head' => 'Department Head', 'driver' => 'Driver', default => ucfirst(str_replace('_', ' ', $user->currentRole())) } }}">
                         </div>
                     </div>
                 </div>
