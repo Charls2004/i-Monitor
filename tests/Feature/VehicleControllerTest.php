@@ -75,6 +75,35 @@ class VehicleControllerTest extends TestCase
         $this->actingAs($this->staff2User)->get(route('vehicles.archived'))->assertStatus(403);
     }
 
+    public function test_motorcycles_and_four_wheel_vehicles_without_insurance_are_flagged(): void
+    {
+        Vehicle::create([
+            'file_no' => 'FILE-MOTORCYCLE-001',
+            'plate_number' => 'MOTO-001',
+            'vehicle_type' => 'motorcycle',
+            'classification_model' => 'Demo Motorcycle',
+            'assigned_to' => 'GSO Carmen',
+            'status' => 'serviceable',
+        ]);
+
+        Vehicle::create([
+            'file_no' => 'FILE-FLOATER-001',
+            'plate_number' => null,
+            'vehicle_type' => 'floater',
+            'classification_model' => 'Demo Floater',
+            'assigned_to' => 'GSO Carmen',
+            'status' => 'serviceable',
+        ]);
+
+        $active = $this->actingAs($this->adminUser)->get(route('vehicles.index'));
+        $active->assertOk();
+        $this->assertSame(2, substr_count($active->getContent(), '>No Insurance</span>'));
+
+        $archived = $this->get(route('vehicles.archived'));
+        $archived->assertOk();
+        $this->assertSame(1, substr_count($archived->getContent(), '>No Insurance</span>'));
+    }
+
     public function test_vehicle_form_options_added_by_staff_are_available_to_admin(): void
     {
         $url = route('vehicles.form-options.store');

@@ -788,6 +788,8 @@
                                 @else
                                     <span class="text-gray-600">{{ \Carbon\Carbon::parse($latestIns->expiry_date)->format('M d, Y') }}</span>
                                 @endif
+                            @elseif(in_array($vehicle->vehicle_type, ['motorcycle', 'four_wheels'], true))
+                                <span class="maint-badge vehicle-directory-expired-badge" title="No insurance record for this vehicle">No Insurance</span>
                             @else
                                 <span class="text-gray-300">—</span>
                             @endif

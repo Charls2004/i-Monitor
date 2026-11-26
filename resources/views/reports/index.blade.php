@@ -206,7 +206,7 @@
             </div>
             <div class="maint-table-card">
                 <div class="maint-table-card__scroll overflow-x-auto w-full">
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table data-sticky-table="off" class="min-w-full divide-y divide-gray-200">
                         <thead id="previewHead"></thead>
                         <tbody id="previewBody" class="bg-white divide-y divide-gray-200 text-xs text-gray-600"></tbody>
                     </table>
