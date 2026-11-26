@@ -6,6 +6,7 @@ use App\Models\DriverVehicleAssignment;
 use App\Models\Department;
 use App\Models\ActivityLog;
 use App\Models\FuelStaffAsset;
+use App\Models\FuelRecord;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\FuelWithdrawalSlipRevision;
 use App\Models\User;
@@ -18,6 +19,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -135,7 +137,7 @@ class WithdrawalSlipController extends FuelController
             : 'all';
 
         $query = FuelWithdrawalSlip::query()->standalone()->active()
-            ->with(['fuelRecord', 'creator', 'departmentHead', 'createdBy', 'homeDepartment', 'requestingDepartment']);
+            ->with(['fuelRecord', 'creator', 'departmentHead', 'createdBy', 'homeDepartment', 'requestingDepartment', 'vehicle']);
 
         // Department Heads retain approved slips in their working list until
         // Fuel Staff converts them into a linked fuel record. Other roles keep
@@ -153,19 +155,7 @@ class WithdrawalSlipController extends FuelController
         }
 
         if ($user->hasRole('driver')) {
-            $query->where('user_id', $user->user_id)
-                ->where(function ($departmentQuery) use ($user): void {
-                    if ($user->department_id) {
-                        $departmentQuery->where('driver_home_department_id', $user->department_id)
-                            ->orWhere(function ($legacyQuery) use ($user): void {
-                                $legacyQuery->whereNull('driver_home_department_id')
-                                    ->whereHas('creator', fn ($creatorQuery) => $creatorQuery->where('department_id', $user->department_id));
-                            });
-                    } else {
-                        $departmentQuery->whereNull('driver_home_department_id')
-                            ->whereHas('creator', fn ($creatorQuery) => $creatorQuery->where('department', $user->department));
-                    }
-                });
+            $query->where('user_id', $user->user_id);
         } elseif ($user->hasRole('department_head')) {
             $deptUserIds = User::where('department', $user->department)->pluck('user_id')->toArray();
             $query->where(function ($departmentQuery) use ($user, $deptUserIds): void {
@@ -632,6 +622,7 @@ class WithdrawalSlipController extends FuelController
     public function edit(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+        abort_if($request->user()->hasRole('driver'), 403, 'Drivers may edit only their assigned trip details.');
         abort_if($request->user()->hasRole('fuel_staff'), 403, 'Fuel Staff cannot edit submitted trip tickets.');
 
         if ($withdrawalSlip->isApproved() || $withdrawalSlip->status === 'approved') {
@@ -653,6 +644,7 @@ class WithdrawalSlipController extends FuelController
     public function update(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+        abort_if($request->user()->hasRole('driver'), 403, 'Drivers may edit only their assigned trip details.');
         abort_if($request->user()->hasRole('fuel_staff'), 403, 'Fuel Staff cannot edit submitted trip tickets.');
 
         if ($withdrawalSlip->isApproved() || $withdrawalSlip->status === 'approved') {
@@ -876,20 +868,25 @@ class WithdrawalSlipController extends FuelController
 
     public function updateDriverSection(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
+        Gate::authorize('updateDriverSection', $withdrawalSlip);
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
-        abort_unless($withdrawalSlip->isPendingStaff(), 422, 'Only tickets awaiting Fuel Staff review can be edited.');
+        abort_if($withdrawalSlip->isDeclined(), 422, 'Locked: this ticket was declined. Your Department Head must correct and resubmit it first.');
+        abort_if($withdrawalSlip->isUsedInRecord(), 422, 'Locked: this ticket is already linked to a Fuel Record.');
 
-        $validated = $request->validate($this->driverSectionRules());
+        $validated = $request->validate($this->driverSectionRules(driverOnly: true));
 
-        DB::transaction(function () use ($withdrawalSlip, $validated): void {
+        DB::transaction(function () use ($request, $withdrawalSlip, $validated): void {
             $lockedSlip = FuelWithdrawalSlip::query()->whereKey($withdrawalSlip->getKey())->lockForUpdate()->firstOrFail();
-            abort_unless($lockedSlip->isPendingStaff(), 422, 'Only tickets awaiting Fuel Staff review can be edited.');
+            abort_unless((int) $lockedSlip->user_id === (int) $request->user()->user_id, 403, 'You are not authorized to edit this trip ticket.');
+            abort_if($lockedSlip->isDeclined(), 422, 'Locked: this ticket was declined. Your Department Head must correct and resubmit it first.');
+            abort_if($lockedSlip->isUsedInRecord() || FuelRecord::where('slip_id', $lockedSlip->getKey())->exists(), 422,
+                'Locked: this ticket is already linked to a Fuel Record.');
             $lockedSlip->update($validated);
         });
 
         $this->logFuelActivity('trip_ticket_driver_section_update', "Updated Part B of trip ticket #{$withdrawalSlip->slip_number}");
 
-        return redirect()->route('fuel.withdrawal-slip.index')->with('success', 'Driver section saved. The ticket is ready for review.');
+        return redirect()->route('fuel.withdrawal-slip.index')->with('success', 'Your trip details were saved.');
     }
 
     private function ensureCanResubmitDeclinedSlip(Request $request, FuelWithdrawalSlip $slip): void
@@ -914,18 +911,21 @@ class WithdrawalSlipController extends FuelController
         $this->ensureCanAccessWithdrawalSlip($request, $slip);
     }
 
-    private function driverSectionRules(): array
+    private function driverSectionRules(bool $driverOnly = false): array
     {
+        $allowedFields = $driverOnly
+            ? FuelWithdrawalSlip::DRIVER_EDITABLE_FIELDS
+            : FuelWithdrawalSlip::DRIVER_SECTION_FIELDS;
         $rules = [];
         foreach (['time_departure_office', 'time_issued_office', 'time_departure_from', 'time_arrival_office'] as $field) {
-            $rules[$field] = ['nullable', 'date_format:H:i'];
+            if (in_array($field, $allowedFields, true)) $rules[$field] = ['nullable', 'date_format:H:i'];
         }
         foreach (['approx_distance', 'gas_balance_a', 'gas_issued_b', 'gas_purchased_c',
             'gas_used_d', 'gas_ending_e', 'gear_oil', 'lube_oil', 'grease',
             'speedo_begin', 'speedo_end', 'speedo_distance'] as $field) {
-            $rules[$field] = ['nullable', 'numeric', 'min:0'];
+            if (in_array($field, $allowedFields, true)) $rules[$field] = ['nullable', 'numeric', 'min:0'];
         }
-        $rules['trip_remarks'] = ['nullable', 'string', 'max:2000'];
+        if (in_array('trip_remarks', $allowedFields, true)) $rules['trip_remarks'] = ['nullable', 'string', 'max:2000'];
 
         return $rules;
     }

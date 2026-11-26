@@ -63,8 +63,8 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             ->assertOk()
             ->assertSee('data-can_edit="0"', false)
             ->assertDontSee('id="pvWsEditBtn"', false)
-            ->assertSee('id="pvWsEditDriverBtn"', false)
-            ->assertSee('id="pvWsDriverForm"', false);
+            ->assertDontSee('id="pvWsEditDriverBtn"', false)
+            ->assertDontSee('id="pvWsDriverForm"', false);
 
         $this->actingAs($fuelStaff)
             ->get(route('fuel.withdrawal-slip.edit', $slip))
@@ -80,7 +80,7 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->assertNotSame('Changed by Fuel Staff', $slip->fresh()->purpose);
     }
 
-    public function test_fuel_staff_can_edit_only_part_b_while_ticket_is_pending_staff(): void
+    public function test_assigned_driver_can_edit_only_part_b_while_fuel_staff_cannot(): void
     {
         $fuelStaff = $this->user('fuel_staff', 'GSO');
         $driver = $this->user('driver', 'Engineering');
@@ -89,11 +89,11 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $slip->update(['status' => 'pending_staff']);
         $original = $slip->only(['driver_name', 'date', 'plate_number', 'passenger_name', 'destinations', 'purpose']);
 
-        $this->actingAs($fuelStaff)
+        $this->actingAs($driver)
             ->patch(route('fuel.withdrawal-slip.driver-section', $slip), [
                 'time_departure_office' => '08:30',
                 'gas_balance_a' => '3.50',
-                'trip_remarks' => 'Checked by Fuel Staff',
+                'trip_remarks' => 'Entered by Driver',
                 'driver_name' => 'Changed driver',
                 'plate_number' => 'CHANGED-001',
                 'passenger_name' => 'Changed passenger',
@@ -106,19 +106,19 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $slip->refresh();
         $this->assertSame('08:30', $slip->time_departure_office);
         $this->assertEquals(3.50, $slip->gas_balance_a);
-        $this->assertSame('Checked by Fuel Staff', $slip->trip_remarks);
+        $this->assertSame('Entered by Driver', $slip->trip_remarks);
         $this->assertEquals($original, $slip->only(array_keys($original)));
         $this->assertSame('pending_staff', $slip->status);
 
-        $this->actingAs($driver)
+        $this->actingAs($fuelStaff)
             ->patch(route('fuel.withdrawal-slip.driver-section', $slip), ['trip_remarks' => 'Unauthorized'])
             ->assertForbidden();
 
         $slip->update(['status' => 'approved']);
-        $this->actingAs($fuelStaff)
-            ->patch(route('fuel.withdrawal-slip.driver-section', $slip), ['trip_remarks' => 'Too late'])
-            ->assertStatus(422);
-        $this->assertSame('Checked by Fuel Staff', $slip->fresh()->trip_remarks);
+        $this->actingAs($driver)
+            ->patch(route('fuel.withdrawal-slip.driver-section', $slip), ['trip_remarks' => 'Updated after approval'])
+            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+        $this->assertSame('Updated after approval', $slip->fresh()->trip_remarks);
     }
 
     public function test_department_head_created_slip_is_locked(): void
@@ -274,7 +274,7 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             ->putJson(route('fuel.withdrawal-slip.update', $slip), $this->payload($slip, [
                 'department_head_id' => $secondHead->user_id,
             ]))
-            ->assertOk();
+            ->assertForbidden();
         $this->assertSame($firstHead->user_id, $slip->fresh()->dept_head_id);
 
         $this->actingAs($firstHead)

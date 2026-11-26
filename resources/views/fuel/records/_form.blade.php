@@ -59,7 +59,7 @@
             @if($isWsLocked)
             <span style="display:inline-flex;align-items:center;gap:0.4rem;background:#fef2f2;border:1px solid #fca5a5;border-radius:999px;padding:0.25rem 0.85rem;font-size:0.75rem;font-weight:700;color:#991b1b;">
                 <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                Auto-filled from Withdrawal Slip (Locked)
+                Official ticket details are locked; verification fields remain editable
             </span>
             @endif
         </div>
@@ -110,11 +110,22 @@
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Quantity (Liters) <span class="text-red-500">*</span></label>
-                    <div class="maint-field__box {{ $isWsLocked && $wsVal('quantity') !== null ? $lockClass : '' }}">
-                        <input type="number" id="ws_quantity" name="withdrawal_slip[quantity]" value="{{ $wsVal('quantity', $record->liters) }}" step="0.01" min="0" oninput="checkLiters(); updateWords()" {{ $isWsLocked && $wsVal('quantity') !== null ? $lockAttr : '' }}>
+                    <div class="maint-field__box">
+                        <input type="number" id="ws_quantity" name="withdrawal_slip[quantity]" value="{{ $wsVal('quantity', $record->liters) }}" step="0.01" min="0" oninput="checkLiters(); updateWords()">
                     </div>
                     <div id="ws_warning" class="text-xs text-amber-600 hidden mt-1 font-medium">⚠ Quantity differs from Fuel Summary liters.</div>
                     <p id="ws_quantity_words" class="maint-field__hint text-blue-700 font-medium"></p>
+                </div>
+                <div class="maint-field mb-0">
+                    <label class="maint-field__label">Fuel Type <span class="text-red-500">*</span></label>
+                    <div class="maint-field__box">
+                        @php $wsParticulars = old('withdrawal_slip.particulars', $wsVal('particulars')); @endphp
+                        <select name="withdrawal_slip[particulars]" required>
+                            <option value="">Select fuel type</option>
+                            <option value="XCS" {{ $wsParticulars === 'XCS' ? 'selected' : '' }}>XCS</option>
+                            <option value="DIESEL" {{ $wsParticulars === 'DIESEL' ? 'selected' : '' }}>DIESEL</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Unit</label>
@@ -254,8 +265,8 @@
 
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Issued by office from stock (L)</label>
-                    <div class="maint-field__box {{ $lockClass }}">
-                        <input type="number" id="gas_b" name="trip_ticket[gas_issued_b]" value="{{ old('trip_ticket.gas_issued_b', $record->tripTicket?->gas_issued_b ?? ($ticketPrefill['gas_issued_b'] ?? ($ticketPrefill['quantity'] ?? ''))) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00" {{ $lockAttr }}>
+                    <div class="maint-field__box">
+                        <input type="number" id="gas_b" name="trip_ticket[gas_issued_b]" value="{{ old('trip_ticket.gas_issued_b', $record->tripTicket?->gas_issued_b ?? ($ticketPrefill['gas_issued_b'] ?? ($ticketPrefill['quantity'] ?? ''))) }}" step="0.01" min="0" oninput="calcGas()" placeholder="0.00">
                     </div>
                 </div>
                 <div class="maint-field mb-0">
@@ -281,7 +292,7 @@
                 <div class="maint-field mb-0">
                     <label class="maint-field__label">Balance in tank at the end of trip (L)</label>
                     <div class="maint-field__box">
-                        <input type="number" id="gas_e" name="trip_ticket[gas_ending_e]" value="{{ $ticketValue('gas_ending_e') }}" step="0.01" class="bg-gray-50/80 font-semibold" readonly placeholder="Auto-calculated">
+                        <input type="number" id="gas_e" name="trip_ticket[gas_ending_e]" value="{{ $ticketValue('gas_ending_e') }}" step="0.01" min="0" placeholder="Auto-calculated; editable after verification">
                     </div>
                     <p class="maint-field__hint">Total − Used</p>
                 </div>

@@ -362,7 +362,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertSee('19.75');
     }
 
-    public function test_approved_slip_values_override_tampered_fuel_record_input(): void
+    public function test_fuel_record_keeps_ticket_identity_but_accepts_staff_verification_corrections(): void
     {
         $staff = $this->user('fuel_staff');
         $driver = $this->user('driver', 'HR');
@@ -386,10 +386,12 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
 
         $record = FuelRecord::with('tripTicket')->firstOrFail();
         $this->assertSame($approvedVehicle->vehicle_id, $record->vehicle_id);
-        $this->assertSame('10.00', $record->liters);
+        $this->assertSame('999.00', $record->liters);
         $this->assertSame($driver->name, $record->tripTicket->driver_name);
         $this->assertSame('TEST-01', $record->tripTicket->plate_number);
-        $this->assertSame('10.00', $record->tripTicket->gas_issued_b);
+        $this->assertSame('999.00', $record->tripTicket->gas_issued_b);
+        $this->assertSame('999.00', $slip->fresh()->quantity);
+        $this->assertSame('999.00', $slip->fresh()->gas_issued_b);
     }
 
     public function test_fuel_record_shows_and_saves_the_full_approved_trip_ticket(): void

@@ -10,6 +10,7 @@ use App\Models\Maintenance;
 use App\Observers\SidebarCountsCacheObserver;
 use App\Policies\DocumentPolicy;
 use App\Policies\FuelDocumentPolicy;
+use App\Policies\FuelWithdrawalSlipPolicy;
 use App\Services\SidebarCounts;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
@@ -35,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Document::class, DocumentPolicy::class);
         Gate::policy(FuelDocument::class, FuelDocumentPolicy::class);
+        Gate::policy(FuelWithdrawalSlip::class, FuelWithdrawalSlipPolicy::class);
 
         DefectReport::observe(SidebarCountsCacheObserver::class);
         FuelWithdrawalSlip::observe(SidebarCountsCacheObserver::class);

@@ -3,8 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Department;
+use App\Models\FuelRecord;
+use App\Models\FuelStaffAsset;
 use App\Models\FuelWithdrawalSlip;
+use App\Models\Notification;
 use App\Models\User;
+use App\Models\Vehicle;
+use App\Services\FuelWorkflowNotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,7 +17,7 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_driver_sees_only_own_home_department_slips_including_approved_progress(): void
+    public function test_driver_sees_only_assigned_tickets_including_cross_department_tickets(): void
     {
         $hr = Department::firstOrCreate(['name' => 'HR']);
         $gso = Department::firstOrCreate(['name' => 'GSO']);
@@ -32,7 +37,139 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
             ->assertSee(route('fuel.withdrawal-slip.print', $approved), false)
             ->assertDontSee(route('fuel.withdrawal-slip.print', $pending), false)
             ->assertDontSee($otherDrivers->slip_number)
-            ->assertDontSee($otherDepartment->slip_number);
+            ->assertSee($otherDepartment->slip_number);
+    }
+
+    public function test_driver_update_is_owner_scoped_and_ignores_read_only_tampering(): void
+    {
+        $hr = Department::firstOrCreate(['name' => 'HR']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $hr->department_id]);
+        $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $hr->department_id]);
+        $slip = $this->slip($driver, $hr, 'DRIVER-EDIT', 'pending_staff');
+        $original = $slip->only(['driver_name', 'date', 'plate_number', 'purpose', 'quantity', 'particulars', 'gas_issued_b', 'status']);
+
+        $this->actingAs($otherDriver)
+            ->patch(route('fuel.withdrawal-slip.driver-section', $slip), ['trip_remarks' => 'Not mine'])
+            ->assertForbidden();
+
+        $this->actingAs($driver)
+            ->patch(route('fuel.withdrawal-slip.driver-section', $slip), [
+                'time_departure_office' => '08:15',
+                'gas_balance_a' => 4.5,
+                'trip_remarks' => 'Driver hard-copy values',
+                'driver_name' => 'Tampered Driver',
+                'plate_number' => 'TAMPERED',
+                'purpose' => 'Tampered purpose',
+                'quantity' => 99,
+                'particulars' => 'DIESEL',
+                'gas_issued_b' => 99,
+                'status' => 'declined',
+            ])
+            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+
+        $slip->refresh();
+        $this->assertSame('08:15', $slip->time_departure_office);
+        $this->assertEquals(4.5, $slip->gas_balance_a);
+        $this->assertSame('Driver hard-copy values', $slip->trip_remarks);
+        $this->assertEquals($original, $slip->only(array_keys($original)));
+    }
+
+    public function test_driver_can_edit_approved_unlinked_ticket_but_not_declined_or_linked_ticket(): void
+    {
+        $hr = Department::firstOrCreate(['name' => 'HR']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $hr->department_id]);
+        $approved = $this->slip($driver, $hr, 'APPROVED-EDIT', 'approved');
+        $vehicle = Vehicle::factory()->create();
+
+        $this->actingAs($driver)
+            ->patch(route('fuel.withdrawal-slip.driver-section', $approved), ['trip_remarks' => 'Completed trip'])
+            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+        $this->assertSame('Completed trip', $approved->fresh()->trip_remarks);
+
+        $approved->update(['status' => 'declined']);
+        $this->actingAs($driver)
+            ->patch(route('fuel.withdrawal-slip.driver-section', $approved), ['trip_remarks' => 'Declined edit'])
+            ->assertStatus(422);
+
+        $approved->update(['status' => 'approved']);
+        $record = FuelRecord::create([
+            'user_id' => $driver->user_id, 'vehicle_id' => $vehicle->vehicle_id, 'record_year' => 2026, 'record_month' => 11,
+            'transaction_date' => '2026-11-26', 'liters' => 10, 'expense_amount' => 0,
+            'approval_status' => 'approved', 'slip_id' => $approved->getKey(),
+        ]);
+        $approved->update(['fuel_record_id' => $record->getKey()]);
+
+        $this->actingAs($driver)
+            ->patch(route('fuel.withdrawal-slip.driver-section', $approved), ['trip_remarks' => 'Linked edit'])
+            ->assertStatus(422);
+        $this->assertSame('Completed trip', $approved->fresh()->trip_remarks);
+    }
+
+    public function test_assigned_driver_receives_created_approved_and_declined_notifications(): void
+    {
+        $hr = Department::firstOrCreate(['name' => 'HR']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $hr->department_id]);
+        $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR', 'department_id' => $hr->department_id]);
+        $slip = $this->slip($driver, $hr, 'NOTIFY-DRIVER', 'pending_staff');
+        $slip->update(['created_by' => $head->user_id, 'created_by_role' => 'department_head']);
+        $service = app(FuelWorkflowNotificationService::class);
+
+        $service->created($slip->fresh());
+        $service->final($slip->fresh(), 'approved', $head);
+        $service->final($slip->fresh(), 'declined', $head);
+
+        $this->assertSame(3, Notification::where('user_id', $driver->user_id)
+            ->where('fuel_withdrawal_slip_id', $slip->getKey())->count());
+    }
+
+    public function test_fuel_record_prefills_and_writes_staff_corrections_back_to_ticket(): void
+    {
+        $hr = Department::firstOrCreate(['name' => 'HR']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $hr->department_id]);
+        $staff = User::factory()->create(['role' => 'fuel_staff', 'department' => 'GSO']);
+        $vehicle = Vehicle::factory()->create(['plate_number' => 'SYNC-001', 'department' => 'HR']);
+        FuelStaffAsset::create(['user_id' => $staff->user_id, 'vehicle_id' => $vehicle->vehicle_id, 'assigned_by_user_id' => $staff->user_id]);
+        $slip = $this->slip($driver, $hr, 'SYNC-TICKET', 'approved');
+        $slip->update([
+            'plate_number' => 'SYNC-001', 'vehicle_id' => $vehicle->vehicle_id,
+            'quantity' => 10, 'particulars' => 'XCS', 'time_departure_office' => '08:00',
+            'gas_balance_a' => 2, 'trip_remarks' => 'Driver value',
+        ]);
+
+        $this->actingAs($staff)
+            ->get(route('fuel.records.create', ['ws_id' => $slip->getKey()]))
+            ->assertOk()
+            ->assertSee('value="08:00"', false)
+            ->assertSee('Driver value');
+
+        $this->actingAs($staff)->post(route('fuel.records.store'), [
+            'vehicle_id' => $vehicle->vehicle_id,
+            'record_year' => 2026,
+            'record_month' => 11,
+            'transaction_date' => '2026-11-26',
+            'liters' => 12,
+            'expense_amount' => 600,
+            'source_withdrawal_slip_id' => $slip->getKey(),
+            'withdrawal_slip' => ['quantity' => 12, 'charged_to' => 'M.O', 'particulars' => 'DIESEL'],
+            'trip_ticket' => [
+                'time_departure_office' => '08:15', 'issued_by_office' => '08:20',
+                'time_departure_from' => '15:00', 'time_arrival_office' => '16:00',
+                'approx_distance_km' => 45, 'gas_balance_a' => 3, 'gas_issued_b' => 12,
+                'gas_purchased_c' => 1, 'gas_used_d' => 10, 'gas_ending_e' => 6,
+                'gear_oil' => 0.5, 'lube_oil' => 0.25, 'grease' => 0.1,
+                'speedo_begin' => 1000, 'speedo_end' => 1045, 'speedo_distance' => 45,
+                'remarks' => 'Verified against hard copy',
+            ],
+        ])->assertRedirect(route('fuel.records.index'));
+
+        $slip->refresh();
+        $this->assertNotNull($slip->fuel_record_id);
+        $this->assertEquals(12, $slip->quantity);
+        $this->assertSame('DIESEL', $slip->particulars);
+        $this->assertSame('08:15', $slip->time_departure_office);
+        $this->assertSame('08:20', $slip->time_issued_office);
+        $this->assertEquals(6, $slip->gas_ending_e);
+        $this->assertSame('Verified against hard copy', $slip->trip_remarks);
     }
 
     public function test_driver_cannot_print_or_download_until_staff_approval(): void

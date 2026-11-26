@@ -843,14 +843,12 @@
             <tbody>
                 @foreach($recentSlips as $slip)
                 @php
-                    $canEditDeclined = $slip->isDeclined() && (
-                        (auth()->user()->hasRole('driver') && (int) $slip->user_id === (int) auth()->id())
-                        || (auth()->user()->hasRole('department_head') && (
+                    $canEditDeclined = $slip->isDeclined()
+                        && auth()->user()->hasRole('department_head') && (
                             (int) $slip->created_by === (int) auth()->id()
                             || ($slip->created_by_role === 'driver'
                                 && (int) ($slip->requesting_department_id ?: $slip->creator?->department_id) === (int) auth()->user()->department_id)
-                        ))
-                    );
+                        );
                     $viewer = auth()->user();
                     $isExternalDepartmentRequest = $slip->created_by_role === 'department_head'
                         && (int) $slip->created_by !== (int) $viewer->user_id
@@ -863,6 +861,13 @@
                         $slip->isRevised() ? 'ws-slip-row--revised' : null,
                         $isExternalDepartmentRequest ? 'ws-slip-row--external-dept' : null,
                     ])->filter()->implode(' ');
+                    $driverLockReason = $slip->isDeclined()
+                        ? 'This ticket was declined. Your Department Head must correct and resubmit it first.'
+                        : ($slip->isUsedInRecord() ? 'This ticket is already linked to a Fuel Record.' : '');
+                    $driverCanEdit = $viewer->hasRole('driver') && $driverLockReason === '';
+                    $vehicleType = $slip->vehicle?->specific_vehicle_type
+                        ?: ($slip->vehicle?->vehicle_type ? ucwords(str_replace('_', ' ', $slip->vehicle->vehicle_type)) : null);
+                    $vehicleDisplay = $slip->plate_number.($vehicleType ? ' - '.$vehicleType : '');
                 @endphp
                 <tr class="{{ $rowClasses }}"
                     data-dept_head_id="{{ $slip->dept_head_id }}"
@@ -920,6 +925,28 @@
                     <td data-label="Actions" style="text-align:right; white-space:nowrap;">
                         <div class="maint-row-actions">
                             @if(auth()->user()->hasRole('driver'))
+                                <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View trip ticket" title="View trip ticket"
+                                        data-id="{{ $slip->fuel_withdrawal_slip_id }}"
+                                        data-date_display="{{ $slip->date?->format('M d, Y') ?? '—' }}"
+                                        data-driver_name="{{ $slip->driver_name }}"
+                                        data-plate-display="{{ $vehicleDisplay }}"
+                                        data-quantity="{{ $slip->quantity }}"
+                                        data-unit="{{ $slip->unit }}"
+                                        data-particulars="{{ $slip->particulars }}"
+                                        data-purpose="{{ $slip->purpose }}"
+                                        data-passenger_name="{{ $slip->passenger_name }}"
+                                        data-destinations="{{ $slip->destinations }}"
+                                        data-outside-lgu="{{ $slip->outside_lgu ? '1' : '0' }}"
+                                        data-has-mayor-request="{{ $slip->mayor_request_document_path ? '1' : '0' }}"
+                                        data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
+                                        data-status="{{ $slip->status }}"
+                                        data-can-driver-edit="{{ $driverCanEdit ? '1' : '0' }}"
+                                        data-lock-reason="{{ $driverLockReason }}"
+                                        data-can_edit="0"
+                                        data-can_approve="0"
+                                        onclick="openPreviewWsModal(this.dataset)">
+                                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268-2.943 9.542-7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                </button>
                                 @if($slip->isApproved())
                                     <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
                                        class="maint-icon-btn maint-icon-btn--print" title="Print approved slip" aria-label="Print approved slip" target="_blank">
@@ -927,78 +954,6 @@
                                     </a>
                                     <a href="{{ route('fuel.withdrawal-slip.download', $slip->fuel_withdrawal_slip_id) }}"
                                        class="maint-icon-btn maint-icon-btn--download" title="Download approved slip" aria-label="Download approved slip" target="_blank">
-                                        @include('partials.action-icons', ['name' => 'download'])
-                                    </a>
-                                @endif
-                                @if($canEditDeclined)
-                                    <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View" title="View"
-                                            data-id="{{ $slip->fuel_withdrawal_slip_id }}"
-                                            data-slip_number="{{ $slip->slip_number }}"
-                                            data-date="{{ $slip->date ? $slip->date->format('Y-m-d') : '' }}"
-                                            data-date_display="{{ $slip->date ? $slip->date->format('M d, Y') : '—' }}"
-                                            data-charged_to="{{ $slip->charged_to }}"
-                                            data-driver_name="{{ $slip->driver_name }}"
-                                            data-user_id="{{ $slip->user_id }}"
-                                            data-plate_number="{{ $slip->plate_number }}"
-                                            data-quantity="{{ $slip->quantity }}"
-                                            data-unit="{{ $slip->unit }}"
-                                            data-particulars="{{ $slip->particulars }}"
-                                            data-purpose="{{ $slip->purpose }}"
-                                            data-passenger_name="{{ $slip->passenger_name }}"
-                                            data-destinations="{{ $slip->destinations }}"
-                                            data-outside-lgu="{{ $slip->outside_lgu ? '1' : '0' }}"
-                                            data-has-mayor-request="{{ $slip->mayor_request_document_path ? '1' : '0' }}"
-                                            data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
-                                            data-vehicle-id="{{ $slip->vehicle_id }}"
-                                            data-status="{{ $slip->status }}"
-                                            data-issued_by="{{ $slip->issued_by ?? $slip->creator?->name ?? '—' }}"
-                                            data-dept_head_id="{{ $slip->dept_head_id }}"
-                                            data-dept_head_name="{{ $slip->departmentHead?->name }}"
-                                            data-dept_head_department="{{ $slip->departmentHead?->department }}"
-                                            data-owner_department="{{ $slip->creator?->department }}"
-                                            data-created_by_role="{{ $slip->created_by_role }}"
-                                            data-can_edit="1"
-                                            data-can_approve="0"
-                                            onclick="openPreviewWsModal(this.dataset)">
-                                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                    </button>
-                                    <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit" title="Edit and resubmit"
-                                            data-id="{{ $slip->fuel_withdrawal_slip_id }}"
-                                            data-status="{{ $slip->status }}"
-                                            data-slip_number="{{ $slip->slip_number }}"
-                                            data-date="{{ $slip->date ? $slip->date->format('Y-m-d') : '' }}"
-                                            data-charged_to="{{ $slip->charged_to }}"
-                                            data-driver_name="{{ $slip->driver_name }}"
-                                            data-user_id="{{ $slip->user_id }}"
-                                            data-plate_number="{{ $slip->plate_number }}"
-                                            data-quantity="{{ $slip->quantity }}"
-                                            data-unit="{{ $slip->unit }}"
-                                            data-particulars="{{ $slip->particulars }}"
-                                            data-purpose="{{ $slip->purpose }}"
-                                            data-passenger_name="{{ $slip->passenger_name }}"
-                                            data-destinations="{{ $slip->destinations }}"
-                                            data-outside-lgu="{{ $slip->outside_lgu ? '1' : '0' }}"
-                                            data-has-mayor-request="{{ $slip->mayor_request_document_path ? '1' : '0' }}"
-                                            data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
-                                            data-vehicle-id="{{ $slip->vehicle_id }}"
-                                            data-approved_by="{{ $slip->approved_by }}"
-                                            data-dept_head_id="{{ $slip->dept_head_id }}"
-                                            data-dept_head_name="{{ $slip->departmentHead?->name }}"
-                                            data-dept_head_department="{{ $slip->departmentHead?->department }}"
-                                            data-owner_department="{{ $slip->creator?->department }}"
-                                            data-created_by_role="{{ $slip->created_by_role }}"
-                                            onclick="handleEditWsBtn(this.dataset)">
-                                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
-                                    </button>
-                                @elseif(false)
-                                    <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
-                                       class="maint-icon-btn maint-icon-btn--print"
-                                       title="Print this slip" aria-label="Print this slip" target="_blank">
-                                        @include('partials.action-icons', ['name' => 'print'])
-                                    </a>
-                                    <a href="{{ route('fuel.withdrawal-slip.download', $slip->fuel_withdrawal_slip_id) }}"
-                                       class="maint-icon-btn maint-icon-btn--download"
-                                       title="Download this slip" aria-label="Download this slip" target="_blank">
                                         @include('partials.action-icons', ['name' => 'download'])
                                     </a>
                                 @endif
@@ -2100,6 +2055,16 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                 <label>Government Car to be used, Plate No. <span class="ws-required" aria-hidden="true">*</span></label>
                 <div class="ws-input ws-preview-value" id="pvWsPlate">—</div>
             </div>
+            <div class="ws-form-grid" style="margin-bottom:1rem;">
+                <div class="ws-field">
+                    <label>Approved Fuel Quantity</label>
+                    <div class="ws-input ws-preview-value" id="pvWsFuelQuantity">—</div>
+                </div>
+                <div class="ws-field">
+                    <label>Approved Fuel Type</label>
+                    <div class="ws-input ws-preview-value" id="pvWsFuelType">—</div>
+                </div>
+            </div>
             <hr class="ws-divider">
             <div class="ws-section-title">Travel Details</div>
             <div class="ws-field" style="margin-bottom:1rem;">
@@ -2122,8 +2087,9 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                 </a>
                 <span id="pvMayorRequestMissing" style="display:none;color:#9f1239;font-size:0.82rem;font-weight:600;">No signed document attached</span>
             </div>
+            <div id="pvWsLockNotice" style="display:none;margin-bottom:1rem;padding:0.75rem 1rem;border:1px solid #fca5a5;border-radius:0.65rem;background:#fef2f2;color:#991b1b;font-size:0.85rem;font-weight:700;"></div>
             <hr class="ws-divider">
-            @if(auth()->user()->hasRole('fuel_staff'))
+            @if(auth()->user()->hasRole('driver'))
             <form method="POST" id="pvWsDriverForm" action="">
                 @csrf @method('PATCH')
             @endif
@@ -2138,7 +2104,7 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                 ] as $field => $label)
                     <div class="ws-field">
                         <label for="pv-{{ $field }}">{{ $label }}</label>
-                        @if(auth()->user()->hasRole('fuel_staff'))
+                        @if(auth()->user()->hasRole('driver'))
                             <input id="pv-{{ $field }}" name="{{ $field }}" type="{{ str_starts_with($field, 'time_') ? 'time' : 'number' }}" @unless(str_starts_with($field, 'time_')) min="0" step="0.01" @endunless class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}" placeholder="—" disabled>
                         @else
                             <div class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}">—</div>
@@ -2157,7 +2123,7 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                 ] as $field => $label)
                     <div class="ws-field">
                         <label for="pv-{{ $field }}">{{ $label }}</label>
-                        @if(auth()->user()->hasRole('fuel_staff'))
+                        @if(auth()->user()->hasRole('driver') && $field !== 'gas_issued_b')
                             <input id="pv-{{ $field }}" name="{{ $field }}" type="number" min="0" step="0.01" class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}" placeholder="—" disabled>
                         @else
                             <div class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}">—</div>
@@ -2176,7 +2142,7 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                 ] as $field => $label)
                     <div class="ws-field">
                         <label for="pv-{{ $field }}">{{ $label }}</label>
-                        @if(auth()->user()->hasRole('fuel_staff'))
+                        @if(auth()->user()->hasRole('driver'))
                             <input id="pv-{{ $field }}" name="{{ $field }}" type="number" min="0" step="0.01" class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}" placeholder="—" disabled>
                         @else
                             <div class="ws-input ws-preview-value" data-preview-trip-field="{{ $field }}">—</div>
@@ -2186,27 +2152,27 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
             </div>
             <div class="ws-field">
                 <label for="pv-trip_remarks">11. Remarks</label>
-                @if(auth()->user()->hasRole('fuel_staff'))
+                @if(auth()->user()->hasRole('driver'))
                     <textarea id="pv-trip_remarks" name="trip_remarks" class="ws-input ws-preview-value ws-preview-value--multiline" data-preview-trip-field="trip_remarks" maxlength="2000" placeholder="—" disabled></textarea>
                 @else
                     <div class="ws-input ws-preview-value ws-preview-value--multiline" data-preview-trip-field="trip_remarks">—</div>
                 @endif
             </div>
-            @if(auth()->user()->hasRole('fuel_staff'))
+            @if(auth()->user()->hasRole('driver'))
             </form>
             @endif
         </div>
-        <div class="ws-modal-actions" style="justify-content:{{ auth()->user()->hasRole('fuel_staff') ? 'flex-end' : 'space-between' }};align-items:center;">
-            @unless(auth()->user()->hasRole('fuel_staff'))
+        <div class="ws-modal-actions" style="justify-content:flex-end;align-items:center;">
+            @if(auth()->user()->hasAnyRole(['department_head', 'admin']))
             <button type="button" id="pvWsEditBtn" class="ws-btn-cancel" style="background:#2563eb;color:#fff;border-color:#1d4ed8;">
                 <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 002-2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 Edit Ticket
             </button>
-            @endunless
+            @endif
             <div style="display:flex;gap:0.5rem;align-items:center;">
-                @if(auth()->user()->hasRole('fuel_staff'))
-                    <button type="button" id="pvWsEditDriverBtn" class="ws-btn-cancel" style="background:#2563eb;color:#fff;border-color:#1d4ed8;">Edit</button>
-                    <button type="submit" id="pvWsSaveDriverBtn" form="pvWsDriverForm" class="ws-btn-save" style="display:none;">Save Part B</button>
+                @if(auth()->user()->hasRole('driver'))
+                    <button type="button" id="pvWsEditDriverBtn" class="ws-btn-cancel" style="background:#2563eb;color:#fff;border-color:#1d4ed8;">Edit Trip Details</button>
+                    <button type="submit" id="pvWsSaveDriverBtn" form="pvWsDriverForm" class="ws-btn-save" style="display:none;">Save Trip Details</button>
                 @endif
                 <button type="button" onclick="closePreviewWsModal()" class="ws-btn-cancel">Close</button>
                 <button type="button" id="pvWsDeclineBtn" class="ws-btn-cancel" style="background:#dc2626;color:#fff;display:none;">Decline</button>
@@ -2249,7 +2215,10 @@ function openPreviewWsModal(data) {
     document.getElementById('pvWsDate').textContent = data.date_display || data.date || '—';
     document.getElementById('pvWsDriver').textContent = data.driver_name || '—';
     document.getElementById('pvWsPassenger').textContent = data.passenger_name || '—';
-    document.getElementById('pvWsPlate').textContent = data.plate_number || '—';
+    document.getElementById('pvWsPlate').textContent = data.plateDisplay || data.plate_number || '—';
+    const quantityLabel = data.quantity ? `${data.quantity} ${data.unit || 'LITERS'}` : '—';
+    document.getElementById('pvWsFuelQuantity').textContent = quantityLabel;
+    document.getElementById('pvWsFuelType').textContent = data.particulars || '—';
     document.getElementById('pvWsDestinations').textContent = data.destinations || '—';
     document.getElementById('pvWsPurpose').textContent = data.purpose || '—';
     const outsideLgu = data.outsideLgu === '1';
@@ -2258,6 +2227,10 @@ function openPreviewWsModal(data) {
     mayorRequestLink.style.display = outsideLgu && data.hasMayorRequest === '1' ? 'inline' : 'none';
     document.getElementById('pvMayorRequestMissing').style.display = outsideLgu && data.hasMayorRequest !== '1' ? 'inline' : 'none';
     mayorRequestLink.href = '/fuel/withdrawal-slip/' + data.id + '/mayor-request';
+    const lockNotice = document.getElementById('pvWsLockNotice');
+    const lockReason = data.lockReason || '';
+    lockNotice.textContent = lockReason ? `Locked — ${lockReason}` : '';
+    lockNotice.style.display = lockReason ? 'block' : 'none';
 
     let tripDetails = {};
     try {
@@ -2266,6 +2239,7 @@ function openPreviewWsModal(data) {
         tripDetails = {};
     }
     const driverFields = document.querySelectorAll('#previewWsModalBackdrop [data-preview-trip-field]');
+    const editableDriverFields = document.querySelectorAll('#pvWsDriverForm input[data-preview-trip-field], #pvWsDriverForm textarea[data-preview-trip-field]');
     const fillDriverFields = () => {
         driverFields.forEach(field => {
             const value = tripDetails[field.dataset.previewTripField] ?? '';
@@ -2307,15 +2281,15 @@ function openPreviewWsModal(data) {
     const saveDriverBtn = document.getElementById('pvWsSaveDriverBtn');
     if (driverForm && editDriverBtn && saveDriverBtn) {
         driverForm.action = '/fuel/withdrawal-slip/' + encodeURIComponent(data.id) + '/driver-section';
-        const canEditDriver = data.status === 'pending_staff';
+        const canEditDriver = data.canDriverEdit === '1';
         editDriverBtn.style.display = canEditDriver ? 'inline-flex' : 'none';
         const setDriverEditing = (editing) => {
             if (!editing) fillDriverFields();
-            driverFields.forEach(field => {
+            editableDriverFields.forEach(field => {
                 field.disabled = !editing;
                 field.style.background = editing ? '#fff' : '#f8fafc';
             });
-            editDriverBtn.textContent = editing ? 'Cancel Edit' : 'Edit';
+            editDriverBtn.textContent = editing ? 'Cancel Edit' : 'Edit Trip Details';
             saveDriverBtn.style.display = editing ? 'inline-flex' : 'none';
             approveForm.style.display = editing ? 'none' : (data.can_approve === '1' ? 'inline' : 'none');
             declineBtn.style.display = editing ? 'none' : (data.can_approve === '1' ? 'inline' : 'none');

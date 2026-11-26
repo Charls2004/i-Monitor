@@ -11,14 +11,14 @@ class WithdrawalSlipDeclinedResubmissionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_driver_resubmits_department_head_decline_with_same_row_and_number(): void
+    public function test_department_head_resubmits_decline_with_same_row_and_number(): void
     {
         [$driver, $head, $slip] = $this->declinedSlip('department_head');
         $originalId = $slip->getKey();
         $originalNumber = $slip->slip_number;
         $originalCount = FuelWithdrawalSlip::count();
 
-        $this->actingAs($driver)
+        $this->actingAs($head)
             ->putJson(route('fuel.withdrawal-slip.update', $slip), $this->payload($slip, [
                 'purpose' => 'Corrected official travel',
                 'slip_number' => '9999',
@@ -29,8 +29,8 @@ class WithdrawalSlipDeclinedResubmissionTest extends TestCase
         $this->assertSame($originalId, $slip->getKey());
         $this->assertSame($originalNumber, $slip->slip_number);
         $this->assertSame($originalCount, FuelWithdrawalSlip::count());
-        $this->assertSame('pending_dept_head', $slip->status);
-        $this->assertNull($slip->dept_head_approved_at);
+        $this->assertSame('pending_staff', $slip->status);
+        $this->assertNotNull($slip->dept_head_approved_at);
         $this->assertNotNull($slip->resubmitted_at);
         $this->assertSame(1, $slip->revision_count);
         $this->assertSame('Please correct the purpose.', $slip->feedback);
@@ -57,18 +57,18 @@ class WithdrawalSlipDeclinedResubmissionTest extends TestCase
         $this->assertNotNull($slip->resubmitted_at);
     }
 
-    public function test_driver_resubmits_staff_or_admin_decline_to_department_head(): void
+    public function test_department_head_resubmits_staff_or_admin_decline_to_fuel_staff(): void
     {
         foreach (['fuel_staff', 'admin'] as $declinerRole) {
             [$driver, $head, $slip] = $this->declinedSlip($declinerRole);
 
-            $this->actingAs($driver)
+            $this->actingAs($head)
                 ->putJson(route('fuel.withdrawal-slip.update', $slip), $this->payload($slip, [
                     'purpose' => "Corrected after {$declinerRole} review",
                 ]))
                 ->assertOk();
 
-            $this->assertSame('pending_dept_head', $slip->fresh()->status);
+            $this->assertSame('pending_staff', $slip->fresh()->status);
         }
     }
 
@@ -159,11 +159,11 @@ class WithdrawalSlipDeclinedResubmissionTest extends TestCase
         [$driver, $head, $slip] = $this->declinedSlip('department_head');
         $payload = $this->payload($slip, ['purpose' => 'One correction']);
 
-        $this->actingAs($driver)
+        $this->actingAs($head)
             ->putJson(route('fuel.withdrawal-slip.update', $slip), $payload)
             ->assertOk();
 
-        $this->actingAs($driver)
+        $this->actingAs($head)
             ->putJson(route('fuel.withdrawal-slip.update', $slip), $payload)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('status');
@@ -171,7 +171,7 @@ class WithdrawalSlipDeclinedResubmissionTest extends TestCase
         $this->assertSame(1, $slip->fresh()->revision_count);
 
         $pending = $this->slip($driver, $head, 'pending_dept_head');
-        $this->actingAs($driver)
+        $this->actingAs($head)
             ->putJson(route('fuel.withdrawal-slip.update', $pending), $this->payload($pending, [
                 'resubmit_declined' => 1,
             ]))
@@ -183,7 +183,7 @@ class WithdrawalSlipDeclinedResubmissionTest extends TestCase
     {
         [$driver, $head, $slip] = $this->declinedSlip('department_head');
 
-        $this->actingAs($driver)
+        $this->actingAs($head)
             ->putJson(route('fuel.withdrawal-slip.update', $slip), $this->payload($slip, [
                 'purpose' => 'Corrected purpose',
             ]))
@@ -196,8 +196,9 @@ class WithdrawalSlipDeclinedResubmissionTest extends TestCase
             ->assertSee('Revised')
             ->assertSee('Previous feedback: Please correct the purpose.');
 
-        $this->actingAs($head)
-            ->patch(route('fuel.withdrawal-slip.dept-head-approve', $slip))
+        $staff = $this->user('fuel_staff');
+        $this->actingAs($staff)
+            ->patch(route('fuel.withdrawal-slip.approve', $slip))
             ->assertRedirect();
 
         $this->assertNull($slip->fresh()->resubmitted_at);

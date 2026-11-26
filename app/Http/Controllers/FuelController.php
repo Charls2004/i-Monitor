@@ -6,6 +6,7 @@ use App\Models\FuelRecord;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 abstract class FuelController extends Controller
 {
@@ -101,6 +102,7 @@ abstract class FuelController extends Controller
     protected function ensureCanAccessWithdrawalSlip(Request $request, FuelWithdrawalSlip $slip): void
     {
         $user = $request->user();
+        Gate::authorize('view', $slip);
 
         if ($user->hasAnyRole(['admin', 'fuel_staff'])) {
             return;

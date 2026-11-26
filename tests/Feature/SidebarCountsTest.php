@@ -60,10 +60,10 @@ class SidebarCountsTest extends TestCase
         ]);
 
         $this->assertPillCounts($ownDriver, [
-            'all' => 5,
+            'all' => 6,
             'pending_dept_head' => 2,
             'pending_staff' => 1,
-            'approved' => 0,
+            'approved' => 1,
             'declined' => 2,
         ]);
     }

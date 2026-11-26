@@ -304,6 +304,7 @@ class FuelRecordController extends FuelController
             $this->saveFiles($record, $request);
 
             if ($sourceSlip) {
+                $this->syncSourceSlipFromFuelRecord($sourceSlip, $record, $request);
                 $sourceSlip->update(['fuel_record_id' => $record->getKey()]);
             }
 
@@ -380,21 +381,28 @@ class FuelRecordController extends FuelController
             ...$this->tripTicketRules(),
         ]);
 
-        $fuelRecord->update([
-            'record_year' => $validated['record_year'],
-            'record_month' => $validated['record_month'],
-            'transaction_date' => $validated['transaction_date'],
-            'liters' => $validated['liters'],
-            'expense_amount' => $validated['expense_amount'],
-            'notes' => $validated['notes'] ?? null,
-            'approval_status' => $request->user()->hasAnyRole(['admin', 'fuel_staff']) ? 'approved' : 'pending',
-            'approved_by' => $request->user()->hasAnyRole(['admin', 'fuel_staff'])
-                ? $request->user()->user_id
-                : null,
-            'approval_feedback' => null, // reset feedback on resubmit
-        ]);
-        $this->saveStructuredData($fuelRecord, $request);
-        $this->saveFiles($fuelRecord, $request);
+        DB::transaction(function () use ($fuelRecord, $request, $validated): void {
+            $fuelRecord->update([
+                'record_year' => $validated['record_year'],
+                'record_month' => $validated['record_month'],
+                'transaction_date' => $validated['transaction_date'],
+                'liters' => $validated['liters'],
+                'expense_amount' => $validated['expense_amount'],
+                'notes' => $validated['notes'] ?? null,
+                'approval_status' => $request->user()->hasAnyRole(['admin', 'fuel_staff']) ? 'approved' : 'pending',
+                'approved_by' => $request->user()->hasAnyRole(['admin', 'fuel_staff'])
+                    ? $request->user()->user_id
+                    : null,
+                'approval_feedback' => null,
+            ]);
+            $this->saveStructuredData($fuelRecord, $request);
+            $this->saveFiles($fuelRecord, $request);
+
+            if ($fuelRecord->sourceSlip) {
+                $sourceSlip = FuelWithdrawalSlip::query()->whereKey($fuelRecord->sourceSlip->getKey())->lockForUpdate()->firstOrFail();
+                $this->syncSourceSlipFromFuelRecord($sourceSlip, $fuelRecord, $request);
+            }
+        });
 
         $this->logFuelActivity('fuel_record_update', "Updated fuel record #{$fuelRecord->fuel_record_id}");
 
@@ -486,7 +494,9 @@ class FuelRecordController extends FuelController
         $tripData['gas_purchased_c'] = $c;
         $total = $a + $b + ($c ?? 0);
         $d = (float) ($tripData['gas_used_d'] ?? 0);
-        $tripData['gas_ending_e'] = $total - $d;
+        if (! array_key_exists('gas_ending_e', $tripData) || $tripData['gas_ending_e'] === null || $tripData['gas_ending_e'] === '') {
+            $tripData['gas_ending_e'] = $total - $d;
+        }
         $record->tripTicket()->updateOrCreate(
             ['fuel_record_id' => $record->fuel_record_id],
             $tripData
@@ -605,14 +615,14 @@ class FuelRecordController extends FuelController
             'trip_ticket.authorized_passenger' => ['nullable', 'string', 'max:255'],
             'trip_ticket.places_visited' => ['nullable', 'string', 'max:2000'],
             'trip_ticket.purpose' => ['nullable', 'string', 'max:2000'],
-            'trip_ticket.issued_by_office' => ['nullable', 'string', 'max:255'],
+            'trip_ticket.issued_by_office' => ['nullable', 'date_format:H:i'],
             'trip_ticket.remarks' => ['nullable', 'string', 'max:2000'],
         ];
         foreach (['time_departure_office', 'time_departure_from', 'time_arrival_office'] as $field) {
             $rules['trip_ticket.'.$field] = ['nullable', 'date_format:H:i'];
         }
         foreach (['approx_distance_km', 'gas_balance_a', 'gas_issued_b', 'gas_purchased_c',
-            'gas_used_d', 'gear_oil', 'lube_oil', 'grease', 'speedo_begin', 'speedo_end',
+            'gas_used_d', 'gas_ending_e', 'gear_oil', 'lube_oil', 'grease', 'speedo_begin', 'speedo_end',
             'speedo_distance'] as $field) {
             $rules['trip_ticket.'.$field] = ['nullable', 'numeric', 'min:0'];
         }
@@ -622,16 +632,17 @@ class FuelRecordController extends FuelController
 
     private function applySourceSlipConstraints(Request $request, FuelWithdrawalSlip $slip, bool $includeVehicle): void
     {
-        $slipData = array_merge($request->input('withdrawal_slip', []), [
+        $submittedSlipData = $request->input('withdrawal_slip', []);
+        $slipData = array_merge($submittedSlipData, [
             'slip_number' => $slip->slip_number,
             'date' => $slip->date?->format('Y-m-d'),
             'charged_to' => $slip->charged_to,
             'driver_name' => $slip->driver_name,
             'plate_number' => $slip->plate_number,
             'approved_by' => $slip->approved_by,
-            'quantity' => $slip->quantity,
             'unit' => $slip->unit,
-            'particulars' => $slip->particulars,
+            'quantity' => $submittedSlipData['quantity'] ?? $slip->quantity,
+            'particulars' => $submittedSlipData['particulars'] ?? $slip->particulars,
         ]);
         $tripDefaults = [
             'time_departure_office' => $slip->time_departure_office ? substr($slip->time_departure_office, 0, 5) : null,
@@ -640,8 +651,10 @@ class FuelRecordController extends FuelController
             'time_arrival_office' => $slip->time_arrival_office ? substr($slip->time_arrival_office, 0, 5) : null,
             'approx_distance_km' => $slip->approx_distance,
             'gas_balance_a' => $slip->gas_balance_a,
+            'gas_issued_b' => $slip->gas_issued_b ?? $slip->quantity,
             'gas_purchased_c' => $slip->gas_purchased_c,
             'gas_used_d' => $slip->gas_used_d,
+            'gas_ending_e' => $slip->gas_ending_e,
             'gear_oil' => $slip->gear_oil,
             'lube_oil' => $slip->lube_oil,
             'grease' => $slip->grease,
@@ -656,7 +669,6 @@ class FuelRecordController extends FuelController
             'authorized_passenger' => $slip->passenger_name,
             'places_visited' => $slip->destinations,
             'purpose' => $slip->purpose,
-            'gas_issued_b' => $slip->gas_issued_b ?? $slip->quantity ?? $request->input('trip_ticket.gas_issued_b'),
         ]);
 
         $authoritative = [
@@ -665,12 +677,6 @@ class FuelRecordController extends FuelController
             'trip_ticket' => $tripData,
             'transaction_date' => $slip->date?->format('Y-m-d'),
         ];
-
-        // Trip tickets do not request fuel. Fuel Staff enters actual liters
-        // when the linked fuel record is created; legacy slips retain theirs.
-        if ($slip->quantity !== null) {
-            $authoritative['liters'] = $slip->quantity;
-        }
 
         if ($includeVehicle) {
             $managedVehicles = $request->user()->hasRole('admin')
@@ -688,5 +694,42 @@ class FuelRecordController extends FuelController
         }
 
         $request->merge($authoritative);
+    }
+
+    private function syncSourceSlipFromFuelRecord(FuelWithdrawalSlip $slip, FuelRecord $record, Request $request): void
+    {
+        $record->load('tripTicket');
+        $ticket = $record->tripTicket;
+        $slipInput = $request->input('withdrawal_slip', []);
+
+        $updates = [
+            'quantity' => $record->liters,
+            'unit' => 'LITERS',
+            'particulars' => $slipInput['particulars'] ?? $slip->particulars,
+        ];
+
+        if ($ticket) {
+            $updates += [
+                'time_departure_office' => $ticket->time_departure_office,
+                'time_issued_office' => $ticket->issued_by_office,
+                'time_departure_from' => $ticket->time_departure_from,
+                'time_arrival_office' => $ticket->time_arrival_office,
+                'approx_distance' => $ticket->approx_distance_km,
+                'gas_balance_a' => $ticket->gas_balance_a,
+                'gas_issued_b' => $ticket->gas_issued_b,
+                'gas_purchased_c' => $ticket->gas_purchased_c,
+                'gas_used_d' => $ticket->gas_used_d,
+                'gas_ending_e' => $ticket->gas_ending_e,
+                'gear_oil' => $ticket->gear_oil,
+                'lube_oil' => $ticket->lube_oil,
+                'grease' => $ticket->grease,
+                'speedo_begin' => $ticket->speedo_begin,
+                'speedo_end' => $ticket->speedo_end,
+                'speedo_distance' => $ticket->speedo_distance,
+                'trip_remarks' => $ticket->remarks,
+            ];
+        }
+
+        $slip->update($updates);
     }
 }

@@ -13,6 +13,14 @@ class FuelWithdrawalSlip extends Model
         'grease', 'speedo_begin', 'speedo_end', 'speedo_distance', 'trip_remarks',
     ];
 
+    public const DRIVER_EDITABLE_FIELDS = [
+        'time_departure_office', 'time_issued_office', 'time_departure_from',
+        'time_arrival_office', 'approx_distance', 'gas_balance_a',
+        'gas_purchased_c', 'gas_used_d', 'gas_ending_e', 'gear_oil',
+        'lube_oil', 'grease', 'speedo_begin', 'speedo_end',
+        'speedo_distance', 'trip_remarks',
+    ];
+
     protected $primaryKey = 'fuel_withdrawal_slip_id';
 
     protected $fillable = [
