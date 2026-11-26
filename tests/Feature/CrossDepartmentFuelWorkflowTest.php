@@ -168,11 +168,13 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->actingAs($staff)
             ->get(route('fuel.withdrawal-slip.approved'))
             ->assertOk()
-            ->assertViewHas('approvedSlips', fn ($slips) => $slips->contains('fuel_withdrawal_slip_id', $slip->getKey()))
+            ->assertViewIs('fuel.withdrawal-slip.index')
+            ->assertViewHas('wsStatus', 'approved')
+            ->assertViewHas('recentSlips', fn ($slips) => $slips->contains('fuel_withdrawal_slip_id', $slip->getKey()))
             ->assertSee('ADMIN-WS-01');
     }
 
-    public function test_approved_queue_excludes_slips_already_used_in_a_fuel_record(): void
+    public function test_approved_page_shows_all_approved_slips_including_used_records(): void
     {
         $staff = $this->user('fuel_staff');
         $driver = $this->user('driver', 'HR');
@@ -194,15 +196,16 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
 
         $this->get(route('fuel.withdrawal-slip.approved'))
             ->assertOk()
-            ->assertViewHas('approvedSlips', fn ($slips) => $slips->total() === 1
+            ->assertViewIs('fuel.withdrawal-slip.index')
+            ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 2
                 && $slips->contains('fuel_withdrawal_slip_id', $availableSlip->getKey())
-                && ! $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey()));
+                && $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey()));
 
         // Older links may exist only on the Fuel Record side.
         $usedSlip->update(['fuel_record_id' => null]);
         $this->get(route('fuel.withdrawal-slip.approved'))
-            ->assertViewHas('approvedSlips', fn ($slips) => $slips->total() === 1
-                && ! $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey()));
+            ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 2
+                && $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey()));
     }
 
     public function test_approved_trip_ticket_opens_fuel_issue_form_and_prints_classic_withdrawal_slip(): void

@@ -1282,40 +1282,8 @@ class WithdrawalSlipController extends FuelController
 
     public function approved(Request $request)
     {
-        $search = $request->input('ws_search', '');
-        $sort   = $request->input('ws_sort', 'latest');
+        $request->merge(['ws_status' => 'approved']);
 
-        $query = FuelWithdrawalSlip::query()->availableForRecord()->with(['fuelRecord', 'creator']);
-
-        $user = $request->user();
-        if ($user->hasRole('driver')) {
-            $query->where('user_id', $user->user_id);
-        } elseif ($user->hasRole('department_head')) {
-            $deptUserIds = User::where('department', $user->department)->pluck('user_id')->toArray();
-            $query->whereIn('user_id', $deptUserIds);
-        }
-
-        if (filled($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('driver_name',  'like', "%{$search}%")
-                  ->orWhere('plate_number', 'like', "%{$search}%")
-                  ->orWhere('slip_number',  'like', "%{$search}%");
-            });
-        }
-
-        match ($sort) {
-            'oldest'      => $query->oldest(),
-            'slip_number' => $query->orderBy('slip_number'),
-            'driver'      => $query->orderBy('driver_name'),
-            default       => $query->latest(),
-        };
-
-        $approvedSlips = $query->paginate(20)->withQueryString();
-
-        return view('fuel.withdrawal-slip.approved', [
-            'approvedSlips' => $approvedSlips,
-            'wsSearch'      => $search,
-            'wsSort'        => $sort,
-        ]);
+        return $this->index($request);
     }
 }
