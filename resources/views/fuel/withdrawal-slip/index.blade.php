@@ -241,6 +241,19 @@
     color: #334155;
 }
 .ws-status-filters .im-status-filter:not(.is-active):hover { background: #f1f5f9; }
+@media (min-width: 640px) {
+    .ws-status-filters .im-status-filter {
+        min-height: 2rem;
+        gap: 0.45rem;
+        padding: 0.4rem 0.85rem;
+        font-size: 0.8rem;
+    }
+    .ws-status-filters .im-status-filter__count {
+        min-width: 1.3rem;
+        padding: 0.14rem 0.4rem;
+        font-size: 0.72rem;
+    }
+}
 
 /* Empty state */
 .ws-empty {
