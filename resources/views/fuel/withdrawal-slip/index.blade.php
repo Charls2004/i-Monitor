@@ -793,7 +793,6 @@
 @php
     $withdrawalStatusPills = [
         'all' => 'All',
-        'pending_dept_head' => 'Pending Dept Head',
         'pending_staff' => 'Pending Fuel Staff',
         'approved' => 'Approved',
         'declined' => 'Declined',
