@@ -2098,21 +2098,22 @@
     background: linear-gradient(90deg, rgba(254, 243, 199, 0.5) 0%, rgba(249, 250, 251, 1) 28%);
 }
 
-.vehicle-directory-table tbody tr.vehicle-directory-row--no-insurance > td {
+.vehicle-directory-table tbody tr.vehicle-directory-row--no-insurance {
     background-color: #fff1f2;
-}
-
-.vehicle-directory-table tbody tr.vehicle-directory-row--no-insurance:hover > td {
-    background-color: #ffe4e6;
-}
-
-.vehicle-directory-table tbody tr.vehicle-directory-row--no-insurance > td:first-child,
-.vehicle-mobile-list__row.vehicle-directory-row--no-insurance {
     box-shadow: inset 3px 0 0 #e11d48;
 }
 
+.vehicle-directory-table tbody tr.vehicle-directory-row--no-insurance:hover {
+    background-color: #ffe4e6;
+}
+
+.vehicle-directory-table tbody tr.vehicle-directory-row--no-insurance > td {
+    background-color: transparent;
+}
+
 .vehicle-mobile-list__row.vehicle-directory-row--no-insurance {
     background-color: #fff1f2;
+    box-shadow: inset 3px 0 0 #e11d48;
 }
 
 .reg-complete-panel {
