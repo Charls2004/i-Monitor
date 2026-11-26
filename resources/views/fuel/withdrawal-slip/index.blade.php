@@ -812,7 +812,6 @@
 
 @php
     $withdrawalStatusPills = [
-        'all' => 'All',
         'pending_staff' => 'Pending Fuel Staff',
         'approved' => 'Approved',
         'declined' => 'Declined',
@@ -2091,6 +2090,7 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
             <button type="button" class="ws-modal-close" onclick="closePreviewWsModal()" title="Close" aria-label="Close"><x-icon name="close" size="heading" /></button>
         </div>
         <div class="ws-card__body">
+            <div id="pvWsLockNotice" style="display:none;margin-bottom:1rem;padding:0.75rem 1rem;border:1px solid #fca5a5;border-radius:0.65rem;background:#fef2f2;color:#991b1b;font-size:0.85rem;font-weight:700;"></div>
             <div class="ws-section-title">A. To be filled by the administrative Official Authorizing Official Travel · Required</div>
             <div class="ws-form-grid" style="margin-bottom:1rem;">
                 <div class="ws-field">
@@ -2138,7 +2138,6 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                 </a>
                 <span id="pvMayorRequestMissing" style="display:none;color:#9f1239;font-size:0.82rem;font-weight:600;">No signed document attached</span>
             </div>
-            <div id="pvWsLockNotice" style="display:none;margin-bottom:1rem;padding:0.75rem 1rem;border:1px solid #fca5a5;border-radius:0.65rem;background:#fef2f2;color:#991b1b;font-size:0.85rem;font-weight:700;"></div>
             <hr class="ws-divider">
             @if(auth()->user()->hasRole('driver'))
             <form method="POST" id="pvWsDriverForm" action="">

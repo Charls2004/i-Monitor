@@ -149,6 +149,7 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
             'transaction_date' => '2026-11-26',
             'liters' => 12,
             'expense_amount' => 600,
+            'perform_driver_task' => '1',
             'source_withdrawal_slip_id' => $slip->getKey(),
             'withdrawal_slip' => ['quantity' => 12, 'charged_to' => 'M.O', 'particulars' => 'DIESEL'],
             'trip_ticket' => [

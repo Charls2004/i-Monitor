@@ -378,6 +378,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $slip = FuelWithdrawalSlip::create($this->slipAttributes($driver));
 
         $payload = $this->recordPayload($otherVehicle, $slip);
+        $payload['perform_driver_task'] = '1';
         $payload['liters'] = 999;
         $payload['withdrawal_slip'] = ['quantity' => 999, 'driver_name' => 'Fake Driver', 'plate_number' => 'FAKE-99'];
         $payload['trip_ticket'] = ['driver_name' => 'Fake Driver', 'plate_number' => 'FAKE-99', 'gas_issued_b' => 999];
@@ -431,6 +432,8 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('A. To be filled by the administrative Official Authorizing Official Travel')
             ->assertSee('B. To be Filled by the Driver')
+            ->assertSee("Perform the Driver's task on their behalf?", false)
+            ->assertSee('id="fuelStaffPartBFields" class="m-0 min-w-0 border-0 p-0" disabled', false)
             ->assertSee('name="trip_ticket[authorized_passenger]" value="Authorized Passenger" readonly', false)
             ->assertSee('name="trip_ticket[places_visited]" rows="2" readonly>Municipal Hall</textarea>', false)
             ->assertSee('name="trip_ticket[issued_by_office]" value="09:00"', false)
@@ -450,6 +453,8 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             'authorized_passenger' => 'Tampered Passenger',
             'places_visited' => 'Tampered Place',
             'purpose' => 'Tampered Purpose',
+            'gas_issued_b' => 999,
+            'remarks' => 'Tampered Part B',
         ];
         $this->actingAs($staff)->post(route('fuel.records.store'), $payload)->assertRedirect();
 

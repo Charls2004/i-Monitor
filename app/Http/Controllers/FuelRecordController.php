@@ -14,6 +14,14 @@ use Illuminate\Support\Facades\DB;
 
 class FuelRecordController extends FuelController
 {
+    private const DRIVER_PART_B_FIELDS = [
+        'time_departure_office', 'issued_by_office', 'time_departure_from',
+        'time_arrival_office', 'approx_distance_km', 'gas_balance_a',
+        'gas_issued_b', 'gas_purchased_c', 'gas_used_d', 'gas_ending_e',
+        'gear_oil', 'lube_oil', 'grease', 'speedo_begin', 'speedo_end',
+        'speedo_distance', 'remarks',
+    ];
+
     public function index(Request $request)
     {
         return $this->renderRecordsListing($request, archived: false);
@@ -232,6 +240,8 @@ class FuelRecordController extends FuelController
             $sourceSlip = FuelWithdrawalSlip::availableForRecord()
                 ->findOrFail($request->integer('source_withdrawal_slip_id'));
             $this->applySourceSlipConstraints($request, $sourceSlip, includeVehicle: true);
+        } else {
+            $this->enforceFuelStaffPartBLock($request);
         }
 
         $wsDate = $request->input('withdrawal_slip.date') ?: ($request->input('receipt.receipt_date') ?: now()->format('Y-m-d'));
@@ -350,6 +360,8 @@ class FuelRecordController extends FuelController
         $fuelRecord->loadMissing('sourceSlip');
         if ($fuelRecord->sourceSlip) {
             $this->applySourceSlipConstraints($request, $fuelRecord->sourceSlip, includeVehicle: false);
+        } else {
+            $this->enforceFuelStaffPartBLock($request, $fuelRecord);
         }
 
         $wsDate = $request->input('withdrawal_slip.date') ?: ($request->input('receipt.receipt_date') ?: now()->format('Y-m-d'));
@@ -630,6 +642,26 @@ class FuelRecordController extends FuelController
         return $rules;
     }
 
+    private function enforceFuelStaffPartBLock(Request $request, ?FuelRecord $record = null): void
+    {
+        if (! $request->user()->hasRole('fuel_staff') || $request->boolean('perform_driver_task')) {
+            return;
+        }
+
+        $tripData = $request->input('trip_ticket', []);
+        $existingTicket = $record?->loadMissing('tripTicket')->tripTicket;
+
+        foreach (self::DRIVER_PART_B_FIELDS as $field) {
+            if ($existingTicket) {
+                $tripData[$field] = $existingTicket->{$field};
+            } else {
+                unset($tripData[$field]);
+            }
+        }
+
+        $request->merge(['trip_ticket' => $tripData]);
+    }
+
     private function applySourceSlipConstraints(Request $request, FuelWithdrawalSlip $slip, bool $includeVehicle): void
     {
         $submittedSlipData = $request->input('withdrawal_slip', []);
@@ -663,7 +695,10 @@ class FuelRecordController extends FuelController
             'speedo_distance' => $slip->speedo_distance,
             'remarks' => $slip->trip_remarks,
         ];
-        $tripData = array_merge($tripDefaults, $request->input('trip_ticket', []), [
+        $submittedTripData = $request->user()->hasRole('fuel_staff') && ! $request->boolean('perform_driver_task')
+            ? []
+            : $request->input('trip_ticket', []);
+        $tripData = array_merge($tripDefaults, $submittedTripData, [
             'driver_name' => $slip->driver_name,
             'plate_number' => $slip->plate_number,
             'authorized_passenger' => $slip->passenger_name,

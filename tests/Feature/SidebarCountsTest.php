@@ -254,6 +254,7 @@ class SidebarCountsTest extends TestCase
         $response = $this->actingAs($user)->get(route('fuel.withdrawal-slip.index'));
 
         $response->assertOk();
+        $response->assertDontSee('<span>All</span>', false);
         $this->assertSame($expected, $response->viewData('statusCounts'));
     }
 
