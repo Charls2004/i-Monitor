@@ -639,11 +639,24 @@
 .ws-modal-actions {
     display: flex;
     justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
     gap: 0.65rem;
     padding: 1rem 1.5rem;
     border-top: 1px solid #f3f4f6;
     background: #fafafa;
 }
+.ws-outside-lgu-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-right: 0.5rem;
+    color: #1e3a5f;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.ws-outside-lgu-option input { margin: 0; }
 .ws-btn-save {
     display: inline-flex;
     align-items: center;
@@ -1267,12 +1280,6 @@
                     <label for="trip_remarks">11. Remarks</label>
                     <textarea id="trip_remarks" name="trip_remarks" class="ws-input" rows="2" maxlength="2000">{{ old('trip_remarks') }}</textarea>
                 </div>
-                <div class="ws-field" style="margin-top:1rem;">
-                    <label for="outside_lgu" style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
-                        <input id="outside_lgu" name="outside_lgu" type="checkbox" value="1" {{ old('outside_lgu') ? 'checked' : '' }} onchange="syncOutsideLguRequest()">
-                        Request outside the LGU?
-                    </label>
-                </div>
                 <div class="ws-field" id="mayorRequestDocumentField" style="margin-top:0.75rem;display:none;">
                     <label for="mayor_request_document">Request document signed by the Mayor <span class="ws-required" aria-hidden="true">*</span></label>
                     <input id="mayor_request_document" name="mayor_request_document" type="file" class="ws-input" accept=".pdf,.jpg,.jpeg,.png">
@@ -1282,6 +1289,10 @@
             </div>{{-- end card body --}}
 
             <div class="ws-modal-actions">
+                <label for="outside_lgu" class="ws-outside-lgu-option">
+                    <input id="outside_lgu" name="outside_lgu" type="checkbox" value="1" {{ old('outside_lgu') ? 'checked' : '' }} onchange="syncOutsideLguRequest()">
+                    Request outside the LGU?
+                </label>
                 <button type="button" class="ws-btn-cancel" id="closeWsModalBtn2">Cancel</button>
                 <button type="submit" class="ws-btn-save" id="wsSaveButton">
                     <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>

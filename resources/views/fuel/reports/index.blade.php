@@ -15,71 +15,67 @@
     </div>
 </div>
 
-<div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200 mb-6">
-    <div class="mb-4">
-        <h3 class="text-sm font-semibold text-gray-800 uppercase tracking-wide">Filter Reports</h3>
+<div class="fuel-report-filter-card mb-4">
+    <div class="fuel-report-filter-heading">
+        <h3>Filter Reports</h3>
     </div>
-    <form id="fuelReportFilters" method="GET" action="{{ route('fuel.reports.index') }}" class="space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="flex flex-col">
-                <label class="text-xs font-medium text-gray-700 mb-1">Year</label>
-                <select name="year" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+    <form id="fuelReportFilters" method="GET" action="{{ route('fuel.reports.index') }}">
+        <div class="fuel-report-filter-grid">
+            <div class="fuel-report-filter-field">
+                <label for="fuelReportYear">Year</label>
+                <select id="fuelReportYear" name="year">
                     <option value="">All</option>
                     @for($y = now()->year; $y >= 2020; $y--)
                         <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
                     @endfor
                 </select>
             </div>
-            <div class="flex flex-col">
-                <label class="text-xs font-medium text-gray-700 mb-1">Month</label>
-                <select name="month" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+            <div class="fuel-report-filter-field">
+                <label for="fuelReportMonth">Month</label>
+                <select id="fuelReportMonth" name="month">
                     <option value="">All Months</option>
                     @for($m = 1; $m <= 12; $m++)
                         <option value="{{ $m }}" {{ (int) $month === $m ? 'selected' : '' }}>{{ date('F', mktime(0, 0, 0, $m, 1)) }}</option>
                     @endfor
                 </select>
             </div>
-            <div class="flex flex-col">
-                <label class="text-xs font-medium text-gray-700 mb-1">Category</label>
-                <select name="category" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+            <div class="fuel-report-filter-field">
+                <label for="fuelReportCategory">Category</label>
+                <select id="fuelReportCategory" name="category">
                     <option value="">All Categories</option>
                     @foreach($categories as $cat)
                         <option value="{{ $cat }}" {{ $category == $cat ? 'selected' : '' }}>{{ $cat }}</option>
                     @endforeach
                 </select>
             </div>
-            <div class="flex flex-col">
-                <label class="text-xs font-medium text-gray-700 mb-1">Type</label>
-                <select name="type" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+            <div class="fuel-report-filter-field">
+                <label for="fuelReportType">Type</label>
+                <select id="fuelReportType" name="type">
                     <option value="">All Types</option>
                     <option value="vehicle" {{ $type === 'vehicle' ? 'selected' : '' }}>Vehicles Only</option>
                     <option value="machinery" {{ $type === 'machinery' ? 'selected' : '' }}>Machinery Only</option>
                 </select>
             </div>
         </div>
-
-        <div class="pt-4 mt-4 border-t border-gray-100 flex flex-col sm:flex-row justify-end gap-3">
-            <a href="{{ route('fuel.reports.index') }}" class="maint-btn-cancel w-full sm:w-auto text-center justify-center flex items-center">Clear Filters</a>
-        </div>
     </form>
 </div>
 
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-    <div class="bg-white p-4 rounded-lg border border-gray-200 shadow-sm flex flex-col">
-        <span class="text-xs text-gray-500 uppercase font-semibold">Total Liters</span>
-        <span id="fuelTotalLiters" class="text-2xl font-bold text-blue-600 mt-1">{{ number_format($totals['liters'], 2) }} L</span>
+<div class="fuel-report-summary-grid mb-6">
+    <div class="fuel-report-summary-card">
+        <span class="fuel-report-summary-label">Total Liters</span>
+        <span id="fuelTotalLiters" class="fuel-report-summary-value">{{ number_format($totals['liters'], 2) }} L</span>
     </div>
-    <div class="bg-white p-4 rounded-lg border border-gray-200 shadow-sm flex flex-col">
-        <span class="text-xs text-gray-500 uppercase font-semibold">Total Expenses</span>
-        <span id="fuelTotalExpense" class="text-2xl font-bold text-green-600 mt-1">₱{{ number_format($totals['expense'], 2) }}</span>
+    <div class="fuel-report-summary-card">
+        <span class="fuel-report-summary-label">Total Expenses</span>
+        <span id="fuelTotalExpense" class="fuel-report-summary-value">₱{{ number_format($totals['expense'], 2) }}</span>
     </div>
-    <div class="bg-white p-4 rounded-lg border border-gray-200 shadow-sm flex flex-col">
-        <span class="text-xs text-gray-500 uppercase font-semibold">Average Price / L</span>
-        <span id="fuelAveragePrice" class="text-2xl font-bold text-gray-900 mt-1">₱{{ number_format($totals['avg_price'], 2) }}</span>
+    <div class="fuel-report-summary-card">
+        <span class="fuel-report-summary-label">Average Price / L</span>
+        <span id="fuelAveragePrice" class="fuel-report-summary-value">₱{{ number_format($totals['avg_price'], 2) }}</span>
     </div>
-    <div class="bg-white p-4 rounded-lg border border-gray-200 shadow-sm flex flex-col">
-        <span class="text-xs text-gray-500 uppercase font-semibold">Transactions (C / I)</span>
-        <span id="fuelTransactions" class="text-2xl font-bold text-gray-900 mt-1">{{ $totals['count'] }} <span class="text-sm font-normal text-gray-500 ml-1">({{ $totals['complete_count'] }} / {{ $totals['incomplete_count'] }})</span></span>
+    <div class="fuel-report-summary-card">
+        <span class="fuel-report-summary-label">Transactions (C / I)</span>
+        <span id="fuelTransactions" class="fuel-report-summary-value">{{ $totals['count'] }} <span class="fuel-report-summary-detail">({{ $totals['complete_count'] }} / {{ $totals['incomplete_count'] }})</span></span>
     </div>
 </div>
 
@@ -88,6 +84,20 @@
 </div>
 
 <style>
+.fuel-report-filter-card { padding: 1rem; border: 1px solid #b8cde4; border-radius: .65rem; background: #f1f6fc; box-shadow: 0 1px 3px rgba(30,58,95,.1); }
+.fuel-report-filter-heading { margin-bottom: .8rem; }
+.fuel-report-filter-heading h3 { color: #1e3a5f; font-size: .8rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.fuel-report-filter-grid, .fuel-report-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+.fuel-report-filter-field { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.fuel-report-filter-field label { flex: none; color: #1e3a5f; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.fuel-report-filter-field select { min-width: 0; width: 100%; border: 1px solid #a9c2df; border-radius: .4rem; background: #fff; color: #1e3a5f; padding: .5rem .65rem; font-size: .8rem; box-shadow: 0 1px 2px rgba(30,58,95,.08); }
+.fuel-report-filter-field select:focus { border-color: #2563a0; outline: 2px solid #8bb8e7; outline-offset: 1px; }
+.fuel-report-summary-card { display: flex; flex-direction: column; padding: .9rem 1rem; border: 1px solid #b8cde4; border-radius: .6rem; background: #f5f9fe; box-shadow: 0 1px 3px rgba(30,58,95,.08); }
+.fuel-report-summary-label { color: #456484; font-size: .7rem; font-weight: 700; text-transform: uppercase; }
+.fuel-report-summary-value { margin-top: .25rem; color: #1e3a5f; font-size: 1.4rem; line-height: 1.25; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fuel-report-summary-detail { color: #5d7896; font-size: .8rem; font-weight: 500; white-space: nowrap; }
+@media (max-width: 900px) { .fuel-report-filter-grid, .fuel-report-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .fuel-report-filter-grid, .fuel-report-summary-grid { grid-template-columns: minmax(0, 1fr); } }
 .fuel-report-preview { background: #fff; }
 .fuel-report-tabs { display: flex; gap: .35rem; padding: .85rem 1rem; border-bottom: 1px solid #e5e7eb; }
 .fuel-report-tab { border: 1px solid #cbd5e1; border-radius: .45rem; background: #fff; color: #475569; padding: .45rem .9rem; font-size: .78rem; font-weight: 700; transition: .15s ease; }
@@ -161,7 +171,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('fuelTotalLiters').textContent = number(totals.liters) + ' L';
         document.getElementById('fuelTotalExpense').textContent = '₱' + number(totals.expense);
         document.getElementById('fuelAveragePrice').textContent = '₱' + number(totals.avg_price);
-        document.getElementById('fuelTransactions').innerHTML = totals.count + ' <span class="text-sm font-normal text-gray-500 ml-1">(' + totals.complete_count + ' / ' + totals.incomplete_count + ')</span>';
+        document.getElementById('fuelTransactions').innerHTML = totals.count + ' <span class="fuel-report-summary-detail">(' + totals.complete_count + ' / ' + totals.incomplete_count + ')</span>';
     }
 
     previewCard.addEventListener('click', function (event) {
