@@ -46,6 +46,18 @@
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(29,78,216,0.3);
 }
+.ws-camera-btn {
+    align-self: flex-start;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid #93b4dc;
+    border-radius: 0.5rem;
+    background: #eff6ff;
+    color: #1e3a5f;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.ws-camera-btn:hover { background: #dbeafe; }
 
 /* ========== SAVED SLIPS LIST ========== */
 .ws-list-card {
@@ -820,7 +832,11 @@
                 @php
                     $canEditDeclined = $slip->isDeclined() && (
                         (auth()->user()->hasRole('driver') && (int) $slip->user_id === (int) auth()->id())
-                        || (auth()->user()->hasRole('department_head') && $slip->creator?->department === auth()->user()->department)
+                        || (auth()->user()->hasRole('department_head') && (
+                            (int) $slip->created_by === (int) auth()->id()
+                            || ($slip->created_by_role === 'driver'
+                                && (int) ($slip->requesting_department_id ?: $slip->creator?->department_id) === (int) auth()->user()->department_id)
+                        ))
                     );
                     $viewer = auth()->user();
                     $isExternalDepartmentRequest = $slip->created_by_role === 'department_head'
@@ -975,6 +991,31 @@
                                 @endif
                             @else
                                 {{-- Non-Driver Roles: Department Head, Admin, Fuel Staff --}}
+                                @if($canEditDeclined)
+                                    <button type="button" class="maint-icon-btn maint-icon-btn--edit" aria-label="Edit and resubmit" title="Edit and resubmit"
+                                            data-id="{{ $slip->fuel_withdrawal_slip_id }}"
+                                            data-status="{{ $slip->status }}"
+                                            data-slip_number="{{ $slip->slip_number }}"
+                                            data-date="{{ $slip->date?->format('Y-m-d') }}"
+                                            data-driver_name="{{ $slip->driver_name }}"
+                                            data-user_id="{{ $slip->user_id }}"
+                                            data-plate_number="{{ $slip->plate_number }}"
+                                            data-purpose="{{ $slip->purpose }}"
+                                            data-passenger_name="{{ $slip->passenger_name }}"
+                                            data-destinations="{{ $slip->destinations }}"
+                                            data-outside-lgu="{{ $slip->outside_lgu ? '1' : '0' }}"
+                                            data-has-mayor-request="{{ $slip->mayor_request_document_path ? '1' : '0' }}"
+                                            data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
+                                            data-vehicle-id="{{ $slip->vehicle_id }}"
+                                            data-dept_head_id="{{ $slip->dept_head_id }}"
+                                            data-dept_head_name="{{ $slip->departmentHead?->name }}"
+                                            data-dept_head_department="{{ $slip->departmentHead?->department }}"
+                                            data-owner_department="{{ $slip->creator?->department }}"
+                                            data-created_by_role="{{ $slip->created_by_role }}"
+                                            onclick="handleEditWsBtn(this.dataset)">
+                                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                    </button>
+                                @endif
                                 @if(!$slip->isApproved())
                                     @if((auth()->user()->hasRole('department_head') && $slip->isPendingDeptHead()) || ((auth()->user()->hasRole('fuel_staff') || auth()->user()->hasRole('admin')) && $slip->isPendingStaff()))
                                     {{-- Approval opens the existing preview, where the final decision is made. --}}
@@ -1281,6 +1322,7 @@
                 <div class="ws-field" id="mayorRequestDocumentField" style="margin-top:0.75rem;display:none;">
                     <label for="mayor_request_document">Request document signed by the Mayor <span class="ws-required" aria-hidden="true">*</span></label>
                     <input id="mayor_request_document" name="mayor_request_document" type="file" class="ws-input" accept=".pdf,.jpg,.jpeg,.png">
+                    <button type="button" class="ws-camera-btn" id="takeMayorRequestPhoto" onclick="takeMayorRequestPhoto()">Take photo</button>
                     <small>PDF, JPG, or PNG, up to 10 MB.</small>
                     <a id="existingMayorRequestDocument" href="#" target="_blank" rel="noopener" style="display:none;color:#1e3a5f;font-size:0.8rem;">Preview current signed request</a>
                 </div>
@@ -1403,6 +1445,26 @@ function syncOutsideLguRequest() {
     field.style.display = checked ? 'flex' : 'none';
     input.disabled = !checked;
     input.required = checked && existingLink.style.display === 'none';
+}
+let openingMayorRequestCamera = false;
+const mayorRequestFileInput = document.getElementById('mayor_request_document');
+mayorRequestFileInput.addEventListener('click', () => {
+    if (!openingMayorRequestCamera) {
+        mayorRequestFileInput.removeAttribute('capture');
+        mayorRequestFileInput.accept = '.pdf,.jpg,.jpeg,.png';
+    }
+});
+mayorRequestFileInput.addEventListener('change', () => {
+    mayorRequestFileInput.removeAttribute('capture');
+    mayorRequestFileInput.accept = '.pdf,.jpg,.jpeg,.png';
+});
+function takeMayorRequestPhoto() {
+    const input = document.getElementById('mayor_request_document');
+    input.accept = 'image/*';
+    input.setAttribute('capture', 'environment');
+    openingMayorRequestCamera = true;
+    input.click();
+    openingMayorRequestCamera = false;
 }
 document.addEventListener('DOMContentLoaded', syncOutsideLguRequest);
 

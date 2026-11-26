@@ -90,6 +90,41 @@ class WithdrawalSlipDeclinedResubmissionTest extends TestCase
         }
     }
 
+    public function test_department_head_can_edit_their_declined_request_for_a_driver_from_another_department(): void
+    {
+        $driver = $this->user('driver', 'HR');
+        $head = $this->user('department_head', 'GSO');
+        $otherHead = $this->user('department_head', 'HR');
+        $slip = $this->slip($driver, $head, 'declined');
+        $slip->update([
+            'created_by' => $head->user_id,
+            'created_by_role' => 'department_head',
+            'driver_home_department_id' => $driver->department_id,
+            'requesting_department_id' => $driver->department_id,
+            'feedback' => 'Please correct the purpose.',
+        ]);
+
+        $this->actingAs($head)
+            ->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'declined']))
+            ->assertOk()
+            ->assertSee('aria-label="Edit and resubmit"', false);
+
+        $this->actingAs($otherHead)
+            ->putJson(route('fuel.withdrawal-slip.update', $slip), $this->payload($slip))
+            ->assertForbidden();
+
+        $this->actingAs($head)
+            ->putJson(route('fuel.withdrawal-slip.update', $slip), $this->payload($slip, [
+                'purpose' => 'Corrected purpose',
+            ]))
+            ->assertOk();
+
+        $slip->refresh();
+        $this->assertSame('pending_staff', $slip->status);
+        $this->assertSame('Corrected purpose', $slip->purpose);
+        $this->assertSame($head->user_id, $slip->dept_head_id);
+    }
+
     public function test_staff_and_admin_cannot_edit_a_declined_slip(): void
     {
         foreach (['fuel_staff', 'admin'] as $role) {

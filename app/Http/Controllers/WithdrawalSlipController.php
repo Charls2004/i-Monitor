@@ -883,6 +883,17 @@ class WithdrawalSlipController extends FuelController
             abort(403, 'Only the owning driver or their department head may edit a declined withdrawal slip.');
         }
 
+        if ($user->hasRole('department_head')) {
+            $requestingDepartmentId = $slip->requesting_department_id ?: $slip->creator?->department_id;
+            abort_unless(
+                (int) $slip->created_by === (int) $user->user_id
+                    || ($slip->created_by_role === 'driver'
+                        && (int) $requestingDepartmentId === (int) $user->department_id),
+                403,
+                'Only the department head who made this request or the driver\'s department head may edit it.'
+            );
+        }
+
         $this->ensureCanAccessWithdrawalSlip($request, $slip);
     }
 

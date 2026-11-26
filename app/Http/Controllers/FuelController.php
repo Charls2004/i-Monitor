@@ -125,7 +125,8 @@ abstract class FuelController extends Controller
             $slip->loadMissing('creator');
             $requestingDepartmentId = $slip->requesting_department_id ?: $slip->creator?->department_id;
             abort_unless(
-                (int) $requestingDepartmentId === (int) $user->department_id,
+                (int) $slip->created_by === (int) $user->user_id
+                    || (int) $requestingDepartmentId === (int) $user->department_id,
                 403,
                 'You are not authorized to access this withdrawal slip.'
             );
