@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Archived Vehicles')
+@section('title', 'Unserviceable Vehicles')
 
 @section('page_css')
 <style>
@@ -52,8 +52,8 @@
 {{-- Navy page header — matches Dashboard design system --}}
 <div class="im-navy-page-header">
     <div>
-        <h2 class="im-navy-page-header__title">Archived Vehicles</h2>
-        <p class="im-navy-page-header__sub">Manage and restore unserviceable vehicles in the archive.</p>
+        <h2 class="im-navy-page-header__title">Unserviceable Vehicles</h2>
+        <p class="im-navy-page-header__sub">Manage and restore unserviceable vehicles.</p>
     </div>
     <div class="im-header-date flex-shrink-0">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -112,10 +112,10 @@
 <div id="archivedVehiclesLiveResults" class="maint-table-card">
     <div class="maint-table-card__header">
         <div>
-            <h3>Archived (Unserviceable) Vehicles</h3>
+            <h3>Unserviceable Vehicles</h3>
             <p>Vehicles removed from active fleet</p>
         </div>
-        <span class="maint-badge vehicle-archive-count">{{ $archivedVehicles->total() }} archived</span>
+        <span class="maint-badge vehicle-archive-count">{{ $archivedVehicles->total() }} unserviceable</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
         <table class="vehicle-directory-table min-w-full divide-y divide-gray-200">
@@ -247,7 +247,7 @@
                 @if($archivedVehicles->isEmpty())
                     <tr>
                         <td colspan="11" class="px-6 py-8 text-center text-gray-400 text-sm">
-                            No archived vehicles found.
+                            No unserviceable vehicles found.
                         </td>
                     </tr>
                 @endif

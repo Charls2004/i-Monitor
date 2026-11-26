@@ -50,7 +50,7 @@
                 <span class="defect-status-detail defect-status-detail--revised">Previous feedback: {!! e($report->feedback) !!}</span>
             @endif
         @elseif($report->status === 'pending_approval')
-            <span class="maint-badge defect-status-badge--pending-approval">⏳ Pending Approval</span>
+            <span class="maint-badge defect-status-badge--pending-approval">Pending Approval</span>
         @elseif($report->isDeclined())
             <span class="maint-badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">Declined</span>
             @if($report->feedback)

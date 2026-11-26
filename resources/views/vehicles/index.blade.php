@@ -29,6 +29,12 @@
         color: #991b1b;
     }
 
+    .vehicle-directory-count {
+        background: #eaf1f9;
+        border: 1px solid #b7cbe1;
+        color: #1e3a5f;
+    }
+
     #addVehicleForm .vehicle-field--duplicate .maint-field__label { color: #b91c1c; }
     #addVehicleForm .vehicle-field--duplicate .maint-field__box,
     #addVehicleForm .vehicle-field--duplicate .maint-field__box input {
@@ -637,7 +643,7 @@
             <div class="vehicle-page-actions flex items-center gap-2 flex-wrap">
                 <a href="{{ route('vehicles.archived') }}" class="maint-btn-action whitespace-nowrap flex-shrink-0">
                     @include('partials.action-icons', ['name' => 'archive'])
-                    <span>Archived</span>
+                    <span>Unserviceable</span>
                 </a>
                 <button type="button" id="openAddVehicleModal" class="maint-btn-inline vehicle-directory-add-btn whitespace-nowrap flex-shrink-0">
                     @include('partials.action-icons', ['name' => 'add'])
@@ -651,7 +657,7 @@
 <div id="vehiclesLiveResults" class="maint-table-card mb-8">
     <div class="maint-table-card__header">
         <h3>Active Fleet Vehicles</h3>
-        <span class="maint-badge maint-badge--success">{{ $activeVehicles->total() }} active</span>
+        <span class="maint-badge vehicle-directory-count">{{ $activeVehicles->total() }} active</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
         <div class="vehicle-mobile-list">
