@@ -165,8 +165,13 @@ class WithdrawalSlipController extends FuelController
             });
         }
 
+        $statusCountQuery = clone $query;
+        if ($user->hasAnyRole(['admin', 'fuel_staff'])) {
+            $statusCountQuery->where('status', '!=', 'approved');
+        }
+
         $statusCounts = app(\App\Services\SidebarCounts::class)
-            ->withdrawalStatusCounts(clone $query, $user);
+            ->withdrawalStatusCounts($statusCountQuery, $user);
 
         match ($status) {
             'pending_dept_head' => $query->where(function ($statusQuery): void {
