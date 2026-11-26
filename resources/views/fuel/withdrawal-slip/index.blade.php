@@ -782,12 +782,7 @@
 @endphp
 <nav class="im-status-filter-row ws-status-filters" aria-label="Withdrawal slip status filters">
     @foreach($withdrawalStatusPills as $statusValue => $statusLabel)
-        @php
-            $statusUrl = $statusValue === 'approved' && auth()->user()->hasAnyRole(['admin', 'fuel_staff'])
-                ? route('fuel.withdrawal-slip.approved')
-                : route('fuel.withdrawal-slip.index', array_merge(request()->except(['page', 'ws_status']), ['ws_status' => $statusValue]));
-        @endphp
-        <a href="{{ $statusUrl }}"
+        <a href="{{ route('fuel.withdrawal-slip.index', array_merge(request()->except(['page', 'ws_status']), ['ws_status' => $statusValue])) }}"
            class="im-status-filter {{ ($wsStatus ?? 'all') === $statusValue ? 'is-active' : '' }}"
            @if(($wsStatus ?? 'all') === $statusValue) aria-current="page" @endif>
             <span>{{ $statusLabel }}</span>
@@ -800,7 +795,7 @@
 <div id="withdrawalSlipsLiveResults" class="ws-list-card">
     <div class="ws-list-card__header">
         <div>
-            <h3>Withdrawal Slips</h3>
+            <h3>Driver Trip Ticket Request</h3>
         </div>
         <span class="ws-slip-count">{{ $recentSlips->total() }} {{ Str::plural('Slip', $recentSlips->total()) }}</span>
     </div>

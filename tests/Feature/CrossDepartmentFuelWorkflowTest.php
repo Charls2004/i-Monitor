@@ -266,6 +266,39 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertViewHas('statusCounts', fn (array $counts) => $counts['approved'] === 1);
     }
 
+    public function test_approved_filter_shows_all_approved_tickets_in_the_request_table(): void
+    {
+        $staff = $this->user('fuel_staff');
+        $driver = $this->user('driver', 'HR');
+        $vehicle = Vehicle::factory()->create(['plate_number' => 'QUEUE-02']);
+        FuelStaffAsset::create([
+            'user_id' => $staff->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'assigned_by_user_id' => $staff->user_id,
+        ]);
+        $usedSlip = FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'USED-WS-02', 'plate_number' => 'QUEUE-02',
+        ]));
+        $availableSlip = FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'OPEN-WS-03', 'plate_number' => 'QUEUE-02',
+        ]));
+
+        $this->actingAs($staff)->post(route('fuel.records.store'), $this->recordPayload($vehicle, $usedSlip))
+            ->assertRedirect();
+
+        $this->get(route('fuel.withdrawal-slip.index'))
+            ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 0)
+            ->assertSee('ws_status=approved', false);
+
+        $this->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']))
+            ->assertOk()
+            ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 2
+                && $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey())
+                && $slips->contains('fuel_withdrawal_slip_id', $availableSlip->getKey()))
+            ->assertSee('USED-WS-02')
+            ->assertSee('OPEN-WS-03');
+    }
+
     public function test_fuel_staff_dashboard_counts_trip_tickets_awaiting_fuel_staff(): void
     {
         $staff = $this->user('fuel_staff');

@@ -136,7 +136,7 @@ class WithdrawalSlipController extends FuelController
                             ->whereNull('fuel_record_id');
                     });
             });
-        } elseif (! $user->hasRole('driver')) {
+        } elseif (! $user->hasRole('driver') && $status !== 'approved') {
             $query->where('status', '!=', 'approved');
         }
 
