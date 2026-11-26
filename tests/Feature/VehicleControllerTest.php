@@ -98,10 +98,12 @@ class VehicleControllerTest extends TestCase
         $active = $this->actingAs($this->adminUser)->get(route('vehicles.index'));
         $active->assertOk();
         $this->assertSame(2, substr_count($active->getContent(), '>No Insurance</span>'));
+        $this->assertSame(2, substr_count($active->getContent(), '<tr class="vehicle-directory-row--no-insurance transition-colors">'));
 
         $archived = $this->get(route('vehicles.archived'));
         $archived->assertOk();
         $this->assertSame(1, substr_count($archived->getContent(), '>No Insurance</span>'));
+        $this->assertSame(1, substr_count($archived->getContent(), '<tr class="vehicle-directory-row--no-insurance transition-colors">'));
     }
 
     public function test_vehicle_form_options_added_by_staff_are_available_to_admin(): void

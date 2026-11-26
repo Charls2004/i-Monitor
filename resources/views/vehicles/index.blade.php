@@ -666,7 +666,7 @@
                 <span>Actions</span>
             </div>
             @forelse($activeVehicles as $vehicle)
-                <div class="vehicle-mobile-list__row">
+                <div class="vehicle-mobile-list__row {{ in_array($vehicle->vehicle_type, ['motorcycle', 'four_wheels'], true) && ! $vehicle->latestInsurance ? 'vehicle-directory-row--no-insurance' : '' }}">
                     <span class="vehicle-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}</span>
                     <div class="vehicle-mobile-actions" aria-label="Actions for {{ $vehicle->vehicle_display_identifier }}">
                         <button type="button"
@@ -710,8 +710,9 @@
                         $isFloater = $vehicle->vehicle_type === 'floater';
                         $latestReg = $vehicle->latestRegistration;
                         $latestIns = $vehicle->latestInsurance;
+                        $hasNoInsurance = in_array($vehicle->vehicle_type, ['motorcycle', 'four_wheels'], true) && ! $latestIns;
                     @endphp
-                    <tr class="hover:bg-gray-50 transition-colors">
+                    <tr class="{{ $hasNoInsurance ? 'vehicle-directory-row--no-insurance' : 'hover:bg-gray-50' }} transition-colors">
                         <td class="vehicle-file-no-cell px-4 py-3 text-sm font-medium text-gray-600">
                             @if(filled($vehicle->file_no))
                                 {{ $vehicle->file_no }}
@@ -788,7 +789,7 @@
                                 @else
                                     <span class="text-gray-600">{{ \Carbon\Carbon::parse($latestIns->expiry_date)->format('M d, Y') }}</span>
                                 @endif
-                            @elseif(in_array($vehicle->vehicle_type, ['motorcycle', 'four_wheels'], true))
+                            @elseif($hasNoInsurance)
                                 <span class="maint-badge vehicle-directory-expired-badge" title="No insurance record for this vehicle">No Insurance</span>
                             @else
                                 <span class="text-gray-300">—</span>
