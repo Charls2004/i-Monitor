@@ -1217,10 +1217,7 @@
                                     <svg class="ws-dropdown-caret" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.03l3.71-3.8a.75.75 0 1 1 1.08 1.04l-4.24 4.34a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
                                 </div>
                                 <div class="ws-dropdown-panel" id="driverPickerPanel">
-                                    <div id="driverPickerList" class="ws-dropdown-list" role="listbox">
-                                        <div class="ws-driver-group" data-driver-group="my"><strong class="ws-driver-group-label">Selected Department</strong></div>
-                                        <div class="ws-driver-group" data-driver-group="other"><strong class="ws-driver-group-label">Other Departments</strong></div>
-                                    </div>
+                                    <div id="driverPickerList" class="ws-dropdown-list" role="listbox"></div>
                                     <p id="driverPickerEmpty" class="ws-dropdown-empty" style="display:none;">No drivers found.</p>
                                 </div>
                             </div>
@@ -1553,6 +1550,10 @@ function filterFuelDrivers(value) {
         option.style.display = match ? '' : 'none';
         if (match) visible++;
     });
+    document.querySelectorAll('#driverPickerList .ws-driver-group').forEach(group => {
+        group.style.display = [...group.querySelectorAll('.ws-driver-option')]
+            .some(option => option.style.display !== 'none') ? '' : 'none';
+    });
     const empty = document.getElementById('driverPickerEmpty');
     if (empty) empty.style.display = visible ? 'none' : '';
 }
@@ -1581,37 +1582,45 @@ function renderFuelDriverPicker(preferredDepartmentId = '') {
     const list = document.getElementById('driverPickerList');
     if (!select || !list) return;
     list.innerHTML = '';
-    const selectedGroup = document.createElement('div');
-    selectedGroup.className = 'ws-driver-group';
-    selectedGroup.innerHTML = `<strong class="ws-driver-group-label">${fuelCurrentUserRole === 'department_head' ? 'Your Department' : 'Selected Department'}</strong>`;
-    list.append(selectedGroup);
+    const groups = new Map();
+    const options = [...select.querySelectorAll('option[value]')]
+        .filter(option => option.value)
+        .sort((left, right) => {
+            const leftPreferred = String(left.dataset.departmentId) === String(preferredDepartmentId);
+            const rightPreferred = String(right.dataset.departmentId) === String(preferredDepartmentId);
+            if (leftPreferred !== rightPreferred) return leftPreferred ? -1 : 1;
+            const departmentOrder = (left.dataset.department || '').localeCompare(right.dataset.department || '');
+            return departmentOrder || (left.dataset.name || '').localeCompare(right.dataset.name || '');
+        });
 
-    const otherGroup = document.createElement('div');
-    otherGroup.className = 'ws-driver-group';
-    otherGroup.innerHTML = '<strong class="ws-driver-group-label">Other Departments</strong>';
-    list.append(otherGroup);
-
-    [...select.querySelectorAll('option[value]')].filter(option => option.value).forEach(option => {
+    options.forEach(option => {
         const isPreferred = String(option.dataset.departmentId) === String(preferredDepartmentId);
+        const department = option.dataset.department || 'Unassigned';
+        const groupKey = option.dataset.departmentId || department;
+        if (!groups.has(groupKey)) {
+            const group = document.createElement('div');
+            group.className = 'ws-driver-group';
+            const title = document.createElement('strong');
+            title.className = 'ws-driver-group-label ws-vehicle-group__title';
+            title.textContent = isPreferred ? 'YOUR DEPARTMENT' : department.toUpperCase();
+            group.appendChild(title);
+            list.appendChild(group);
+            groups.set(groupKey, group);
+        }
         const item = document.createElement('button');
         item.type = 'button';
         item.className = 'ws-dropdown-item ws-driver-option';
         item.dataset.driverId = option.value;
-        item.textContent = option.textContent;
+        item.textContent = option.dataset.name || option.textContent;
         item.addEventListener('click', () => {
             select.value = option.value;
-            document.getElementById('driverPickerInput').value = option.textContent;
+            document.getElementById('driverPickerInput').value = option.dataset.name || option.textContent;
             document.getElementById('driverPickerPanel').style.display = 'none';
             document.getElementById('driverPickerInput').setAttribute('aria-expanded', 'false');
             onDriverSelectChange(select);
         });
-        (isPreferred ? selectedGroup : otherGroup).appendChild(item);
+        groups.get(groupKey).appendChild(item);
     });
-
-    if (!selectedGroup.querySelector('.ws-driver-option')) {
-        selectedGroup.insertAdjacentHTML('beforeend', '<p class="ws-dropdown-empty">No drivers in this department.</p>');
-    }
-    if (!otherGroup.querySelector('.ws-driver-option')) otherGroup.style.display = 'none';
 }
 
 function syncFuelDriverPickerSelection() {
@@ -1619,7 +1628,7 @@ function syncFuelDriverPickerSelection() {
     const input = document.getElementById('driverPickerInput');
     if (!select || !input) return;
     const option = select.options[select.selectedIndex];
-    input.value = option?.value ? option.textContent : '';
+    input.value = option?.value ? (option.dataset.name || option.textContent) : '';
 }
 
 (function initializeFuelDriverPicker() {
