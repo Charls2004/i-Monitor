@@ -742,12 +742,6 @@
         <p>Manage and track official travel tickets.</p>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;">
-        @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff']))
-        <a href="{{ route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']) }}" class="ws-btn-cancel" style="background: #fff; text-decoration:none; color: #059669;">
-            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            Approved Trip Ticket
-        </a>
-        @endif
         @unless(auth()->user()->hasRole('driver'))
         <button type="button" class="ws-new-btn" id="openWsModalBtn">
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
