@@ -88,15 +88,18 @@
                 <span>Action</span>
             </div>
             @forelse($myVehicles as $vehicle)
+                @php($restriction = $vehicle->tripTicketRestriction())
                 <div class="my-vehicles-mobile-list__row">
                     <div>
-                        <span class="my-vehicles-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}</span>
+                        <span class="my-vehicles-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}{{ $restriction ? ' - '.$restriction : '' }}</span>
                         <p class="my-vehicles-mobile-list__remarks">Remarks: {{ filled($vehicle->remarks) ? $vehicle->remarks : '—' }}</p>
                     </div>
                     <div class="my-vehicles-mobile-list__action">
+                        @unless($restriction)
                         <a href="{{ route('driver.my-vehicles.show', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View vehicle information" aria-label="View {{ $vehicle->vehicle_display_identifier }} information">
                             @include('partials.action-icons', ['name' => 'view'])
                         </a>
+                        @endunless
                     </div>
                 </div>
             @empty
@@ -114,6 +117,7 @@
             </tr></thead>
             <tbody class="bg-white divide-y divide-gray-200">
                 @forelse($myVehicles as $vehicle)
+                    @php($restriction = $vehicle->tripTicketRestriction())
                     <tr class="hover:bg-gray-50 transition-colors">
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
@@ -124,16 +128,18 @@
                                         <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 17h14M6.5 17l-1-5h13l-1 5M8 17a2 2 0 11-4 0 2 2 0 014 0zm12 0a2 2 0 11-4 0 2 2 0 014 0zM7 12l2-5h6l2 5"/></svg>
                                     </div>
                                 @endif
-                                <span class="text-sm font-semibold text-gray-900 break-words">{{ $vehicle->vehicle_display_identifier }}</span>
+                                <span class="text-sm font-semibold text-gray-900 break-words">{{ $vehicle->vehicle_display_identifier }}{{ $restriction ? ' - '.$restriction : '' }}</span>
                             </div>
                         </td>
                         <td class="px-4 py-3 text-sm text-gray-600">{{ $vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }}</td>
                         <td class="px-4 py-3"><span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--paid' : 'maint-badge--repair' }}">{{ ucfirst($vehicle->status ?: 'Unknown') }}</span></td>
                         <td class="px-4 py-3 text-sm text-gray-600 break-words">{{ filled($vehicle->remarks) ? $vehicle->remarks : '—' }}</td>
                         <td class="px-4 py-3 text-right">
+                            @unless($restriction)
                             <a href="{{ route('driver.my-vehicles.show', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View vehicle information" aria-label="View {{ $vehicle->vehicle_display_identifier }} information">
                                 @include('partials.action-icons', ['name' => 'view'])
                             </a>
+                            @endunless
                         </td>
                     </tr>
                 @empty

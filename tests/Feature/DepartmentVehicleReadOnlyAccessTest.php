@@ -37,6 +37,23 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
         }
     }
 
+    public function test_unavailable_department_vehicles_are_labeled_without_a_view_action(): void
+    {
+        $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
+        $repair = Vehicle::factory()->create(['plate_number' => 'REPAIR-01', 'department' => 'HR', 'remarks' => 'To Repair']);
+        $unserviceable = Vehicle::factory()->create(['plate_number' => 'OUT-01', 'department' => 'HR', 'status' => 'unserviceable']);
+        $available = Vehicle::factory()->create(['plate_number' => 'READY-01', 'department' => 'HR', 'status' => 'serviceable']);
+
+        $this->actingAs($head)
+            ->get(route('driver.my-vehicles'))
+            ->assertOk()
+            ->assertSee('REPAIR-01 - To Repair')
+            ->assertSee('OUT-01 - Unserviceable')
+            ->assertDontSee(route('driver.my-vehicles.show', $repair), false)
+            ->assertDontSee(route('driver.my-vehicles.show', $unserviceable), false)
+            ->assertSee(route('driver.my-vehicles.show', $available), false);
+    }
+
     public function test_department_vehicle_profile_is_scoped_and_does_not_expose_documents(): void
     {
         Storage::fake('local');

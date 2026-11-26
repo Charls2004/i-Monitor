@@ -536,6 +536,26 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->assertSame('GSO-002', $response->json('1.identifier'));
     }
 
+    public function test_trip_ticket_picker_disables_repair_vehicles_and_hides_unserviceable_vehicles(): void
+    {
+        $head = $this->user('department_head', 'HR');
+        $driver = $this->user('driver', 'HR');
+        $repair = Vehicle::factory()->create(['department' => 'HR', 'plate_number' => 'REPAIR-01', 'remarks' => 'To Repair']);
+        Vehicle::factory()->create(['department' => 'HR', 'plate_number' => 'OUT-01', 'status' => 'unserviceable']);
+
+        $response = $this->actingAs($head)
+            ->getJson(route('fuel.withdrawal-slip.department-vehicles', $head->department_id))
+            ->assertOk();
+
+        $this->assertContains('REPAIR-01', array_column($response->json(), 'identifier'));
+        $this->assertNotContains('OUT-01', array_column($response->json(), 'identifier'));
+        $this->assertSame('To Repair', collect($response->json())->firstWhere('identifier', 'REPAIR-01')['restriction']);
+
+        $this->post(route('fuel.withdrawal-slip.store'), $this->slipPayload($driver, null, [
+            'plate_number' => 'REPAIR-01', 'vehicle_id' => $repair->vehicle_id,
+        ]))->assertSessionHasErrors('plate_number');
+    }
+
     private function user(string $role, ?string $department = null, array $extra = []): User
     {
         return User::factory()->create(array_merge(['role' => $role, 'department' => $department, 'is_active' => true], $extra));

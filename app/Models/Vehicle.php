@@ -46,6 +46,17 @@ class Vehicle extends Model
         'created_by_user_id',
     ];
 
+    public function tripTicketRestriction(): ?string
+    {
+        $remarks = mb_strtolower(trim((string) $this->remarks));
+
+        if ($this->status === 'unserviceable' || $remarks === 'unserviceable') {
+            return 'Unserviceable';
+        }
+
+        return $remarks === 'to repair' ? 'To Repair' : null;
+    }
+
 
 
     public function registrations(): HasMany

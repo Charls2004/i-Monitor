@@ -45,12 +45,14 @@ class WithdrawalSlipController extends FuelController
 
         $vehicles = Vehicle::whereIn('vehicle_id', $vehicleIds)
             ->orderBy('plate_number')
-            ->get(['vehicle_id', 'plate_number', 'engine_number', 'chassis_number', 'body_number', 'department'])
+            ->get(['vehicle_id', 'plate_number', 'engine_number', 'chassis_number', 'body_number', 'department', 'status', 'remarks'])
+            ->reject(fn (Vehicle $vehicle) => $vehicle->tripTicketRestriction() === 'Unserviceable')
             ->map(fn($v) => [
                 'id'         => $v->vehicle_id,
                 'identifier' => $v->fuel_identifier ?? $v->plate_number ?? $v->engine_number ?? $v->chassis_number ?? 'Vehicle #'.$v->vehicle_id,
                 'department' => $v->department ?: 'Unassigned',
-            ]);
+                'restriction' => $v->tripTicketRestriction(),
+            ])->values();
 
         return response()->json($vehicles);
     }
@@ -63,7 +65,7 @@ class WithdrawalSlipController extends FuelController
             $department = Department::find($user->department_id) ?? $department;
         }
         $departments = Department::query()->get(['department_id', 'name']);
-        $vehicles = Vehicle::query()->get()->sortBy(function (Vehicle $vehicle) use ($department, $departments): string {
+        $vehicles = Vehicle::query()->get()->reject(fn (Vehicle $vehicle) => $vehicle->tripTicketRestriction() === 'Unserviceable')->sortBy(function (Vehicle $vehicle) use ($department, $departments): string {
             $ownerId = $this->matchingDepartmentId($vehicle->department, $departments);
             return sprintf('%d|%s|%s', $ownerId === $department->department_id ? 0 : 1,
                 mb_strtolower(trim((string) $vehicle->department)), mb_strtolower($vehicle->fuel_identifier));
@@ -76,6 +78,7 @@ class WithdrawalSlipController extends FuelController
                     'department' => $vehicle->department ?: 'Unassigned',
                     'department_id' => $this->matchingDepartmentId($vehicle->department, $departments),
                     'is_requesting_department' => $this->matchingDepartmentId($vehicle->department, $departments) === $department->department_id,
+                    'restriction' => $vehicle->tripTicketRestriction(),
                 ])->values()
         );
     }
@@ -910,6 +913,10 @@ class WithdrawalSlipController extends FuelController
 
         if (! empty($data['vehicle_id']) && $vehicle?->fuel_identifier !== $data['plate_number']) {
             throw ValidationException::withMessages(['plate_number' => 'The selected vehicle does not match its plate number.']);
+        }
+
+        if ($vehicle?->tripTicketRestriction()) {
+            throw ValidationException::withMessages(['plate_number' => 'This vehicle is '.$vehicle->tripTicketRestriction().' and cannot be selected for a trip ticket.']);
         }
 
         return $vehicle;

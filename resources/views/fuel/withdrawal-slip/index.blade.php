@@ -508,6 +508,7 @@
 }
 .ws-dropdown-item:hover { background: #f3f4f6; }
 .ws-dropdown-item.is-selected { background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+.ws-dropdown-item:disabled { color: #9ca3af; cursor: not-allowed; background: #f9fafb; }
 .ws-dropdown-item-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-dropdown-item-del {
     flex-shrink: 0;
@@ -1197,12 +1198,9 @@
                     <label>Government Car to be used, Plate No. <span class="ws-required" aria-hidden="true">*</span></label>
                     <input type="hidden" name="vehicle_id" id="vehicle_id_val" value="{{ old('vehicle_id') }}">
                     <input type="text" name="plate_number" id="plate_number_val" value="{{ old('plate_number', '') }}" style="opacity:0; position:absolute; bottom:0; left:50%; width:1px; height:1px; padding:0; margin:0; pointer-events:none; z-index:-1;" required>
-                    @php
-                        $plateOptions = $managedAssets->map(fn($a) => $a->fuel_identifier)->toArray();
-                    @endphp
                     @include('fuel.withdrawal-slip._dropdown', [
                         'dropId'   => 'plateDropdown',
-                        'options'  => $plateOptions,
+                        'options'  => [],
                         'selected' => old('plate_number', ''),
                         'placeholder' => 'Search plate or department...',
                         'hiddenId' => 'plate_number_val',
@@ -1640,9 +1638,11 @@ function fetchDriverVehicles(driverId, preselectPlate = null, preselectVehicleId
                 item.dataset.value = v.identifier;
                 item.dataset.search = `${v.identifier} ${department}`.toLowerCase();
                 item.dataset.vehicleId = v.id;
+                item.disabled = Boolean(v.restriction);
+                if (v.restriction) item.title = v.restriction;
                 const label = document.createElement('span');
                 label.className = 'ws-dropdown-item-label';
-                label.textContent = v.identifier;
+                label.textContent = v.identifier + (v.restriction ? ` - ${v.restriction}` : '');
                 item.appendChild(label);
                 item.addEventListener('click', function(e) {
                     e.preventDefault();
@@ -1650,8 +1650,8 @@ function fetchDriverVehicles(driverId, preselectPlate = null, preselectVehicleId
                 });
                 groups.get(department).appendChild(item);
             });
-            const selected = vehicles.find(v => String(v.id) === String(preselectVehicleId))
-                || vehicles.find(v => v.identifier === preselectPlate);
+            const selected = vehicles.find(v => !v.restriction && String(v.id) === String(preselectVehicleId))
+                || vehicles.find(v => !v.restriction && v.identifier === preselectPlate);
             if (selected) setDropdownVal(wrap, selected.identifier, selected.id);
             else setDropdownVal(wrap, '');
         });
