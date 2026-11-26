@@ -794,7 +794,7 @@
 
 {{-- ===== SEARCH / SORT BAR ===== --}}
 <form method="GET" action="{{ route('fuel.withdrawal-slip.index') }}" class="ws-filter-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:1rem;" data-live-search data-live-search-results="#withdrawalSlipsLiveResults" data-live-search-defaults="{{ json_encode(['ws_sort' => 'latest']) }}">
-    <input type="hidden" name="ws_status" value="{{ $wsStatus ?? 'all' }}">
+    <input type="hidden" name="ws_status" value="{{ $wsStatus ?? 'approved' }}">
     <div style="position:relative;flex:1;min-width:180px;">
         <svg style="position:absolute;left:0.6rem;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#9ca3af;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         <input type="text" name="ws_search" value="{{ $wsSearch ?? '' }}" placeholder="Search slip #, driver, plate..." data-manual-live-search="true"
@@ -812,16 +812,16 @@
 
 @php
     $withdrawalStatusPills = [
-        'pending_staff' => 'Pending Fuel Staff',
         'approved' => 'Approved',
+        'pending_staff' => 'Pending Fuel Staff',
         'declined' => 'Declined',
     ];
 @endphp
 <nav class="im-status-filter-row ws-status-filters" aria-label="Withdrawal slip status filters">
     @foreach($withdrawalStatusPills as $statusValue => $statusLabel)
         <a href="{{ route('fuel.withdrawal-slip.index', array_merge(request()->except(['page', 'ws_status']), ['ws_status' => $statusValue])) }}"
-           class="im-status-filter {{ ($wsStatus ?? 'all') === $statusValue ? 'is-active' : '' }}"
-           @if(($wsStatus ?? 'all') === $statusValue) aria-current="page" @endif>
+           class="im-status-filter {{ ($wsStatus ?? 'approved') === $statusValue ? 'is-active' : '' }}"
+           @if(($wsStatus ?? 'approved') === $statusValue) aria-current="page" @endif>
             <span>{{ $statusLabel }}</span>
             <span class="im-status-filter__count">{{ $statusCounts[$statusValue] ?? 0 }}</span>
         </a>
@@ -845,7 +845,7 @@
             <div class="ws-empty__text">{{ auth()->user()->hasRole('driver') ? 'No trip tickets are available yet.' : 'Click "New Driver\'s Trip Ticket" above to create your first slip.' }}</div>
         </div>
         @else
-        <table class="ws-slip-table im-mobile-cards {{ ($wsStatus ?? 'all') === 'approved' ? 'ws-slip-table--approved' : '' }}">
+        <table class="ws-slip-table im-mobile-cards {{ ($wsStatus ?? 'approved') === 'approved' ? 'ws-slip-table--approved' : '' }}">
             <thead>
                 <tr>
                     <th>Request Ref. #</th>

@@ -32,12 +32,19 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
         $this->actingAs($driver)
             ->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
-            ->assertSee($pending->slip_number)
+            ->assertDontSee($pending->slip_number)
             ->assertSee($approved->slip_number)
             ->assertDontSee(route('fuel.withdrawal-slip.print', $approved), false)
-            ->assertSee(route('fuel.withdrawal-slip.print', $pending), false)
             ->assertDontSee($otherDrivers->slip_number)
             ->assertSee($otherDepartment->slip_number);
+
+        $this->actingAs($driver)
+            ->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'pending_staff']))
+            ->assertOk()
+            ->assertSee($pending->slip_number)
+            ->assertSee(route('fuel.withdrawal-slip.print', $pending), false)
+            ->assertDontSee($approved->slip_number)
+            ->assertDontSee($otherDrivers->slip_number);
     }
 
     public function test_driver_update_is_owner_scoped_and_ignores_read_only_tampering(): void

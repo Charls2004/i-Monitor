@@ -290,7 +290,9 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertRedirect();
 
         $this->get(route('fuel.withdrawal-slip.index'))
-            ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 0)
+            ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 1
+                && ! $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey())
+                && $slips->contains('fuel_withdrawal_slip_id', $availableSlip->getKey()))
             ->assertViewHas('statusCounts', fn (array $counts) => $counts['all'] === 0 && $counts['approved'] === 1)
             ->assertSee('ws_status=approved', false);
 

@@ -51,6 +51,13 @@ class SidebarCountsTest extends TestCase
             'declined' => 2,
         ]);
 
+        $this->actingAs($fuelStaff)
+            ->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['<span>Approved</span>', '<span>Pending Fuel Staff</span>'], false)
+            ->assertSee('ws_status=approved', false)
+            ->assertSee('aria-current="page"', false);
+
         $this->assertPillCounts($head, [
             'all' => 6,
             'pending_dept_head' => 2,
