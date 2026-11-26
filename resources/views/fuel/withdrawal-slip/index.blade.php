@@ -218,6 +218,24 @@
     font-weight: 700;
     padding: 0.2rem 0.65rem;
 }
+.ws-approved-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.5rem;
+    background: #e8f1fb;
+    color: #1e3a5f;
+    border: 1px solid #bfd3eb;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.ws-create-slip-btn {
+    --action-accent: #9f3a38;
+    --action-accent-hover: #842e2d;
+    --action-tint: #fff3f1;
+    --action-tint-hover: #ffe7e3;
+    --action-border: #e9b9b3;
+}
 
 .ws-slip-row--used {
     background: #fef2f2;
@@ -923,7 +941,7 @@
                                 Pending Fuel Staff
                             </span>
                         @elseif($slip->isApproved())
-                            <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#dcfce7;color:#166534;font-size:0.75rem;font-weight:600;border-radius:999px;">
+                            <span class="ws-approved-badge">
                                 Approved
                             </span>
                         @elseif($slip->isDeclined())
@@ -1061,7 +1079,7 @@
                                     {{-- Approved Slips Actions (Print & Download only, plus Create Record if applicable) --}}
                                     @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff']) && ($slip->quantity !== null || !$slip->isUsedInRecord()))
                                         <a href="{{ $slip->quantity !== null ? route('fuel.withdrawal-slip.fuel-slip.print', $slip) : route('fuel.withdrawal-slip.issue-fuel', $slip) }}"
-                                           class="maint-icon-btn maint-icon-btn--neutral maint-icon-btn--labeled"
+                                           class="maint-icon-btn maint-icon-btn--labeled {{ $slip->quantity !== null ? 'maint-icon-btn--neutral' : 'ws-create-slip-btn' }}"
                                            title="{{ $slip->quantity !== null ? 'View or print the completed Withdrawal Slip' : 'Create the Withdrawal Slip' }}"
                                            aria-label="{{ $slip->quantity !== null ? 'View or print the completed Withdrawal Slip' : 'Create the Withdrawal Slip' }}">
                                             {{ $slip->quantity !== null ? 'View / Print Slip' : 'Create Withdrawal Slip' }}
