@@ -230,7 +230,7 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-2 mb-4">
-                <h4 class="text-sm font-bold text-slate-700">B. To be Filled by the Driver <span class="font-normal text-slate-500">(optional)</span></h4>
+                <h4 class="text-sm font-bold text-slate-700">B. To be Filled by the Driver</h4>
                 @if(auth()->user()->hasRole('fuel_staff'))
                     <label for="perform_driver_task" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-900 cursor-pointer">
                         <input id="perform_driver_task" name="perform_driver_task" type="checkbox" value="1" class="h-4 w-4 accent-blue-700" onchange="syncFuelStaffPartB()" @checked(old('perform_driver_task'))>
