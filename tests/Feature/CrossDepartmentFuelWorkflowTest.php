@@ -223,7 +223,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertRedirect(route('fuel.withdrawal-slip.issue-fuel', $slip));
         $this->actingAs($staff)->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
-            ->assertSee('Create Fuel Slip')
+            ->assertSee('Create Withdrawal Slip')
             ->assertDontSee('Create Record');
         $this->actingAs($staff)->get(route('fuel.records.create', ['ws_id' => $slip->getKey()]))
             ->assertRedirect(route('fuel.withdrawal-slip.issue-fuel', $slip));
