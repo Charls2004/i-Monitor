@@ -45,14 +45,20 @@ class WithdrawalSlipController extends FuelController
 
         $vehicles = Vehicle::whereIn('vehicle_id', $vehicleIds)
             ->orderBy('plate_number')
-            ->get(['vehicle_id', 'plate_number', 'engine_number', 'chassis_number', 'body_number', 'department', 'status', 'remarks'])
+            ->get(['vehicle_id', 'plate_number', 'engine_number', 'chassis_number', 'body_number', 'department', 'status', 'remarks', 'vehicle_type', 'specific_vehicle_type'])
             ->reject(fn (Vehicle $vehicle) => $vehicle->tripTicketRestriction() === 'Unserviceable')
-            ->map(fn($v) => [
+            ->map(function (Vehicle $v) {
+                $identifier = $v->fuel_identifier ?? $v->plate_number ?? $v->engine_number ?? $v->chassis_number ?? 'Vehicle #'.$v->vehicle_id;
+                $type = $v->specific_vehicle_type ?: ucwords(str_replace('_', ' ', (string) $v->vehicle_type));
+
+                return [
                 'id'         => $v->vehicle_id,
-                'identifier' => $v->fuel_identifier ?? $v->plate_number ?? $v->engine_number ?? $v->chassis_number ?? 'Vehicle #'.$v->vehicle_id,
+                'identifier' => $identifier,
+                'display'    => $type ? $identifier.' - '.$type : $identifier,
                 'department' => $v->department ?: 'Unassigned',
                 'restriction' => $v->tripTicketRestriction(),
-            ])->values();
+                ];
+            })->values();
 
         return response()->json($vehicles);
     }
@@ -72,14 +78,20 @@ class WithdrawalSlipController extends FuelController
         })->values();
         return response()->json(
             $vehicles
-                ->map(fn (Vehicle $vehicle) => [
+                ->map(function (Vehicle $vehicle) use ($department, $departments) {
+                    $identifier = $vehicle->fuel_identifier ?? $vehicle->plate_number ?? $vehicle->engine_number ?? 'Vehicle #'.$vehicle->vehicle_id;
+                    $type = $vehicle->specific_vehicle_type ?: ucwords(str_replace('_', ' ', (string) $vehicle->vehicle_type));
+
+                    return [
                     'id' => $vehicle->vehicle_id,
-                    'identifier' => $vehicle->fuel_identifier ?? $vehicle->plate_number ?? $vehicle->engine_number ?? 'Vehicle #'.$vehicle->vehicle_id,
+                    'identifier' => $identifier,
+                    'display' => $type ? $identifier.' - '.$type : $identifier,
                     'department' => $vehicle->department ?: 'Unassigned',
                     'department_id' => $this->matchingDepartmentId($vehicle->department, $departments),
                     'is_requesting_department' => $this->matchingDepartmentId($vehicle->department, $departments) === $department->department_id,
                     'restriction' => $vehicle->tripTicketRestriction(),
-                ])->values()
+                    ];
+                })->values()
         );
     }
     /**

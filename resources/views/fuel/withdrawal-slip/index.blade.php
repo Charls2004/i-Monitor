@@ -1228,12 +1228,12 @@
                                 <option value="" disabled selected>Select Driver...</option>
                                 <optgroup label="My Department">
                                     @foreach($groupedDrivers['my_department'] as $d)
-                                        <option value="{{ $d['user_id'] }}" data-name="{{ $d['name'] }}" data-department="{{ $d['department'] }}" data-department-id="{{ $d['department_id'] }}" @selected(old('driver_id') == $d['user_id'])>{{ $d['name'] }}{{ $d['has_open_slip'] ? ' — has open slip' : '' }}</option>
+                                        <option value="{{ $d['user_id'] }}" data-name="{{ $d['name'] }}" data-department="{{ $d['department'] }}" data-department-id="{{ $d['department_id'] }}" @selected(old('driver_id') == $d['user_id'])>{{ $d['name'] }}</option>
                                     @endforeach
                                 </optgroup>
                                 <optgroup label="Other Departments">
                                     @foreach($groupedDrivers['other_departments'] as $d)
-                                        <option value="{{ $d['user_id'] }}" data-name="{{ $d['name'] }}" data-department="{{ $d['department'] }}" data-department-id="{{ $d['department_id'] }}" @selected(old('driver_id') == $d['user_id'])>{{ $d['name'] }} — {{ $d['department'] }}{{ $d['has_open_slip'] ? ' — has open slip' : '' }}</option>
+                                        <option value="{{ $d['user_id'] }}" data-name="{{ $d['name'] }}" data-department="{{ $d['department'] }}" data-department-id="{{ $d['department_id'] }}" @selected(old('driver_id') == $d['user_id'])>{{ $d['name'] }} — {{ $d['department'] }}</option>
                                     @endforeach
                                 </optgroup>
                             </select>
@@ -1711,28 +1711,28 @@ function fetchDriverVehicles(driverId, preselectPlate = null, preselectVehicleId
                 item.type = 'button';
                 item.className = 'ws-dropdown-item';
                 item.dataset.value = v.identifier;
-                item.dataset.search = `${v.identifier} ${department}`.toLowerCase();
+                item.dataset.search = `${v.display || v.identifier} ${department}`.toLowerCase();
                 item.dataset.vehicleId = v.id;
                 item.disabled = Boolean(v.restriction);
                 if (v.restriction) item.title = v.restriction;
                 const label = document.createElement('span');
                 label.className = 'ws-dropdown-item-label';
-                label.textContent = v.identifier + (v.restriction ? ` - ${v.restriction}` : '');
+                label.textContent = (v.display || v.identifier) + (v.restriction ? ` - ${v.restriction}` : '');
                 item.appendChild(label);
                 item.addEventListener('click', function(e) {
                     e.preventDefault();
-                    setDropdownVal(wrap, v.identifier, v.id);
+                    setDropdownVal(wrap, v.identifier, v.id, v.display);
                 });
                 groups.get(department).appendChild(item);
             });
             const selected = vehicles.find(v => !v.restriction && String(v.id) === String(preselectVehicleId))
                 || vehicles.find(v => !v.restriction && v.identifier === preselectPlate);
-            if (selected) setDropdownVal(wrap, selected.identifier, selected.id);
+            if (selected) setDropdownVal(wrap, selected.identifier, selected.id, selected.display);
             else setDropdownVal(wrap, '');
         });
 }
 
-function setDropdownVal(wrap, val, vehicleId = null) {
+function setDropdownVal(wrap, val, vehicleId = null, displayVal = null) {
     const hiddenId = wrap.dataset.hiddenId;
     const hidden = hiddenId ? document.getElementById(hiddenId) : null;
     const toggleVal = wrap.querySelector('.ws-toggle-val');
@@ -1742,9 +1742,9 @@ function setDropdownVal(wrap, val, vehicleId = null) {
 
     if (hidden) hidden.value = val;
     if (wrap.id === 'plateDropdown') document.getElementById('vehicle_id_val').value = vehicleId || '';
-    if (field) field.value = val || '';
+    if (field) field.value = displayVal || val || '';
     if (toggleVal) {
-        toggleVal.textContent = val || (toggle ? toggle.dataset.placeholder : '');
+        toggleVal.textContent = displayVal || val || (toggle ? toggle.dataset.placeholder : '');
         toggleVal.classList.toggle('placeholder', !val);
     }
     if (list) {
