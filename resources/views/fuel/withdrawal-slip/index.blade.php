@@ -128,6 +128,18 @@
     white-space: nowrap;
 }
 @media (min-width: 640px) {
+    .ws-slip-table--approved {
+        min-width: 1180px;
+        font-size: 0.875rem;
+    }
+    .ws-slip-table--approved th {
+        padding: 0.75rem 1rem;
+    }
+    .ws-slip-table--approved td {
+        padding: 0.75rem 0.65rem;
+    }
+}
+@media (min-width: 640px) {
     .ws-slip-table.sticky-table--rows > tbody > tr { align-items: stretch; }
     .ws-slip-table.sticky-table--rows > tbody > tr > td {
         display: flex;
@@ -808,7 +820,7 @@
             <div class="ws-empty__text">{{ auth()->user()->hasRole('driver') ? 'No trip tickets are available yet.' : 'Click "New Driver\'s Trip Ticket" above to create your first slip.' }}</div>
         </div>
         @else
-        <table class="ws-slip-table im-mobile-cards">
+        <table class="ws-slip-table im-mobile-cards {{ ($wsStatus ?? 'all') === 'approved' ? 'ws-slip-table--approved' : '' }}">
             <thead>
                 <tr>
                     <th>Request Ref. #</th>
