@@ -1039,9 +1039,9 @@ document.addEventListener('keydown', function(e) {
                         <p class="text-sm font-medium text-white truncate group-hover:text-blue-100">{{ $__au->name }}</p>
                         <p class="text-xs text-slate-400 truncate group-hover:text-slate-300">
                             @if($__ar === "admin") Administrator
-                            @elseif($__ar === "staff1") Staff &middot; Registration
-                            @elseif($__ar === "staff2") Staff &middot; Maintenance
-                            @elseif($__ar === "fuel_staff") Fuel Staff
+                            @elseif($__ar === "staff1") OIC - Staff &middot; Registration
+                            @elseif($__ar === "staff2") OIC - Staff &middot; Maintenance
+                            @elseif($__ar === "fuel_staff") OIC - Staff &middot; Fuel
                             @elseif($__ar === "driver") Driver
                             @elseif($__ar === "department_head") Department Head
                             @endif
