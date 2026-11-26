@@ -174,7 +174,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertSee('ADMIN-WS-01');
     }
 
-    public function test_approved_page_shows_all_approved_slips_including_used_records(): void
+    public function test_approved_page_excludes_slips_already_used_in_fuel_records(): void
     {
         $staff = $this->user('fuel_staff');
         $driver = $this->user('driver', 'HR');
@@ -197,15 +197,15 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->get(route('fuel.withdrawal-slip.approved'))
             ->assertOk()
             ->assertViewIs('fuel.withdrawal-slip.index')
-            ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 2
+            ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 1
                 && $slips->contains('fuel_withdrawal_slip_id', $availableSlip->getKey())
-                && $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey()));
+                && ! $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey()));
 
         // Older links may exist only on the Fuel Record side.
         $usedSlip->update(['fuel_record_id' => null]);
         $this->get(route('fuel.withdrawal-slip.approved'))
-            ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 2
-                && $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey()));
+            ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 1
+                && ! $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey()));
     }
 
     public function test_approved_trip_ticket_opens_fuel_issue_form_and_prints_classic_withdrawal_slip(): void
@@ -269,7 +269,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertViewHas('statusCounts', fn (array $counts) => $counts['approved'] === 1);
     }
 
-    public function test_approved_filter_shows_all_approved_tickets_in_the_request_table(): void
+    public function test_approved_filter_shows_only_tickets_available_for_fuel_records(): void
     {
         $staff = $this->user('fuel_staff');
         $driver = $this->user('driver', 'HR');
@@ -295,10 +295,11 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
 
         $this->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']))
             ->assertOk()
-            ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 2
-                && $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey())
+            ->assertViewHas('statusCounts', fn (array $counts) => $counts['approved'] === 1)
+            ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 1
+                && ! $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey())
                 && $slips->contains('fuel_withdrawal_slip_id', $availableSlip->getKey()))
-            ->assertSee('USED-WS-02')
+            ->assertDontSee('USED-WS-02')
             ->assertSee('OPEN-WS-03');
     }
 

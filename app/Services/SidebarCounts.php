@@ -79,9 +79,7 @@ class SidebarCounts
 
         if ($user->hasAnyRole(['admin', 'fuel_staff'])) {
             $counts['approved'] = FuelWithdrawalSlip::query()
-                ->standalone()
-                ->active()
-                ->where('status', 'approved')
+                ->availableForRecord()
                 ->count();
         }
 

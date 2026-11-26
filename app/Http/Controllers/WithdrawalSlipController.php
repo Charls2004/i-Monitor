@@ -183,7 +183,7 @@ class WithdrawalSlipController extends FuelController
                             ->whereDoesntHave('creator', fn ($creatorQuery) => $creatorQuery->where('role', 'driver'));
                     });
             }),
-            'approved' => $query->where('status', 'approved'),
+            'approved' => $query->availableForRecord(),
             'declined' => $query->whereIn('status', ['declined', 'rejected']),
             default => null,
         };
