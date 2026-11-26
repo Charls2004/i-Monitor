@@ -339,10 +339,14 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
             ->assertDontSee('name="slip_number"', false)
-            ->assertDontSee('id="slipNoDisplay"', false);
+            ->assertDontSee('id="slipNoDisplay"', false)
+            ->assertSee('Driver present?')
+            ->assertSee('id="driverPartBFields" disabled', false);
         $payload = array_diff_key($this->createPayload(['driver_id' => $driver->user_id, 'driver_name' => $driver->name]), array_flip([
             'charged_to', 'quantity', 'unit', 'particulars',
         ]));
+        $payload['time_departure_office'] = '08:30';
+        $payload['gas_balance_a'] = '3.00';
 
         $this->actingAs($head)->postJson(route('fuel.withdrawal-slip.store'), array_diff_key(
             $payload, array_flip(['passenger_name', 'destinations', 'purpose'])
@@ -375,6 +379,7 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->actingAs($head)->post(route('fuel.withdrawal-slip.store'), $this->createPayload([
             'driver_id' => $driver->user_id,
             'driver_name' => $driver->name,
+            'driver_present' => '1',
             'time_departure_office' => '08:30',
             'approx_distance' => '12.50',
             'gas_balance_a' => '3.00',

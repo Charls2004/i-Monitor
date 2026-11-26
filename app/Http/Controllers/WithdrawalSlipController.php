@@ -299,6 +299,7 @@ class WithdrawalSlipController extends FuelController
             'requesting_department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
             ...$this->driverSectionRules(),
         ]);
+        $validated = $this->partBAllowedForDepartmentHead($request, $validated);
 
         $user = $request->user();
         $targetDriver = $user->hasRole('driver') ? $user : null;
@@ -696,6 +697,7 @@ class WithdrawalSlipController extends FuelController
             'requesting_department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
             ...$this->driverSectionRules(),
         ]);
+        $validated = $this->partBAllowedForDepartmentHead($request, $validated);
 
         $requestedDeclinedResubmission = $request->boolean('resubmit_declined');
         $previousVehicleDepartmentId = null;
@@ -930,6 +932,19 @@ class WithdrawalSlipController extends FuelController
         return $rules;
     }
 
+    private function partBAllowedForDepartmentHead(Request $request, array $validated): array
+    {
+        if (! $request->user()->hasRole('department_head') || $request->boolean('driver_present')) {
+            return $validated;
+        }
+
+        foreach (FuelWithdrawalSlip::DRIVER_SECTION_FIELDS as $field) {
+            unset($validated[$field]);
+        }
+
+        return $validated;
+    }
+
     private function selectedVehicle(array $data): ?Vehicle
     {
         $vehicle = ! empty($data['vehicle_id'])
@@ -1083,7 +1098,7 @@ class WithdrawalSlipController extends FuelController
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
 
         if ($request->user()->hasRole('driver')) {
-            abort_unless($withdrawalSlip->isApproved(), 403, 'This withdrawal slip is not yet approved for printing.');
+            abort_if($withdrawalSlip->isApproved(), 403, 'Approved trip tickets are no longer available for Driver printing.');
         }
 
         $withdrawalSlip->load([
@@ -1106,7 +1121,7 @@ class WithdrawalSlipController extends FuelController
     {
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
         if ($request->user()->hasRole('driver')) {
-            abort_unless($withdrawalSlip->isApproved(), 403, 'This trip ticket is not yet approved for download.');
+            abort_if($withdrawalSlip->isApproved(), 403, 'Approved trip tickets are no longer available for Driver download.');
         }
 
         $withdrawalSlip->load(['homeDepartment', 'requestingDepartment', 'departmentHead', 'creator', 'createdBy']);

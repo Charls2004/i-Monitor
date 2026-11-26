@@ -34,8 +34,8 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
             ->assertOk()
             ->assertSee($pending->slip_number)
             ->assertSee($approved->slip_number)
-            ->assertSee(route('fuel.withdrawal-slip.print', $approved), false)
-            ->assertDontSee(route('fuel.withdrawal-slip.print', $pending), false)
+            ->assertDontSee(route('fuel.withdrawal-slip.print', $approved), false)
+            ->assertSee(route('fuel.withdrawal-slip.print', $pending), false)
             ->assertDontSee($otherDrivers->slip_number)
             ->assertSee($otherDepartment->slip_number);
     }
@@ -172,7 +172,7 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
         $this->assertSame('Verified against hard copy', $slip->trip_remarks);
     }
 
-    public function test_driver_cannot_print_or_download_until_staff_approval(): void
+    public function test_driver_can_print_and_download_only_before_staff_approval(): void
     {
         $hr = Department::firstOrCreate(['name' => 'HR']);
         $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $hr->department_id]);
@@ -181,27 +181,27 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
 
         $this->actingAs($driver)
             ->get(route('fuel.withdrawal-slip.print', $pending))
-            ->assertForbidden();
+            ->assertOk();
 
         $this->actingAs($driver)
             ->get(route('fuel.withdrawal-slip.print', $pending).'?download=1')
-            ->assertForbidden();
+            ->assertOk();
 
         $this->actingAs($driver)
             ->get(route('fuel.withdrawal-slip.download', $pending))
-            ->assertForbidden();
+            ->assertOk();
 
         $this->actingAs($driver)
             ->get(route('fuel.withdrawal-slip.print', $approved))
-            ->assertOk();
+            ->assertForbidden();
 
         $this->actingAs($driver)
             ->get(route('fuel.withdrawal-slip.print', $approved).'?download=1')
-            ->assertOk();
+            ->assertForbidden();
 
         $this->actingAs($driver)
             ->get(route('fuel.withdrawal-slip.download', $approved))
-            ->assertOk();
+            ->assertForbidden();
     }
 
     private function slip(User $driver, Department $department, string $number, string $status): FuelWithdrawalSlip

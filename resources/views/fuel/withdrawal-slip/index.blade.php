@@ -672,6 +672,26 @@
     gap: 0.5rem;
 }
 .ws-section-title::after { content: ''; flex: 1; height: 1px; background: #e5e7eb; }
+.ws-section-title--with-option::after { display: none; }
+.ws-driver-present-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-left: auto;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid #bfdbfe;
+    border-radius: 0.5rem;
+    background: #eff6ff;
+    color: #1e3a5f;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
+    cursor: pointer;
+}
+.ws-driver-present-option input { width: 1rem; height: 1rem; accent-color: #1d4ed8; }
+#driverPartBFields { min-width: 0; margin: 0; padding: 0; border: 0; }
+#driverPartBFields:disabled .ws-input { background: #f3f4f6; color: #94a3b8; cursor: not-allowed; }
 
 /* Action row */
 .ws-modal-actions {
@@ -945,15 +965,15 @@
                                         data-can_edit="0"
                                         data-can_approve="0"
                                         onclick="openPreviewWsModal(this.dataset)">
-                                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268-2.943 9.542-7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                 </button>
-                                @if($slip->isApproved())
+                                @if(!$slip->isApproved())
                                     <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
-                                       class="maint-icon-btn maint-icon-btn--print" title="Print approved slip" aria-label="Print approved slip" target="_blank">
+                                       class="maint-icon-btn maint-icon-btn--print" title="Print trip ticket" aria-label="Print trip ticket" target="_blank">
                                         @include('partials.action-icons', ['name' => 'print'])
                                     </a>
                                     <a href="{{ route('fuel.withdrawal-slip.download', $slip->fuel_withdrawal_slip_id) }}"
-                                       class="maint-icon-btn maint-icon-btn--download" title="Download approved slip" aria-label="Download approved slip" target="_blank">
+                                       class="maint-icon-btn maint-icon-btn--download" title="Download trip ticket" aria-label="Download trip ticket" target="_blank">
                                         @include('partials.action-icons', ['name' => 'download'])
                                     </a>
                                 @endif
@@ -1232,7 +1252,16 @@
                 </div>
 
                 <hr class="ws-divider">
-                <div class="ws-section-title">B. To be Filled by the Driver · Optional</div>
+                <div class="ws-section-title{{ auth()->user()->hasRole('department_head') ? ' ws-section-title--with-option' : '' }}">
+                    <span>B. To be Filled by the Driver · Optional</span>
+                    @if(auth()->user()->hasRole('department_head'))
+                        <label for="driver_present" class="ws-driver-present-option">
+                            <input id="driver_present" name="driver_present" type="checkbox" value="1" onchange="syncDepartmentHeadPartB()" @checked(old('driver_present'))>
+                            Driver present?
+                        </label>
+                    @endif
+                </div>
+                <fieldset id="driverPartBFields" @disabled(auth()->user()->hasRole('department_head') && !old('driver_present'))>
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
                     @foreach([
                         'time_departure_office' => '1. Time of departure from Office/Garage',
@@ -1284,6 +1313,7 @@
                     <label for="trip_remarks">11. Remarks</label>
                     <textarea id="trip_remarks" name="trip_remarks" class="ws-input" rows="2" maxlength="2000">{{ old('trip_remarks') }}</textarea>
                 </div>
+                </fieldset>
                 <div class="ws-field" id="mayorRequestDocumentField" style="margin-top:0.75rem;display:none;">
                     <label for="mayor_request_document">Request document signed by the Mayor <span class="ws-required" aria-hidden="true">*</span></label>
                     <input id="mayor_request_document" name="mayor_request_document" type="file" class="ws-input" accept=".pdf,.jpg,.jpeg,.png">
@@ -1355,6 +1385,21 @@ const fuelCurrentUserRole = @json(auth()->user()->currentRole());
 const fuelViewerMayEditHead = ['admin', 'fuel_staff'].includes(fuelCurrentUserRole);
 const tripDriverFields = @json(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS);
 let fuelHeadLockedForRequest = true;
+
+function syncDepartmentHeadPartB() {
+    const fields = document.getElementById('driverPartBFields');
+    if (!fields) return;
+
+    if (fuelCurrentUserRole !== 'department_head') {
+        fields.disabled = false;
+        return;
+    }
+
+    const driverPresent = document.getElementById('driver_present');
+    fields.disabled = !driverPresent?.checked;
+}
+
+syncDepartmentHeadPartB();
 
 function configureFuelDepartmentHead(department, savedHead = null, locked = true) {
     const headSelect = document.getElementById('department_head_select_field');
@@ -1453,6 +1498,9 @@ function resetModalToCreate() {
     document.getElementById('destinations').required = true;
     document.getElementById('purpose').required = true;
     tripDriverFields.forEach(field => { document.getElementById(field).value = ''; });
+    const driverPresent = document.getElementById('driver_present');
+    if (driverPresent) driverPresent.checked = false;
+    syncDepartmentHeadPartB();
     setFuelStaffEditLocks(false);
 
     const driverSelect = document.getElementById('driver_select_field');
@@ -1761,6 +1809,9 @@ function openEditWsModal(slip) {
         const value = tripDetails[field] ?? '';
         document.getElementById(field).value = field.startsWith('time_') && value ? String(value).slice(0, 5) : value;
     });
+    const driverPresent = document.getElementById('driver_present');
+    if (driverPresent) driverPresent.checked = false;
+    syncDepartmentHeadPartB();
 
     const driverSelect = document.getElementById('driver_select_field');
     if (driverSelect) {
