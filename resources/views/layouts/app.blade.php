@@ -1028,7 +1028,7 @@ document.addEventListener('keydown', function(e) {
 
         <!-- USER PROFILE (pinned bottom) -->
         <div class="sidebar-footer space-y-3">
-            @php $__au = auth()->user(); $__ar = $__au->currentRole(); @endphp
+            @php $__au = auth()->user(); $__ar = $__au->currentRole(); $__departmentName = $__ar === 'department_head' ? trim((string) ($__au->department ?: $__au->departmentRecord?->name)) : ''; @endphp
 
             <div class="relative" id="sidebarUserCardWrap">
                 <button type="button" id="sidebarUserCardBtn" class="w-full flex items-center gap-3 min-w-0 rounded-lg bg-slate-800/60 px-2 py-2 hover:bg-slate-700/80 transition-colors group" title="Account menu">
@@ -1043,7 +1043,7 @@ document.addEventListener('keydown', function(e) {
                             @elseif($__ar === "staff2") OIC - Maintenance
                             @elseif($__ar === "fuel_staff") OIC - Fuel
                             @elseif($__ar === "driver") Driver
-                            @elseif($__ar === "department_head") Department Head
+                            @elseif($__ar === "department_head") {{ $__departmentName !== '' ? $__departmentName.' - ' : '' }}Department Head
                             @endif
                             @if($__au->canSwitchRole())
                             <span class="ml-1 inline-flex items-center rounded px-1 py-0.5 text-[10px] font-semibold bg-blue-900/60 text-blue-300 ring-1 ring-blue-700/50">DUAL</span>
