@@ -507,7 +507,7 @@ class RoleSwitchTest extends TestCase
             ->assertSee('Switch to Department Head');
     }
 
-    public function test_department_head_active_role_loads_sidebar_notification_count(): void
+    public function test_department_head_active_role_shows_header_bell_without_sidebar_notification_link(): void
     {
         $dualRole = $this->makeDualRole();
 
@@ -516,7 +516,8 @@ class RoleSwitchTest extends TestCase
 
         $this->get(route('fuel.dashboard'))
             ->assertOk()
-            ->assertSee("fetch('".route('notifications.unread-count')."')", false);
+            ->assertSee('data-notification-bell', false)
+            ->assertDontSee('id="sidebar-notif-badge"', false);
     }
     public function test_sidebar_does_not_show_switch_for_single_role_admin(): void
     {

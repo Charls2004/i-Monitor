@@ -552,6 +552,19 @@ class NotificationControllerTest extends TestCase
         $this->get(route('notifications.index'))->assertSee('ABC-1111');
     }
 
+    public function test_admin_and_registration_staff_do_not_see_the_header_bell(): void
+    {
+        $this->actingAs($this->otherUser)->get(route('notifications.index'))
+            ->assertOk()
+            ->assertDontSee('data-notification-bell', false)
+            ->assertDontSee('id="sidebar-notif-badge"', false);
+
+        $this->actingAs($this->user)->get(route('notifications.index'))
+            ->assertOk()
+            ->assertDontSee('data-notification-bell', false)
+            ->assertSee('Reminders <span id="sidebar-notif-badge"', false);
+    }
+
     private function driverDefect(User $driver): DefectReport
     {
         $vehicle = Vehicle::factory()->create(['department' => $driver->department]);

@@ -800,11 +800,6 @@ document.addEventListener('keydown', function(e) {
     {{-- ── Other ──────────────────────────────────── --}}
     <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Other</p>
 
-    <a href="{{ route('notifications.index') }}" class="{{ $navLink(request()->routeIs('notifications.*')) }} relative">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-        <span class="flex-1 flex items-center justify-between">Notifications <span id="sidebar-notif-badge" class="hidden ml-2 items-center gap-1.5 text-xs font-bold text-white"><span class="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.65)]" aria-hidden="true"></span><span class="sidebar-notif-count"></span></span></span>
-    </a>
-
     @endif
 
     {{-- ════════════════════════════════════════════ --}}
@@ -849,11 +844,6 @@ document.addEventListener('keydown', function(e) {
 
     {{-- ── Other ──────────────────────────────────── --}}
     <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Other</p>
-    <a href="{{ route('notifications.index') }}" class="{{ $navLink(request()->routeIs('notifications.*')) }} relative">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-        <span class="flex-1 flex items-center justify-between">Notifications <span id="sidebar-notif-badge" class="hidden ml-2 items-center gap-1.5 text-xs font-bold text-white"><span class="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.65)]" aria-hidden="true"></span><span class="sidebar-notif-count"></span></span></span>
-    </a>
-
     @endif
 
     {{-- ════════════════════════════════════════════ --}}
@@ -915,11 +905,6 @@ document.addEventListener('keydown', function(e) {
 
     {{-- ── Other ──────────────────────────────────── --}}
     <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Other</p>
-    <a href="{{ route('notifications.index') }}" class="{{ $navLink(request()->routeIs('notifications.*')) }} relative">
-        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-        <span class="flex-1 flex items-center justify-between">Notifications <span id="sidebar-notif-badge" class="hidden ml-2 items-center gap-1.5 text-xs font-bold text-white"><span class="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.65)]" aria-hidden="true"></span><span class="sidebar-notif-count"></span></span></span>
-    </a>
-
     @endif
 
     @else
@@ -1170,7 +1155,7 @@ document.addEventListener('keydown', function(e) {
 <script>
     // ===================== NOTIFICATION COUNT =====================
     function updateNotificationCount() {
-        @if(auth()->user() && in_array(auth()->user()->currentRole(), ['staff1', 'fuel_staff', 'driver', 'department_head']))
+        @if(auth()->user()?->hasRole('staff1'))
         fetch('{{ route("notifications.unread-count") }}')
             .then(response => response.json())
             .then(data => {

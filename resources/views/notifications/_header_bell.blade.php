@@ -1,4 +1,4 @@
-@if(auth()->user()->hasAnyRole(['admin', 'staff1', 'staff2', 'fuel_staff', 'department_head', 'driver']))
+@if(auth()->user()->hasAnyRole(['staff2', 'fuel_staff', 'department_head', 'driver']))
 <div class="im-notification-bell" data-notification-bell
      data-feed-url="{{ route('notifications.dropdown') }}"
      data-mark-all-url="{{ route('notifications.mark-all-read') }}"
