@@ -62,7 +62,10 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/switch-role', [ProfileSettingsController::class, 'switchRole'])->name('switch-role');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/version', [DashboardController::class, 'version'])->middleware('throttle:60,1')->name('dashboard.version');
     Route::get('/dashboard/document-updates/{type}/{vehicleId}', [DashboardController::class, 'updateDocument'])->name('dashboard.update-document');
+    Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->middleware('throttle:60,1')->name('vehicle.profile');
+    Route::get('/scanner', [VehicleController::class, 'scanner'])->name('scanner.index');
 
     Route::middleware('role:admin')->group(function (): void {
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
@@ -87,9 +90,7 @@ Route::middleware('auth')->group(function (): void {
     });
 
     Route::middleware('role:admin,staff1')->group(function (): void {
-        Route::get('/vehicle/{vehicle}', [VehicleController::class, 'show'])->middleware('throttle:60,1')->name('vehicle.profile');
         Route::get('/vehicle/{vehicle}/qr-download', [VehicleController::class, 'downloadQr'])->middleware('throttle:30,1')->name('vehicle.qr.download');
-        Route::get('/scanner', [VehicleController::class, 'scanner'])->name('scanner.index');
         Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
         Route::post('/vehicles/form-options', [VehicleController::class, 'storeFormOption'])->name('vehicles.form-options.store');
         Route::get('/vehicles/archived', [VehicleController::class, 'archived'])->name('vehicles.archived');

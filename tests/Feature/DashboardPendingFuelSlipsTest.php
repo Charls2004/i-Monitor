@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\FuelWithdrawalSlip;
 use App\Models\User;
+use App\Models\Vehicle;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,21 @@ use Tests\TestCase;
 class DashboardPendingFuelSlipsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_dashboard_version_changes_when_fleet_data_changes(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->get(route('dashboard.version'))->assertRedirect(route('login'));
+
+        $before = $this->actingAs($admin)->get(route('dashboard.version'))
+            ->assertOk()
+            ->json('version');
+
+        Vehicle::factory()->create();
+
+        $after = $this->get(route('dashboard.version'))->assertOk()->json('version');
+        $this->assertNotSame($before, $after);
+    }
 
     protected function setUp(): void
     {

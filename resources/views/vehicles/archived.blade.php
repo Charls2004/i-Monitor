@@ -80,7 +80,7 @@
                 'wide' => true,
                 'liveSearch' => true,
                 'liveSearchResults' => '#archivedVehiclesLiveResults',
-                'liveSearchDefaults' => ['sort' => 'latest', 'vehicle_type_filter' => ''],
+                'liveSearchDefaults' => ['sort' => 'latest', 'vehicle_type_filter' => '', 'incomplete_only' => ''],
             ])
                 <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="im-filter-select">
                     <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
@@ -98,6 +98,10 @@
                     <option value="four_wheels" {{ ($vehicleTypeFilter ?? '') === 'four_wheels' ? 'selected' : '' }}>Four Wheels</option>
                     <option value="floater" {{ ($vehicleTypeFilter ?? '') === 'floater' ? 'selected' : '' }}>Floater</option>
                 </select>
+                <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 whitespace-nowrap">
+                    <input type="checkbox" name="incomplete_only" value="1" @checked($incompleteOnly) onchange="this.form.submit()">
+                    Incomplete records
+                </label>
             @include('partials.list-filter-close', [
                 'action' => route('vehicles.archived'),
                 'search' => $search ?? '',
@@ -141,8 +145,9 @@
                         $latestReg = $vehicle->latestRegistration;
                         $latestIns = $vehicle->latestInsurance;
                         $hasNoInsurance = in_array($vehicle->vehicle_type, ['motorcycle', 'four_wheels'], true) && ! $latestIns;
+                        $completeness = \App\Services\VehicleRegistrationCompleteness::assess($vehicle);
                     @endphp
-                    <tr class="{{ $hasNoInsurance ? 'vehicle-directory-row--no-insurance' : 'hover:bg-gray-50' }} transition-colors">
+                    <tr class="{{ $hasNoInsurance ? 'vehicle-directory-row--no-insurance' : (! $completeness['is_complete'] ? 'vehicle-directory-row--incomplete' : 'hover:bg-gray-50') }} transition-colors">
                         <td class="vehicle-file-no-cell px-4 py-3 text-sm font-medium text-gray-500">
                             @if(filled($vehicle->file_no))
                                 {{ $vehicle->file_no }}
@@ -211,6 +216,9 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm">
+                            @unless($completeness['is_complete'])
+                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-badge maint-badge--repair" title="{{ collect($completeness['missing'])->pluck('label')->join(', ') }}">{{ count($completeness['missing']) }} missing</a>
+                            @endunless
                             @if($vehicle->has_open_repair)
                                 <span class="maint-badge maint-badge--info">To Repair</span>
                             @elseif($vehicle->remarks && $vehicle->remarks !== 'To Repair')

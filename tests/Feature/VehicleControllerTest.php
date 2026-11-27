@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Insurance;
+use App\Models\Document;
+use App\Models\FuelRecord;
 use App\Models\Registration;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -151,7 +153,7 @@ class VehicleControllerTest extends TestCase
                 && in_array('Mayor Office', $options['assigned_to'], true));
     }
 
-    public function test_vehicle_profiles_and_qr_downloads_require_registration_access(): void
+    public function test_all_authenticated_users_can_open_qr_profiles_but_only_registration_roles_download_qr_codes(): void
     {
         $profile = route('vehicle.profile', $this->serviceableVehicle);
         $qrDownload = route('vehicle.qr.download', $this->serviceableVehicle);
@@ -159,8 +161,90 @@ class VehicleControllerTest extends TestCase
         $this->get($profile)->assertRedirect(route('login'));
         $this->get($qrDownload)->assertRedirect(route('login'));
 
-        $this->actingAs($this->staff2User)->get($profile)->assertForbidden();
+        $this->actingAs($this->staff2User)->get($profile)->assertOk();
         $this->actingAs($this->staff2User)->get($qrDownload)->assertForbidden();
+    }
+
+    public function test_qr_profile_shows_fuel_history_to_other_roles_without_vehicle_documents(): void
+    {
+        Document::create([
+            'vehicle_id' => $this->serviceableVehicle->vehicle_id,
+            'document_type' => 'cr_document',
+            'file_path' => 'documents/private-registration.pdf',
+        ]);
+        FuelRecord::create([
+            'user_id' => $this->adminUser->user_id,
+            'vehicle_id' => $this->serviceableVehicle->vehicle_id,
+            'record_year' => 2026,
+            'record_month' => 11,
+            'transaction_date' => '2026-11-20',
+            'liters' => 25,
+            'expense_amount' => 1500,
+            'approval_status' => 'approved',
+        ]);
+
+        foreach (['staff2', 'fuel_staff', 'driver', 'department_head'] as $role) {
+            $user = User::create([
+                'name' => 'QR Viewer '.$role,
+                'email' => 'qr-'.$role.'@test.com',
+                'password' => bcrypt('password'),
+                'role' => $role,
+            ]);
+
+            $this->actingAs($user)->get(route('vehicle.profile', $this->serviceableVehicle))
+                ->assertOk()
+                ->assertSee('Fuel Transaction History')
+                ->assertSee('1,500.00')
+                ->assertDontSee('View all documents')
+                ->assertDontSee('private-registration.pdf');
+            $this->get(route('scanner.index'))->assertOk();
+        }
+    }
+
+    public function test_incomplete_filter_uses_saved_vehicle_fields_and_documents(): void
+    {
+        $complete = Vehicle::create([
+            'file_no' => 'COMPLETE-001',
+            'plate_number' => 'COMPLETE-PLATE',
+            'vehicle_type' => 'four_wheels',
+            'specific_vehicle_type' => 'SUV',
+            'classification_model' => 'Complete SUV',
+            'assigned_to' => 'GSO',
+            'engine_number' => 'ENGINE-COMPLETE',
+            'chassis_number' => 'CHASSIS-COMPLETE',
+            'color' => 'White',
+            'image_path' => 'vehicles/complete.jpg',
+            'status' => 'serviceable',
+        ]);
+        Registration::create([
+            'vehicle_id' => $complete->vehicle_id,
+            'or_number' => 'OR-COMPLETE',
+            'cr_number' => 'CR-COMPLETE',
+            'issue_date' => '2026-01-01',
+            'expiry_date' => '2027-01-01',
+            'amount' => 0,
+        ]);
+        Insurance::create([
+            'vehicle_id' => $complete->vehicle_id,
+            'provider' => 'Test Insurer',
+            'policy_number' => 'POLICY-COMPLETE',
+            'issue_date' => '2026-01-01',
+            'expiry_date' => '2027-01-01',
+            'amount' => 0,
+        ]);
+        foreach (['or_document', 'cr_document', 'insurance_document'] as $type) {
+            Document::create(['vehicle_id' => $complete->vehicle_id, 'document_type' => $type, 'file_path' => 'documents/'.$type.'.pdf']);
+        }
+
+        $this->actingAs($this->staff1User)->get(route('vehicles.index', ['incomplete_only' => 1]))
+            ->assertOk()
+            ->assertSee('ABC-123')
+            ->assertDontSee('COMPLETE-PLATE');
+
+        $this->get(route('vehicle.profile', $this->serviceableVehicle))
+            ->assertOk()
+            ->assertSee('Missing required information:')
+            ->assertSee('Engine number');
     }
 
     public function test_download_replaces_an_existing_svg_with_a_printable_png(): void
@@ -217,7 +301,7 @@ class VehicleControllerTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $pdf->getContent());
     }
 
-    public function test_vehicle_profile_document_numbers_are_visible_only_to_registration_staff_and_admin(): void
+    public function test_or_cr_numbers_are_visible_to_all_roles_but_insurance_is_registration_only(): void
     {
         Registration::create([
             'vehicle_id' => $this->serviceableVehicle->vehicle_id,
@@ -244,20 +328,23 @@ class VehicleControllerTest extends TestCase
                 ->assertSee('POLICY-PRIVATE-789');
         }
 
-        foreach (['driver', 'department_head'] as $role) {
+        foreach (['staff2', 'fuel_staff', 'driver', 'department_head'] as $role) {
             $user = User::create([
                 'name' => 'Department Viewer '.$role,
-                'email' => $role.'@test.com',
+                'email' => 'registration-view-'.$role.'@test.com',
                 'password' => bcrypt('password'),
                 'role' => $role,
                 'department' => 'GSO Carmen',
             ]);
 
-            $this->actingAs($user)->get(route('driver.my-vehicles.show', $this->serviceableVehicle))
+            $this->actingAs($user)->get(route('vehicle.profile', $this->serviceableVehicle))
                 ->assertOk()
-                ->assertDontSee('OR-PRIVATE-123')
-                ->assertDontSee('CR-PRIVATE-456')
-                ->assertDontSee('POLICY-PRIVATE-789');
+                ->assertSee('OR-PRIVATE-123')
+                ->assertSee('CR-PRIVATE-456')
+                ->assertDontSee('Test Insurer')
+                ->assertDontSee('POLICY-PRIVATE-789')
+                ->assertDontSee('Insurance History')
+                ->assertDontSee('View all documents');
         }
     }
 

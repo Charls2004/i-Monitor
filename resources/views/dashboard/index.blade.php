@@ -1520,4 +1520,35 @@
     }
 })();
 </script>
+<script>
+(function () {
+    let currentVersion = @json($dashboardVersion);
+    let checking = false;
+
+    async function refreshWhenChanged() {
+        if (checking || document.visibilityState !== 'visible') return;
+        checking = true;
+        try {
+            const response = await fetch(@json(route('dashboard.version')), {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'Accept': 'application/json' },
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+            if (data.version && data.version !== currentVersion) {
+                currentVersion = data.version;
+                window.location.reload();
+            }
+        } catch (error) {
+            // Keep the current dashboard visible during a temporary connection failure.
+        } finally {
+            checking = false;
+        }
+    }
+
+    window.setInterval(refreshWhenChanged, 15000);
+    document.addEventListener('visibilitychange', refreshWhenChanged);
+})();
+</script>
 @endsection

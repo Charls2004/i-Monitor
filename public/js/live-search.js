@@ -5,6 +5,8 @@
         const searchInput = form.querySelector('input[name="search"], input[name="ws_search"]');
         const resultsSelector = form.dataset.liveSearchResults;
         const clearButton = form.querySelector('[data-live-search-clear]');
+        const refreshInterval = Number(form.dataset.liveRefresh);
+        const syncSelector = form.dataset.liveRefreshSync;
 
         if (!searchInput || !resultsSelector) return;
 
@@ -63,17 +65,30 @@
             }
         }
 
-        async function updateResults() {
-            window.clearTimeout(debounceTimer);
-            cancelPendingRequest();
+        function hasOpenDialog() {
+            return Array.from(document.querySelectorAll('[role="dialog"], .ws-modal-backdrop, #previewDefectModalBackdrop, #adminPreviewDefectModalBackdrop')).some(function (dialog) {
+                return dialog.getClientRects().length > 0 && getComputedStyle(dialog).visibility !== 'hidden';
+            });
+        }
+
+        async function updateResults(passive = false) {
+            if (passive) {
+                if (document.hidden || activeRequest || debounceTimer || isComposing || hasOpenDialog()
+                    || form.contains(document.activeElement)
+                    || document.querySelector(resultsSelector)?.contains(document.activeElement)) return;
+            } else {
+                window.clearTimeout(debounceTimer);
+                debounceTimer = null;
+                cancelPendingRequest();
+            }
 
             const currentRequest = ++requestNumber;
             const controller = new AbortController();
-            const requestUrl = buildRequestUrl();
+            const requestUrl = passive ? new URL(window.location.href) : buildRequestUrl();
             activeRequest = controller;
             const loadingResults = document.querySelector(resultsSelector);
 
-            if (loadingResults) {
+            if (loadingResults && !passive) {
                 loadingResults.classList.add('im-async-loading');
                 loadingResults.setAttribute('aria-busy', 'true');
             }
@@ -85,6 +100,7 @@
                         'Accept': 'text/html'
                     },
                     credentials: 'same-origin',
+                    cache: 'no-store',
                     signal: controller.signal
                 });
 
@@ -96,14 +112,26 @@
                 const newResults = documentFromResponse.querySelector(resultsSelector);
                 const currentResults = document.querySelector(resultsSelector);
 
-                if (!newResults || !currentResults || currentRequest !== requestNumber) return;
+                if (!newResults || !currentResults || currentRequest !== requestNumber
+                    || (passive && requestUrl.toString() !== window.location.href)) return;
+
+                if (passive && (hasOpenDialog() || document.querySelector(resultsSelector)?.contains(document.activeElement))) return;
 
                 const inputWasFocused = document.activeElement === searchInput;
                 const selectionStart = searchInput.selectionStart;
                 const selectionEnd = searchInput.selectionEnd;
 
-                currentResults.innerHTML = newResults.innerHTML;
-                history.replaceState({}, '', requestUrl.pathname + requestUrl.search);
+                if (!passive || currentResults.innerHTML !== newResults.innerHTML) {
+                    currentResults.innerHTML = newResults.innerHTML;
+                }
+                if (syncSelector) {
+                    const currentSync = document.querySelector(syncSelector);
+                    const newSync = documentFromResponse.querySelector(syncSelector);
+                    if (currentSync && newSync && currentSync.innerHTML !== newSync.innerHTML) {
+                        currentSync.innerHTML = newSync.innerHTML;
+                    }
+                }
+                if (!passive) history.replaceState({}, '', requestUrl.pathname + requestUrl.search);
                 updateClearButton();
                 form.dispatchEvent(new CustomEvent('live-search:updated', {
                     bubbles: true,
@@ -124,7 +152,7 @@
                 if (currentRequest === requestNumber) {
                     activeRequest = null;
                     const loadingResults = document.querySelector(resultsSelector);
-                    if (loadingResults) {
+                    if (loadingResults && !passive) {
                         loadingResults.classList.remove('im-async-loading');
                         loadingResults.removeAttribute('aria-busy');
                     }
@@ -136,7 +164,7 @@
             cancelPendingRequest();
             window.clearTimeout(debounceTimer);
             updateClearButton();
-            debounceTimer = window.setTimeout(updateResults, 400);
+            debounceTimer = window.setTimeout(function () { updateResults(); }, 400);
         }
 
         function resetFilters() {
@@ -196,6 +224,9 @@
         }
 
         updateClearButton();
+        if (Number.isFinite(refreshInterval) && refreshInterval >= 5000) {
+            window.setInterval(function () { updateResults(true); }, refreshInterval);
+        }
     }
 
     document.addEventListener('DOMContentLoaded', function () {

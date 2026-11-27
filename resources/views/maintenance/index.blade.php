@@ -48,6 +48,10 @@
         'action' => route('maintenance.index'),
         'search' => $search ?? '',
         'searchPlaceholder' => 'Search plate or ID...',
+        'liveSearch' => true,
+        'liveSearchResults' => '#maintenanceLiveResults',
+        'liveSearchDefaults' => ['sort' => 'latest', 'service_provider' => ''],
+        'liveRefresh' => 15000,
     ])
         <select name="sort" onchange="this.form.requestSubmit()" class="im-filter-select" aria-label="Sort maintenance records">
             <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Date</option>
@@ -72,6 +76,7 @@
         'clearUrl' => route('maintenance.index'),
         'hasActiveFilters' => filled($serviceProvider ?? '') || (($sort ?? 'latest') !== 'latest'),
         'showArchiveButton' => false,
+        'liveSearch' => true,
     ])
 </div>
 

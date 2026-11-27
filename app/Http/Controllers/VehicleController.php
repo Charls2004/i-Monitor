@@ -10,6 +10,7 @@ use App\Models\Registration;
 use App\Models\Vehicle;
 use App\Models\VehicleFormOption;
 use App\Services\VehicleQrService;
+use App\Services\VehicleRegistrationCompleteness;
 use App\Services\DepartmentOptionDirectory;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,7 +26,7 @@ class VehicleController extends Controller
 
     public function index(Request $request)
     {
-        $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance'])
+        $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance', 'documents'])
             ->withExists(['openRepairs as has_open_repair'])
             ->where('status', 'serviceable')
             ->where('vehicle_type', '!=', 'machinery'); // Machinery is managed exclusively by Fuel Staff
@@ -58,6 +59,12 @@ class VehicleController extends Controller
             $query->where('vehicle_type', $vehicleTypeFilter);
         }
 
+        $incompleteOnly = $request->boolean('incomplete_only');
+        if ($incompleteOnly) {
+            $ids = (clone $query)->get()->filter(fn (Vehicle $vehicle) => ! VehicleRegistrationCompleteness::assess($vehicle)['is_complete'])->modelKeys();
+            $query->whereKey($ids);
+        }
+
         $this->applyVehicleSort($query, $sort);
         $vehicles = $query->paginate(10)->withQueryString();
 
@@ -70,6 +77,7 @@ class VehicleController extends Controller
             'search' => $search,
             'sort' => $sort,
             'vehicleTypeFilter' => $vehicleTypeFilter,
+            'incompleteOnly' => $incompleteOnly,
             'vehicleFormOptions' => $this->getVehicleFormOptions(),
             'vehicleCompletenessChecks' => \App\Services\VehicleRegistrationCompleteness::checkDefinitions(),
             'vehicleCompletenessFloaterExcluded' => \App\Services\VehicleRegistrationCompleteness::FLOATER_EXCLUDED_KEYS,
@@ -78,7 +86,7 @@ class VehicleController extends Controller
 
     public function archived(Request $request)
     {
-        $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance'])
+        $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance', 'documents'])
             ->withExists(['openRepairs as has_open_repair'])
             ->where('status', 'unserviceable')
             ->where('vehicle_type', '!=', 'machinery'); // Machinery is Fuel Staff only
@@ -111,6 +119,12 @@ class VehicleController extends Controller
             $query->where('vehicle_type', $vehicleTypeFilter);
         }
 
+        $incompleteOnly = $request->boolean('incomplete_only');
+        if ($incompleteOnly) {
+            $ids = (clone $query)->get()->filter(fn (Vehicle $vehicle) => ! VehicleRegistrationCompleteness::assess($vehicle)['is_complete'])->modelKeys();
+            $query->whereKey($ids);
+        }
+
         $this->applyVehicleSort($query, $sort);
         $vehicles = $query->paginate(20)->withQueryString();
 
@@ -122,6 +136,7 @@ class VehicleController extends Controller
             'search' => $search,
             'sort' => $sort,
             'vehicleTypeFilter' => $vehicleTypeFilter,
+            'incompleteOnly' => $incompleteOnly,
             'vehicleCompletenessChecks' => \App\Services\VehicleRegistrationCompleteness::checkDefinitions(),
             'vehicleCompletenessFloaterExcluded' => \App\Services\VehicleRegistrationCompleteness::FLOATER_EXCLUDED_KEYS,
         ]);
@@ -323,11 +338,12 @@ class VehicleController extends Controller
 
     public function show(Vehicle $vehicle)
     {
-        $vehicle->load(['registrations', 'insurances', 'maintenances.parts', 'documents']);
+        $vehicle->load(['registrations', 'insurances', 'latestRegistration', 'latestInsurance', 'maintenances.parts', 'fuelRecords', 'documents']);
+        $completeness = auth()->user()->hasAnyRole(['admin', 'staff1']) ? VehicleRegistrationCompleteness::assess($vehicle) : null;
         $this->vehicleQrService->ensureFor($vehicle);
 
         $maintenanceIds = $vehicle->maintenances->pluck('maintenance_id');
-        $profileDocuments = Document::where(function ($query) use ($vehicle, $maintenanceIds) {
+        $profileDocuments = auth()->user()->hasAnyRole(['admin', 'staff1']) ? Document::where(function ($query) use ($vehicle, $maintenanceIds) {
                 $query->where('vehicle_id', $vehicle->vehicle_id);
                 if ($maintenanceIds->isNotEmpty()) {
                     $query->orWhereIn('maintenance_id', $maintenanceIds);
@@ -340,11 +356,11 @@ class VehicleController extends Controller
             ->groupBy('document_type')
             ->map(fn($group) => $group->first())
             ->sortByDesc(fn($doc) => $doc->updated_at ?? $doc->created_at)
-            ->values();
+            ->values() : collect();
 
         $withdrawalSlips = $this->withdrawalSlipsForVehicle($vehicle);
 
-        return view('vehicles.show', compact('vehicle', 'profileDocuments', 'withdrawalSlips'));
+        return view('vehicles.show', compact('vehicle', 'profileDocuments', 'withdrawalSlips', 'completeness'));
     }
 
     private function withdrawalSlipsForVehicle(Vehicle $vehicle)

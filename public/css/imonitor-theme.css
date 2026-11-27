@@ -2111,6 +2111,24 @@
     background-color: transparent;
 }
 
+.vehicle-directory-table tbody tr.vehicle-directory-row--incomplete {
+    background-color: #fffbeb;
+    box-shadow: inset 3px 0 0 #d97706;
+}
+
+.vehicle-directory-table tbody tr.vehicle-directory-row--incomplete:hover {
+    background-color: #fef3c7;
+}
+
+.vehicle-directory-table tbody tr.vehicle-directory-row--incomplete > td {
+    background-color: transparent;
+}
+
+.vehicle-mobile-list__row.vehicle-directory-row--incomplete {
+    background-color: #fffbeb;
+    box-shadow: inset 3px 0 0 #d97706;
+}
+
 .vehicle-mobile-list__row.vehicle-directory-row--no-insurance {
     background-color: #fff1f2;
     box-shadow: inset 3px 0 0 #e11d48;

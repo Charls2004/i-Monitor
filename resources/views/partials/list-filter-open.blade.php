@@ -10,6 +10,8 @@
         data-live-search
         data-live-search-results="{{ $liveSearchResults }}"
         data-live-search-defaults="{{ json_encode($liveSearchDefaults ?? []) }}"
+        @if(!empty($liveRefresh)) data-live-refresh="{{ $liveRefresh }}" @endif
+        @if(!empty($liveRefreshSync)) data-live-refresh-sync="{{ $liveRefreshSync }}" @endif
     @endif
 >
     <div class="im-filter-bar__search relative min-w-0">

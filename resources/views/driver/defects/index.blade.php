@@ -101,6 +101,8 @@
     'searchPlaceholder' => 'Search ref no. or plate no...',
     'liveSearch' => true,
     'liveSearchResults' => '#defectsLiveResults',
+    'liveRefresh' => 15000,
+    'liveRefreshSync' => '.im-status-filter-row',
     'liveSearchDefaults' => ['filter' => 'all', 'severity' => ''],
 ])
     <select name="filter" onchange="this.form.requestSubmit()" class="im-filter-select" aria-label="Defect status">

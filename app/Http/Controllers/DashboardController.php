@@ -17,6 +17,7 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -236,7 +237,33 @@ class DashboardController extends Controller
             'monthlyExpenses' => $monthlyExpenses,
             'currentMonth' => $currentMonth,
             'currentYear' => $currentYear,
+            'dashboardVersion' => $this->dashboardVersion(),
         ]);
+    }
+
+    public function version(Request $request)
+    {
+        abort_if($request->user()->hasAnyRole(['fuel_staff', 'driver', 'department_head']), 403);
+
+        return response()->json(['version' => $this->dashboardVersion()])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    private function dashboardVersion(): string
+    {
+        $tables = [
+            'vehicles', 'registrations', 'insurances', 'maintenances',
+            'maintenance_parts', 'fuel_records', 'fuel_withdrawal_slips',
+            'expenses', 'notifications', 'activity_logs',
+        ];
+
+        $state = [];
+        foreach ($tables as $table) {
+            $row = DB::table($table)->selectRaw('COUNT(*) as total, MAX(updated_at) as latest')->first();
+            $state[] = [$table, $row->total, $row->latest];
+        }
+
+        return hash('sha256', json_encode($state));
     }
 
     public function updateDocument(Request $request, string $type, string $vehicleId)

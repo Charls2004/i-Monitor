@@ -614,7 +614,7 @@
                     'wide' => false,
                     'liveSearch' => true,
                     'liveSearchResults' => '#vehiclesLiveResults',
-                    'liveSearchDefaults' => ['sort' => 'latest', 'vehicle_type_filter' => ''],
+                    'liveSearchDefaults' => ['sort' => 'latest', 'vehicle_type_filter' => '', 'incomplete_only' => ''],
                 ])
                     <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="im-filter-select">
                         <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
@@ -632,6 +632,10 @@
                         <option value="four_wheels" {{ ($vehicleTypeFilter ?? '') === 'four_wheels' ? 'selected' : '' }}>Four-Wheel</option>
                         <option value="floater" {{ ($vehicleTypeFilter ?? '') === 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
                     </select>
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 whitespace-nowrap">
+                        <input type="checkbox" name="incomplete_only" value="1" @checked($incompleteOnly) onchange="this.form.submit()">
+                        Incomplete records
+                    </label>
                 @include('partials.list-filter-close', [
                     'action' => route('vehicles.index'),
                     'search' => $search ?? '',
@@ -666,8 +670,16 @@
                 <span>Actions</span>
             </div>
             @forelse($activeVehicles as $vehicle)
-                <div class="vehicle-mobile-list__row {{ in_array($vehicle->vehicle_type, ['motorcycle', 'four_wheels'], true) && ! $vehicle->latestInsurance ? 'vehicle-directory-row--no-insurance' : '' }}">
-                    <span class="vehicle-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}</span>
+                @php
+                    $mobileCompleteness = \App\Services\VehicleRegistrationCompleteness::assess($vehicle);
+                    $mobileNoInsurance = in_array($vehicle->vehicle_type, ['motorcycle', 'four_wheels'], true) && ! $vehicle->latestInsurance;
+                @endphp
+                <div class="vehicle-mobile-list__row {{ $mobileNoInsurance ? 'vehicle-directory-row--no-insurance' : (! $mobileCompleteness['is_complete'] ? 'vehicle-directory-row--incomplete' : '') }}">
+                    <span class="vehicle-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}
+                        @unless($mobileCompleteness['is_complete'])
+                            <small class="block text-amber-800">{{ count($mobileCompleteness['missing']) }} missing fields</small>
+                        @endunless
+                    </span>
                     <div class="vehicle-mobile-actions" aria-label="Actions for {{ $vehicle->vehicle_display_identifier }}">
                         <button type="button"
                             class="maint-icon-btn maint-icon-btn--unserviceable"
@@ -711,8 +723,9 @@
                         $latestReg = $vehicle->latestRegistration;
                         $latestIns = $vehicle->latestInsurance;
                         $hasNoInsurance = in_array($vehicle->vehicle_type, ['motorcycle', 'four_wheels'], true) && ! $latestIns;
+                        $completeness = \App\Services\VehicleRegistrationCompleteness::assess($vehicle);
                     @endphp
-                    <tr class="{{ $hasNoInsurance ? 'vehicle-directory-row--no-insurance' : 'hover:bg-gray-50' }} transition-colors">
+                    <tr class="{{ $hasNoInsurance ? 'vehicle-directory-row--no-insurance' : (! $completeness['is_complete'] ? 'vehicle-directory-row--incomplete' : 'hover:bg-gray-50') }} transition-colors">
                         <td class="vehicle-file-no-cell px-4 py-3 text-sm font-medium text-gray-600">
                             @if(filled($vehicle->file_no))
                                 {{ $vehicle->file_no }}
@@ -796,6 +809,9 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm">
+                            @unless($completeness['is_complete'])
+                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-badge maint-badge--repair" title="{{ collect($completeness['missing'])->pluck('label')->join(', ') }}">{{ count($completeness['missing']) }} missing</a>
+                            @endunless
                             @if($vehicle->has_open_repair)
                                 <span class="maint-badge maint-badge--info">To Repair</span>
                             @elseif($vehicle->status === 'unserviceable')
@@ -894,7 +910,7 @@
             {{-- Upload Documents --}}
             <div class="maint-form-section">
                 <p class="maint-form-section__title">Upload Documents</p>
-                <p class="maint-form-section__hint" id="documentsSectionHint">Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional. OR, CR, and insurance uploads will auto-fill matching fields using OCR.</p>
+                <p class="maint-form-section__hint" id="documentsSectionHint">Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance may be added later; missing insurance keeps the record marked incomplete. Uploads can auto-fill matching fields using OCR.</p>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     @include('vehicles._document_upload_field', [
                         'name' => 'vehicle_image',
@@ -1052,7 +1068,7 @@
 
                 <div id="insuranceFields" class="maint-form-section mt-4 pt-4 border-t border-gray-200">
                     <p class="maint-form-section__title">Insurance</p>
-                    <p class="maint-form-section__hint" id="insuranceSectionHint">Optional. Record policy details and due dates. No payment here—record premiums when you renew under <strong>Insurance</strong> in the sidebar.</p>
+                    <p class="maint-form-section__hint" id="insuranceSectionHint">You may add insurance later, but the vehicle stays incomplete until policy details and the document are recorded. Record premiums under <strong>Insurance</strong> in the sidebar.</p>
                     <div class="maint-field-row-2 mb-4">
                         <div class="maint-field" data-ocr-field="insurance_provider">
                             <label class="maint-field__label">Provider</label>
@@ -1196,6 +1212,11 @@
             expiry_date: { label: 'Due date', group: 'LTO registration' },
             or_document: { label: 'Official Receipt (OR) upload', group: 'Documents' },
             cr_document: { label: 'Certificate of Registration (CR) upload', group: 'Documents' },
+            insurance_provider: { label: 'Insurance provider', group: 'Insurance' },
+            insurance_policy_number: { label: 'Policy number', group: 'Insurance' },
+            insurance_issue_date: { label: 'Insurance issue date', group: 'Insurance' },
+            insurance_expiry_date: { label: 'Insurance expiry date', group: 'Insurance' },
+            insurance_document: { label: 'Insurance document upload', group: 'Documents' },
         };
         const floaterExcludedKeys = [
             'plate_number',
@@ -1757,8 +1778,8 @@
             }
             if (documentsSectionHint) {
                 documentsSectionHint.textContent = isFloater
-                    ? 'Only a vehicle photo is required for floaters. Insurance document is optional. Use Take Photo or Upload for each document.'
-                    : 'Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance document is optional. OR, CR, and insurance uploads will auto-fill matching fields using OCR.';
+                    ? 'Floaters do not need LTO registration. Insurance may be added later; missing insurance keeps the record marked incomplete.'
+                    : 'Vehicle photo, OR, and CR are required for non-floater vehicles. Insurance may be added later; missing insurance keeps the record marked incomplete. Uploads can auto-fill matching fields using OCR.';
             }
 
             const chassisLabel = document.getElementById('addVehicleChassisLabel');

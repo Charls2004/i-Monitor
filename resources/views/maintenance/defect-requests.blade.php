@@ -29,6 +29,7 @@
         'searchLabel' => 'Search defect requests by reference, driver, department, vehicle, or description',
         'liveSearch' => true,
         'liveSearchResults' => '#defectRequestResults',
+        'liveRefresh' => 15000,
         'liveSearchDefaults' => ['sort' => 'oldest'],
     ])
         <select name="sort" class="im-filter-select" aria-label="Sort defect requests" onchange="this.form.requestSubmit()">

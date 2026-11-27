@@ -55,8 +55,8 @@
         @php
             $isDepartmentViewer = auth()->user()->hasAnyRole(['driver', 'department_head']);
             $canViewDocumentNumbers = auth()->user()->hasAnyRole(['admin', 'staff1']);
-            $profileBackUrl = $isDepartmentViewer ? route('driver.my-vehicles') : (auth()->user()->role === 'staff2' ? route('maintenance.index') : route('vehicles.index'));
-            $profileBackLabel = $isDepartmentViewer ? 'Back to My Vehicles' : (auth()->user()->role === 'staff2' ? 'Back to Maintenance' : 'Back to Vehicles');
+            $profileBackUrl = $isDepartmentViewer ? route('driver.my-vehicles') : (auth()->user()->hasRole('staff2') ? route('maintenance.index') : (auth()->user()->hasRole('fuel_staff') ? route('fuel.assets.index') : route('vehicles.index')));
+            $profileBackLabel = $isDepartmentViewer ? 'Back to My Vehicles' : (auth()->user()->hasRole('staff2') ? 'Back to Maintenance' : (auth()->user()->hasRole('fuel_staff') ? 'Back to Fuel Assets' : 'Back to Vehicles'));
         @endphp
         <a href="{{ $profileBackUrl }}" class="maint-btn-action">← {{ $profileBackLabel }}</a>
         @if(auth()->user()->hasAnyRole(['admin', 'staff1']))
@@ -77,6 +77,9 @@
             </div>
         </div>
         <div class="maint-panel-card__body">
+            @if($canViewDocumentNumbers && isset($completeness))
+                @include('partials.registration-completeness', ['completeness' => $completeness])
+            @endif
             <div class="vehicle-profile__hero">
                 @if($vehicle->image_url)
                     <img src="{{ $vehicle->image_url }}" alt="{{ $vehicle->vehicle_display_identifier }}" class="vehicle-profile__photo">
@@ -100,10 +103,13 @@
                             <span class="maint-badge maint-badge--info">{{ $vehicle->remarks }}</span>
                         @endif
                         <span class="maint-badge maint-badge--info">{{ $vehicle->registrations->count() }} registrations</span>
-                        <span class="maint-badge maint-badge--info">{{ $vehicle->insurances->count() }} policies</span>
+                        @if($canViewDocumentNumbers)
+                            <span class="maint-badge maint-badge--info">{{ $vehicle->insurances->count() }} policies</span>
+                        @endif
                         <span class="maint-badge maint-badge--info">{{ $vehicle->maintenances->count() }} maintenance</span>
+                        <span class="maint-badge maint-badge--info">{{ $vehicle->fuelRecords->count() }} fuel records</span>
                     </div>
-                    @unless($isDepartmentViewer)
+                    @if($canViewDocumentNumbers)
                         <div class="vehicle-profile__hero-actions">
                             <button type="button" id="openVehicleDocumentsModal" class="vehicle-profile__docs-btn">
                                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -111,9 +117,15 @@
                                 <span class="vehicle-profile__docs-count">{{ $profileDocuments->count() + ($vehicle->image_url ? 1 : 0) }}</span>
                             </button>
                         </div>
-                    @endunless
-                    <div class="vehicle-profile__details {{ $canViewDocumentNumbers ? 'vehicle-profile__details--with-documents' : '' }}">
+                    @endif
+                    <div class="vehicle-profile__details vehicle-profile__details--with-documents">
                         <div>
+                            @if($vehicle->file_no)
+                                <p class="vehicle-profile__spec"><strong>File No:</strong> {{ $vehicle->file_no }}</p>
+                            @endif
+                            @if($vehicle->department)
+                                <p class="vehicle-profile__spec mt-1"><strong>Department:</strong> {{ $vehicle->department }}</p>
+                            @endif
                             @if($vehicle->specifications)
                                 <p class="vehicle-profile__spec"><strong>Specifications:</strong> {{ $vehicle->specifications }}</p>
                             @endif
@@ -126,18 +138,21 @@
                             @if($vehicle->chassis_number)
                                 <p class="vehicle-profile__spec mt-1"><strong>{{ $vehicle->vehicle_type === 'floater' ? 'Serial No:' : 'Chassis No:' }}</strong> {{ $vehicle->chassis_number }}</p>
                             @endif
+                            @if($vehicle->body_number)
+                                <p class="vehicle-profile__spec mt-1"><strong>Body No:</strong> {{ $vehicle->body_number }}</p>
+                            @endif
                         </div>
-                        @if($canViewDocumentNumbers)
-                            <div class="vehicle-profile__document-numbers">
-                                <p class="vehicle-profile__spec"><strong>OR No:</strong> {{ $vehicle->latestRegistration?->or_number ?: '—' }}</p>
-                                <p class="vehicle-profile__spec mt-1"><strong>CR No:</strong> {{ $vehicle->latestRegistration?->cr_number ?: '—' }}</p>
+                        <div class="vehicle-profile__document-numbers">
+                            <p class="vehicle-profile__spec"><strong>OR No:</strong> {{ $vehicle->latestRegistration?->or_number ?: '—' }}</p>
+                            <p class="vehicle-profile__spec mt-1"><strong>CR No:</strong> {{ $vehicle->latestRegistration?->cr_number ?: '—' }}</p>
+                            @if($canViewDocumentNumbers)
                                 <p class="vehicle-profile__spec mt-1"><strong>Insurance Policy No:</strong> {{ $vehicle->latestInsurance?->policy_number ?: '—' }}</p>
-                            </div>
-                        @endif
+                            @endif
+                        </div>
                     </div>
                 </div>
 
-                @if($vehicle->qr_code_url && ! $isDepartmentViewer)
+                @if($vehicle->qr_code_url && $canViewDocumentNumbers)
                     <div class="vehicle-profile__qr">
                         <button type="button" class="vehicle-qr-open" data-vehicle-qr-open data-qr-image="{{ $vehicle->qr_code_url }}" data-qr-name="{{ $vehicle->vehicle_display_identifier }}" data-qr-download-url="{{ route('vehicle.qr.download', $vehicle) }}" aria-label="Open QR code for {{ $vehicle->vehicle_display_identifier }}">
                             <img src="{{ $vehicle->qr_code_url }}" alt="QR code for {{ $vehicle->vehicle_display_identifier }}">
@@ -186,9 +201,7 @@
                                 @php $days = \Carbon\Carbon::parse($item->expiry_date)->diffInDays(now(), false); @endphp
                                 <tr class="hover:bg-gray-50/80">
                                     <td class="px-4 py-3 text-sm">
-                                        @if(! $canViewDocumentNumbers)
-                                            <div class="font-medium text-gray-900">Registration record</div>
-                                        @elseif($item->or_number === $item->cr_number)
+                                        @if($item->or_number === $item->cr_number)
                                             <div class="font-medium text-gray-900">Reg No. {{ $item->or_number }}</div>
                                         @else
                                             <div class="font-medium text-gray-900">CR {{ $item->cr_number }}</div>
@@ -216,6 +229,7 @@
             </div>
         </div>
 
+        @if($canViewDocumentNumbers)
         <div class="maint-table-card vehicle-profile__history-card">
             <div class="maint-table-card__header">
                 <h3>Insurance History</h3>
@@ -267,6 +281,7 @@
                 @endif
             </div>
         </div>
+        @endif
 
         <div class="maint-table-card vehicle-profile__history-card">
             <div class="maint-table-card__header">
@@ -290,7 +305,12 @@
                             @foreach($vehicle->maintenances->sortByDesc('maintenance_date') as $item)
                                 <tr class="hover:bg-gray-50/80">
                                     <td class="px-4 py-3 text-sm">{{ $item->maintenance_date?->format('M d, Y') }}</td>
-                                    <td class="px-4 py-3 text-sm text-gray-900 break-words">{{ Str::limit($item->description, 50) }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-900 break-words">
+                                        {{ Str::limit($item->description, 50) }}
+                                        @if($item->parts->isNotEmpty())
+                                            <div class="text-xs text-gray-500">Parts: {{ $item->parts->pluck('part_name')->join(', ') }}</div>
+                                        @endif
+                                    </td>
                                     <td class="px-4 py-3 text-center">
                                         @if($item->is_paid)
                                             <span class="maint-badge maint-badge--paid">Paid</span>
@@ -301,6 +321,37 @@
                                     <td class="px-4 py-3 text-sm text-right font-medium">
                                         {{ $item->is_paid ? '₱'.number_format($item->total_cost, 2) : '—' }}
                                     </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </div>
+        </div>
+
+        <div class="maint-table-card vehicle-profile__history-card">
+            <div class="maint-table-card__header">
+                <h3>Fuel Transaction History</h3>
+            </div>
+            <div class="maint-table-card__scroll vehicle-profile__history-scroll w-full">
+                @if($vehicle->fuelRecords->isEmpty())
+                    <p class="vehicle-profile__empty">No fuel transactions yet.</p>
+                @else
+                    <table class="vehicle-profile__history-table divide-y divide-gray-200" data-sticky-table="off">
+                        <colgroup><col><col><col><col></colgroup>
+                        <thead><tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium uppercase">Date</th>
+                            <th class="px-4 py-2 text-right text-xs font-medium uppercase">Liters</th>
+                            <th class="px-4 py-2 text-right text-xs font-medium uppercase">Expense</th>
+                            <th class="px-4 py-2 text-center text-xs font-medium uppercase">Status</th>
+                        </tr></thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach($vehicle->fuelRecords->sortByDesc('transaction_date') as $record)
+                                <tr class="hover:bg-gray-50/80">
+                                    <td class="px-4 py-3 text-sm">{{ $record->transaction_date?->format('M d, Y') }}</td>
+                                    <td class="px-4 py-3 text-sm text-right">{{ number_format((float) $record->liters, 2) }}</td>
+                                    <td class="px-4 py-3 text-sm text-right">₱{{ number_format((float) $record->expense_amount, 2) }}</td>
+                                    <td class="px-4 py-3 text-sm text-center">{{ ucfirst($record->approval_status ?? 'pending') }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -359,7 +410,7 @@
     </div>
 </div>
 
-@unless($isDepartmentViewer)
+@if($canViewDocumentNumbers)
 <div id="vehicleDocumentsModal" class="maint-modal hidden" role="dialog" aria-modal="true" aria-labelledby="vehicleDocumentsModalTitle">
     <div class="maint-modal__backdrop" id="vehicleDocumentsModalBackdrop"></div>
     <div class="maint-modal__panel vehicle-profile__docs-panel">
@@ -412,7 +463,7 @@
         </div>
     </div>
 </div>
-@endunless
+@endif
 @include('vehicles._qr_preview')
 @endsection
 

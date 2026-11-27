@@ -9,7 +9,9 @@ class VehicleRegistrationCompleteness
 {
     /** Keys skipped for floater vehicles (add-vehicle form & assessment). */
     public const FLOATER_EXCLUDED_KEYS = [
-        'registration_number',
+        'plate_number',
+        'or_number',
+        'cr_number',
         'issue_date',
         'expiry_date',
         'or_document',
@@ -18,10 +20,19 @@ class VehicleRegistrationCompleteness
 
     /** @var array<string, array{label: string, group: string}> */
     private const CHECKS = [
+        'vehicle_type' => ['label' => 'Vehicle category', 'group' => 'Vehicle profile'],
+        'file_no' => ['label' => 'File number', 'group' => 'Vehicle profile'],
+        'plate_number' => ['label' => 'Plate number', 'group' => 'Vehicle profile'],
+        'specific_vehicle_type' => ['label' => 'Specific vehicle type', 'group' => 'Vehicle profile'],
         'classification_model' => ['label' => 'Classification / model', 'group' => 'Vehicle profile'],
         'assigned_to' => ['label' => 'Assigned to', 'group' => 'Vehicle profile'],
+        'status' => ['label' => 'Status', 'group' => 'Vehicle profile'],
+        'engine_number' => ['label' => 'Engine number', 'group' => 'Vehicle profile'],
+        'chassis_number' => ['label' => 'Chassis / serial number', 'group' => 'Vehicle profile'],
+        'color' => ['label' => 'Color', 'group' => 'Vehicle profile'],
         'vehicle_image' => ['label' => 'Vehicle photo', 'group' => 'Vehicle profile'],
-        'registration_number' => ['label' => 'Registration number', 'group' => 'LTO registration'],
+        'or_number' => ['label' => 'OR number', 'group' => 'LTO registration'],
+        'cr_number' => ['label' => 'CR number', 'group' => 'LTO registration'],
         'issue_date' => ['label' => 'Issue date', 'group' => 'LTO registration'],
         'expiry_date' => ['label' => 'Expiry date', 'group' => 'LTO registration'],
         'or_document' => ['label' => 'Official Receipt (OR) upload', 'group' => 'Documents'],
@@ -45,25 +56,34 @@ class VehicleRegistrationCompleteness
      */
     public static function assess(Vehicle $vehicle): array
     {
-        $vehicle->loadMissing(['documents', 'latestRegistration']);
+        $vehicle->loadMissing(['documents', 'latestRegistration', 'latestInsurance']);
 
         $registration = $vehicle->latestRegistration;
         $documents = $vehicle->documents;
 
         $status = [
+            'vehicle_type' => filled($vehicle->vehicle_type),
+            'file_no' => filled($vehicle->file_no),
+            'plate_number' => filled($vehicle->plate_number),
+            'specific_vehicle_type' => filled($vehicle->specific_vehicle_type),
             'classification_model' => filled($vehicle->classification_model),
             'assigned_to' => filled($vehicle->assigned_to),
+            'status' => filled($vehicle->status),
+            'engine_number' => filled($vehicle->engine_number),
+            'chassis_number' => filled($vehicle->chassis_number),
+            'color' => filled($vehicle->color),
             'vehicle_image' => filled($vehicle->image_path),
-            'registration_number' => self::hasValidRegistrationField($registration?->or_number) || self::hasValidRegistrationField($registration?->cr_number),
+            'or_number' => self::hasValidRegistrationField($registration?->or_number),
+            'cr_number' => self::hasValidRegistrationField($registration?->cr_number),
             'issue_date' => filled($registration?->issue_date),
             'expiry_date' => filled($registration?->expiry_date),
-            'or_document' => $documents->contains('document_type', 'or_document'),
-            'cr_document' => $documents->contains('document_type', 'cr_document'),
-            'insurance_provider' => filled($vehicle->latestInsurance?->provider),
-            'insurance_policy_number' => filled($vehicle->latestInsurance?->policy_number),
+            'or_document' => $documents->contains(fn ($document) => $document->document_type === 'or_document' && filled($document->file_path)),
+            'cr_document' => $documents->contains(fn ($document) => $document->document_type === 'cr_document' && filled($document->file_path)),
+            'insurance_provider' => self::hasValidRegistrationField($vehicle->latestInsurance?->provider),
+            'insurance_policy_number' => self::hasValidRegistrationField($vehicle->latestInsurance?->policy_number),
             'insurance_issue_date' => filled($vehicle->latestInsurance?->issue_date),
             'insurance_expiry_date' => filled($vehicle->latestInsurance?->expiry_date),
-            'insurance_document' => $documents->contains('document_type', 'insurance_document'),
+            'insurance_document' => $documents->contains(fn ($document) => $document->document_type === 'insurance_document' && filled($document->file_path)),
         ];
 
         return self::buildResult($status, $vehicle->vehicle_type === 'floater');
