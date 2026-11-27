@@ -952,7 +952,7 @@
                     </td>
                     <td data-label="Driver / Operator">
                         <div>{{ $slip->driver_name ?? '—' }}</div>
-                        <div class="text-xs text-gray-500">Driver from: {{ $slip->homeDepartment?->name ?? 'Unresolved' }} | Requested by: {{ $slip->requestingDepartment?->name ?? 'Admin fallback' }}</div>
+                        <div class="text-xs text-gray-500">Driver from: {{ $slip->homeDepartment?->name ?? 'Unresolved' }}@unless($isExternalDepartmentRequest) | Requested by: {{ $slip->requestingDepartment?->name ?? 'Admin fallback' }}@endunless</div>
                         @if($isExternalDepartmentRequest)<span class="ws-external-dept-badge">Requested by: {{ $slip->requestingDepartment?->name ?? 'Another department' }}</span>@endif
                     </td>
                     <td data-label="Plate / Body No.">{{ $slip->plate_number ?? '—' }}</td>
