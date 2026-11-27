@@ -174,6 +174,9 @@ class WithdrawalSlipController extends FuelController
 
         $statusCounts = app(\App\Services\SidebarCounts::class)
             ->withdrawalStatusCounts($statusCountQuery, $user);
+        if ($user->hasAnyRole(['driver', 'department_head'])) {
+            $statusCounts['pending_staff'] += $statusCounts['pending_dept_head'];
+        }
 
         match ($status) {
             'pending_dept_head' => $query->where(function ($statusQuery): void {
@@ -183,13 +186,15 @@ class WithdrawalSlipController extends FuelController
                             ->whereHas('creator', fn ($creatorQuery) => $creatorQuery->where('role', 'driver'));
                     });
             }),
-            'pending_staff' => $query->where(function ($statusQuery): void {
-                $statusQuery->where('status', 'pending_staff')
-                    ->orWhere(function ($legacyQuery): void {
-                        $legacyQuery->where('status', 'pending')
-                            ->whereDoesntHave('creator', fn ($creatorQuery) => $creatorQuery->where('role', 'driver'));
-                    });
-            }),
+            'pending_staff' => $user->hasAnyRole(['driver', 'department_head'])
+                ? $query->whereIn('status', ['pending', 'pending_dept_head', 'pending_staff'])
+                : $query->where(function ($statusQuery): void {
+                    $statusQuery->where('status', 'pending_staff')
+                        ->orWhere(function ($legacyQuery): void {
+                            $legacyQuery->where('status', 'pending')
+                                ->whereDoesntHave('creator', fn ($creatorQuery) => $creatorQuery->where('role', 'driver'));
+                        });
+                }),
             'approved' => $query->availableForRecord(),
             'declined' => $query->whereIn('status', ['declined', 'rejected']),
             default => null,

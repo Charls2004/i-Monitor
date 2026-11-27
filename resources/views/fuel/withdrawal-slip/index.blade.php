@@ -218,18 +218,6 @@
     font-weight: 700;
     padding: 0.2rem 0.65rem;
 }
-.ws-tomorrow-badge {
-    display: inline-flex;
-    margin-top: 0.3rem;
-    padding: 0.15rem 0.5rem;
-    border: 1px solid #fbbf24;
-    border-radius: 999px;
-    background: #fffbeb;
-    color: #92400e;
-    font-size: 0.7rem;
-    font-weight: 700;
-    line-height: 1.2;
-}
 .ws-approved-badge {
     display: inline-flex;
     align-items: center;
@@ -260,6 +248,9 @@
 .ws-slip-table tbody tr.ws-slip-row--external-dept > td,
 .ws-slip-table tbody tr.ws-slip-row--external-dept:hover > td { background: #eff6ff; }
 .ws-slip-row--external-dept td:first-child { border-left: 4px solid #1e3a5f; }
+.ws-slip-table tbody tr.ws-slip-row--tomorrow > td,
+.ws-slip-table tbody tr.ws-slip-row--tomorrow:hover > td { background: #fffbeb; }
+.ws-slip-table tbody tr.ws-slip-row--tomorrow > td:first-child { border-left: 4px solid #f59e0b; }
 .ws-external-dept-badge {
     display: inline-flex; align-items: center; margin-top: 0.25rem; padding: 0.12rem 0.42rem;
     border: 1px solid #bfdbfe; border-radius: 999px; background: #dbeafe; color: #1e3a5f;
@@ -792,6 +783,20 @@
     font-size: 0.75rem;
     font-weight: 600;
 }
+.ws-pending-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid #bfdbfe;
+    background: #eff6ff;
+    color: #1e3a5f;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.ws-pending-notice a { color: #1d4ed8; font-weight: 700; white-space: nowrap; }
+.ws-pending-notice a:hover, .ws-pending-notice a:focus-visible { text-decoration: underline; }
 
 /* Alert */
 </style>
@@ -860,6 +865,12 @@
 
 {{-- ===== SAVED SLIPS LIST ===== --}}
 <div id="withdrawalSlipsLiveResults" class="ws-list-card">
+    @if(auth()->user()->hasRole('driver') && ($wsStatus ?? 'approved') !== 'pending_staff' && ($statusCounts['pending_staff'] ?? 0) > 0)
+        <div class="ws-pending-notice" role="status">
+            <span>You have {{ $statusCounts['pending_staff'] }} pending {{ Str::plural('trip ticket', $statusCounts['pending_staff']) }}.</span>
+            <a href="{{ route('fuel.withdrawal-slip.index', array_merge(request()->except(['page', 'ws_status', 'ws_search']), ['ws_status' => 'pending_staff'])) }}">View pending requests</a>
+        </div>
+    @endif
     <div class="ws-list-card__header">
         <div>
             <h3>Driver Trip Ticket Request</h3>
@@ -910,6 +921,8 @@
                         $slip->isDeclined() ? 'ws-slip-row--declined' : null,
                         $slip->isRevised() ? 'ws-slip-row--revised' : null,
                         $isExternalDepartmentRequest ? 'ws-slip-row--external-dept' : null,
+                        $viewer->hasRole('driver') && ! $slip->isDeclined() && ! $slip->isUsedInRecord()
+                            && $slip->date?->toDateString() === $tomorrowTripDate ? 'ws-slip-row--tomorrow' : null,
                     ])->filter()->implode(' ');
                     $driverLockReason = $slip->isDeclined()
                         ? 'This ticket was declined. Your Department Head must correct and resubmit it first.'
@@ -933,9 +946,6 @@
                     </td>
                     <td data-label="Date">
                         <span>{{ $slip->date ? $slip->date->format($viewer->hasAnyRole(['driver', 'department_head']) ? 'M d, Y' : 'm/d/Y') : '—' }}</span>
-                        @if($viewer->hasRole('driver') && $slip->date?->toDateString() === $tomorrowTripDate)
-                            <br><span class="ws-tomorrow-badge">Tomorrow</span>
-                        @endif
                     </td>
                     <td data-label="Driver / Operator">
                         <div>{{ $slip->driver_name ?? '—' }}</div>
@@ -1378,6 +1388,16 @@
 
 @section('scripts')
 <script>
+document.querySelector('.ws-filter-bar')?.addEventListener('live-search:updated', (event) => {
+    const currentBadge = document.getElementById('driver-trip-ticket-badge');
+    const newBadge = event.detail.responseDocument.getElementById('driver-trip-ticket-badge');
+    if (!currentBadge || !newBadge) return;
+
+    currentBadge.textContent = newBadge.textContent;
+    currentBadge.setAttribute('aria-label', newBadge.getAttribute('aria-label'));
+    currentBadge.classList.toggle('hidden', newBadge.classList.contains('hidden'));
+});
+
 // ===================== NUMBER TO WORDS =====================
 const ones = ['','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE',
               'TEN','ELEVEN','TWELVE','THIRTEEN','FOURTEEN','FIFTEEN','SIXTEEN',

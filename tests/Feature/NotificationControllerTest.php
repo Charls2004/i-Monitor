@@ -533,6 +533,28 @@ class NotificationControllerTest extends TestCase
         $this->assertTrue($notification->fresh()->is_read);
     }
 
+    public function test_driver_bell_opens_the_pending_request_tab_for_a_new_ticket(): void
+    {
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $slip = $this->driverWithdrawalSlip($driver);
+        $slip->update(['status' => 'pending_dept_head']);
+        $notification = Notification::create([
+            'user_id' => $driver->user_id,
+            'fuel_withdrawal_slip_id' => $slip->getKey(),
+            'title' => 'Withdrawal Slip Pending Approval',
+            'message' => 'A ticket was created for you.',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($driver)
+            ->postJson(route('notifications.read', $notification), ['follow' => true])
+            ->assertOk()
+            ->assertJsonPath('redirect_url', route('fuel.withdrawal-slip.index', [
+                'ws_status' => 'pending_staff',
+                'ws_search' => $slip->slip_number,
+            ]));
+    }
+
     public function test_bell_mark_all_clears_staff1_unread_reminders_without_changing_the_reminder_page(): void
     {
         Registration::create([

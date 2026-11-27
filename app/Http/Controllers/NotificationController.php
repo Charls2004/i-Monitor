@@ -379,7 +379,10 @@ class NotificationController extends Controller
 
             abort_unless($slip, 403, 'You cannot view this withdrawal slip.');
 
-            return route('fuel.withdrawal-slip.index', ['ws_search' => $slip->slip_number]);
+            return route('fuel.withdrawal-slip.index', [
+                'ws_status' => 'declined',
+                'ws_search' => $slip->slip_number,
+            ]);
         }
 
         return null;
@@ -389,14 +392,20 @@ class NotificationController extends Controller
     {
         $user = auth()->user();
         if ($notification->withdrawalSlip) {
-            if ($user->hasAnyRole(['admin', 'fuel_staff']) && $notification->withdrawalSlip->isApproved()) {
+            $slip = $notification->withdrawalSlip;
+            if ($user->hasAnyRole(['admin', 'fuel_staff']) && $slip->isApproved()) {
                 return route('fuel.withdrawal-slip.approved', [
-                    'ws_search' => $notification->withdrawalSlip->slip_number,
+                    'ws_search' => $slip->slip_number,
                 ]);
             }
 
+            $status = $slip->isApproved() ? 'approved'
+                : ($slip->isDeclined() ? 'declined'
+                    : ($user->hasRole('admin') && $slip->isPendingDeptHead() ? 'pending_dept_head' : 'pending_staff'));
+
             return route('fuel.withdrawal-slip.index', [
-                'ws_search' => $notification->withdrawalSlip->slip_number,
+                'ws_status' => $status,
+                'ws_search' => $slip->slip_number,
             ]);
         }
 

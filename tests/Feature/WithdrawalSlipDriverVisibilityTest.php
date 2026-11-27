@@ -18,7 +18,7 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_only_driver_sees_tomorrow_badge_and_it_disappears_after_the_trip_date(): void
+    public function test_driver_tomorrow_trip_highlights_its_row_and_updates_sidebar_count(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-11-27 10:00:00', 'Asia/Manila'));
 
@@ -30,17 +30,24 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
             $tomorrow->update(['date' => '2026-11-28']);
             $past = $this->slip($driver, $hr, 'PAST-TRIP', 'approved');
             $past->update(['date' => '2026-11-26']);
+            $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $hr->getKey()]);
+            $otherTrip = $this->slip($otherDriver, $hr, 'OTHER-TRIP', 'approved');
+            $otherTrip->update(['date' => '2026-11-28']);
 
             $driverPage = $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'));
-            $driverPage->assertOk()->assertSee('Nov 28, 2026')->assertSee('Tomorrow');
-            $this->assertSame(1, substr_count($driverPage->getContent(), 'class="ws-tomorrow-badge"'));
+            $driverPage->assertOk()->assertSee('Nov 28, 2026')
+                ->assertSee('aria-label="Tomorrow trip tickets: 1"', false)
+                ->assertDontSee($otherTrip->slip_number)
+                ->assertDontSee('class="ws-tomorrow-badge"', false);
+            $this->assertSame(1, substr_count($driverPage->getContent(), 'class="ws-slip-row--tomorrow"'));
 
             $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
-                ->assertOk()->assertDontSee('class="ws-tomorrow-badge"', false);
+                ->assertOk()->assertDontSee('class="ws-slip-row--tomorrow"', false);
 
             Carbon::setTestNow(Carbon::parse('2026-11-29 10:00:00', 'Asia/Manila'));
             $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'))
-                ->assertOk()->assertDontSee('class="ws-tomorrow-badge"', false);
+                ->assertOk()->assertDontSee('class="ws-slip-row--tomorrow"', false)
+                ->assertSee('aria-label="Tomorrow trip tickets: 0"', false);
         } finally {
             Carbon::setTestNow();
         }
@@ -54,6 +61,7 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
         $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $hr->department_id]);
 
         $pending = $this->slip($driver, $hr, 'OWN-PENDING', 'pending_staff');
+        $awaitingHead = $this->slip($driver, $hr, 'AWAITING-HEAD', 'pending_dept_head');
         $approved = $this->slip($driver, $hr, 'OWN-APPROVED', 'approved');
         $otherDrivers = $this->slip($otherDriver, $hr, 'OTHER-DRIVER', 'approved');
         $otherDepartment = $this->slip($driver, $gso, 'OTHER-DEPARTMENT', 'approved');
@@ -62,6 +70,9 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
             ->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
             ->assertDontSee($pending->slip_number)
+            ->assertDontSee($awaitingHead->slip_number)
+            ->assertSee('You have 2 pending trip tickets.')
+            ->assertSee('View pending requests')
             ->assertSee($approved->slip_number)
             ->assertDontSee(route('fuel.withdrawal-slip.print', $approved), false)
             ->assertDontSee($otherDrivers->slip_number)
@@ -71,6 +82,7 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
             ->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'pending_staff']))
             ->assertOk()
             ->assertSee($pending->slip_number)
+            ->assertSee($awaitingHead->slip_number)
             ->assertSee(route('fuel.withdrawal-slip.print', $pending), false)
             ->assertDontSee($approved->slip_number)
             ->assertDontSee($otherDrivers->slip_number);
