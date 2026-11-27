@@ -10,12 +10,41 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\FuelWorkflowNotificationService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class WithdrawalSlipDriverVisibilityTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_only_driver_sees_tomorrow_badge_and_it_disappears_after_the_trip_date(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-27 10:00:00', 'Asia/Manila'));
+
+        try {
+            $hr = Department::firstOrCreate(['name' => 'HR']);
+            $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $hr->getKey()]);
+            $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR', 'department_id' => $hr->getKey()]);
+            $tomorrow = $this->slip($driver, $hr, 'TOMORROW-TRIP', 'approved');
+            $tomorrow->update(['date' => '2026-11-28']);
+            $past = $this->slip($driver, $hr, 'PAST-TRIP', 'approved');
+            $past->update(['date' => '2026-11-26']);
+
+            $driverPage = $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'));
+            $driverPage->assertOk()->assertSee('Nov 28, 2026')->assertSee('Tomorrow');
+            $this->assertSame(1, substr_count($driverPage->getContent(), 'class="ws-tomorrow-badge"'));
+
+            $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
+                ->assertOk()->assertDontSee('class="ws-tomorrow-badge"', false);
+
+            Carbon::setTestNow(Carbon::parse('2026-11-29 10:00:00', 'Asia/Manila'));
+            $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'))
+                ->assertOk()->assertDontSee('class="ws-tomorrow-badge"', false);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 
     public function test_driver_sees_only_assigned_tickets_including_cross_department_tickets(): void
     {

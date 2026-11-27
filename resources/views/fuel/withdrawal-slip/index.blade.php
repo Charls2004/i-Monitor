@@ -218,6 +218,18 @@
     font-weight: 700;
     padding: 0.2rem 0.65rem;
 }
+.ws-tomorrow-badge {
+    display: inline-flex;
+    margin-top: 0.3rem;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid #fbbf24;
+    border-radius: 999px;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
 .ws-approved-badge {
     display: inline-flex;
     align-items: center;
@@ -878,6 +890,7 @@
                 </tr>
             </thead>
             <tbody>
+                @php $tomorrowTripDate = today(config('app.timezone'))->addDay()->toDateString(); @endphp
                 @foreach($recentSlips as $slip)
                 @php
                     $canEditDeclined = $slip->isDeclined()
@@ -918,7 +931,12 @@
                             {{ $slip->slip_number ?? '—' }}
                         </span>
                     </td>
-                    <td data-label="Date">{{ $slip->date ? $slip->date->format('m/d/Y') : '—' }}</td>
+                    <td data-label="Date">
+                        <span>{{ $slip->date ? $slip->date->format($viewer->hasAnyRole(['driver', 'department_head']) ? 'M d, Y' : 'm/d/Y') : '—' }}</span>
+                        @if($viewer->hasRole('driver') && $slip->date?->toDateString() === $tomorrowTripDate)
+                            <br><span class="ws-tomorrow-badge">Tomorrow</span>
+                        @endif
+                    </td>
                     <td data-label="Driver / Operator">
                         <div>{{ $slip->driver_name ?? '—' }}</div>
                         <div class="text-xs text-gray-500">Driver from: {{ $slip->homeDepartment?->name ?? 'Unresolved' }} | Requested by: {{ $slip->requestingDepartment?->name ?? 'Admin fallback' }}</div>
