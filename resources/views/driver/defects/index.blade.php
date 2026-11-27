@@ -380,9 +380,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 opt.value = v.vehicle_id;
                 const identifier = v.identifier || v.display || 'No identifier available';
                 opt.dataset.plate = identifier;
-                const desc = v.model || v.brand || '';
-                opt.dataset.search = [v.plate_number, v.serial_number, v.engine_number, v.model, v.brand].filter(Boolean).join(' ').toLowerCase();
-                opt.textContent = `${identifier}${desc ? ' — ' + desc : ''}`;
+                const type = v.type || '';
+                opt.dataset.search = [v.plate_number, v.serial_number, v.engine_number, v.model, v.brand, type].filter(Boolean).join(' ').toLowerCase();
+                opt.textContent = `${identifier}${type ? ' — ' + type : ''}`;
                 vehicleSelect.appendChild(opt);
             });
 

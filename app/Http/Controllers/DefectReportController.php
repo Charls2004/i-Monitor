@@ -65,6 +65,7 @@ class DefectReportController extends Controller
                     'serial_number' => $v->serial_number,
                     'engine_number' => $v->engine_number,
                     'model' => $v->model ?? $v->classification_model,
+                    'type' => $v->specific_vehicle_type ?: ucwords(str_replace('_', ' ', (string) $v->vehicle_type)),
                 ])->toArray();
             }
 
@@ -205,6 +206,7 @@ class DefectReportController extends Controller
                 'serial_number' => $v->serial_number,
                 'engine_number' => $v->engine_number,
                 'model' => $v->model ?? $v->classification_model ?? '',
+                'type' => $v->specific_vehicle_type ?: ucwords(str_replace('_', ' ', (string) $v->vehicle_type)),
             ]);
 
         return response()->json($vehicles);

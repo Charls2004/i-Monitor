@@ -131,14 +131,14 @@
                                             @foreach($myVehicles as $vehicle)
                                                 @php
                                                     $plate = $vehicle->vehicle_display_identifier;
-                                                    $desc = trim(($vehicle->brand ? $vehicle->brand . ' ' : '') . ($vehicle->model ?: ($vehicle->classification_model ?: $vehicle->vehicle_type)));
+                                                    $type = $vehicle->specific_vehicle_type ?: ucwords(str_replace('_', ' ', (string) $vehicle->vehicle_type));
                                                 @endphp
                                                 <option value="{{ $vehicle->vehicle_id }}"
                                                         data-plate="{{ $plate }}"
-                                                        data-desc="{{ $desc }}"
+                                                        data-desc="{{ $type }}"
                                                         data-model="{{ $vehicle->model ?? $vehicle->classification_model ?? $vehicle->specific_vehicle_type }}"
-                                                        data-search="{{ strtolower(implode(' ', array_filter([$vehicle->plate_number, $vehicle->serial_number, $vehicle->engine_number, $vehicle->model, $vehicle->classification_model]))) }}">
-                                                    {{ $plate }} @if($desc) — {{ $desc }} @endif
+                                                        data-search="{{ strtolower(implode(' ', array_filter([$vehicle->plate_number, $vehicle->serial_number, $vehicle->engine_number, $vehicle->model, $vehicle->classification_model, $vehicle->specific_vehicle_type, $vehicle->vehicle_type]))) }}">
+                                                    {{ $plate }} @if($type) — {{ $type }} @endif
                                                 </option>
                                             @endforeach
                                         @endif
