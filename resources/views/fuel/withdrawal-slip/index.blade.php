@@ -248,9 +248,9 @@
 .ws-slip-table tbody tr.ws-slip-row--external-dept > td,
 .ws-slip-table tbody tr.ws-slip-row--external-dept:hover > td { background: #eff6ff; }
 .ws-slip-row--external-dept td:first-child { border-left: 4px solid #1e3a5f; }
-.ws-slip-table tbody tr.ws-slip-row--tomorrow > td,
-.ws-slip-table tbody tr.ws-slip-row--tomorrow:hover > td { background: #fffbeb; }
-.ws-slip-table tbody tr.ws-slip-row--tomorrow > td:first-child { border-left: 4px solid #f59e0b; }
+.ws-slip-table tbody tr.ws-slip-row--upcoming > td,
+.ws-slip-table tbody tr.ws-slip-row--upcoming:hover > td { background: #fffbeb; }
+.ws-slip-table tbody tr.ws-slip-row--upcoming > td:first-child { border-left: 4px solid #f59e0b; }
 .ws-external-dept-badge {
     display: inline-flex; align-items: center; margin-top: 0.25rem; padding: 0.12rem 0.42rem;
     border: 1px solid #bfdbfe; border-radius: 999px; background: #dbeafe; color: #1e3a5f;
@@ -901,7 +901,10 @@
                 </tr>
             </thead>
             <tbody>
-                @php $tomorrowTripDate = today(config('app.timezone'))->addDay()->toDateString(); @endphp
+                @php
+                    $todayTripDate = today(config('app.timezone'));
+                    $upcomingTripDates = [$todayTripDate->toDateString(), $todayTripDate->copy()->addDay()->toDateString()];
+                @endphp
                 @foreach($recentSlips as $slip)
                 @php
                     $canEditDeclined = $slip->isDeclined()
@@ -921,8 +924,8 @@
                         $slip->isDeclined() ? 'ws-slip-row--declined' : null,
                         $slip->isRevised() ? 'ws-slip-row--revised' : null,
                         $isExternalDepartmentRequest ? 'ws-slip-row--external-dept' : null,
-                        $viewer->hasRole('driver') && ! $slip->isDeclined() && ! $slip->isUsedInRecord()
-                            && $slip->date?->toDateString() === $tomorrowTripDate ? 'ws-slip-row--tomorrow' : null,
+                        $viewer->hasAnyRole(['driver', 'department_head']) && ! $slip->isDeclined() && ! $slip->isUsedInRecord()
+                            && in_array($slip->date?->toDateString(), $upcomingTripDates, true) ? 'ws-slip-row--upcoming' : null,
                     ])->filter()->implode(' ');
                     $driverLockReason = $slip->isDeclined()
                         ? 'This ticket was declined. Your Department Head must correct and resubmit it first.'
@@ -1389,8 +1392,8 @@
 @section('scripts')
 <script>
 document.querySelector('.ws-filter-bar')?.addEventListener('live-search:updated', (event) => {
-    const currentBadge = document.getElementById('driver-trip-ticket-badge');
-    const newBadge = event.detail.responseDocument.getElementById('driver-trip-ticket-badge');
+    const currentBadge = document.getElementById('upcoming-trip-ticket-badge');
+    const newBadge = event.detail.responseDocument.getElementById('upcoming-trip-ticket-badge');
     if (!currentBadge || !newBadge) return;
 
     currentBadge.textContent = newBadge.textContent;

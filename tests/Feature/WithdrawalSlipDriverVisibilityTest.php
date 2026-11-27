@@ -18,7 +18,7 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_driver_tomorrow_trip_highlights_its_row_and_updates_sidebar_count(): void
+    public function test_today_and_tomorrow_trips_update_driver_and_department_head_badges(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-11-27 10:00:00', 'Asia/Manila'));
 
@@ -28,6 +28,8 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
             $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR', 'department_id' => $hr->getKey()]);
             $tomorrow = $this->slip($driver, $hr, 'TOMORROW-TRIP', 'approved');
             $tomorrow->update(['date' => '2026-11-28']);
+            $today = $this->slip($driver, $hr, 'TODAY-TRIP', 'pending_staff');
+            $today->update(['date' => '2026-11-27']);
             $past = $this->slip($driver, $hr, 'PAST-TRIP', 'approved');
             $past->update(['date' => '2026-11-26']);
             $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $hr->getKey()]);
@@ -35,19 +37,32 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
             $otherTrip->update(['date' => '2026-11-28']);
 
             $driverPage = $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'));
-            $driverPage->assertOk()->assertSee('Nov 28, 2026')
-                ->assertSee('aria-label="Tomorrow trip tickets: 1"', false)
-                ->assertDontSee($otherTrip->slip_number)
-                ->assertDontSee('class="ws-tomorrow-badge"', false);
-            $this->assertSame(1, substr_count($driverPage->getContent(), 'class="ws-slip-row--tomorrow"'));
+            $driverPage->assertOk();
+            $this->assertStringContainsString('Nov 28, 2026', $driverPage->getContent());
+            preg_match('/aria-label="Trip tickets for today or tomorrow: (\d+)"/', $driverPage->getContent(), $driverBadge);
+            $this->assertSame('2', $driverBadge[1] ?? null, 'Driver badge should count today and tomorrow.');
+            $this->assertFalse(str_contains($driverPage->getContent(), $otherTrip->slip_number));
+            $this->assertFalse(str_contains($driverPage->getContent(), 'class="ws-tomorrow-badge"'));
+            $this->assertSame(1, substr_count($driverPage->getContent(), 'class="ws-slip-row--upcoming"'));
+            $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'pending_staff']))
+                ->assertOk()->assertSee($today->slip_number)
+                ->assertSee('class="ws-slip-row--upcoming"', false);
 
             $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
-                ->assertOk()->assertDontSee('class="ws-slip-row--tomorrow"', false);
+                ->assertOk()->assertSee('aria-label="Trip tickets for today or tomorrow: 3"', false)
+                ->assertDontSee('class="ws-slip-row--tomorrow"', false);
+
+            Carbon::setTestNow(Carbon::parse('2026-11-28 10:00:00', 'Asia/Manila'));
+            $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'))
+                ->assertOk()->assertSee('aria-label="Trip tickets for today or tomorrow: 1"', false)
+                ->assertSee('class="ws-slip-row--upcoming"', false);
+            $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
+                ->assertOk()->assertSee('aria-label="Trip tickets for today or tomorrow: 2"', false);
 
             Carbon::setTestNow(Carbon::parse('2026-11-29 10:00:00', 'Asia/Manila'));
             $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'))
-                ->assertOk()->assertDontSee('class="ws-slip-row--tomorrow"', false)
-                ->assertSee('aria-label="Tomorrow trip tickets: 0"', false);
+                ->assertOk()->assertDontSee('class="ws-slip-row--upcoming"', false)
+                ->assertSee('aria-label="Trip tickets for today or tomorrow: 0"', false);
         } finally {
             Carbon::setTestNow();
         }

@@ -20,14 +20,15 @@ class SidebarCounts
         $role = $user->currentRole();
         $generation = (int) Cache::get(self::CACHE_GENERATION_KEY, 1);
         $departmentKey = sha1((string) $user->department.'|'.(string) $user->department_id);
-        $dateKey = $role === 'driver' ? ':'.today(config('app.timezone'))->toDateString() : '';
+        $dateKey = in_array($role, ['driver', 'department_head'], true)
+            ? ':'.today(config('app.timezone'))->toDateString() : '';
         $cacheKey = "sidebar-counts:{$generation}:{$user->user_id}:{$role}:{$departmentKey}{$dateKey}";
 
         return Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, fn (): array => [
             'maintenance' => $this->maintenanceCount($user, $role),
             'unpaid_maintenance' => $this->unpaidMaintenanceCount($role),
             'withdrawal_slips' => $this->withdrawalSlipCount($user, $role),
-            'driver_tomorrow_trips' => $this->driverTomorrowTripCount($user, $role),
+            'upcoming_trip_tickets' => $this->upcomingTripTicketCount($user, $role),
         ]);
     }
 
@@ -170,24 +171,49 @@ class SidebarCounts
         return $this->actionableWithdrawalSlipsQuery($user)->count();
     }
 
-    private function driverTomorrowTripCount(User $user, string $role): int
+    private function upcomingTripTicketCount(User $user, string $role): int
     {
-        if ($role !== 'driver') {
+        if (! in_array($role, ['driver', 'department_head'], true)) {
             return 0;
         }
 
-        return FuelWithdrawalSlip::query()
+        $today = today(config('app.timezone'));
+        $query = FuelWithdrawalSlip::query()
             ->standalone()
             ->active()
-            ->where('user_id', $user->user_id)
-            ->whereDate('date', today(config('app.timezone'))->addDay()->toDateString())
+            ->whereDate('date', '>=', $today->copy()->subDay()->toDateString())
+            ->whereDate('date', '<=', $today->copy()->addDay()->toDateString())
             ->whereIn('status', ['pending', 'pending_dept_head', 'pending_staff', 'approved'])
             ->whereNull('fuel_record_id')
             ->whereNotExists(function ($records): void {
                 $records->selectRaw('1')->from('fuel_records')
                     ->whereColumn('fuel_records.slip_id', 'fuel_withdrawal_slips.fuel_withdrawal_slip_id');
-            })
-            ->count();
+            });
+
+        if ($role === 'driver') {
+            $query->where('user_id', $user->user_id);
+        } else {
+            $departmentUserIds = User::query()
+                ->where('department', $user->department)
+                ->pluck('user_id');
+
+            $query->where(function (Builder $departmentQuery) use ($user, $departmentUserIds): void {
+                $departmentQuery->where('created_by', $user->user_id)
+                    ->orWhereIn('user_id', $departmentUserIds);
+
+                if ($user->department_id) {
+                    $departmentQuery->orWhere('requesting_department_id', $user->department_id);
+                }
+            });
+        }
+
+        $upcomingDates = [$today->toDateString(), $today->copy()->addDay()->toDateString()];
+
+        // Date casts can store local midnight as the previous UTC date. Match
+        // the same Manila date shown in the trip ticket table.
+        return $query->get(['date'])->filter(
+            fn (FuelWithdrawalSlip $slip) => in_array($slip->date?->toDateString(), $upcomingDates, true)
+        )->count();
     }
 
     private function unpaidMaintenanceCount(string $role): int
