@@ -837,7 +837,7 @@ document.addEventListener('keydown', function(e) {
 
     {{-- ── Fuel Management ────────────────────────── --}}
     <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Fuel Management</p>
-    <a href="{{ route('fuel.withdrawal-slip.index') }}" class="{{ $navLink(request()->routeIs('fuel.withdrawal-slip.*')) }}">
+    <a href="{{ route('fuel.withdrawal-slip.index', ['ws_status' => 'pending_staff']) }}" class="{{ $navLink(request()->routeIs('fuel.withdrawal-slip.*')) }}">
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
         Trip Ticket
         <span id="upcoming-trip-ticket-badge" class="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-slate-950 {{ ($sidebarCounts['upcoming_trip_tickets'] ?? 0) > 0 ? '' : 'hidden' }}" aria-label="Trip tickets for today or tomorrow: {{ $sidebarCounts['upcoming_trip_tickets'] ?? 0 }}">{{ ($sidebarCounts['upcoming_trip_tickets'] ?? 0) > 99 ? '99+' : ($sidebarCounts['upcoming_trip_tickets'] ?? 0) }}</span>

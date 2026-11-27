@@ -36,7 +36,7 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
             $otherTrip = $this->slip($otherDriver, $hr, 'OTHER-TRIP', 'approved');
             $otherTrip->update(['date' => '2026-11-28']);
 
-            $driverPage = $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'));
+            $driverPage = $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']));
             $driverPage->assertOk();
             $this->assertStringContainsString('Nov 28, 2026', $driverPage->getContent());
             preg_match('/aria-label="Trip tickets for today or tomorrow: (\d+)"/', $driverPage->getContent(), $driverBadge);
@@ -53,14 +53,14 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
                 ->assertDontSee('class="ws-slip-row--tomorrow"', false);
 
             Carbon::setTestNow(Carbon::parse('2026-11-28 10:00:00', 'Asia/Manila'));
-            $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'))
+            $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']))
                 ->assertOk()->assertSee('aria-label="Trip tickets for today or tomorrow: 1"', false)
                 ->assertSee('class="ws-slip-row--upcoming"', false);
             $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
                 ->assertOk()->assertSee('aria-label="Trip tickets for today or tomorrow: 2"', false);
 
             Carbon::setTestNow(Carbon::parse('2026-11-29 10:00:00', 'Asia/Manila'));
-            $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'))
+            $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']))
                 ->assertOk()->assertDontSee('class="ws-slip-row--upcoming"', false)
                 ->assertSee('aria-label="Trip tickets for today or tomorrow: 0"', false);
         } finally {
@@ -84,17 +84,20 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
         $this->actingAs($driver)
             ->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
-            ->assertDontSee($pending->slip_number)
-            ->assertDontSee($awaitingHead->slip_number)
-            ->assertSee('You have 2 pending trip tickets.')
-            ->assertSee('View pending requests')
-            ->assertSee($approved->slip_number)
-            ->assertDontSee(route('fuel.withdrawal-slip.print', $approved), false)
+            ->assertSee($pending->slip_number)
+            ->assertSee($awaitingHead->slip_number)
+            ->assertDontSee($approved->slip_number)
+            ->assertSee('aria-current="page"', false)
+            ->assertSee(route('fuel.withdrawal-slip.index', ['ws_status' => 'pending_staff']), false)
             ->assertDontSee($otherDrivers->slip_number)
-            ->assertSee($otherDepartment->slip_number)
             ->assertSee('class="ws-external-dept-badge">Requested by: HR</span>', false)
-            ->assertSee('class="ws-external-dept-badge">Requested by: GSO</span>', false)
             ->assertDontSee(' | Requested by:', false);
+
+        $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']))
+            ->assertOk()
+            ->assertSee($approved->slip_number)
+            ->assertSee($otherDepartment->slip_number)
+            ->assertSee('class="ws-external-dept-badge">Requested by: GSO</span>', false);
 
         $this->actingAs($driver)
             ->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'pending_staff']))

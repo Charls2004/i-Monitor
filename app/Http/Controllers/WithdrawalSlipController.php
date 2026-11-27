@@ -134,7 +134,7 @@ class WithdrawalSlipController extends FuelController
         $sort   = $request->input('ws_sort', 'latest');
         $status = in_array($request->input('ws_status'), ['pending_dept_head', 'pending_staff', 'approved', 'declined'], true)
             ? $request->input('ws_status')
-            : 'approved';
+            : ($user->hasRole('driver') ? 'pending_staff' : 'approved');
 
         $query = FuelWithdrawalSlip::query()->standalone()->active()
             ->with(['fuelRecord', 'creator', 'departmentHead', 'createdBy', 'homeDepartment', 'requestingDepartment', 'vehicle']);
