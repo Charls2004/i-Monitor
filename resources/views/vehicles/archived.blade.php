@@ -216,9 +216,6 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm">
-                            @unless($completeness['is_complete'])
-                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-badge maint-badge--repair" title="{{ collect($completeness['missing'])->pluck('label')->join(', ') }}">{{ count($completeness['missing']) }} missing</a>
-                            @endunless
                             @if($vehicle->has_open_repair)
                                 <span class="maint-badge maint-badge--info">To Repair</span>
                             @elseif($vehicle->remarks && $vehicle->remarks !== 'To Repair')

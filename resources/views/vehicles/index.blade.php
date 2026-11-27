@@ -675,11 +675,7 @@
                     $mobileNoInsurance = in_array($vehicle->vehicle_type, ['motorcycle', 'four_wheels'], true) && ! $vehicle->latestInsurance;
                 @endphp
                 <div class="vehicle-mobile-list__row {{ $mobileNoInsurance ? 'vehicle-directory-row--no-insurance' : (! $mobileCompleteness['is_complete'] ? 'vehicle-directory-row--incomplete' : '') }}">
-                    <span class="vehicle-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}
-                        @unless($mobileCompleteness['is_complete'])
-                            <small class="block text-amber-800">{{ count($mobileCompleteness['missing']) }} missing fields</small>
-                        @endunless
-                    </span>
+                    <span class="vehicle-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}</span>
                     <div class="vehicle-mobile-actions" aria-label="Actions for {{ $vehicle->vehicle_display_identifier }}">
                         <button type="button"
                             class="maint-icon-btn maint-icon-btn--unserviceable"
@@ -809,9 +805,6 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm">
-                            @unless($completeness['is_complete'])
-                                <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-badge maint-badge--repair" title="{{ collect($completeness['missing'])->pluck('label')->join(', ') }}">{{ count($completeness['missing']) }} missing</a>
-                            @endunless
                             @if($vehicle->has_open_repair)
                                 <span class="maint-badge maint-badge--info">To Repair</span>
                             @elseif($vehicle->status === 'unserviceable')

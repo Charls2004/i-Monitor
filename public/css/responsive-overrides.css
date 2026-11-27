@@ -733,6 +733,7 @@ select {
     #mobileMenuBtn { min-width: 44px; min-height: 44px; margin-right: 0.25rem; }
     .im-app-topbar__identity { min-width: 0; gap: 0.5rem; }
     .im-app-topbar__identity > div { display: none; }
+    .im-app-topbar__identity > .im-notification-bell { display: block; }
     .im-app-topbar__user {
         display: block;
         max-width: min(32vw, 11rem);

@@ -2134,6 +2134,36 @@
     box-shadow: inset 3px 0 0 #e11d48;
 }
 
+.im-notification-bell { position: relative; flex: none; font-family: 'Inter', system-ui, sans-serif; }
+.im-notification-bell__toggle { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 10px; background: transparent; color: #1e3a5f; cursor: pointer; }
+.im-notification-bell__toggle:hover, .im-notification-bell__toggle:focus-visible { background: #eaf2ff; outline: 2px solid #93c5fd; outline-offset: 2px; }
+.im-notification-bell__toggle svg { width: 21px; height: 21px; }
+.im-notification-bell__badge { position: absolute; top: 0; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; }
+.im-notification-bell__badge[hidden], .im-notification-panel[hidden] { display: none; }
+.im-notification-panel { position: absolute; top: calc(100% + 12px); right: -40px; z-index: 100; width: 380px; max-height: 420px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 18px 45px rgba(15, 35, 65, .22); color: #1e293b; }
+.im-notification-panel__header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+.im-notification-panel__header h2 { margin: 0; color: #142d50; font-size: 15px; font-weight: 700; }
+.im-notification-panel__header button { border: 0; background: none; color: #2563eb; font-size: 11px; font-weight: 700; cursor: pointer; }
+.im-notification-panel__header button:hover, .im-notification-panel__header button:focus-visible { text-decoration: underline; outline-offset: 3px; }
+.im-notification-panel__header button:disabled { color: #94a3b8; cursor: default; text-decoration: none; }
+.im-notification-panel__list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.im-notification-panel__group { padding: 9px 16px 5px; background: #f8fafc; color: #64748b; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.im-notification-panel__item { display: flex; gap: 10px; width: 100%; padding: 11px 16px; border: 0; border-bottom: 1px solid #edf2f7; background: #fff; color: inherit; text-align: left; cursor: pointer; }
+.im-notification-panel__item:hover, .im-notification-panel__item:focus-visible { background: #eff6ff; outline: 0; }
+.im-notification-panel__item--unread { background: #f8fbff; }
+.im-notification-panel__dot { flex: none; width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: #2563eb; }
+.im-notification-panel__item:not(.im-notification-panel__item--unread) .im-notification-panel__dot { visibility: hidden; }
+.im-notification-panel__copy { min-width: 0; flex: 1; }
+.im-notification-panel__title { display: block; overflow: hidden; color: #17345b; font-size: 12px; font-weight: 700; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.im-notification-panel__message { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; margin-top: 3px; color: #475569; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+.im-notification-panel__time { display: block; margin-top: 5px; color: #94a3b8; font-size: 10px; }
+.im-notification-panel__empty { margin: 0; padding: 28px 16px; color: #64748b; font-size: 12px; text-align: center; }
+.im-notification-panel__footer { flex: none; display: block; padding: 12px 16px; border-top: 1px solid #e2e8f0; color: #2563eb; font-size: 11px; font-weight: 700; text-align: center; text-decoration: none; }
+.im-notification-panel__footer:hover, .im-notification-panel__footer:focus-visible { background: #eff6ff; text-decoration: underline; }
+@media (max-width: 640px) {
+    .im-notification-panel { position: fixed; top: 58px; right: 8px; left: 8px; width: auto; max-height: min(420px, calc(100dvh - 70px)); }
+}
+
 .reg-complete-panel {
     border-color: #bfdbfe;
     background: linear-gradient(180deg, #eff6ff 0%, #fff 100%);

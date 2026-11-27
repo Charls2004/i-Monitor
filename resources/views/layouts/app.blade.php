@@ -1106,6 +1106,7 @@ document.addEventListener('keydown', function(e) {
             <button type="button" id="mobileMenuBtn" class="p-2 rounded-lg text-gray-600" aria-label="Open navigation menu">
                 <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
+            @include('notifications._header_bell')
             <span class="im-app-topbar__user">{{ auth()->user()->name }}</span>
             <img src="{{ asset('images/orglogo.png') }}" alt="GSO Logo" width="32" height="32" class="h-8 w-8 rounded-full object-cover">
         </header>
@@ -1125,6 +1126,7 @@ document.addEventListener('keydown', function(e) {
                 </h1>
             </div>
             <div class="im-app-topbar__identity flex items-center gap-3 ml-auto">
+                @include('notifications._header_bell')
                 <span class="im-app-topbar__user">{{ auth()->user()->name }}</span>
                 <div class="text-sm text-slate-700 font-semibold whitespace-nowrap">GSO Carmen</div>
                 <img src="{{ asset('images/orglogo.png') }}" alt="GSO Logo" width="32" height="32" class="h-8 w-8 rounded-full object-cover shadow-sm border border-gray-200">
@@ -1323,6 +1325,7 @@ document.addEventListener('keydown', function(e) {
 </script>
 
 <script src="{{ asset('js/live-search.js') }}?v={{ filemtime(public_path('js/live-search.js')) }}"></script>
+<script src="{{ asset('js/notification-dropdown.js') }}?v={{ filemtime(public_path('js/notification-dropdown.js')) }}"></script>
 
 @yield('scripts')
 <script>

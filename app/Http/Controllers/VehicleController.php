@@ -147,6 +147,7 @@ class VehicleController extends Controller
         return view('vehicles.edit', [
             'vehicle' => $vehicle,
             'vehicleFormOptions' => $this->getVehicleFormOptions(),
+            'missingVehicleFields' => collect(VehicleRegistrationCompleteness::assess($vehicle)['missing'])->pluck('key')->all(),
         ]);
     }
 

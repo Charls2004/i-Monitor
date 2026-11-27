@@ -10,6 +10,7 @@ use App\Models\Vehicle;
 use App\Services\ExpiryReminderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class NotificationController extends Controller
 {
@@ -130,10 +131,90 @@ class NotificationController extends Controller
         return response()->json(['count' => $count]);
     }
 
+    public function dropdown()
+    {
+        $user = Auth::user();
+        if ($user->hasRole('staff1')) {
+            $this->expiryReminders->syncForUser($user);
+        }
+
+        $query = Notification::query()->where('user_id', $user->user_id)
+            ->where(function ($query): void {
+                $query->whereNull('vehicle_id')->orWhereHas('vehicle');
+            });
+
+        if ($user->hasRole('department_head')) {
+            $query->forDepartmentHead($user);
+        } elseif ($user->hasRole('staff1')) {
+            $query->whereIn('expiry_type', ExpiryReminderService::TYPES);
+        }
+
+        $count = (clone $query)->where('is_read', false)->count();
+        $items = $query->with([
+            'vehicle', 'defectReport.vehicle',
+            'withdrawalSlip.vehicle', 'withdrawalSlip.requestingDepartment', 'withdrawalSlip.vehicleDepartment',
+        ])->latest('created_at')->latest('notification_id')->limit(5)->get()
+            ->map(fn (Notification $notification) => $this->dropdownItem($notification));
+
+        return response()->json(['count' => $count, 'items' => $items]);
+    }
+
+    private function dropdownItem(Notification $notification): array
+    {
+        $slip = $notification->withdrawalSlip;
+        if ($slip) {
+            $status = match ($slip->status) {
+                'pending', 'pending_dept_head' => 'Pending Department Approval',
+                'pending_staff' => 'Pending Approval',
+                'approved' => 'Approved',
+                'declined', 'rejected' => 'Declined',
+                default => Str::headline((string) $slip->status),
+            };
+            $slipNumber = ltrim((string) ($slip->slip_number ?: $slip->getKey()), '#');
+            $title = 'Withdrawal Slip #'.$slipNumber.' - '.$status;
+            $vehicle = $slip->vehicle?->vehicle_display_identifier ?: $slip->plate_number;
+            $departments = array_values(array_filter([
+                $slip->requestingDepartment?->name,
+                $slip->vehicleDepartment?->name,
+            ]));
+            $message = collect([
+                $vehicle ? 'Vehicle: '.$vehicle : null,
+                count($departments) === 2 ? implode(' → ', $departments) : ($departments[0] ?? null),
+            ])->filter()->join(' · ');
+        } elseif ($notification->defectReport) {
+            $defect = $notification->defectReport;
+            $title = 'Maintenance Request '.$defect->ref_number.' - '.Str::headline((string) $defect->status);
+            $message = $defect->vehicle?->vehicle_display_identifier
+                ? 'Vehicle: '.$defect->vehicle->vehicle_display_identifier : '';
+        } else {
+            $title = Str::limit(strip_tags((string) $notification->title), 90);
+            $message = $notification->vehicle?->vehicle_display_identifier
+                ? 'Vehicle: '.$notification->vehicle->vehicle_display_identifier : '';
+            if ($notification->due_date) {
+                $message .= ($message ? ' · ' : '').'Due: '.\Carbon\Carbon::parse($notification->due_date)->format('M d, Y');
+            }
+        }
+
+        return [
+            'id' => $notification->getKey(),
+            'title' => $title,
+            'message' => $message,
+            'time' => $notification->created_at?->format('M d, g:i A') ?? '',
+            'is_read' => $notification->is_read,
+            'read_url' => route('notifications.read', $notification),
+        ];
+    }
+
     public function markAllRead(Request $request)
     {
         if (Auth::user()->hasRole('staff1')) {
             $this->expiryReminders->syncForUser(Auth::user());
+
+            if ($request->expectsJson()) {
+                $this->activeReminderQuery()->where('is_read', false)->update(['is_read' => true]);
+
+                return response()->json(['count' => 0]);
+            }
 
             return back();
         }
@@ -166,6 +247,8 @@ class NotificationController extends Controller
                 && $slip?->isPendingStaff()) {
                 $redirectUrl = route('fuel.withdrawal-slip.review', $slip);
             }
+
+            $redirectUrl ??= $this->dropdownDestination($notification);
         }
 
         $notification->is_read = true;
@@ -175,7 +258,9 @@ class NotificationController extends Controller
             return response()->json([
                 'count' => auth()->user()->hasRole('department_head')
                     ? $this->departmentHeadUnreadQuery(auth()->user())->count()
-                    : $this->unreadQuery()->count(),
+                    : (auth()->user()->hasRole('staff1')
+                        ? $this->activeReminderQuery()->where('is_read', false)->count()
+                        : $this->unreadQuery()->count()),
                 'redirect_url' => $redirectUrl,
             ]);
         }
@@ -298,6 +383,34 @@ class NotificationController extends Controller
         }
 
         return null;
+    }
+
+    private function dropdownDestination(Notification $notification): string
+    {
+        $user = auth()->user();
+        if ($notification->withdrawalSlip) {
+            if ($user->hasAnyRole(['admin', 'fuel_staff']) && $notification->withdrawalSlip->isApproved()) {
+                return route('fuel.withdrawal-slip.approved', [
+                    'ws_search' => $notification->withdrawalSlip->slip_number,
+                ]);
+            }
+
+            return route('fuel.withdrawal-slip.index', [
+                'ws_search' => $notification->withdrawalSlip->slip_number,
+            ]);
+        }
+
+        if ($notification->defectReport) {
+            return $user->hasAnyRole(['staff2', 'admin'])
+                ? route('maintenance.defect-requests', ['search' => $notification->defectReport->ref_number])
+                : route('driver.defects.index', ['view' => $notification->defectReport->getKey()]);
+        }
+
+        if ($notification->vehicle_id && $user->hasAnyRole(['admin', 'staff1'])) {
+            return route('vehicle.profile', $notification->vehicle_id);
+        }
+
+        return route('notifications.index');
     }
 
     private function activeReminderQuery()

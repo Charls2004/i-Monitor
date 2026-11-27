@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Middleware\EnsureCurrentAgreement;
 use App\Http\Middleware\EnsurePasswordUpdated;
 use App\Models\DefectReport;
+use App\Models\Department;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\Insurance;
 use App\Models\Notification;
@@ -211,7 +212,7 @@ class NotificationControllerTest extends TestCase
 
         $response->assertSee('ABC-2222');
         $response->assertSee('ABC-1111');
-        $response->assertDontSee('Mark all as read');
+        $response->assertDontSee('action="'.route('notifications.mark-all-read').'"', false);
         $this->getJson(route('notifications.unread-count'))->assertJson(['count' => 2]);
     }
 
@@ -474,6 +475,81 @@ class NotificationControllerTest extends TestCase
             ->assertRedirect(route('fuel.withdrawal-slip.review', $slip));
 
         $this->assertTrue($notification->fresh()->is_read);
+    }
+
+    public function test_bell_feed_returns_five_short_items_and_the_full_unread_count(): void
+    {
+        foreach (range(1, 7) as $number) {
+            Notification::create([
+                'user_id' => $this->otherUser->user_id,
+                'title' => 'Alert '.$number,
+                'message' => 'Long creator, driver home, passenger, places, and purpose details '.$number,
+                'is_read' => $number === 1,
+            ]);
+        }
+        Notification::create([
+            'user_id' => $this->user->user_id,
+            'title' => 'Private alert',
+            'message' => 'Private details',
+            'is_read' => false,
+        ]);
+
+        $response = $this->actingAs($this->otherUser)->getJson(route('notifications.dropdown'));
+
+        $response->assertOk()->assertJsonPath('count', 6)->assertJsonCount(5, 'items')
+            ->assertDontSee('Long creator')
+            ->assertDontSee('Private alert');
+    }
+
+    public function test_bell_item_opens_its_related_request_and_marks_it_read(): void
+    {
+        $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $slip = $this->driverWithdrawalSlip($driver);
+        $requestingDepartment = Department::firstOrCreate(['name' => 'HR'], ['is_active' => true]);
+        $vehicleDepartment = Department::firstOrCreate(['name' => 'GSO'], ['is_active' => true]);
+        $slip->update([
+            'status' => 'pending_staff',
+            'requesting_department_id' => $requestingDepartment->getKey(),
+            'vehicle_department_id' => $vehicleDepartment->getKey(),
+        ]);
+        $notification = Notification::create([
+            'user_id' => $fuelStaff->user_id,
+            'fuel_withdrawal_slip_id' => $slip->getKey(),
+            'title' => 'Long workflow title',
+            'message' => 'Passenger, destinations, and purpose should stay out of the dropdown.',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($fuelStaff)->getJson(route('notifications.dropdown'))
+            ->assertOk()
+            ->assertJsonPath('items.0.title', 'Withdrawal Slip #0042 - Pending Approval')
+            ->assertJsonPath('items.0.message', 'Vehicle: ABC-1234 · HR → GSO')
+            ->assertDontSee('Passenger, destinations');
+
+        $this->postJson(route('notifications.read', $notification), ['follow' => true])
+            ->assertOk()
+            ->assertJsonPath('redirect_url', route('fuel.withdrawal-slip.review', $slip));
+        $this->assertTrue($notification->fresh()->is_read);
+    }
+
+    public function test_bell_mark_all_clears_staff1_unread_reminders_without_changing_the_reminder_page(): void
+    {
+        Registration::create([
+            'vehicle_id' => $this->vehicle1->vehicle_id,
+            'or_number' => 'OR-BELL',
+            'cr_number' => 'CR-BELL',
+            'issue_date' => now()->subYear(),
+            'expiry_date' => now()->addDays(5),
+            'amount' => 500,
+        ]);
+
+        $this->actingAs($this->user)->getJson(route('notifications.dropdown'))
+            ->assertJsonPath('count', 1);
+        $this->postJson(route('notifications.mark-all-read'))
+            ->assertOk()->assertJsonPath('count', 0);
+        $this->getJson(route('notifications.dropdown'))->assertJsonPath('count', 0);
+        $this->get(route('notifications.index'))->assertSee('ABC-1111');
     }
 
     private function driverDefect(User $driver): DefectReport

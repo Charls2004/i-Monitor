@@ -47,6 +47,26 @@
         align-items: start;
     }
 
+    #editVehicleForm .vehicle-edit-field--missing {
+        outline: 2px solid #f59e0b;
+        outline-offset: 4px;
+        border-radius: 0.375rem;
+        background: #fffbeb;
+    }
+
+    #editVehicleForm .vehicle-edit-field--missing > label,
+    #editVehicleForm .vehicle-edit-field--missing > .maint-field__label {
+        color: #92400e;
+    }
+
+    #editVehicleForm .vehicle-edit-field--missing > label::after,
+    #editVehicleForm .vehicle-edit-field--missing > .maint-field__label::after {
+        content: ' Missing';
+        color: #b45309;
+        font-size: 0.7rem;
+        font-weight: 700;
+    }
+
     @media (max-width: 640px) {
         .vehicle-option-manager__controls {
             grid-template-columns: 1fr;
@@ -164,7 +184,7 @@
                         'inputPlaceholder' => 'Add a new assigned-to option',
                     ])
                 @else
-                    <div>
+                    <div data-missing-field="assigned_to">
                         <label class="block text-sm font-medium text-gray-700">Assigned To (Department)</label>
                         <input type="text" value="{{ $vehicle->assigned_to }}" readonly class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 text-gray-600 shadow-sm cursor-not-allowed">
                         <p class="text-xs text-gray-500 mt-1">Only Administrators can change vehicle department assignments.</p>
@@ -326,10 +346,39 @@
 @section('scripts')
 <script>
 (function () {
+    const form = document.getElementById('editVehicleForm');
     const typeSelect    = document.getElementById('editVehicleTypeSelect');
     const plateField    = document.getElementById('editPlateNumberField');
     const plateInput    = document.getElementById('editPlateNumberInput');
     const orCrColumn    = document.getElementById('editOrCrColumn');
+    const missingFields = @js($missingVehicleFields);
+    const floaterExcludedFields = @js(\App\Services\VehicleRegistrationCompleteness::FLOATER_EXCLUDED_KEYS);
+    const resolvedFields = new Set();
+    const inputNames = {
+        issue_date: 'registration_issue_date',
+        expiry_date: 'registration_expiry_date',
+    };
+
+    function highlightMissingFields(event) {
+        missingFields.forEach(function (key) {
+            const input = form.elements.namedItem(inputNames[key] || key)
+                || form.querySelector(`[data-missing-field="${key}"] input`);
+            if (!input) return;
+
+            const wrapper = input.closest('.maint-field') || input.parentElement;
+            if (!wrapper) return;
+
+            if (event?.target === input) {
+                const value = input.type === 'file' ? input.files.length : String(input.value || '').trim();
+                const isPlaceholder = ['PENDING', 'N/A', 'NA', 'TBD'].includes(String(value).toUpperCase());
+                if (value && !isPlaceholder) resolvedFields.add(key);
+                else resolvedFields.delete(key);
+            }
+
+            const isExcluded = typeSelect?.value === 'floater' && floaterExcludedFields.includes(key);
+            wrapper.classList.toggle('vehicle-edit-field--missing', !isExcluded && !resolvedFields.has(key));
+        });
+    }
 
     function updateFields() {
         const type = typeSelect.value;
@@ -359,6 +408,9 @@
     if (typeSelect) {
         typeSelect.addEventListener('change', updateFields);
     }
+    form.addEventListener('input', highlightMissingFields);
+    form.addEventListener('change', highlightMissingFields);
+    highlightMissingFields();
 })();
 </script>
 @include('vehicles._managed_option_script')

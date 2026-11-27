@@ -51,9 +51,13 @@ class Notification extends Model
 
     public function scopeUnreadForDepartmentHead(Builder $query, User $user): Builder
     {
+        return $this->scopeForDepartmentHead($query, $user)->where('is_read', false);
+    }
+
+    public function scopeForDepartmentHead(Builder $query, User $user): Builder
+    {
         return $query
             ->where('user_id', $user->user_id)
-            ->where('is_read', false)
             ->where(function (Builder $query) use ($user): void {
                 $query->whereHas('withdrawalSlip', function (Builder $slips) use ($user): void {
                     $slips->where(function (Builder $departmentQuery) use ($user): void {
