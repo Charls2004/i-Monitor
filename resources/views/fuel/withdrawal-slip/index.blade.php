@@ -83,6 +83,19 @@
     color: rgba(255,255,255,0.72);
     font-size: 0.78rem;
 }
+.ws-list-card__header .ws-ticket-instruction {
+    flex: 1;
+    text-align: center;
+    font-weight: 600;
+}
+@media (max-width: 640px) {
+    .ws-list-card__header { flex-wrap: wrap; }
+    .ws-list-card__header .ws-ticket-instruction {
+        order: 3;
+        flex-basis: 100%;
+        text-align: left;
+    }
+}
 .ws-slip-count {
     margin-left: auto;
     background: rgba(255,255,255,0.18);
@@ -846,11 +859,9 @@
 </form>
 
 @php
-    $withdrawalStatusPills = [
-        'approved' => 'Approved',
-        'pending_staff' => 'Pending Request',
-        'declined' => 'Declined',
-    ];
+    $withdrawalStatusPills = auth()->user()->hasRole('driver')
+        ? ['pending_staff' => 'Pending Request', 'approved' => 'Approved', 'declined' => 'Declined']
+        : ['approved' => 'Approved', 'pending_staff' => 'Pending Request', 'declined' => 'Declined'];
 @endphp
 <nav class="im-status-filter-row ws-status-filters" aria-label="Withdrawal slip status filters">
     @foreach($withdrawalStatusPills as $statusValue => $statusLabel)
@@ -875,6 +886,9 @@
         <div>
             <h3>Driver Trip Ticket Request</h3>
         </div>
+        @if(auth()->user()->hasRole('driver'))
+            <p class="ws-ticket-instruction">Get your Driver's Trip Ticket from the person who created the request.</p>
+        @endif
         <span class="ws-slip-count">{{ $recentSlips->total() }} {{ Str::plural('Slip', $recentSlips->total()) }}</span>
     </div>
 
@@ -952,8 +966,8 @@
                     </td>
                     <td data-label="Driver / Operator">
                         <div>{{ $slip->driver_name ?? '—' }}</div>
-                        <div class="text-xs text-gray-500">Driver from: {{ $slip->homeDepartment?->name ?? 'Unresolved' }}@unless($isExternalDepartmentRequest) | Requested by: {{ $slip->requestingDepartment?->name ?? 'Admin fallback' }}@endunless</div>
-                        @if($isExternalDepartmentRequest)<span class="ws-external-dept-badge">Requested by: {{ $slip->requestingDepartment?->name ?? 'Another department' }}</span>@endif
+                        <div class="text-xs text-gray-500">Driver from: {{ $slip->homeDepartment?->name ?? 'Unresolved' }}</div>
+                        <span class="ws-external-dept-badge">Requested by: {{ $slip->requestingDepartment?->name ?? 'Admin fallback' }}</span>
                     </td>
                     <td data-label="Plate / Body No.">{{ $slip->plate_number ?? '—' }}</td>
                     <td data-label="Authorized Passenger">{{ $slip->passenger_name ?? '—' }}</td>
@@ -1015,16 +1029,6 @@
                                         onclick="openPreviewWsModal(this.dataset)">
                                     <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                 </button>
-                                @if(!$slip->isApproved())
-                                    <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
-                                       class="maint-icon-btn maint-icon-btn--print" title="Print trip ticket" aria-label="Print trip ticket" target="_blank">
-                                        @include('partials.action-icons', ['name' => 'print'])
-                                    </a>
-                                    <a href="{{ route('fuel.withdrawal-slip.download', $slip->fuel_withdrawal_slip_id) }}"
-                                       class="maint-icon-btn maint-icon-btn--download" title="Download trip ticket" aria-label="Download trip ticket" target="_blank">
-                                        @include('partials.action-icons', ['name' => 'download'])
-                                    </a>
-                                @endif
                             @else
                                 {{-- Non-Driver Roles: Department Head, Admin, Fuel Staff --}}
                                 @if($canEditDeclined)
@@ -2434,7 +2438,7 @@ function closeDeclineWsModal() {
     document.getElementById('declineWsModalBackdrop').classList.add('hidden');
 }
 </script>
-@if(session('ticket_download_id'))
+@if(session('ticket_download_id') && ! auth()->user()->hasRole('driver'))
 <script>
 window.addEventListener('load', function () {
     const link = document.createElement('a');
