@@ -789,7 +789,7 @@
                     <a href="{{ route('fuel.withdrawal-slip.index') }}" class="dashboard-view-all-btn">View All Slips &rarr;</a>
                 </div>
                 <div class="overflow-x-auto w-full maint-table-card__scroll">
-                    <table class="maint-dashboard-table dashboard-scroll-table w-full table-fixed divide-y divide-gray-200" data-sticky-table="off">
+                    <table data-auto-refresh-table class="maint-dashboard-table dashboard-scroll-table w-full table-fixed divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup>
                             <col style="width: 16%;">
                             <col style="width: 32%;">
@@ -861,7 +861,7 @@
                     <a href="{{ route('fuel.records.index') }}" class="dashboard-view-all-btn">View All Fuel Records &rarr;</a>
                 </div>
                 <div class="overflow-x-auto w-full maint-table-card__scroll">
-                    <table class="maint-dashboard-table dashboard-scroll-table w-full table-fixed divide-y divide-gray-200" data-sticky-table="off">
+                    <table data-auto-refresh-table class="maint-dashboard-table dashboard-scroll-table w-full table-fixed divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup>
                             <col style="width: 14%;">
                             <col style="width: 26%;">
@@ -935,7 +935,7 @@
                     <a href="{{ route('maintenance.index') }}" class="dashboard-view-all-btn">View All Maintenance &rarr;</a>
                 </div>
                 <div class="overflow-x-auto w-full maint-table-card__scroll">
-                    <table class="maint-dashboard-table dashboard-scroll-table w-full table-fixed divide-y divide-gray-200" data-sticky-table="off">
+                    <table data-auto-refresh-table class="maint-dashboard-table dashboard-scroll-table w-full table-fixed divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup>
                             <col style="width: 25%;">
                             <col style="width: 53%;">
@@ -1131,7 +1131,7 @@
             <a href="{{ route('maintenance.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
         </div>
         <div class="overflow-x-auto">
-            <table class="dashboard-pending-maintenance-table w-full text-sm">
+            <table data-auto-refresh-table class="dashboard-pending-maintenance-table w-full text-sm">
                 <colgroup>
                     <col style="width:30%">
                     <col style="width:45%">
@@ -1500,6 +1500,8 @@
         });
     }
 
+    window.initDashPagination = initDashPagination;
+
     // Global helper called by inline onclick handlers
     window.dashGoPage = function (tbodyId, page) {
         var tbody = document.getElementById(tbodyId);
@@ -1522,33 +1524,9 @@
 </script>
 <script>
 (function () {
-    let currentVersion = @json($dashboardVersion);
-    let checking = false;
-
-    async function refreshWhenChanged() {
-        if (checking || document.visibilityState !== 'visible') return;
-        checking = true;
-        try {
-            const response = await fetch(@json(route('dashboard.version')), {
-                credentials: 'same-origin',
-                cache: 'no-store',
-                headers: { 'Accept': 'application/json' },
-            });
-            if (!response.ok) return;
-            const data = await response.json();
-            if (data.version && data.version !== currentVersion) {
-                currentVersion = data.version;
-                window.location.reload();
-            }
-        } catch (error) {
-            // Keep the current dashboard visible during a temporary connection failure.
-        } finally {
-            checking = false;
-        }
-    }
-
-    window.setInterval(refreshWhenChanged, 15000);
-    document.addEventListener('visibilitychange', refreshWhenChanged);
+    document.addEventListener('table-auto-refresh:updated', function () {
+        window.initDashPagination?.();
+    });
 })();
 </script>
 @endsection

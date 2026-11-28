@@ -5,7 +5,7 @@
         const searchInput = form.querySelector('input[name="search"], input[name="ws_search"]');
         const resultsSelector = form.dataset.liveSearchResults;
         const clearButton = form.querySelector('[data-live-search-clear]');
-        const refreshInterval = Number(form.dataset.liveRefresh);
+        const refreshInterval = Number(form.dataset.liveRefresh || 30000);
         const syncSelector = form.dataset.liveRefreshSync;
 
         if (!searchInput || !resultsSelector) return;
@@ -66,14 +66,21 @@
         }
 
         function hasOpenDialog() {
-            return Array.from(document.querySelectorAll('[role="dialog"], .ws-modal-backdrop, #previewDefectModalBackdrop, #adminPreviewDefectModalBackdrop')).some(function (dialog) {
+            return Array.from(document.querySelectorAll('[role="dialog"], div[id$="Modal"], .ws-modal-backdrop, #previewDefectModalBackdrop, #adminPreviewDefectModalBackdrop')).some(function (dialog) {
                 return dialog.getClientRects().length > 0 && getComputedStyle(dialog).visibility !== 'hidden';
             });
         }
 
+        function isEditingOrInspecting() {
+            const active = document.activeElement;
+            const results = document.querySelector(resultsSelector);
+            return active?.matches('input, select, textarea, [contenteditable="true"]')
+                || !!results?.querySelector('tr[id^="dept-row-"]:not(.hidden), details[open], [aria-expanded="true"]');
+        }
+
         async function updateResults(passive = false) {
             if (passive) {
-                if (document.hidden || activeRequest || debounceTimer || isComposing || hasOpenDialog()
+                if (document.hidden || activeRequest || debounceTimer || isComposing || hasOpenDialog() || isEditingOrInspecting()
                     || form.contains(document.activeElement)
                     || document.querySelector(resultsSelector)?.contains(document.activeElement)) return;
             } else {
@@ -115,7 +122,8 @@
                 if (!newResults || !currentResults || currentRequest !== requestNumber
                     || (passive && requestUrl.toString() !== window.location.href)) return;
 
-                if (passive && (hasOpenDialog() || document.querySelector(resultsSelector)?.contains(document.activeElement))) return;
+                if (passive && (hasOpenDialog() || isEditingOrInspecting()
+                    || document.querySelector(resultsSelector)?.contains(document.activeElement))) return;
 
                 const inputWasFocused = document.activeElement === searchInput;
                 const selectionStart = searchInput.selectionStart;

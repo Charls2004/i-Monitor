@@ -183,7 +183,7 @@
                 @if($vehicle->registrations->isEmpty())
                     <p class="vehicle-profile__empty">No registration records yet.</p>
                 @else
-                    <table class="vehicle-profile__history-table divide-y divide-gray-200" data-sticky-table="off">
+                    <table data-auto-refresh-table class="vehicle-profile__history-table divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup>
                             <col class="vehicle-profile__history-primary">
                             <col class="vehicle-profile__history-validity">
@@ -238,7 +238,7 @@
                 @if($vehicle->insurances->isEmpty())
                     <p class="vehicle-profile__empty">No insurance records yet.</p>
                 @else
-                    <table class="vehicle-profile__history-table divide-y divide-gray-200" data-sticky-table="off">
+                    <table data-auto-refresh-table class="vehicle-profile__history-table divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup>
                             <col class="vehicle-profile__history-primary">
                             <col class="vehicle-profile__history-validity">
@@ -291,7 +291,7 @@
                 @if($vehicle->maintenances->isEmpty())
                     <p class="vehicle-profile__empty">No maintenance records yet.</p>
                 @else
-                    <table class="vehicle-profile__history-table vehicle-profile__history-table--maintenance divide-y divide-gray-200" data-sticky-table="off">
+                    <table data-auto-refresh-table class="vehicle-profile__history-table vehicle-profile__history-table--maintenance divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup><col><col><col><col></colgroup>
                         <thead>
                             <tr>
@@ -337,7 +337,7 @@
                 @if($vehicle->fuelRecords->isEmpty())
                     <p class="vehicle-profile__empty">No fuel transactions yet.</p>
                 @else
-                    <table class="vehicle-profile__history-table divide-y divide-gray-200" data-sticky-table="off">
+                    <table data-auto-refresh-table class="vehicle-profile__history-table divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup><col><col><col><col></colgroup>
                         <thead><tr>
                             <th class="px-4 py-2 text-left text-xs font-medium uppercase">Date</th>
@@ -368,7 +368,7 @@
                 @if($withdrawalSlips->isEmpty())
                     <p class="vehicle-profile__empty">No withdrawal slip records yet.</p>
                 @else
-                    <table class="vehicle-profile__history-table vehicle-profile__history-table--withdrawal divide-y divide-gray-200" data-sticky-table="off">
+                    <table data-auto-refresh-table class="vehicle-profile__history-table vehicle-profile__history-table--withdrawal divide-y divide-gray-200" data-sticky-table="off">
                         <colgroup><col><col><col><col><col></colgroup>
                         <thead>
                             <tr>

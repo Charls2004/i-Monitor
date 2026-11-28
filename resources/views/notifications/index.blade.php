@@ -369,7 +369,7 @@
         <span class="maint-badge maint-badge--info" @if(auth()->user()->hasRole('driver')) data-driver-unread-count @endif>{{ $unreadCount }} unread</span>
     </div>
     <div class="maint-table-card__scroll notification-feed-scroll {{ auth()->user()->hasRole('driver') ? 'notification-mobile-feed-scroll' : '' }} w-full">
-        <table data-sticky-table="off" style="width:100%; border-collapse:collapse; table-layout:fixed;" class="notification-feed-table {{ auth()->user()->hasRole('driver') ? 'notification-mobile-feed' : '' }} im-mobile-cards divide-y divide-gray-200">
+        <table data-auto-refresh-table data-sticky-table="off" style="width:100%; border-collapse:collapse; table-layout:fixed;" class="notification-feed-table {{ auth()->user()->hasRole('driver') ? 'notification-mobile-feed' : '' }} im-mobile-cards divide-y divide-gray-200">
             <colgroup>
                 <col style="width:18%;">    {{-- Vehicle --}}
                 <col style="width:auto;">   {{-- Message --}}
@@ -505,7 +505,7 @@
         <span class="maint-badge maint-badge--danger" data-reminder-count="registration">{{ $registrationNotifications->count() }} alert{{ $registrationNotifications->count() !== 1 ? 's' : '' }}</span>
     </div>
     <div class="dashboard-expiring-documents-scroll w-full">
-        <table class="dashboard-expiring-documents-table im-mobile-cards divide-y divide-gray-200" data-sticky-table="off">
+        <table data-auto-refresh-table class="dashboard-expiring-documents-table im-mobile-cards divide-y divide-gray-200" data-sticky-table="off">
             <thead>
                 <tr>
                     <th scope="col" class="vehicle-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
@@ -570,7 +570,7 @@
         <span class="maint-badge maint-badge--danger" data-reminder-count="insurance">{{ $insuranceNotifications->count() }} alert{{ $insuranceNotifications->count() !== 1 ? 's' : '' }}</span>
     </div>
     <div class="dashboard-expiring-documents-scroll w-full">
-        <table class="dashboard-expiring-documents-table im-mobile-cards divide-y divide-gray-200" data-sticky-table="off">
+        <table data-auto-refresh-table class="dashboard-expiring-documents-table im-mobile-cards divide-y divide-gray-200" data-sticky-table="off">
             <thead>
                 <tr>
                     <th scope="col" class="vehicle-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
@@ -637,7 +637,7 @@
         <span class="maint-badge maint-badge--info">{{ $unreadCount }} unread</span>
     </div>
     <div class="maint-table-card__scroll overflow-x-auto w-full">
-        <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
+        <table data-auto-refresh-table class="im-mobile-cards min-w-full divide-y divide-gray-200">
             <thead>
                 <tr>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reminder</th>
@@ -695,7 +695,7 @@
         <span class="maint-badge maint-badge--info">{{ $unreadCount }} unread</span>
     </div>
     <div class="maint-table-card__scroll notification-mobile-feed-scroll overflow-x-auto w-full">
-        <table class="notification-mobile-feed im-mobile-cards min-w-full divide-y divide-gray-200">
+        <table data-auto-refresh-table class="notification-mobile-feed im-mobile-cards min-w-full divide-y divide-gray-200">
             <thead>
                 <tr>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>

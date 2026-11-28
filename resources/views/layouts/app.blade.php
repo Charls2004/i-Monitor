@@ -1287,6 +1287,7 @@ document.addEventListener('keydown', function(e) {
 </script>
 
 <script src="{{ asset('js/live-search.js') }}?v={{ filemtime(public_path('js/live-search.js')) }}"></script>
+<script src="{{ asset('js/table-auto-refresh.js') }}?v={{ filemtime(public_path('js/table-auto-refresh.js')) }}"></script>
 <script src="{{ asset('js/notification-dropdown.js') }}?v={{ filemtime(public_path('js/notification-dropdown.js')) }}"></script>
 
 @yield('scripts')

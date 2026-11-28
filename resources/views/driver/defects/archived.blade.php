@@ -18,7 +18,7 @@
 <div class="w-full">
     <div class="maint-table-card">
         <div class="maint-table-card__scroll overflow-x-auto w-full">
-            <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
+            <table data-auto-refresh-table class="im-mobile-cards min-w-full divide-y divide-gray-200">
                 <thead>
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Ref No.</th>

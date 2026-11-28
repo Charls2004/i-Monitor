@@ -55,6 +55,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     async function updateActivityResults() {
         window.clearTimeout(debounceTimer);
+        debounceTimer = null;
 
         if (activeRequest) {
             activeRequest.abort();
@@ -125,6 +126,12 @@ document.addEventListener('DOMContentLoaded', function () {
         event.preventDefault();
         updateActivityResults();
     });
+
+    window.setInterval(function () {
+        if (document.hidden || activeRequest || debounceTimer || form.contains(document.activeElement)
+            || results.contains(document.activeElement)) return;
+        updateActivityResults();
+    }, 30000);
 });
 </script>
 @endpush

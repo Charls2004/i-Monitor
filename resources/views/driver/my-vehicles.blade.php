@@ -107,7 +107,7 @@
             @endforelse
         </div>
 
-        <table class="my-vehicles-desktop-table min-w-full divide-y divide-gray-200">
+        <table data-auto-refresh-table class="my-vehicles-desktop-table min-w-full divide-y divide-gray-200">
             <thead><tr>
                 <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Plate / ID</th>
                 <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Type</th>

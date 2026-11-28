@@ -584,7 +584,7 @@
 @endif
 
 {{-- ===== SEARCH / SORT BAR ===== --}}
-<form method="GET" action="{{ route('fuel.withdrawal-slip.approved') }}" class="ws-filter-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:1rem;" data-live-search data-live-search-results="#approvedWithdrawalSlipsLiveResults" data-live-search-defaults="{{ json_encode(['ws_sort' => 'latest']) }}" data-live-refresh="15000">
+<form method="GET" action="{{ route('fuel.withdrawal-slip.approved') }}" class="ws-filter-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:1rem;" data-live-search data-live-search-results="#approvedWithdrawalSlipsLiveResults" data-live-search-defaults="{{ json_encode(['ws_sort' => 'latest']) }}" data-live-refresh="30000">
     <div style="position:relative;flex:1;min-width:180px;">
         <svg style="position:absolute;left:0.6rem;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#9ca3af;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         <input type="text" name="ws_search" value="{{ $wsSearch ?? '' }}" placeholder="Search slip #, driver, plate..." data-manual-live-search="true"

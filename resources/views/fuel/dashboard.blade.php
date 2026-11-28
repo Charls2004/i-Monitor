@@ -227,7 +227,7 @@
             <a href="{{ route('fuel.withdrawal-slip.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
         </div>
         <div class="overflow-x-auto">
-            <table class="fuel-recent-requests-table w-full text-sm">
+            <table data-auto-refresh-table class="fuel-recent-requests-table w-full text-sm">
                 <thead class="bg-slate-50 border-b border-slate-200">
                     <tr>
                         <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Date</th>
