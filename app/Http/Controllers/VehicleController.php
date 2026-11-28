@@ -169,7 +169,6 @@ class VehicleController extends Controller
                 $path = $this->vehicleQrService->ensureFor($vehicle);
 
                 return [
-                    'file_no' => $vehicle->file_no,
                     'identifier' => $vehicle->vehicle_display_identifier,
                     'qr_data' => 'data:image/png;base64,'.base64_encode($disk->get($path)),
                 ];

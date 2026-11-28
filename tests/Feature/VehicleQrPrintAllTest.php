@@ -31,6 +31,8 @@ class VehicleQrPrintAllTest extends TestCase
         $this->assertSame(2, substr_count($html, 'class="qr-sheet"'));
         $this->assertSame(7, substr_count($html, 'class="qr-card"'));
         $this->assertSame(7, substr_count($html, 'data:image/png;base64,'));
+        $response->assertDontSee('File No.');
+        $this->assertStringNotContainsString('qr-card__identifier', $html);
         $response->assertSee('PRINT-007')->assertSee('grid-template-columns: repeat(2,')->assertSee('grid-template-rows: repeat(3,');
     }
 

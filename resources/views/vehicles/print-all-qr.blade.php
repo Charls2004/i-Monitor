@@ -13,10 +13,8 @@
         .toolbar p { margin: 0.3rem 0 0; font-size: 0.82rem; }
         .toolbar button { border: 0; border-radius: 0.4rem; padding: 0.65rem 1rem; background: #fff; color: #152e50; font-weight: 700; cursor: pointer; white-space: nowrap; }
         .qr-sheet { width: 186mm; height: 272mm; margin: 1rem auto; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 5mm; background: #fff; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.15); }
-        .qr-card { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2mm; border: 1px solid #cbd5e1; border-radius: 2mm; padding: 4mm; text-align: center; break-inside: avoid; }
-        .qr-card img { display: block; width: 54mm; height: 54mm; object-fit: contain; }
-        .qr-card__identifier { max-width: 100%; font-size: 11pt; font-weight: 700; overflow-wrap: anywhere; }
-        .qr-card__file { max-width: 100%; color: #475569; font-size: 8pt; overflow-wrap: anywhere; }
+        .qr-card { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #cbd5e1; border-radius: 2mm; padding: 2mm; break-inside: avoid; }
+        .qr-card img { display: block; width: 80mm; height: 80mm; max-width: 100%; max-height: 100%; object-fit: contain; }
         .empty { max-width: 35rem; margin: 2rem auto; padding: 2rem; background: #fff; text-align: center; }
         @media print {
             body { background: #fff; }
@@ -37,8 +35,6 @@
             @foreach($page as $vehicle)
                 <div class="qr-card">
                     <img src="{{ $vehicle['qr_data'] }}" alt="QR code for {{ $vehicle['identifier'] }}">
-                    <div class="qr-card__identifier">{{ $vehicle['identifier'] }}</div>
-                    <div class="qr-card__file">File No. {{ $vehicle['file_no'] ?: '—' }}</div>
                 </div>
             @endforeach
         </div>

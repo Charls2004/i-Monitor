@@ -17,6 +17,24 @@
         border-color: #294c75 !important;
     }
 
+    .im-page-header #openAddVehicleModal.vehicle-directory-header-add {
+        background: #3b82f6 !important;
+        border: 1px solid #93c5fd !important;
+        color: #fff !important;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.2) !important;
+        min-height: 2.5rem;
+        flex-shrink: 0;
+    }
+
+    .im-page-header #openAddVehicleModal.vehicle-directory-header-add:hover {
+        background: #2563eb !important;
+        border-color: #bfdbfe !important;
+    }
+
+    @media (max-width: 639px) {
+        .im-page-header #openAddVehicleModal.vehicle-directory-header-add { width: 100%; }
+    }
+
     .vehicle-directory-table .vehicle-directory-due-badge {
         background-color: #eaf1f9;
         border: 1px solid #b7cbe1;
@@ -602,6 +620,10 @@
             <h2 class="text-2xl font-bold text-gray-900">Vehicles Directory</h2>
             <p class="text-sm text-gray-500">Manage fleet vehicles, classifications, and view statuses.</p>
         </div>
+        <button type="button" id="openAddVehicleModal" class="maint-btn-inline vehicle-directory-header-add whitespace-nowrap">
+            @include('partials.action-icons', ['name' => 'add'])
+            Add New Vehicle
+        </button>
     </div>
 
     <div class="im-page-action-row">
@@ -650,10 +672,6 @@
                     @include('partials.action-icons', ['name' => 'archive'])
                     <span>Unserviceable</span>
                 </a>
-                <button type="button" id="openAddVehicleModal" class="maint-btn-inline vehicle-directory-add-btn whitespace-nowrap flex-shrink-0">
-                    @include('partials.action-icons', ['name' => 'add'])
-                    Add New Vehicle
-                </button>
                 <a href="{{ route('vehicles.qr.print-all') }}" target="_blank" rel="noopener" class="maint-btn-inline vehicle-directory-add-btn whitespace-nowrap flex-shrink-0" title="Print QR codes for all directory vehicles">
                     @include('partials.action-icons', ['name' => 'print'])
                     Print All QR Codes
