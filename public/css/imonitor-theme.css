@@ -3241,7 +3241,7 @@ select.maint-field__input:focus {
 .maint-row-actions > form:has(.maint-icon-btn--archive),
 .maint-row-actions > form:has(.maint-icon-btn--restore) { order: 50; }
 .maint-row-actions > form:has(.maint-icon-btn--delete),
-.maint-row-actions > form:has(.maint-icon-btn--deactivate),
+.maint-row-actions > form:has(.maint-icon-btn--deactivate) { order: 60; }
 
 .vehicle-status-action {
     display: inline-flex;
