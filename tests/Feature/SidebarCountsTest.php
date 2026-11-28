@@ -54,14 +54,15 @@ class SidebarCountsTest extends TestCase
         $this->actingAs($fuelStaff)
             ->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
-            ->assertSeeInOrder(['<span>Approved</span>', '<span>Pending Request</span>'], false)
-            ->assertSee('ws_status=approved', false)
+            ->assertViewHas('wsStatus', 'pending_staff')
+            ->assertSeeInOrder(['<span>Pending Request</span>', '<span>Approved</span>'], false)
+            ->assertSee('ws_status=pending_staff', false)
             ->assertSee('aria-current="page"', false);
 
         $this->assertPillCounts($head, [
             'all' => 6,
             'pending_dept_head' => 2,
-            'pending_staff' => 1,
+            'pending_staff' => 3,
             'approved' => 1,
             'declined' => 2,
         ]);
@@ -69,7 +70,7 @@ class SidebarCountsTest extends TestCase
         $this->assertPillCounts($ownDriver, [
             'all' => 6,
             'pending_dept_head' => 2,
-            'pending_staff' => 1,
+            'pending_staff' => 3,
             'approved' => 1,
             'declined' => 2,
         ]);

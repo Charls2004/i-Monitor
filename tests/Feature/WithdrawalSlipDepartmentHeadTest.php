@@ -398,6 +398,43 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             ->assertSee('Road inspection completed');
     }
 
+    public function test_fuel_staff_uses_driver_present_checkbox_for_optional_driver_details(): void
+    {
+        $fuelStaff = $this->user('fuel_staff', 'GSO');
+        $driver = $this->user('driver', 'Engineering');
+        $head = $this->user('department_head', 'Engineering');
+
+        $this->actingAs($fuelStaff)->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertSee('id="driver_present"', false)
+            ->assertSee('Driver present?');
+
+        $basePayload = $this->createPayload([
+            'driver_id' => $driver->user_id,
+            'driver_name' => $driver->name,
+            'department_head_id' => $head->user_id,
+            'requesting_department_id' => $head->department_id,
+            'time_departure_office' => '08:30',
+            'trip_remarks' => 'Entered while driver was present',
+        ]);
+
+        $this->actingAs($fuelStaff)->post(route('fuel.withdrawal-slip.store'), $basePayload)
+            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+
+        $withoutDriver = FuelWithdrawalSlip::latest('fuel_withdrawal_slip_id')->firstOrFail();
+        $this->assertNull($withoutDriver->time_departure_office);
+        $this->assertNull($withoutDriver->trip_remarks);
+
+        $this->actingAs($fuelStaff)->post(route('fuel.withdrawal-slip.store'), [
+            ...$basePayload,
+            'driver_present' => '1',
+        ])->assertRedirect(route('fuel.withdrawal-slip.index'));
+
+        $withDriver = FuelWithdrawalSlip::latest('fuel_withdrawal_slip_id')->firstOrFail();
+        $this->assertSame('08:30', $withDriver->time_departure_office);
+        $this->assertSame('Entered while driver was present', $withDriver->trip_remarks);
+    }
+
     public function test_department_head_sees_own_vehicles_first_and_external_owners_are_notified(): void
     {
         $requestingHead = $this->user('department_head', 'HR');

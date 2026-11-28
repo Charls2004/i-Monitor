@@ -842,7 +842,7 @@
 
 {{-- ===== SEARCH / SORT BAR ===== --}}
 <form method="GET" action="{{ route('fuel.withdrawal-slip.index') }}" class="ws-filter-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:1rem;" data-live-search data-live-search-results="#withdrawalSlipsLiveResults" data-live-search-defaults="{{ json_encode(['ws_sort' => 'latest']) }}" data-live-refresh="30000" data-live-refresh-sync=".ws-status-filters">
-    <input type="hidden" name="ws_status" value="{{ $wsStatus ?? 'approved' }}">
+    <input type="hidden" name="ws_status" value="{{ $wsStatus ?? 'pending_staff' }}">
     <div style="position:relative;flex:1;min-width:180px;">
         <svg style="position:absolute;left:0.6rem;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#9ca3af;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         <input type="text" name="ws_search" value="{{ $wsSearch ?? '' }}" placeholder="Search slip #, driver, plate..." data-manual-live-search="true"
@@ -859,15 +859,13 @@
 </form>
 
 @php
-    $withdrawalStatusPills = auth()->user()->hasRole('driver')
-        ? ['pending_staff' => 'Pending Request', 'approved' => 'Approved', 'declined' => 'Declined']
-        : ['approved' => 'Approved', 'pending_staff' => 'Pending Request', 'declined' => 'Declined'];
+    $withdrawalStatusPills = ['pending_staff' => 'Pending Request', 'approved' => 'Approved', 'declined' => 'Declined'];
 @endphp
 <nav class="im-status-filter-row ws-status-filters" aria-label="Withdrawal slip status filters">
     @foreach($withdrawalStatusPills as $statusValue => $statusLabel)
         <a href="{{ route('fuel.withdrawal-slip.index', array_merge(request()->except(['page', 'ws_status']), ['ws_status' => $statusValue])) }}"
-           class="im-status-filter {{ ($wsStatus ?? 'approved') === $statusValue ? 'is-active' : '' }}"
-           @if(($wsStatus ?? 'approved') === $statusValue) aria-current="page" @endif>
+           class="im-status-filter {{ ($wsStatus ?? 'pending_staff') === $statusValue ? 'is-active' : '' }}"
+           @if(($wsStatus ?? 'pending_staff') === $statusValue) aria-current="page" @endif>
             <span>{{ $statusLabel }}</span>
             <span class="im-status-filter__count">{{ $statusCounts[$statusValue] ?? 0 }}</span>
         </a>
@@ -876,7 +874,7 @@
 
 {{-- ===== SAVED SLIPS LIST ===== --}}
 <div id="withdrawalSlipsLiveResults" class="ws-list-card">
-    @if(auth()->user()->hasRole('driver') && ($wsStatus ?? 'approved') !== 'pending_staff' && ($statusCounts['pending_staff'] ?? 0) > 0)
+    @if(auth()->user()->hasRole('driver') && ($wsStatus ?? 'pending_staff') !== 'pending_staff' && ($statusCounts['pending_staff'] ?? 0) > 0)
         <div class="ws-pending-notice" role="status">
             <span>You have {{ $statusCounts['pending_staff'] }} pending {{ Str::plural('trip ticket', $statusCounts['pending_staff']) }}.</span>
             <a href="{{ route('fuel.withdrawal-slip.index', array_merge(request()->except(['page', 'ws_status', 'ws_search']), ['ws_status' => 'pending_staff'])) }}">View pending requests</a>
@@ -1306,16 +1304,16 @@
                 </div>
 
                 <hr class="ws-divider">
-                <div class="ws-section-title{{ auth()->user()->hasRole('department_head') ? ' ws-section-title--with-option' : '' }}">
+                <div class="ws-section-title{{ auth()->user()->hasAnyRole(['department_head', 'fuel_staff']) ? ' ws-section-title--with-option' : '' }}">
                     <span>B. To be Filled by the Driver · Optional</span>
-                    @if(auth()->user()->hasRole('department_head'))
+                    @if(auth()->user()->hasAnyRole(['department_head', 'fuel_staff']))
                         <label for="driver_present" class="ws-driver-present-option">
-                            <input id="driver_present" name="driver_present" type="checkbox" value="1" onchange="syncDepartmentHeadPartB()" @checked(old('driver_present'))>
+                            <input id="driver_present" name="driver_present" type="checkbox" value="1" onchange="syncDriverPresencePartB()" @checked(old('driver_present'))>
                             Driver present?
                         </label>
                     @endif
                 </div>
-                <fieldset id="driverPartBFields" @disabled(auth()->user()->hasRole('department_head') && !old('driver_present'))>
+                <fieldset id="driverPartBFields" @disabled(auth()->user()->hasAnyRole(['department_head', 'fuel_staff']) && !old('driver_present'))>
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
                     @foreach([
                         'time_departure_office' => '1. Time of departure from Office/Garage',
@@ -1450,11 +1448,11 @@ const fuelViewerMayEditHead = ['admin', 'fuel_staff'].includes(fuelCurrentUserRo
 const tripDriverFields = @json(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS);
 let fuelHeadLockedForRequest = true;
 
-function syncDepartmentHeadPartB() {
+function syncDriverPresencePartB() {
     const fields = document.getElementById('driverPartBFields');
     if (!fields) return;
 
-    if (fuelCurrentUserRole !== 'department_head') {
+    if (!['department_head', 'fuel_staff'].includes(fuelCurrentUserRole)) {
         fields.disabled = false;
         return;
     }
@@ -1463,7 +1461,7 @@ function syncDepartmentHeadPartB() {
     fields.disabled = !driverPresent?.checked;
 }
 
-syncDepartmentHeadPartB();
+syncDriverPresencePartB();
 
 function configureFuelDepartmentHead(department, savedHead = null, locked = true) {
     const headSelect = document.getElementById('department_head_select_field');
@@ -1564,7 +1562,7 @@ function resetModalToCreate() {
     tripDriverFields.forEach(field => { document.getElementById(field).value = ''; });
     const driverPresent = document.getElementById('driver_present');
     if (driverPresent) driverPresent.checked = false;
-    syncDepartmentHeadPartB();
+    syncDriverPresencePartB();
     setFuelStaffEditLocks(false);
 
     const driverSelect = document.getElementById('driver_select_field');
@@ -1874,8 +1872,13 @@ function openEditWsModal(slip) {
         document.getElementById(field).value = field.startsWith('time_') && value ? String(value).slice(0, 5) : value;
     });
     const driverPresent = document.getElementById('driver_present');
-    if (driverPresent) driverPresent.checked = false;
-    syncDepartmentHeadPartB();
+    if (driverPresent) {
+        driverPresent.checked = tripDriverFields.some(field => {
+            const value = tripDetails[field];
+            return value !== null && value !== undefined && String(value).trim() !== '';
+        });
+    }
+    syncDriverPresencePartB();
 
     const driverSelect = document.getElementById('driver_select_field');
     if (driverSelect) {

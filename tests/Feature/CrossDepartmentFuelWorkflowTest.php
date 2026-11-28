@@ -293,7 +293,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->actingAs($staff)->post(route('fuel.records.store'), $this->recordPayload($vehicle, $usedSlip))
             ->assertRedirect();
 
-        $this->get(route('fuel.withdrawal-slip.index'))
+        $this->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']))
             ->assertViewHas('recentSlips', fn ($slips) => $slips->total() === 1
                 && ! $slips->contains('fuel_withdrawal_slip_id', $usedSlip->getKey())
                 && $slips->contains('fuel_withdrawal_slip_id', $availableSlip->getKey()))

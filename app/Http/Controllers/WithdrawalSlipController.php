@@ -134,7 +134,7 @@ class WithdrawalSlipController extends FuelController
         $sort   = $request->input('ws_sort', 'latest');
         $status = in_array($request->input('ws_status'), ['pending_dept_head', 'pending_staff', 'approved', 'declined'], true)
             ? $request->input('ws_status')
-            : ($user->hasRole('driver') ? 'pending_staff' : 'approved');
+            : 'pending_staff';
 
         $query = FuelWithdrawalSlip::query()->standalone()->active()
             ->with(['fuelRecord', 'creator', 'departmentHead', 'createdBy', 'homeDepartment', 'requestingDepartment', 'vehicle']);
@@ -301,7 +301,7 @@ class WithdrawalSlipController extends FuelController
             'requesting_department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
             ...$this->driverSectionRules(),
         ]);
-        $validated = $this->partBAllowedForDepartmentHead($request, $validated);
+        $validated = $this->partBAllowedWhenDriverPresent($request, $validated);
 
         $user = $request->user();
         $targetDriver = $user->hasRole('driver') ? $user : null;
@@ -698,7 +698,7 @@ class WithdrawalSlipController extends FuelController
             'requesting_department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
             ...$this->driverSectionRules(),
         ]);
-        $validated = $this->partBAllowedForDepartmentHead($request, $validated);
+        $validated = $this->partBAllowedWhenDriverPresent($request, $validated);
 
         $requestedDeclinedResubmission = $request->boolean('resubmit_declined');
         $previousVehicleDepartmentId = null;
@@ -933,9 +933,9 @@ class WithdrawalSlipController extends FuelController
         return $rules;
     }
 
-    private function partBAllowedForDepartmentHead(Request $request, array $validated): array
+    private function partBAllowedWhenDriverPresent(Request $request, array $validated): array
     {
-        if (! $request->user()->hasRole('department_head') || $request->boolean('driver_present')) {
+        if (! $request->user()->hasAnyRole(['department_head', 'fuel_staff']) || $request->boolean('driver_present')) {
             return $validated;
         }
 
