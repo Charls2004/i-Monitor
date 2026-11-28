@@ -1814,7 +1814,6 @@
 .maint-icon-btn--delete,
 .maint-icon-btn--deactivate,
 .maint-icon-btn--cancel,
-.maint-icon-btn--unserviceable,
 .maint-icon-btn--pay {
     --action-accent: #dc2626;
     --action-accent-hover: #b91c1c;
@@ -3235,7 +3234,6 @@ select.maint-field__input:focus {
 .maint-row-actions > .maint-icon-btn--restore { order: 50; }
 .maint-row-actions > .maint-icon-btn--delete,
 .maint-row-actions > .maint-icon-btn--deactivate,
-.maint-row-actions > .maint-icon-btn--unserviceable { order: 60; }
 .maint-row-actions > form:has(.maint-icon-btn--view) { order: 10; }
 .maint-row-actions > form:has(.maint-icon-btn--edit) { order: 20; }
 .maint-row-actions > form:has(.maint-icon-btn--print) { order: 30; }
@@ -3244,7 +3242,61 @@ select.maint-field__input:focus {
 .maint-row-actions > form:has(.maint-icon-btn--restore) { order: 50; }
 .maint-row-actions > form:has(.maint-icon-btn--delete),
 .maint-row-actions > form:has(.maint-icon-btn--deactivate),
-.maint-row-actions > form:has(.maint-icon-btn--unserviceable) { order: 60; }
+
+.vehicle-status-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid currentColor;
+    border-radius: 0.45rem;
+    background: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.vehicle-status-action svg { width: 0.95rem; height: 0.95rem; flex: none; }
+.vehicle-status-action--unserviceable { color: #c2410c; }
+.vehicle-status-action--unserviceable:hover { background: #fff7ed; }
+.vehicle-status-action--serviceable { color: #15803d; }
+.vehicle-status-action--serviceable:hover { background: #f0fdf4; }
+.vehicle-status-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.maint-row-actions > .vehicle-status-action { order: 60; }
+.vehicle-directory-table .vehicle-actions-cell { min-width: 12.5rem; }
+
+.vehicle-status-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1rem; }
+.vehicle-status-modal.hidden { display: none; }
+.vehicle-status-modal__backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.7); }
+.vehicle-status-modal__panel { position: relative; width: min(100%, 28rem); max-height: calc(100vh - 2rem); overflow-y: auto; border-radius: 0.9rem; background: #fff; padding: 1.5rem; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }
+.vehicle-status-modal__heading { display: flex; align-items: center; gap: 0.7rem; }
+.vehicle-status-modal__heading h2 { color: #172033; font-size: 1.15rem; font-weight: 750; }
+.vehicle-status-modal__icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; border-radius: 50%; background: #ffedd5; color: #c2410c; }
+.vehicle-status-modal__icon svg { width: 1.3rem; height: 1.3rem; }
+.vehicle-status-modal--serviceable .vehicle-status-modal__icon { background: #dcfce7; color: #15803d; }
+#vehicleStatusMessage { margin: 1rem 0 1.25rem; color: #475569; font-size: 0.9rem; line-height: 1.5; }
+.vehicle-status-modal label { display: block; margin: 0.8rem 0 0.35rem; color: #334155; font-size: 0.82rem; font-weight: 700; }
+.vehicle-status-modal select, .vehicle-status-modal textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.6rem 0.7rem; background: #fff; color: #172033; font-size: 0.88rem; }
+.vehicle-status-modal__error { margin-top: 0.35rem; color: #b91c1c; font-size: 0.78rem; }
+.vehicle-status-modal__error[hidden], #vehicleStatusDetailsWrap[hidden] { display: none; }
+.vehicle-status-modal__actions { display: flex; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.5rem; }
+.vehicle-status-modal__actions button { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.6rem 0.9rem; border-radius: 0.5rem; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.vehicle-status-modal__cancel { border: 1px solid #cbd5e1; background: #f1f5f9; color: #475569; }
+.vehicle-status-modal__confirm { border: 1px solid #c2410c; background: #c2410c; color: #fff; }
+.vehicle-status-modal--serviceable .vehicle-status-modal__confirm { border-color: #15803d; background: #15803d; }
+.vehicle-status-modal__confirm svg { width: 1rem; height: 1rem; }
+.vehicle-status-modal__confirm:disabled { opacity: 0.6; cursor: wait; }
+@media (max-width: 639px) {
+    .vehicle-mobile-actions .vehicle-status-action, .vehicle-directory-table .vehicle-status-action { padding: 0.32rem 0.38rem; font-size: 0.65rem; }
+}
+@media (max-width: 480px) {
+    .vehicle-mobile-list__row { grid-template-columns: minmax(0, 1fr) !important; }
+    .vehicle-mobile-list .vehicle-mobile-actions { justify-content: flex-start !important; }
+    .vehicle-directory-table .vehicle-plate-cell { flex-wrap: wrap; }
+    .vehicle-directory-table .vehicle-mobile-actions { width: 100%; justify-content: flex-start !important; }
+}
 
 .im-status-filter-row {
     display: flex;

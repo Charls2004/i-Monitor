@@ -215,13 +215,18 @@
                                 —
                             @endif
                         </td>
-                        <td class="px-4 py-3 whitespace-nowrap text-sm">
+                        <td class="px-4 py-3 text-sm">
                             @if($vehicle->has_open_repair)
                                 <span class="maint-badge maint-badge--info">To Repair</span>
                             @elseif($vehicle->remarks && $vehicle->remarks !== 'To Repair')
                                 <span class="maint-badge maint-badge--info">{{ $vehicle->remarks }}</span>
                             @else
                                 <span class="maint-badge maint-badge--danger">Unserviceable</span>
+                            @endif
+                            @if($vehicle->latestStatusHistory?->new_status === 'unserviceable')
+                                <div class="mt-1 text-xs text-amber-800" title="Latest status reason">
+                                    Reason: {{ $vehicle->latestStatusHistory->reason }}@if($vehicle->latestStatusHistory->details): {{ $vehicle->latestStatusHistory->details }}@endif
+                                </div>
                             @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-center">
@@ -237,17 +242,7 @@
                             <div class="maint-row-actions">
                                 <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'view'])</a>
                                 <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'edit'])</a>
-                                <button type="button"
-                                    class="maint-icon-btn maint-icon-btn--restore"
-                                    title="Restore (Mark serviceable)"
-                                    aria-label="Mark {{ $vehicle->vehicle_display_identifier }} serviceable"
-                                    onclick="openStatusModal(
-                                        '{{ route('vehicles.mark-serviceable', $vehicle) }}',
-                                        @js($vehicle->vehicle_display_identifier),
-                                        'serviceable'
-                                    )">
-                                    @include('partials.action-icons', ['name' => 'serviceable'])
-                                </button>
+                                @include('vehicles._status_action', ['newStatus' => 'serviceable'])
                             </div>
                         </td>
                     </tr>
@@ -268,32 +263,10 @@
 </div>
 
 
-{{-- Vehicle Status Confirmation Modal --}}
-<form id="statusForm" method="POST" class="hidden">@csrf</form>
+@include('vehicles._status_modal')
 @include('vehicles._qr_preview')
 @endsection
 
 @section('scripts')
-<script>
-    // Vehicle status confirmation modal
-    async function openStatusModal(actionUrl, plate, newStatus) {
-        const isUnserviceable = newStatus === 'unserviceable';
-        const confirmed = await AppDialog.confirm({
-            title: isUnserviceable ? 'Mark as Unserviceable?' : 'Mark as Serviceable?',
-            message: isUnserviceable
-                ? 'This will flag the vehicle as out of service.'
-                : 'This will mark the vehicle as ready for use.',
-            record: plate,
-            confirmText: 'Confirm',
-            cancelText: 'Cancel',
-            variant: isUnserviceable ? 'danger' : 'info',
-        });
-
-        if (!confirmed) return;
-
-        const form = document.getElementById('statusForm');
-        form.action = actionUrl;
-        form.submit();
-    }
-</script>
+<script src="{{ asset('js/vehicle-status.js') }}?v={{ filemtime(public_path('js/vehicle-status.js')) }}"></script>
 @endsection

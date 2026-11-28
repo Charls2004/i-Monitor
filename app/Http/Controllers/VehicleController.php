@@ -16,6 +16,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class VehicleController extends Controller
@@ -88,6 +89,7 @@ class VehicleController extends Controller
     {
         $query = Vehicle::with(['registrations', 'insurances', 'latestRegistration', 'latestInsurance', 'documents'])
             ->withExists(['openRepairs as has_open_repair'])
+            ->with('latestStatusHistory')
             ->where('status', 'unserviceable')
             ->where('vehicle_type', '!=', 'machinery'); // Machinery is Fuel Staff only
         
@@ -339,7 +341,7 @@ class VehicleController extends Controller
 
     public function show(Vehicle $vehicle)
     {
-        $vehicle->load(['registrations', 'insurances', 'latestRegistration', 'latestInsurance', 'maintenances.parts', 'fuelRecords', 'documents']);
+        $vehicle->load(['registrations', 'insurances', 'latestRegistration', 'latestInsurance', 'maintenances.parts', 'fuelRecords', 'documents', 'statusHistories.user']);
         $completeness = auth()->user()->hasAnyRole(['admin', 'staff1']) ? VehicleRegistrationCompleteness::assess($vehicle) : null;
         $this->vehicleQrService->ensureFor($vehicle);
 
@@ -457,7 +459,7 @@ class VehicleController extends Controller
             'chassis_number' => ['required', 'string', 'max:255', Rule::unique('vehicles', 'chassis_number')->ignore($vehicle->vehicle_id, 'vehicle_id')],
             'department' => ['nullable', 'string', 'max:255'],
             'color' => ['required', 'string', 'max:255'],
-            'status' => ['required', 'in:serviceable,unserviceable'],
+            'status' => ['required', Rule::in([$vehicle->status])],
             'remarks' => ['nullable', 'string', 'max:255'],
             'vehicle_image' => ['nullable', 'image', 'max:2048'],
             'or_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
@@ -525,23 +527,12 @@ class VehicleController extends Controller
             $updatePayload['image_path'] = $request->file('vehicle_image')->store('vehicles', 'public');
         }
 
-        $oldStatus = $vehicle->status;
         $oldAssignedTo = $vehicle->assigned_to;
 
         $vehicle->update($updatePayload);
 
         \App\Services\VehicleAssignmentService::syncAssignmentsForVehicle($vehicle, $oldAssignedTo);
 
-        // If status just changed TO unserviceable, notify ASSIGNED fuel staff
-        if ($oldStatus !== 'unserviceable' && $vehicle->status === 'unserviceable') {
-            $this->notifyAndRemoveFuelStaff($vehicle);
-        }
-        
-        // If status changed FROM unserviceable TO serviceable, restore ASSIGNED fuel staff
-        if ($oldStatus === 'unserviceable' && $vehicle->status === 'serviceable') {
-            $this->notifyAndRestoreFuelStaff($vehicle);
-        }
-        
         // Handle combined registration documents (saves as both OR and CR)
         if ($request->hasFile('or_document')) {
             $orPath = $request->file('or_document')->store('documents', 'local');
@@ -601,25 +592,9 @@ class VehicleController extends Controller
         return back()->with('success', 'Vehicle updated successfully.');
     }
 
-    public function markUnserviceable(Vehicle $vehicle)
+    public function markUnserviceable(Request $request, Vehicle $vehicle)
     {
-        if ($vehicle->status === 'unserviceable') {
-            return back()->with('success', "{$vehicle->plate_number} is already marked unserviceable.");
-        }
-
-        $vehicle->update(['status' => 'unserviceable']);
-
-        // Notify only ASSIGNED fuel staff users and remove their assignment
-        $this->notifyAndRemoveFuelStaff($vehicle);
-        $this->notifyDepartmentHeadUnserviceable($vehicle);
-
-        ActivityLog::create([
-            'user_id' => auth()->id(),
-            'action'  => 'vehicle_status_change',
-            'description' => "Vehicle {$vehicle->plate_number} marked unserviceable.",
-        ]);
-
-        return back()->with('success', "{$vehicle->plate_number} marked as unserviceable.");
+        return $this->changeServiceStatus($request, $vehicle, 'unserviceable');
     }
 
     /**
@@ -756,24 +731,68 @@ class VehicleController extends Controller
         }
     }
 
-    public function markServiceable(Vehicle $vehicle)
+    public function markServiceable(Request $request, Vehicle $vehicle)
     {
-        if ($vehicle->status === 'serviceable') {
-            return back()->with('success', "{$vehicle->plate_number} is already marked serviceable.");
+        return $this->changeServiceStatus($request, $vehicle, 'serviceable');
+    }
+
+    private function changeServiceStatus(Request $request, Vehicle $vehicle, string $newStatus)
+    {
+        $reasons = $newStatus === 'unserviceable'
+            ? ['Cannot be repaired', 'To be disposed', 'Accident', 'Others']
+            : ['Repaired', 'Passed inspection', 'Back in use', 'Others'];
+
+        $validated = $request->validate([
+            'reason' => ['required', Rule::in($reasons)],
+            'details' => [Rule::requiredIf($request->input('reason') === 'Others'), 'nullable', 'string', 'max:1000'],
+        ], ['reason.required' => 'Select a reason to continue.']);
+
+        $changed = DB::transaction(function () use ($vehicle, $newStatus, $validated, $request) {
+            $lockedVehicle = Vehicle::whereKey($vehicle->vehicle_id)->lockForUpdate()->firstOrFail();
+            if ($lockedVehicle->status === $newStatus) return false;
+
+            $oldStatus = $lockedVehicle->status;
+            $lockedVehicle->update(['status' => $newStatus]);
+            $lockedVehicle->statusHistories()->create([
+                'old_status' => $oldStatus,
+                'new_status' => $newStatus,
+                'reason' => $validated['reason'],
+                'details' => $validated['reason'] === 'Others' ? trim($validated['details']) : null,
+                'user_id' => $request->user()->user_id,
+            ]);
+
+            if ($newStatus === 'unserviceable') {
+                $this->notifyAndRemoveFuelStaff($lockedVehicle);
+                $this->notifyDepartmentHeadUnserviceable($lockedVehicle);
+            } else {
+                $this->notifyAndRestoreFuelStaff($lockedVehicle);
+                $this->notifyDepartmentHeadServiceable($lockedVehicle);
+            }
+
+            ActivityLog::create([
+                'user_id' => $request->user()->user_id,
+                'action' => 'vehicle_status_change',
+                'description' => "Vehicle {$lockedVehicle->vehicle_display_identifier} changed from {$oldStatus} to {$newStatus}: {$validated['reason']}.",
+            ]);
+
+            return true;
+        });
+
+        if (! $changed) {
+            $message = 'This vehicle is already '. $newStatus . '.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 409)
+                : back()->withErrors(['status' => $message]);
         }
 
-        $vehicle->update(['status' => 'serviceable']);
+        $identifier = $vehicle->vehicle_display_identifier;
+        $message = $newStatus === 'unserviceable'
+            ? "{$identifier} moved to Unserviceable."
+            : "{$identifier} moved back to Active Fleet.";
 
-        $this->notifyAndRestoreFuelStaff($vehicle);
-        $this->notifyDepartmentHeadServiceable($vehicle);
-
-        ActivityLog::create([
-            'user_id'     => auth()->id(),
-            'action'      => 'vehicle_status_change',
-            'description' => "Vehicle {$vehicle->plate_number} marked serviceable.",
-        ]);
-
-        return back()->with('success', "{$vehicle->plate_number} marked as serviceable.");
+        return $request->expectsJson()
+            ? response()->json(['message' => $message])
+            : redirect()->route($newStatus === 'unserviceable' ? 'vehicles.index' : 'vehicles.archived')->with('success', $message);
     }
 
     public function destroy(Vehicle $vehicle)
@@ -786,6 +805,7 @@ class VehicleController extends Controller
             'fuelRecords',
             'fuelDocuments',
             'defectReports',
+            'statusHistories',
         ]);
 
         $hasOperationalHistory = collect([
@@ -796,12 +816,13 @@ class VehicleController extends Controller
             'fuel_records_count',
             'fuel_documents_count',
             'defect_reports_count',
+            'status_histories_count',
         ])->contains(fn (string $attribute): bool => (int) $vehicle->getAttribute($attribute) > 0);
 
         if ($hasOperationalHistory) {
             return back()->with(
                 'error',
-                'This vehicle cannot be deleted because it has transaction or maintenance history. Mark it unserviceable instead.'
+                'This vehicle cannot be deleted because it has transaction, maintenance, or status history. Mark it unserviceable instead.'
             );
         }
 

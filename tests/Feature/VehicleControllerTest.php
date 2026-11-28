@@ -446,7 +446,7 @@ class VehicleControllerTest extends TestCase
 
         $this->actingAs($this->adminUser)
             ->delete(route('vehicles.destroy', $this->serviceableVehicle))
-            ->assertSessionHas('error', 'This vehicle cannot be deleted because it has transaction or maintenance history. Mark it unserviceable instead.');
+            ->assertSessionHas('error', 'This vehicle cannot be deleted because it has transaction, maintenance, or status history. Mark it unserviceable instead.');
 
         $this->assertDatabaseHas('vehicles', [
             'vehicle_id' => $this->serviceableVehicle->vehicle_id,

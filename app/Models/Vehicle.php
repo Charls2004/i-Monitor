@@ -64,6 +64,16 @@ class Vehicle extends Model
         return $this->hasMany(Registration::class, 'vehicle_id');
     }
 
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(VehicleStatusHistory::class, 'vehicle_id', 'vehicle_id');
+    }
+
+    public function latestStatusHistory(): HasOne
+    {
+        return $this->hasOne(VehicleStatusHistory::class, 'vehicle_id', 'vehicle_id')->latestOfMany('id');
+    }
+
     public function latestRegistration(): HasOne
     {
         return $this->hasOne(Registration::class, 'vehicle_id')->latestOfMany('registration_id');

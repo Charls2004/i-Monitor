@@ -677,19 +677,9 @@
                 <div class="vehicle-mobile-list__row {{ $mobileNoInsurance ? 'vehicle-directory-row--no-insurance' : (! $mobileCompleteness['is_complete'] ? 'vehicle-directory-row--incomplete' : '') }}">
                     <span class="vehicle-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}</span>
                     <div class="vehicle-mobile-actions" aria-label="Actions for {{ $vehicle->vehicle_display_identifier }}">
-                        <button type="button"
-                            class="maint-icon-btn maint-icon-btn--unserviceable"
-                            title="Mark unserviceable"
-                            aria-label="Mark {{ $vehicle->vehicle_display_identifier }} unserviceable"
-                            onclick="openStatusModal(
-                                '{{ route('vehicles.mark-unserviceable', $vehicle) }}',
-                                @js($vehicle->vehicle_display_identifier),
-                                'unserviceable'
-                            )">
-                            @include('partials.action-icons', ['name' => 'unserviceable'])
-                        </button>
                         <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'view'])</a>
                         <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                        @include('vehicles._status_action', ['newStatus' => 'unserviceable'])
                     </div>
                 </div>
             @empty
@@ -743,19 +733,9 @@
                                 </span>
                             </div>
                             <div class="vehicle-mobile-actions" aria-label="Actions for {{ $vehicle->vehicle_display_identifier }}">
-                                <button type="button"
-                                    class="maint-icon-btn maint-icon-btn--unserviceable"
-                                    title="Mark unserviceable"
-                                    aria-label="Mark {{ $vehicle->vehicle_display_identifier }} unserviceable"
-                                    onclick="openStatusModal(
-                                        '{{ route('vehicles.mark-unserviceable', $vehicle) }}',
-                                        @js($vehicle->vehicle_display_identifier),
-                                        'unserviceable'
-                                    )">
-                                    @include('partials.action-icons', ['name' => 'unserviceable'])
-                                </button>
                                 <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'view'])</a>
                                 <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                @include('vehicles._status_action', ['newStatus' => 'unserviceable'])
                             </div>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">{{ $vehicle->classification_model }}</td>
@@ -824,19 +804,9 @@
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium vehicle-actions-cell">
                             <div class="maint-row-actions">
-                                <button type="button"
-                                    class="maint-icon-btn maint-icon-btn--unserviceable"
-                                    title="Mark unserviceable"
-                                    aria-label="Mark {{ $vehicle->vehicle_display_identifier }} unserviceable"
-                                    onclick="openStatusModal(
-                                        '{{ route('vehicles.mark-unserviceable', $vehicle) }}',
-                                        @js($vehicle->vehicle_display_identifier),
-                                        'unserviceable'
-                                    )">
-                                    @include('partials.action-icons', ['name' => 'unserviceable'])
-                                </button>
                                 <a href="{{ route('vehicle.profile', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View profile" aria-label="Profile {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'view'])</a>
                                 <a href="{{ route('vehicles.edit', $vehicle) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit vehicle" aria-label="Edit {{ $vehicle->vehicle_display_identifier }}">@include('partials.action-icons', ['name' => 'edit'])</a>
+                                @include('vehicles._status_action', ['newStatus' => 'unserviceable'])
                             </div>
                         </td>
                     </tr>
@@ -1132,8 +1102,7 @@
     </div>
 </div>
 
-{{-- Vehicle Status Confirmation Modal --}}
-<form id="statusForm" method="POST" class="hidden">@csrf</form>
+@include('vehicles._status_modal')
 @include('vehicles._qr_preview')
 @endsection
 
@@ -2058,26 +2027,7 @@
         @endif
     })();
 
-    // Vehicle status confirmation modal
-    async function openStatusModal(actionUrl, plate, newStatus) {
-        const isUnserviceable = newStatus === 'unserviceable';
-        const confirmed = await AppDialog.confirm({
-            title: isUnserviceable ? 'Mark as Unserviceable?' : 'Mark as Serviceable?',
-            message: isUnserviceable
-                ? 'This will flag the vehicle as out of service.'
-                : 'This will mark the vehicle as ready for use.',
-            record: plate,
-            confirmText: 'Confirm',
-            cancelText: 'Cancel',
-            variant: isUnserviceable ? 'danger' : 'info',
-        });
-
-        if (!confirmed) return;
-
-        const form = document.getElementById('statusForm');
-        form.action = actionUrl;
-        form.submit();
-    }
 </script>
+<script src="{{ asset('js/vehicle-status.js') }}?v={{ filemtime(public_path('js/vehicle-status.js')) }}"></script>
 @include('vehicles._managed_option_script')
 @endsection
