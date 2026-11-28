@@ -72,7 +72,7 @@ class FuelWorkflowNotificationService
     {
         if (! $departmentId) return collect();
         return User::query()->where('department_id', $departmentId)->where('is_active', true)
-            ->where(fn ($query) => $query->where('role', 'department_head')->orWhere('secondary_role', 'department_head'))->get();
+            ->where('role', 'department_head')->get();
     }
 
     private function externalDepartmentHeads(FuelWithdrawalSlip $slip): Collection

@@ -11,6 +11,12 @@
         </ul>
     </div>
 @endif
+@if($existingDriver ?? null)
+    <div class="mb-4 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+        <p><strong>Existing driver:</strong> {{ $existingDriver->name }} uses {{ $existingDriver->email }}.</p>
+        <a href="{{ route('department-head.drivers.edit', $existingDriver) }}" class="font-semibold underline">Edit this account</a>
+    </div>
+@endif
 <div class="im-page-header mb-6">
     <div class="im-page-header__intro">
         <h2 class="text-2xl font-bold text-gray-900">My Department Drivers</h2>

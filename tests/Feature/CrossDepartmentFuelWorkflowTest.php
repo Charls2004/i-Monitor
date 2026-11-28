@@ -43,22 +43,14 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         $this->actingAs($otherHead)->get(route('fuel.withdrawal-slip.mayor-request', $slip))->assertForbidden();
     }
 
-    public function test_dual_role_driver_can_create_only_while_acting_as_department_head(): void
+    public function test_driver_cannot_create_a_department_head_ticket_by_changing_session_role(): void
     {
-        $driver = $this->user('driver', 'GSO', ['secondary_role' => 'department_head']);
-        $this->actingAs($driver);
-        session(['active_role' => 'department_head']);
+        $driver = $this->user('driver', 'GSO');
+        $this->actingAs($driver)->withSession(['active_role' => 'department_head'])
+            ->post(route('fuel.withdrawal-slip.store'), $this->slipPayload($driver))
+            ->assertForbidden();
 
-        $this->post(route('fuel.withdrawal-slip.store'), $this->slipPayload($driver))
-            ->assertRedirect();
-
-        $slip = FuelWithdrawalSlip::firstOrFail();
-        $this->assertSame('pending_staff', $slip->status);
-        $this->assertFalse($slip->admin_fallback);
-        $this->assertSame('department_head', $slip->created_by_role);
-
-        session(['active_role' => 'driver']);
-        $this->post(route('fuel.withdrawal-slip.store'), $this->slipPayload($driver))->assertForbidden();
+        $this->assertDatabaseCount('fuel_withdrawal_slips', 0);
     }
 
     public function test_department_head_creator_has_correct_recipients_without_duplicates(): void

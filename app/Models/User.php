@@ -73,7 +73,6 @@ class User extends Authenticatable
         'role',
         'department',
         'department_id',
-        'secondary_role',
         'must_change_password',
         'is_active',
         'temporary_password_expires_at',
@@ -176,65 +175,15 @@ class User extends Authenticatable
         return $this->hasMany(UserAgreement::class, 'user_id', 'user_id');
     }
 
-    // ── Active-role helpers ───────────────────────────────────────────────────
-
-    /**
-     * Return the currently active role for this account.
-     *
-     * For single-role accounts the session key is never set, so this falls
-     * back to the stored role column — identical behaviour to before.
-     * For dual-role accounts the session stores whichever role is active.
-     */
+    /** Return the account's assigned role. */
     public function currentRole(): string
     {
-        $sessionRole = session('active_role');
-
-        // Only honour the session value if it is actually one of this user's
-        // roles, to guard against stale sessions after a data change.
-        if ($sessionRole && in_array($sessionRole, $this->availableRoles(), true)) {
-            return $sessionRole;
-        }
-
         return $this->role ?? 'staff1';
     }
 
     /**
-     * Return every role this account holds.
-     *
-     * Single-role accounts return a one-item array.
-     * Dual-role accounts return both: ['admin', 'department_head'] or the reverse.
-     */
-    public function availableRoles(): array
-    {
-        $roles = [$this->role];
-
-        if ($this->secondary_role) {
-            $roles[] = $this->secondary_role;
-        }
-
-        return $roles;
-    }
-
-    /**
-     * Return true only when the account holds BOTH the admin and
-     * department_head roles, making the role switch available.
-     */
-    public function canSwitchRole(): bool
-    {
-        return $this->secondary_role !== null
-            && (
-                ($this->role === 'admin'            && $this->secondary_role === 'department_head')
-                || ($this->role === 'department_head' && $this->secondary_role === 'admin')
-            );
-    }
-
-    // ── Permission checks (route through currentRole) ─────────────────────────
-
-    /**
      * Check if the user has one of the given roles.
      *
-     * Uses the session-based active role so that dual-role accounts are
-     * constrained to whichever role they are currently acting as.
      *
      * @param array<int, string> $roles
      */
@@ -246,7 +195,6 @@ class User extends Authenticatable
     /**
      * Check if the user has the given role.
      *
-     * Uses the session-based active role (see hasAnyRole).
      */
     public function hasRole(string $role): bool
     {

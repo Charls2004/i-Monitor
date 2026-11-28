@@ -44,27 +44,19 @@ class DepartmentUserUpdateTest extends TestCase
         $this->assertFalse($departmentHead->is_active);
     }
 
-    public function test_unlinking_dual_role_clears_department_and_department_id(): void
+    public function test_administrator_cannot_be_deleted_from_department_head_management(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $department = Department::firstOrCreate(['name' => 'GSO'], ['is_active' => true]);
-        $dualRole = User::factory()->create([
+        $anotherAdmin = User::factory()->create([
             'role' => 'admin',
-            'secondary_role' => 'department_head',
-            'department' => $department->name,
-            'department_id' => $department->department_id,
             'is_active' => true,
         ]);
 
         $this->actingAs($admin)
-            ->delete(route('department-users.destroy', $dualRole))
-            ->assertRedirect()
-            ->assertSessionHas('success');
+            ->delete(route('department-users.destroy', $anotherAdmin))
+            ->assertForbidden();
 
-        $dualRole->refresh();
-        $this->assertNull($dualRole->secondary_role);
-        $this->assertNull($dualRole->department);
-        $this->assertNull($dualRole->department_id);
+        $this->assertNotNull($anotherAdmin->fresh());
     }
 
     public function test_user_management_displays_registration_and_maintenance_role_labels(): void

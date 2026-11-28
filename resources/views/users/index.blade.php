@@ -11,6 +11,7 @@
         </ul>
     </div>
 @endif
+@include('users._existing_account', ['existingAccount' => $existingAccount ?? null])
 <div class="im-page-header mb-6">
     <div class="im-page-header__intro">
         <h2 class="text-2xl font-bold text-gray-900">User Management</h2>
@@ -108,9 +109,6 @@
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     @if($u->role === 'admin')
                                         <span class="maint-badge maint-badge--info">Admin</span>
-                                        @if($u->canSwitchRole())
-                                            <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold bg-blue-100 text-blue-800 border border-blue-300 ml-1">DUAL ROLE</span>
-                                        @endif
                                     @elseif($u->role === 'staff1')
                                         <span class="maint-badge maint-badge--paid">Registration</span>
                                     @elseif($u->role === 'staff2')

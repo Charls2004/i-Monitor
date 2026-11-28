@@ -93,9 +93,8 @@ class DefectConfirmationTest extends TestCase
             'department' => 'Engineering',
             'is_active' => true,
         ]);
-        $dualRoleHead = User::factory()->create([
-            'role' => 'admin',
-            'secondary_role' => 'department_head',
+        $secondHead = User::factory()->create([
+            'role' => 'department_head',
             'department' => 'Engineering',
             'is_active' => true,
         ]);
@@ -118,10 +117,10 @@ class DefectConfirmationTest extends TestCase
             ->assertSee('Report Defect')
             ->assertSee('Department Head')
             ->assertSee($head->name)
-            ->assertSee($dualRoleHead->name);
+            ->assertSee($secondHead->name);
 
         $response = $this->actingAs($staff)->post(route('defects.admin-store'), [
-            'department_head_id' => $dualRoleHead->user_id,
+            'department_head_id' => $secondHead->user_id,
             'driver_id' => $driver->user_id,
             'vehicle_id' => $vehicle->vehicle_id,
             'defect_date' => '2026-10-20',
@@ -142,7 +141,7 @@ class DefectConfirmationTest extends TestCase
             'created_by' => $staff->user_id,
             'created_by_role' => $role,
             'vehicle_id' => $vehicle->vehicle_id,
-            'approved_by' => $dualRoleHead->user_id,
+            'approved_by' => $secondHead->user_id,
             'status' => 'maintenance_created',
             'is_on_behalf' => true,
         ]);
@@ -165,7 +164,7 @@ class DefectConfirmationTest extends TestCase
         ]);
         $this->assertDatabaseCount('maintenances', 1);
         $this->assertEqualsCanonicalizing(
-            [$dualRoleHead->user_id, $driver->user_id],
+            [$secondHead->user_id, $driver->user_id],
             Notification::where('defect_report_id', $createdReport->defect_report_id)
                 ->where('title', 'Defect Request Created on Your Behalf')
                 ->where('message', 'like', '%added to Maintenance as Unpaid%')

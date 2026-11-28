@@ -11,9 +11,7 @@ class FuelDepartmentRouter
     public function eligibleHeads(int $departmentId, ?int $creatorId = null, ?int $driverId = null): Collection
     {
         return User::query()->where('department_id', $departmentId)->where('is_active', true)
-            ->where(function ($query): void {
-                $query->where('role', 'department_head')->orWhere('secondary_role', 'department_head');
-            })->whereNotIn('user_id', array_values(array_filter([$creatorId, $driverId])))
+            ->where('role', 'department_head')->whereNotIn('user_id', array_values(array_filter([$creatorId, $driverId])))
             ->orderBy('name')->get();
     }
 

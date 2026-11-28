@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Rules\UniqueUserEmail;
 use App\Services\VehicleAssignmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 
 class UserManagementController extends Controller
 {
@@ -21,6 +21,13 @@ class UserManagementController extends Controller
 
     public function index(Request $request)
     {
+        $existingAccount = null;
+        if ($request->session()->get('errors')?->has('email') && $email = $request->session()->getOldInput('email')) {
+            $existingAccount = User::query()
+                ->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($email), 'UTF-8')])
+                ->first();
+        }
+
         $query = User::whereNotIn('role', ['department_head', 'driver']);
 
         if ($search = $request->input('search')) {
@@ -44,6 +51,7 @@ class UserManagementController extends Controller
             'users' => $query->get(),
             'search' => $search ?? '',
             'sort' => $sort,
+            'existingAccount' => $existingAccount,
         ]);
     }
 
@@ -51,20 +59,17 @@ class UserManagementController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', new UniqueUserEmail],
             'role' => ['required', 'in:'.self::ROLES],
         ]);
 
         $temporaryPassword = temporary_password();
 
-        $isAdmin = $validated['role'] === 'admin';
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($temporaryPassword),
             'role' => $validated['role'],
-            'secondary_role' => $isAdmin ? 'department_head' : null,
-            'department' => $isAdmin ? 'GSO' : null,
             'must_change_password' => true,
             'temporary_password_expires_at' => now()->addDay(),
             'is_active' => true,
@@ -103,19 +108,21 @@ class UserManagementController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->user_id, 'user_id')],
+            'email' => ['required', 'email', 'max:255', new UniqueUserEmail($user->user_id)],
             'role' => ['required', 'in:'.self::ROLES],
             'password' => ['nullable', 'string', 'min:8'],
         ]);
 
+        abort_if(
+            $request->user()->is($user) && $validated['role'] !== $user->role,
+            403,
+            'You cannot change your own role.'
+        );
+
         $user->name = $validated['name'];
         $user->email = $validated['email'];
         $user->role = $validated['role'];
-        if ($validated['role'] === 'admin') {
-            $user->secondary_role = 'department_head';
-            $user->department = 'GSO';
-        } elseif ($user->role !== 'admin') {
-            $user->secondary_role = null;
+        if ($user->role !== 'admin') {
             $user->department = null;
             $user->department_id = null;
         }

@@ -114,11 +114,10 @@ class SidebarCountsTest extends TestCase
         $this->assertSame(['maintenance' => 0, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 0], $service->forUser($driver));
     }
 
-    public function test_dual_account_counts_follow_the_active_role(): void
+    public function test_legacy_session_role_does_not_change_administrator_counts(): void
     {
-        $dual = User::factory()->create([
+        $admin = User::factory()->create([
             'role' => 'admin',
-            'secondary_role' => 'department_head',
             'department' => 'Engineering',
         ]);
         $driver = User::factory()->create(['role' => 'driver', 'department' => 'Engineering']);
@@ -129,18 +128,12 @@ class SidebarCountsTest extends TestCase
         $this->defect('awaiting_signature', $driver, 'Engineering');
         $this->slip('pending_dept_head', $driver, $driver);
         $this->slip('pending_dept_head', $otherDriver, $otherDriver);
-        $this->slip('pending_staff', $driver, $dual);
+        $this->slip('pending_staff', $driver, $admin);
 
-        $this->actingAs($dual)->withSession(['active_role' => 'admin']);
+        $this->actingAs($admin)->withSession(['active_role' => 'department_head']);
         $this->assertSame(
-            ['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 3],
-            app(SidebarCounts::class)->forUser($dual),
-        );
-
-        $this->withSession(['active_role' => 'department_head']);
-        $this->assertSame(
-            ['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 1],
-            app(SidebarCounts::class)->forUser($dual),
+            ['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 3, 'upcoming_trip_tickets' => 0],
+            app(SidebarCounts::class)->forUser($admin),
         );
     }
 

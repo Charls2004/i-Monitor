@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Rules\UniqueUserEmail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 
 class DepartmentHeadDriverController extends Controller
 {
@@ -28,6 +28,14 @@ class DepartmentHeadDriverController extends Controller
     public function index(Request $request)
     {
         $head = auth()->user();
+        $existingDriver = null;
+        if ($request->session()->get('errors')?->has('email') && $email = $request->session()->getOldInput('email')) {
+            $existingDriver = User::query()
+                ->where('role', 'driver')
+                ->where('department_id', $head->department_id)
+                ->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($email), 'UTF-8')])
+                ->first();
+        }
 
         $query = User::where('role', 'driver')
             ->where('department', $head->department);
@@ -52,6 +60,7 @@ class DepartmentHeadDriverController extends Controller
             'search'     => $search ?? '',
             'sort'       => $sort,
             'department' => $head->department,
+            'existingDriver' => $existingDriver,
         ]);
     }
 
@@ -61,7 +70,7 @@ class DepartmentHeadDriverController extends Controller
 
         $validated = $request->validate([
             'name'  => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', new UniqueUserEmail],
         ]);
 
         $temporaryPassword = temporary_password();
@@ -105,7 +114,7 @@ class DepartmentHeadDriverController extends Controller
 
         $validated = $request->validate([
             'name'      => ['required', 'string', 'max:255'],
-            'email'     => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($driver->user_id, 'user_id')],
+            'email'     => ['required', 'email', 'max:255', new UniqueUserEmail($driver->user_id)],
             'password'  => ['nullable', 'string', 'min:8'],
             'is_active' => ['sometimes', 'in:0,1'],
         ]);

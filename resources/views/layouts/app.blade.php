@@ -929,6 +929,10 @@ document.addEventListener('keydown', function(e) {
         <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
         Department Heads
     </a>
+    <a href="{{ route('access-review.index') }}" class="{{ $navLink(request()->routeIs('access-review.*')) }}">
+        <svg class="{{ $navIcon }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-6m4 6V7m4 10v-4M4 20h16M5 4h14v16H5z"/></svg>
+        Access Review
+    </a>
     @endif
 
     {{-- ── Vehicle Registry ─────────────────────── --}}
@@ -1037,9 +1041,6 @@ document.addEventListener('keydown', function(e) {
                             @elseif($__ar === "driver") Driver
                             @elseif($__ar === "department_head") {{ $__departmentName !== '' ? $__departmentName.' - ' : '' }}Department Head
                             @endif
-                            @if($__au->canSwitchRole())
-                            <span class="ml-1 inline-flex items-center rounded px-1 py-0.5 text-[10px] font-semibold bg-blue-900/60 text-blue-300 ring-1 ring-blue-700/50">DUAL</span>
-                            @endif
                         </p>
                     </div>
                     <svg id="sidebarChevron" class="h-4 w-4 flex-shrink-0 text-slate-500 group-hover:text-slate-300 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -1048,25 +1049,6 @@ document.addEventListener('keydown', function(e) {
                 </button>
 
                 <div id="sidebarUserDropdown" class="hidden absolute left-0 right-0 rounded-lg bg-slate-800 border border-slate-700 shadow-2xl overflow-hidden" style="bottom: calc(100% + 8px); left: 0; right: 0; z-index: 50;">
-                    @if($__au->canSwitchRole())
-                    <div class="px-4 pt-2.5 pb-1">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Switch Role</p>
-                    </div>
-                    @foreach($__au->availableRoles() as $__sr)
-                        @if($__sr !== $__ar)
-                        <form method="POST" action="{{ route('switch-role') }}">
-                            @csrf
-                            <input type="hidden" name="role" value="{{ $__sr }}">
-                            <button type="submit" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-blue-300 hover:bg-blue-600/20 hover:text-white transition-colors cursor-pointer text-left">
-                                <svg class="h-4 w-4 text-blue-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-                                <span>Switch to {{ $__sr === "admin" ? "Administrator" : "Department Head" }}</span>
-                            </button>
-                        </form>
-                        @endif
-                    @endforeach
-                    <div class="border-t border-slate-700/80 my-1"></div>
-                    @endif
-
                     <a href="{{ route('settings.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-700 hover:text-white transition-colors">
                         <svg class="h-4 w-4 text-slate-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                         <span>Account Settings</span>

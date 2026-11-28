@@ -55,10 +55,7 @@ class DefectWorkflowNotificationService
             $recipientIds = $recipientIds->merge(
                 User::query()
                     ->where('department', $department)
-                    ->where(function ($query): void {
-                        $query->where('role', 'department_head')
-                            ->orWhere('secondary_role', 'department_head');
-                    })
+                    ->where('role', 'department_head')
                     ->pluck('user_id')
             );
         }

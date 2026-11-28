@@ -18,7 +18,6 @@ User account data collected during registration/setup and administration.
 | role                          | VARCHAR(255) | Admin Assignment  | Default: 'staff1' (admin, staff1, staff2, fuel_staff, driver, department_head) |
 | department                    | VARCHAR(255) | Admin Assignment  | Department assignment for department heads & drivers  |
 | department_id                 | INT          | System Link       | Normalized department reference (Nullable)            |
-| secondary_role                | VARCHAR(255) | Admin Assignment  | Dual role support (e.g. 'department_head' for admin)  |
 | must_change_password          | BOOLEAN      | Admin Assignment  | Force password change flag                            |
 | previous_password             | VARCHAR(255) | System            | Stores old password on reset                          |
 | temporary_password_expires_at | TIMESTAMP    | System            | Temp password expiration time                         |
@@ -30,7 +29,6 @@ User account data collected during registration/setup and administration.
 **Data Input Methods:**
 
 - Admin creates user accounts (Staff & Admin, Department Heads)
-- Admin links dual roles (Administrator holding Department Head role)
 - Email verification link clicked
 - User updates profile name, email, or password in Settings
 
@@ -780,7 +778,7 @@ erDiagram
 ┌──────────────┐  ┌──────────────┐  ┌───────────────────────┐
 │    USERS     │  │   VEHICLES   │  │  REGISTRATIONS /      │
 │ Registration │  │ Vehicle Form │  │  INSURANCES RENEWALS  │
-│ Dual Roles   │  │ Specifications│ │  (OR / CR / Policy)   │
+│ Single Role  │  │ Specifications│ │  (OR / CR / Policy)   │
 └──────────────┘  └──────────────┘  └───────────────────────┘
         │                  │
         ▼                  ▼

@@ -24,6 +24,7 @@ use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\VehicleDocumentController;
 use App\Http\Controllers\WithdrawalSlipController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\AccessReviewController;
 use App\Http\Controllers\UserAgreementController;
 
 // Sensitive files were historically stored on the public disk. Keep the
@@ -59,7 +60,6 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/settings', [ProfileSettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [ProfileSettingsController::class, 'update'])->name('settings.update');
-    Route::post('/switch-role', [ProfileSettingsController::class, 'switchRole'])->name('switch-role');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/version', [DashboardController::class, 'version'])->middleware('throttle:60,1')->name('dashboard.version');
@@ -70,6 +70,7 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin')->group(function (): void {
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
         Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
+        Route::get('/access-review', [AccessReviewController::class, 'index'])->name('access-review.index');
         Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
         Route::get('/users/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');
         Route::put('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');

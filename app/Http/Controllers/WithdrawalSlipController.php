@@ -230,10 +230,7 @@ class WithdrawalSlipController extends FuelController
 
         $selectableDepartmentHeads = User::query()
             ->where('is_active', true)
-            ->where(function ($query): void {
-                $query->where('role', 'department_head')
-                    ->orWhere('secondary_role', 'department_head');
-            })
+            ->where('role', 'department_head')
             ->when(
                 $user->hasAnyRole(['driver', 'department_head']),
                 fn ($query) => $query->where('department', $user->department),
@@ -427,8 +424,7 @@ class WithdrawalSlipController extends FuelController
                 'This withdrawal slip is not awaiting department head approval.'
             );
 
-            // Phase 4: Self-approval prevention. A dual-role user acting as
-            // Department Head must not approve a slip they filed themselves.
+            // A department head cannot approve a slip they filed themselves.
             if ((int) $withdrawalSlip->user_id === (int) $user->user_id
                 || (int) $withdrawalSlip->created_by === (int) $user->user_id) {
                 abort(403, 'You cannot approve a withdrawal slip that you created yourself.');
@@ -1048,10 +1044,7 @@ class WithdrawalSlipController extends FuelController
 
         $headQuery = User::query()
             ->where('department', $department)
-            ->where(function ($query): void {
-                $query->where('role', 'department_head')
-                    ->orWhere('secondary_role', 'department_head');
-            });
+            ->where('role', 'department_head');
 
         if ($mayChoose && $submittedHeadId) {
             $submitted = (clone $headQuery)
@@ -1227,13 +1220,7 @@ class WithdrawalSlipController extends FuelController
         return User::query()
             ->where('department_id', $slip->requesting_department_id)
             ->where('is_active', true)
-            ->where(function ($query): void {
-                $query->where('role', 'department_head')
-                    ->orWhere(function ($dualRoleQuery): void {
-                        $dualRoleQuery->where('role', 'admin')
-                            ->where('secondary_role', 'department_head');
-                    });
-            })
+            ->where('role', 'department_head')
             ->orderBy('user_id')
             ->value('name');
     }
