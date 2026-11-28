@@ -73,4 +73,26 @@ class DepartmentUserUpdateTest extends TestCase
             ->assertDontSee('Staff 1')
             ->assertDontSee('Staff 2');
     }
+
+    public function test_role_badges_are_blue_and_department_head_role_is_combined_with_department(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        User::factory()->create(['role' => 'staff1', 'is_active' => true]);
+        User::factory()->create(['role' => 'staff2', 'is_active' => true]);
+        User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
+        User::factory()->create(['role' => 'department_head', 'department' => 'HR', 'is_active' => true]);
+
+        $this->actingAs($admin)->get(route('users.index'))
+            ->assertOk()
+            ->assertSee('maint-badge maint-badge--info">Admin', false)
+            ->assertSee('maint-badge maint-badge--info">Registration', false)
+            ->assertSee('maint-badge maint-badge--info">Maintenance', false)
+            ->assertSee('maint-badge maint-badge--info">Fuel Staff', false);
+
+        $this->get(route('department-users.index'))
+            ->assertOk()
+            ->assertSee('Role / Department')
+            ->assertSee('maint-badge maint-badge--info">HR Department', false)
+            ->assertSee('colspan="5"', false);
+    }
 }

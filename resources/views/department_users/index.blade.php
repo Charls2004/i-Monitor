@@ -105,8 +105,7 @@
                     <thead>
                         <tr>
                             <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Name</th>
-                            <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Role</th>
-                            <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Department</th>
+                            <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Role / Department</th>
                             <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Assigned Vehicles</th>
                             <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Status</th>
                             <th scope="col" class="px-3 py-3 text-right text-xs font-medium uppercase tracking-wider">Action</th>
@@ -131,13 +130,8 @@
                                     </div>
                                 </td>
                                 <td class="px-3 py-3 whitespace-nowrap">
-                                    @if($u->role === 'department_head')
-                                        <span class="maint-badge maint-badge--paid">DEPT HEAD</span>
-                                    @elseif($u->role === 'driver')
-                                        <span class="maint-badge maint-badge--info">Driver</span>
-                                    @endif
+                                    <span class="maint-badge maint-badge--info">{{ $u->department ? strtoupper($u->department).' Department' : 'Department Head' }}</span>
                                 </td>
-                                <td class="px-3 py-3 whitespace-nowrap text-sm font-semibold text-gray-800">{{ $u->department ?: '—' }}</td>
                                 <td class="px-3 py-3 whitespace-nowrap">
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/60 shadow-sm">
                                         <svg class="h-3.5 w-3.5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -193,7 +187,7 @@
 
                             {{-- EXPANDABLE VEHICLE DROPDOWN TABLE ROW --}}
                             <tr id="dept-row-{{ $u->user_id }}" class="hidden bg-slate-50/70 border-t border-b border-slate-200/80 transition-all">
-                                <td colspan="6" class="p-4 sm:p-6">
+                                <td colspan="5" class="p-4 sm:p-6">
                                     <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
                                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
                                             <div>

@@ -110,11 +110,11 @@
                                     @if($u->role === 'admin')
                                         <span class="maint-badge maint-badge--info">Admin</span>
                                     @elseif($u->role === 'staff1')
-                                        <span class="maint-badge maint-badge--paid">Registration</span>
+                                        <span class="maint-badge maint-badge--info">Registration</span>
                                     @elseif($u->role === 'staff2')
-                                        <span class="maint-badge maint-badge--success">Maintenance</span>
+                                        <span class="maint-badge maint-badge--info">Maintenance</span>
                                     @elseif($u->role === 'fuel_staff')
-                                        <span class="maint-badge maint-badge--repair">Fuel Staff</span>
+                                        <span class="maint-badge maint-badge--info">Fuel Staff</span>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
