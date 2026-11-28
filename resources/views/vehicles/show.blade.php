@@ -56,6 +56,45 @@
         min-width: 0;
         overflow-wrap: anywhere;
     }
+    .vehicle-profile__identity-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
+        align-items: start;
+        gap: 1rem;
+    }
+    .vehicle-profile__unserviceable-notice {
+        padding: 0.8rem 0.9rem;
+        border: 1px solid #fca5a5;
+        border-left: 4px solid #dc2626;
+        border-radius: 0.6rem;
+        background: #fef2f2;
+        color: #7f1d1d;
+    }
+    .vehicle-profile__unserviceable-title {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin: 0;
+        color: #b91c1c;
+        font-size: 0.82rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .vehicle-profile__unserviceable-title svg {
+        width: 1rem;
+        height: 1rem;
+        flex: none;
+    }
+    .vehicle-profile__unserviceable-reason {
+        margin: 0.45rem 0 0;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+    @media (max-width: 960px) {
+        .vehicle-profile__identity-row { grid-template-columns: 1fr; }
+    }
 </style>
 @endsection
 
@@ -100,11 +139,30 @@
                 @endif
 
                 <div>
-                    <h1 class="vehicle-profile__plate">{{ $vehicle->vehicle_display_identifier }}</h1>
-                    <p class="vehicle-profile__meta">
-                        Type: {{ $vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }} &middot; Model: {{ $vehicle->classification_model }}<br>
-                        Assigned to <strong>{{ $vehicle->assigned_to }}</strong>
-                    </p>
+                    <div class="vehicle-profile__identity-row">
+                        <div>
+                            <h1 class="vehicle-profile__plate">{{ $vehicle->vehicle_display_identifier }}</h1>
+                            <p class="vehicle-profile__meta">
+                                Type: {{ $vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }} &middot; Model: {{ $vehicle->classification_model }}<br>
+                                Assigned to <strong>{{ $vehicle->assigned_to }}</strong>
+                            </p>
+                        </div>
+                        @if($vehicle->status === 'unserviceable')
+                            <div class="vehicle-profile__unserviceable-notice" role="status">
+                                <p class="vehicle-profile__unserviceable-title">
+                                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 4.5h.008v.008H12V16.5z"/></svg>
+                                    Unserviceable
+                                </p>
+                                <p class="vehicle-profile__unserviceable-reason">
+                                    <strong>Reason:</strong>
+                                    {{ $vehicle->latestStatusHistory?->new_status === 'unserviceable' ? $vehicle->latestStatusHistory->reason : 'Not recorded' }}
+                                    @if($vehicle->latestStatusHistory?->new_status === 'unserviceable' && filled($vehicle->latestStatusHistory->details))
+                                        <br><strong>Details:</strong> {{ $vehicle->latestStatusHistory->details }}
+                                    @endif
+                                </p>
+                            </div>
+                        @endif
+                    </div>
                     <div class="vehicle-profile__badges">
                         <span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--success' : 'maint-badge--danger' }}">
                             {{ ucfirst($vehicle->status) }}

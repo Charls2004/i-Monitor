@@ -81,7 +81,12 @@ class VehicleStatusHistoryTest extends TestCase
         $this->assertSame('Accident', $this->vehicle->fresh()->latestStatusHistory->reason);
         $this->assertNotNull($this->vehicle->fresh()->latestStatusHistory->created_at);
         $this->get(route('vehicle.profile', $this->vehicle))
-            ->assertOk()->assertSee('Service Status History')->assertSee('Accident')->assertSee('Admin');
+            ->assertOk()
+            ->assertSee('<div class="vehicle-profile__unserviceable-notice"', false)
+            ->assertSee('Reason:')
+            ->assertSee('Accident')
+            ->assertSee('Service Status History')
+            ->assertSee('Admin');
         $this->get(route('vehicles.archived'))
             ->assertOk()->assertSee('Reason: Accident')->assertDontSee('Reason: Others');
         $this->delete(route('vehicles.destroy', $this->vehicle))->assertRedirect();
@@ -96,5 +101,13 @@ class VehicleStatusHistoryTest extends TestCase
         $this->postJson(route('vehicles.mark-unserviceable', $this->vehicle), ['reason' => 'Accident'])
             ->assertStatus(409);
         $this->assertDatabaseCount('vehicle_status_histories', 1);
+    }
+
+    public function test_serviceable_profile_does_not_show_unserviceable_notice(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('vehicle.profile', $this->vehicle))
+            ->assertOk()
+            ->assertDontSee('<div class="vehicle-profile__unserviceable-notice"', false);
     }
 }

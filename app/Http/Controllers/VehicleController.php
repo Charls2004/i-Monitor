@@ -389,7 +389,7 @@ class VehicleController extends Controller
 
     public function show(Vehicle $vehicle)
     {
-        $vehicle->load(['registrations', 'insurances', 'latestRegistration', 'latestInsurance', 'maintenances.parts', 'fuelRecords', 'documents', 'statusHistories.user']);
+        $vehicle->load(['registrations', 'insurances', 'latestRegistration', 'latestInsurance', 'maintenances.parts', 'fuelRecords', 'documents', 'statusHistories.user', 'latestStatusHistory.user']);
         $completeness = auth()->user()->hasAnyRole(['admin', 'staff1']) ? VehicleRegistrationCompleteness::assess($vehicle) : null;
         $this->vehicleQrService->ensureFor($vehicle);
 
