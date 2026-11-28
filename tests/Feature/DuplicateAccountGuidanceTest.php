@@ -2,46 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\Department;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class AccessReviewTest extends TestCase
+class DuplicateAccountGuidanceTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_admin_sees_accounts_by_role_and_department_and_departments_without_active_head(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin']);
-        Department::create(['name' => 'Finance', 'is_active' => true]);
-        Department::create(['name' => 'Operations', 'is_active' => true]);
-        Department::create(['name' => 'Archived Office', 'is_active' => false]);
-        User::factory()->create(['role' => 'department_head', 'department' => 'Finance', 'is_active' => true]);
-        User::factory()->create(['role' => 'department_head', 'department' => 'Operations', 'is_active' => false]);
-        $driver = User::factory()->create(['role' => 'driver', 'department' => 'Finance']);
-
-        $this->actingAs($admin)->get(route('access-review.index'))
-            ->assertOk()
-            ->assertSee('Administrators')
-            ->assertSee('Department Heads')
-            ->assertSee('Drivers')
-            ->assertSee($driver->email)
-            ->assertSee('Departments without an active Department Head')
-            ->assertSee('Operations')
-            ->assertDontSee('Archived Office');
-
-        $response = $this->get(route('access-review.index'));
-        $this->assertSame(['GSO', 'Operations'], $response->viewData('departmentsWithoutHead')->pluck('name')->all());
-        $this->assertTrue($response->viewData('usersByRoleAndDepartment')['driver']->has('Finance'));
-    }
-
-    public function test_access_review_is_admin_only(): void
-    {
-        $head = User::factory()->create(['role' => 'department_head', 'department' => 'Finance']);
-
-        $this->actingAs($head)->get(route('access-review.index'))->assertForbidden();
-    }
 
     public function test_duplicate_department_head_email_shows_admin_the_existing_account_and_edit_link(): void
     {

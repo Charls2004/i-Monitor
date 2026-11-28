@@ -834,6 +834,13 @@ class VehicleController extends Controller
         ];
     }
 
+    public function departmentOptions(): \Illuminate\Http\JsonResponse
+    {
+        return response()->json([
+            'options' => app(DepartmentOptionDirectory::class)->all(),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     private function normalizeVehicleFormOptionInputs(Request $request): void
     {
         $request->merge([

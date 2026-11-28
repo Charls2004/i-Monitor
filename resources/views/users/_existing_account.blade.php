@@ -21,7 +21,6 @@
             <a href="{{ $editUrl }}" class="font-semibold underline">Edit this account</a>
         @else
             <p>The driver's Department Head manages this account{{ $existingAccount->department ? ' in '.$existingAccount->department : '' }}.</p>
-            <a href="{{ route('access-review.index') }}#user-{{ $existingAccount->user_id }}" class="font-semibold underline">View in Access Review</a>
         @endif
     </div>
 @endif

@@ -24,7 +24,6 @@ use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\VehicleDocumentController;
 use App\Http\Controllers\WithdrawalSlipController;
 use App\Http\Controllers\ActivityLogController;
-use App\Http\Controllers\AccessReviewController;
 use App\Http\Controllers\UserAgreementController;
 
 // Sensitive files were historically stored on the public disk. Keep the
@@ -70,7 +69,6 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin')->group(function (): void {
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
         Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
-        Route::get('/access-review', [AccessReviewController::class, 'index'])->name('access-review.index');
         Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
         Route::get('/users/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');
         Route::put('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
@@ -94,6 +92,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/vehicle/{vehicle}/qr-download', [VehicleController::class, 'downloadQr'])->middleware('throttle:30,1')->name('vehicle.qr.download');
         Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
         Route::post('/vehicles/form-options', [VehicleController::class, 'storeFormOption'])->name('vehicles.form-options.store');
+        Route::get('/vehicles/department-options', [VehicleController::class, 'departmentOptions'])->name('vehicles.department-options.index');
         Route::get('/vehicles/archived', [VehicleController::class, 'archived'])->name('vehicles.archived');
         Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
         Route::post('/vehicles/ocr/extract', [OcrController::class, 'extractRegistration'])->middleware('throttle:10,1')->name('vehicles.ocr.extract');

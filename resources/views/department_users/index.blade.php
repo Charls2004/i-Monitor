@@ -83,7 +83,7 @@
                     'required' => true,
                     'category' => 'department_name',
                     'options' => $departments,
-                    'value' => old('department', request('department')),
+                    'value' => old('department'),
                     'placeholder' => 'Select a department',
                     'inputPlaceholder' => 'Add a new department',
                     'hint' => 'All drivers assigned to the same department will report to the Department Head of that department.',

@@ -12,6 +12,33 @@
 
         const sharedOptions = new Map();
 
+        function isDepartmentCategory(category) {
+            return category === 'department_name' || category === 'assigned_to';
+        }
+
+        async function refreshDepartmentOptions() {
+            try {
+                const response = await fetch(@json(route('vehicles.department-options.index')), {
+                    headers: { 'Accept': 'application/json' },
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                });
+                if (!response.ok) return;
+
+                const result = await response.json();
+                if (!Array.isArray(result.options)) return;
+
+                const options = uniqueSorted(result.options);
+                document.querySelectorAll('.vehicle-option-manager').forEach(manager => {
+                    if (!isDepartmentCategory(manager.dataset.optionCategory)) return;
+                    manager.dataset.baseOptions = JSON.stringify(options);
+                    renderOptions(manager);
+                });
+            } catch (error) {
+                // Keep the options rendered with the page if the refresh fails.
+            }
+        }
+
         function uniqueSorted(values) {
             const seen = new Map();
 
@@ -306,12 +333,14 @@
                     });
                     setOpenState(manager, true);
                     refreshManager(manager);
+                    if (isDepartmentCategory(manager.dataset.optionCategory)) refreshDepartmentOptions();
                 }
             });
 
             if (searchInput instanceof HTMLInputElement) searchInput.addEventListener('input', function () {
                 if (!isOpen(manager)) {
                     setOpenState(manager, true);
+                    if (isDepartmentCategory(manager.dataset.optionCategory)) refreshDepartmentOptions();
                 }
                 renderOptions(manager);
             });
