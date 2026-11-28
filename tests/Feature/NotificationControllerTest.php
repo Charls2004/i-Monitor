@@ -301,9 +301,28 @@ class NotificationControllerTest extends TestCase
             fn (?string $value): ?int => $value ? (int) date('n', strtotime($value)) : null
         );
 
+        Registration::create([
+            'vehicle_id' => $this->vehicle1->vehicle_id,
+            'or_number' => 'OR-EXPIRED-1',
+            'cr_number' => 'CR-EXPIRED-1',
+            'issue_date' => now()->subYear(),
+            'expiry_date' => now()->subDay(),
+            'amount' => 100,
+        ]);
+        Insurance::create([
+            'vehicle_id' => $this->vehicle2->vehicle_id,
+            'provider' => 'Test Provider',
+            'policy_number' => 'POL-EXPIRED-1',
+            'issue_date' => now()->subYear(),
+            'expiry_date' => now()->subDay(),
+            'amount' => 100,
+        ]);
+
         $this->actingAs($this->user)
             ->get(route('dashboard'))
-            ->assertOk();
+            ->assertOk()
+            ->assertViewHas('expiredRegistrationsCount', 1)
+            ->assertViewHas('expiredInsurancesCount', 1);
     }
 
     public function test_driver_marking_notification_read_removes_it_and_updates_count(): void

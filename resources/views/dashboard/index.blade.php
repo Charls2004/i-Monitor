@@ -633,12 +633,16 @@
                     <a href="{{ route('vehicle-documents.index') }}" class="dashboard-view-all-btn">View All Documents &rarr;</a>
                 </div>
 
-                <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="p-5">
+                    <div class="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-semibold text-blue-950" aria-label="Expired vehicle document totals">
+                        Expired Registration: <strong>{{ $expiredRegistrationsCount }}</strong>, Expired Insurance: <strong>{{ $expiredInsurancesCount }}</strong>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {{-- Expiring Registrations --}}
                     <div class="border border-black rounded-lg overflow-hidden bg-white shadow-2xs">
                         <div class="px-4 py-2.5 flex justify-between items-center navy-card-header">
                             <span class="text-xs font-bold text-white">Expiring Registrations</span>
-                            <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ $expiringRegistrations->count() > 0 ? 'bg-rose-500 text-white' : 'bg-slate-700 text-slate-200' }}">{{ $expiringRegistrations->count() }}</span>
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-100 text-blue-950 border border-blue-200">{{ $expiringRegistrations->count() }}</span>
                         </div>
                         <div class="divide-y divide-slate-100 dash-scroll-panel dash-six-row-panel">
                             @forelse($expiringRegistrations as $reg)
@@ -650,11 +654,11 @@
                                     </div>
                                     <div class="text-right">
                                         @if($daysLeft > 0)
-                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 rounded border border-amber-200">{{ (int)$daysLeft }}d left</span>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-800 rounded border border-blue-200">{{ (int)$daysLeft }}d left</span>
                                         @elseif($daysLeft == 0)
-                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded border border-rose-200">Due today</span>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-100 text-blue-900 rounded border border-blue-300">Due today</span>
                                         @else
-                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-800 rounded border border-rose-300">{{ abs((int)$daysLeft) }}d overdue</span>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-200 text-blue-950 rounded border border-blue-300">{{ abs((int)$daysLeft) }}d overdue</span>
                                         @endif
                                     </div>
                                 </div>
@@ -671,7 +675,7 @@
                     <div class="border border-black rounded-lg overflow-hidden bg-white shadow-2xs">
                         <div class="px-4 py-2.5 flex justify-between items-center navy-card-header">
                             <span class="text-xs font-bold text-white">Expiring Insurances</span>
-                            <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ $expiringInsurances->count() > 0 ? 'bg-amber-500 text-white' : 'bg-slate-700 text-slate-200' }}">{{ $expiringInsurances->count() }}</span>
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-100 text-blue-950 border border-blue-200">{{ $expiringInsurances->count() }}</span>
                         </div>
                         <div class="divide-y divide-slate-100 dash-scroll-panel dash-six-row-panel">
                             @forelse($expiringInsurances as $ins)
@@ -683,11 +687,11 @@
                                     </div>
                                     <div class="text-right">
                                         @if($daysLeft > 0)
-                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700 rounded border border-amber-200">{{ (int)$daysLeft }}d left</span>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-800 rounded border border-blue-200">{{ (int)$daysLeft }}d left</span>
                                         @elseif($daysLeft == 0)
-                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded border border-rose-200">Due today</span>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-100 text-blue-900 rounded border border-blue-300">Due today</span>
                                         @else
-                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-800 rounded border border-rose-300">{{ abs((int)$daysLeft) }}d overdue</span>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-200 text-blue-950 rounded border border-blue-300">{{ abs((int)$daysLeft) }}d overdue</span>
                                         @endif
                                     </div>
                                 </div>
@@ -698,6 +702,7 @@
                                 </div>
                             @endforelse
                         </div>
+                    </div>
                     </div>
                 </div>
             </div>

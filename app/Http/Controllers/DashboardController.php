@@ -81,6 +81,27 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
+        $expiredRegistrationsCount = $user->hasAnyRole(['admin', 'staff1'])
+            ? Registration::query()
+                ->whereHas('vehicle', function ($query) {
+                    $query->where('vehicle_type', '!=', 'floater');
+                })
+                ->whereIn('registration_id', function ($query) {
+                    $query->selectRaw('MAX(registration_id)')->from('registrations')->groupBy('vehicle_id');
+                })
+                ->whereDate('expiry_date', '<', $today)
+                ->count()
+            : 0;
+
+        $expiredInsurancesCount = $user->hasAnyRole(['admin', 'staff1'])
+            ? Insurance::query()
+                ->whereIn('insurance_id', function ($query) {
+                    $query->selectRaw('MAX(insurance_id)')->from('insurances')->groupBy('vehicle_id');
+                })
+                ->whereDate('expiry_date', '<', $today)
+                ->count()
+            : 0;
+
         // Fuel stats for Admin
         $totalFuelExpenses = FuelRecord::where('is_archived', false)->sum('expense_amount');
         $totalFuelLiters = FuelRecord::where('is_archived', false)->sum('liters');
@@ -232,6 +253,8 @@ class DashboardController extends Controller
             'pendingMaintenances' => $pendingMaintenances,
             'expiringRegistrations' => $expiringRegistrations,
             'expiringInsurances' => $expiringInsurances,
+            'expiredRegistrationsCount' => $expiredRegistrationsCount,
+            'expiredInsurancesCount' => $expiredInsurancesCount,
             'staffExpenseComparison' => $staffExpenseComparison,
             'monthlyActivity' => $monthlyActivity,
             'monthlyExpenses' => $monthlyExpenses,
