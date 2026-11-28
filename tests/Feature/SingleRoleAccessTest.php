@@ -96,4 +96,38 @@ class SingleRoleAccessTest extends TestCase
 
         $this->assertSame('admin', $admin->fresh()->role);
     }
+
+    public function test_only_administrator_can_change_another_staff_members_role(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $staff = User::factory()->create(['role' => 'staff1', 'is_active' => true]);
+
+        $this->actingAs($staff)->put(route('users.update', $staff), [
+            'name' => $staff->name,
+            'email' => $staff->email,
+            'role' => 'staff2',
+        ])->assertForbidden();
+
+        $this->actingAs($admin)->put(route('users.update', $staff), [
+            'name' => $staff->name,
+            'email' => $staff->email,
+            'role' => 'staff2',
+        ])->assertRedirect(route('users.index'));
+
+        $this->assertSame('staff2', $staff->fresh()->role);
+    }
+
+    public function test_department_head_cannot_change_a_drivers_role_with_a_modified_request(): void
+    {
+        $head = User::factory()->create(['role' => 'department_head', 'department' => 'Engineering', 'is_active' => true]);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'Engineering', 'is_active' => true]);
+
+        $this->actingAs($head)->put(route('department-head.drivers.update', $driver), [
+            'name' => $driver->name,
+            'email' => $driver->email,
+            'role' => 'admin',
+        ])->assertRedirect(route('department-head.drivers.index'));
+
+        $this->assertSame('driver', $driver->fresh()->role);
+    }
 }
