@@ -140,7 +140,7 @@ class VehicleControllerTest extends TestCase
 
         $this->actingAs($this->adminUser)->get(route('department-users.index'))
             ->assertOk()
-            ->assertViewHas('departments', fn (array $departments) => in_array('Municipal Planning', $departments, true));
+            ->assertViewHas('departments', fn (array $departments) => in_array('MUNICIPAL PLANNING', $departments, true));
 
         $this->postJson($url, [
             'category' => 'department_name', 'value' => 'Mayor Office',
@@ -149,8 +149,8 @@ class VehicleControllerTest extends TestCase
         $this->actingAs($this->staff1User)->get(route('vehicles.index'))
             ->assertOk()
             ->assertViewHas('vehicleFormOptions', fn (array $options) =>
-                in_array('Municipal Planning', $options['assigned_to'], true)
-                && in_array('Mayor Office', $options['assigned_to'], true));
+                in_array('MUNICIPAL PLANNING', $options['assigned_to'], true)
+                && in_array('MAYOR OFFICE', $options['assigned_to'], true));
     }
 
     public function test_all_authenticated_users_can_open_qr_profiles_but_only_registration_roles_download_qr_codes(): void

@@ -918,6 +918,9 @@ class VehicleController extends Controller
         }
 
         $category = $validated['category'] === 'assigned_to' ? 'department_name' : $validated['category'];
+        if ($category === 'department_name') {
+            $value = mb_strtoupper($value, 'UTF-8');
+        }
         VehicleFormOption::firstOrCreate(['category' => $category, 'value' => $value]);
 
         return response()->json(['value' => $value]);

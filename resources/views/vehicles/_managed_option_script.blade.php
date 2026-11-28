@@ -16,6 +16,15 @@
             return category === 'department_name' || category === 'assigned_to';
         }
 
+        function uppercaseTypedValue(input) {
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            const uppercase = input.value.toUpperCase();
+            if (input.value === uppercase) return;
+            input.value = uppercase;
+            if (start !== null && end !== null) input.setSelectionRange(start, end);
+        }
+
         async function refreshDepartmentOptions() {
             try {
                 const response = await fetch(@json(route('vehicles.department-options.index')), {
@@ -338,12 +347,17 @@
             });
 
             if (searchInput instanceof HTMLInputElement) searchInput.addEventListener('input', function () {
+                if (isDepartmentCategory(manager.dataset.optionCategory)) uppercaseTypedValue(searchInput);
                 if (!isOpen(manager)) {
                     setOpenState(manager, true);
                     if (isDepartmentCategory(manager.dataset.optionCategory)) refreshDepartmentOptions();
                 }
                 renderOptions(manager);
             });
+
+            if (addInput instanceof HTMLInputElement && isDepartmentCategory(manager.dataset.optionCategory)) {
+                addInput.addEventListener('input', function () { uppercaseTypedValue(addInput); });
+            }
 
             addButton?.addEventListener('click', function () {
                 addOption(manager);
