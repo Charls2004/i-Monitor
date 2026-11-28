@@ -693,7 +693,6 @@
                     <th scope="col" class="vehicle-plate-cell px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plate / Serial No.</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Model</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type of Vehicle</th>
-                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reg. Issue</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reg. Due</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned To</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Insurance Due</th>
@@ -741,15 +740,6 @@
                         <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">{{ $vehicle->classification_model }}</td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">
                             {{ $vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }}
-                        </td>
-                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                            @if($isFloater)
-                                <span class="text-gray-300">N/A</span>
-                            @elseif($latestReg)
-                                {{ \Carbon\Carbon::parse($latestReg->issue_date)->format('M d, Y') }}
-                            @else
-                                <span class="text-gray-300">—</span>
-                            @endif
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-sm">
                             @if($isFloater)
@@ -813,7 +803,7 @@
                 @endforeach
                 @if($activeVehicles->isEmpty())
                     <tr>
-                        <td colspan="11" class="px-6 py-8 text-center text-gray-500 text-sm">
+                        <td colspan="10" class="px-6 py-8 text-center text-gray-500 text-sm">
                             No active vehicles found.
                         </td>
                     </tr>
