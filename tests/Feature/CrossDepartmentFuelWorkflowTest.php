@@ -32,15 +32,48 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
 
         $this->post(route('fuel.withdrawal-slip.store'), $this->slipPayload($driver, null, [
             'outside_lgu' => '1',
+            'mayor_request_document' => UploadedFile::fake()->create('signed-request.txt', 10, 'text/plain'),
+        ]))->assertSessionHasErrors([
+            'mayor_request_document' => 'Only PDF, JPG, or PNG files are allowed.',
+        ]);
+
+        $this->post(route('fuel.withdrawal-slip.store'), $this->slipPayload($driver, null, [
+            'outside_lgu' => '1',
+            'mayor_request_document' => UploadedFile::fake()->create('oversized.pdf', 10241, 'application/pdf'),
+        ]))->assertSessionHasErrors([
+            'mayor_request_document' => 'This file is more than 10 MB. Choose a smaller file.',
+        ]);
+
+        $this->post(route('fuel.withdrawal-slip.store'), $this->slipPayload($driver, null, [
+            'outside_lgu' => '1',
             'mayor_request_document' => UploadedFile::fake()->create('signed-request.pdf', 100, 'application/pdf'),
         ]))->assertRedirect();
 
         $slip = FuelWithdrawalSlip::firstOrFail();
         $this->assertTrue($slip->outside_lgu);
+        $this->assertSame('signed-request.pdf', $slip->mayor_request_document_name);
+        $this->assertSame($head->user_id, $slip->mayor_request_document_uploaded_by);
+        $this->assertNotNull($slip->mayor_request_document_uploaded_at);
         Storage::disk('local')->assertExists($slip->mayor_request_document_path);
         $preview = $this->get(route('fuel.withdrawal-slip.mayor-request', $slip))->assertOk();
         $this->assertStringStartsWith('inline;', $preview->headers->get('Content-Disposition'));
         $this->actingAs($otherHead)->get(route('fuel.withdrawal-slip.mayor-request', $slip))->assertForbidden();
+
+        $savedPath = $slip->mayor_request_document_path;
+        $this->actingAs($head)->put(route('fuel.withdrawal-slip.update', $slip), $this->slipPayload($driver))
+            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+        $slip->refresh();
+        $this->assertFalse($slip->outside_lgu);
+        $this->assertNull($slip->mayor_request_document_path);
+        $this->assertNull($slip->mayor_request_document_uploaded_by);
+        Storage::disk('local')->assertMissing($savedPath);
+
+        $this->actingAs($head)->post(route('fuel.withdrawal-slip.store'), $this->slipPayload($driver, null, [
+            'mayor_request_document' => UploadedFile::fake()->create('ignored.exe', 100, 'application/x-msdownload'),
+        ]))->assertSessionDoesntHaveErrors('mayor_request_document');
+        $insideSlip = FuelWithdrawalSlip::latest('fuel_withdrawal_slip_id')->firstOrFail();
+        $this->assertFalse($insideSlip->outside_lgu);
+        $this->assertNull($insideSlip->mayor_request_document_path);
     }
 
     public function test_driver_cannot_create_a_department_head_ticket_by_changing_session_role(): void

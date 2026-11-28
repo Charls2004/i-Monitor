@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rules\File;
 
 class WithdrawalSlipController extends FuelController
 {
@@ -295,12 +296,16 @@ class WithdrawalSlipController extends FuelController
             'destinations' => ['required', 'string', 'max:2000'],
             'purpose'     => ['required', 'string', 'max:1000'],
             'outside_lgu' => ['sometimes', 'boolean'],
-            'mayor_request_document' => ['required_if:outside_lgu,1', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'mayor_request_document' => [
+                'exclude_unless:outside_lgu,1',
+                $request->boolean('outside_lgu') ? 'required' : 'nullable',
+                File::types(['pdf', 'jpg', 'jpeg', 'png'])->max(10 * 1024),
+            ],
             'driver_id'   => ['nullable', 'integer', 'exists:users,user_id'],
             'department_head_id' => ['nullable', 'integer', 'exists:users,user_id'],
             'requesting_department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
             ...$this->driverSectionRules(),
-        ]);
+        ], $this->mayorRequestValidationMessages());
         $validated = $this->partBAllowedWhenDriverPresent($request, $validated);
 
         $user = $request->user();
@@ -359,12 +364,16 @@ class WithdrawalSlipController extends FuelController
             $status = 'approved';
         }
 
+        $mayorRequestFile = $request->boolean('outside_lgu') ? $request->file('mayor_request_document') : null;
         $slipAttributes = [
             ...$validated,
             'outside_lgu' => $request->boolean('outside_lgu'),
-            'mayor_request_document_path' => $request->boolean('outside_lgu')
-                ? $request->file('mayor_request_document')->store('trip-ticket-mayor-requests', 'local')
-                : null,
+            'mayor_request_document_path' => $mayorRequestFile?->store('trip-ticket-mayor-requests', 'local'),
+            'mayor_request_document_name' => $mayorRequestFile?->getClientOriginalName(),
+            'mayor_request_document_mime' => $mayorRequestFile?->getMimeType(),
+            'mayor_request_document_size' => $mayorRequestFile?->getSize(),
+            'mayor_request_document_uploaded_by' => $mayorRequestFile ? $user->user_id : null,
+            'mayor_request_document_uploaded_at' => $mayorRequestFile ? now() : null,
             'issued_by' => $user->name,
             'approved_by' => $status === 'approved' ? $this->fuelStaffApproverName(null, $user) : null,
             'user_id'   => $targetDriver?->user_id ?? $user->user_id,
@@ -687,9 +696,14 @@ class WithdrawalSlipController extends FuelController
             'destinations' => ['required', 'string', 'max:2000'],
             'purpose'     => ['required', 'string', 'max:1000'],
             'outside_lgu' => ['sometimes', 'boolean'],
+            'mayor_request_document_remove' => ['sometimes', 'boolean'],
             'mayor_request_document' => [
-                $request->boolean('outside_lgu') && ! $withdrawalSlip->mayor_request_document_path ? 'required' : 'nullable',
-                'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240',
+                'exclude_unless:outside_lgu,1',
+                $request->boolean('outside_lgu')
+                    && (! $withdrawalSlip->mayor_request_document_path || $request->boolean('mayor_request_document_remove'))
+                    ? 'required'
+                    : 'nullable',
+                File::types(['pdf', 'jpg', 'jpeg', 'png'])->max(10 * 1024),
             ],
             'driver_id'   => ['nullable', 'integer', 'exists:users,user_id'],
             'department_head_id' => ['nullable', 'integer', 'exists:users,user_id'],
@@ -697,7 +711,7 @@ class WithdrawalSlipController extends FuelController
             'vehicle_id' => ['nullable', 'integer', 'exists:vehicles,vehicle_id'],
             'requesting_department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
             ...$this->driverSectionRules(),
-        ]);
+        ], $this->mayorRequestValidationMessages());
         $validated = $this->partBAllowedWhenDriverPresent($request, $validated);
 
         $requestedDeclinedResubmission = $request->boolean('resubmit_declined');
@@ -779,13 +793,26 @@ class WithdrawalSlipController extends FuelController
             $selectedHead ??= $eligibleHeads->first();
 
             $original = $lockedSlip->getOriginal();
-            $updateData = collect($validated)->except(['driver_id', 'department_head_id', 'resubmit_declined'])->all();
+            $updateData = collect($validated)->except([
+                'driver_id', 'department_head_id', 'resubmit_declined',
+                'mayor_request_document', 'mayor_request_document_remove',
+            ])->all();
             $updateData['outside_lgu'] = $request->boolean('outside_lgu');
             if ($request->boolean('outside_lgu') && $request->hasFile('mayor_request_document')) {
-                $updateData['mayor_request_document_path'] = $request->file('mayor_request_document')
-                    ->store('trip-ticket-mayor-requests', 'local');
+                $mayorRequestFile = $request->file('mayor_request_document');
+                $updateData['mayor_request_document_path'] = $mayorRequestFile->store('trip-ticket-mayor-requests', 'local');
+                $updateData['mayor_request_document_name'] = $mayorRequestFile->getClientOriginalName();
+                $updateData['mayor_request_document_mime'] = $mayorRequestFile->getMimeType();
+                $updateData['mayor_request_document_size'] = $mayorRequestFile->getSize();
+                $updateData['mayor_request_document_uploaded_by'] = $user->user_id;
+                $updateData['mayor_request_document_uploaded_at'] = now();
             } elseif (! $request->boolean('outside_lgu')) {
                 $updateData['mayor_request_document_path'] = null;
+                $updateData['mayor_request_document_name'] = null;
+                $updateData['mayor_request_document_mime'] = null;
+                $updateData['mayor_request_document_size'] = null;
+                $updateData['mayor_request_document_uploaded_by'] = null;
+                $updateData['mayor_request_document_uploaded_at'] = null;
             }
             $updateData['user_id'] = $targetDriver->user_id;
             $updateData['driver_name'] = $targetDriver->name;
@@ -933,9 +960,23 @@ class WithdrawalSlipController extends FuelController
         return $rules;
     }
 
+    private function mayorRequestValidationMessages(): array
+    {
+        return [
+            'mayor_request_document.required' => 'Upload the request document signed by the Mayor.',
+            'mayor_request_document.file' => 'Only PDF, JPG, or PNG files are allowed.',
+            'mayor_request_document.mimes' => 'Only PDF, JPG, or PNG files are allowed.',
+            'mayor_request_document.extensions' => 'Only PDF, JPG, or PNG files are allowed.',
+            'mayor_request_document.max' => 'This file is more than 10 MB. Choose a smaller file.',
+            'mayor_request_document.uploaded' => 'This file is more than 10 MB. Choose a smaller file.',
+        ];
+    }
+
     private function partBAllowedWhenDriverPresent(Request $request, array $validated): array
     {
-        if (! $request->user()->hasAnyRole(['department_head', 'fuel_staff']) || $request->boolean('driver_present')) {
+        if (! $request->isMethod('post')
+            || ! $request->user()->hasAnyRole(['department_head', 'fuel_staff'])
+            || $request->boolean('driver_present')) {
             return $validated;
         }
 
@@ -1129,12 +1170,14 @@ class WithdrawalSlipController extends FuelController
     public function mayorRequestDocument(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
+        abort_unless($withdrawalSlip->outside_lgu, 404);
         $path = $withdrawalSlip->mayor_request_document_path;
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
         return Storage::disk('local')->response(
             $path,
-            'mayor-signed-request-'.($withdrawalSlip->slip_number ?: $withdrawalSlip->getKey()).'.'.pathinfo($path, PATHINFO_EXTENSION),
+            $withdrawalSlip->mayor_request_document_name
+                ?: 'mayor-signed-request-'.($withdrawalSlip->slip_number ?: $withdrawalSlip->getKey()).'.'.pathinfo($path, PATHINFO_EXTENSION),
             ['X-Content-Type-Options' => 'nosniff']
         );
     }

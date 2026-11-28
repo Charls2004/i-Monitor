@@ -749,6 +749,36 @@
     cursor: pointer;
 }
 .ws-outside-lgu-option input { margin: 0; }
+.ws-outside-lgu-block { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e5e7eb; }
+.ws-outside-lgu-option { margin-right: 0; font-size: 0.9rem; }
+.ws-outside-lgu-option input { width: 1rem; height: 1rem; accent-color: #1d4ed8; }
+.ws-outside-lgu-help { margin: 0.4rem 0 0; color: #64748b; font-size: 0.82rem; line-height: 1.45; }
+.ws-upload-zone { margin-top: 0.45rem; border: 2px dashed #93b4d8; border-radius: 0.75rem; padding: 1.15rem; background: #f8fbff; text-align: center; transition: border-color .15s, background .15s; }
+.ws-upload-zone.is-dragging { border-color: #2563eb; background: #eff6ff; }
+.ws-upload-zone__icon { width: 34px; height: 34px; margin: 0 auto 0.55rem; color: #1e3a5f; }
+.ws-upload-zone__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.55rem; margin: 0.75rem 0; }
+.ws-upload-action { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0.6rem 0.9rem; border: 1px solid #1e3a5f; border-radius: 0.5rem; background: #fff; color: #1e3a5f; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+.ws-upload-action--primary { background: #1e3a5f; color: #fff; }
+.ws-upload-rules { margin: 0; color: #475569; font-size: 0.85rem; }
+.ws-upload-card { display: grid; grid-template-columns: 64px minmax(0,1fr) auto; gap: 0.85rem; align-items: center; margin-top: 0.45rem; padding: 0.8rem; border: 1px solid #bfdbfe; border-radius: 0.75rem; background: #f8fbff; }
+.ws-upload-card__thumb { width: 64px; height: 64px; display: grid; place-items: center; overflow: hidden; border-radius: 0.5rem; background: #eaf2fb; color: #1e3a5f; font-weight: 800; }
+.ws-upload-card__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ws-upload-card__info { min-width: 0; }
+.ws-upload-card__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #1e293b; font-size: 0.86rem; font-weight: 700; }
+.ws-upload-card__size { margin-top: 0.15rem; color: #64748b; font-size: 0.78rem; }
+.ws-upload-card__links { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.45rem; align-items: center; }
+.ws-upload-card__links a, .ws-upload-card__links button { border: 0; padding: 0; background: none; color: #1d4ed8; font-size: 0.8rem; font-weight: 700; cursor: pointer; text-decoration: none; }
+.ws-upload-card__remove { width: 32px; height: 32px; border: 1px solid #fecaca; border-radius: 0.45rem; background: #fff; color: #dc2626; font-size: 1rem; cursor: pointer; }
+.ws-upload-progress { height: 5px; margin-top: 0.65rem; overflow: hidden; border-radius: 999px; background: #dbeafe; }
+.ws-upload-progress span { display: block; width: 38%; height: 100%; border-radius: inherit; background: #2563eb; animation: ws-upload-progress 1s linear infinite; }
+.ws-upload-error { min-height: 1.1rem; margin-top: 0.4rem; color: #dc2626; font-size: 0.8rem; font-weight: 600; }
+@keyframes ws-upload-progress { from { transform: translateX(-110%); } to { transform: translateX(270%); } }
+@media (max-width: 640px) {
+    .ws-upload-zone__actions { flex-direction: column; }
+    .ws-upload-action { width: 100%; }
+    .ws-upload-card { grid-template-columns: 52px minmax(0,1fr) auto; }
+    .ws-upload-card__thumb { width: 52px; height: 52px; }
+}
 .ws-btn-save {
     display: inline-flex;
     align-items: center;
@@ -1018,6 +1048,8 @@
                                         data-destinations="{{ $slip->destinations }}"
                                         data-outside-lgu="{{ $slip->outside_lgu ? '1' : '0' }}"
                                         data-has-mayor-request="{{ $slip->mayor_request_document_path ? '1' : '0' }}"
+                                        data-mayor-request-name="{{ $slip->mayor_request_document_name }}"
+                                        data-mayor-request-size="{{ $slip->mayor_request_document_size }}"
                                         data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
                                         data-status="{{ $slip->status }}"
                                         data-can-driver-edit="{{ $driverCanEdit ? '1' : '0' }}"
@@ -1043,6 +1075,8 @@
                                             data-destinations="{{ $slip->destinations }}"
                                             data-outside-lgu="{{ $slip->outside_lgu ? '1' : '0' }}"
                                             data-has-mayor-request="{{ $slip->mayor_request_document_path ? '1' : '0' }}"
+                                            data-mayor-request-name="{{ $slip->mayor_request_document_name }}"
+                                            data-mayor-request-size="{{ $slip->mayor_request_document_size }}"
                                             data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
                                             data-vehicle-id="{{ $slip->vehicle_id }}"
                                             data-dept_head_id="{{ $slip->dept_head_id }}"
@@ -1074,6 +1108,8 @@
                                             data-destinations="{{ $slip->destinations }}"
                                             data-outside-lgu="{{ $slip->outside_lgu ? '1' : '0' }}"
                                             data-has-mayor-request="{{ $slip->mayor_request_document_path ? '1' : '0' }}"
+                                            data-mayor-request-name="{{ $slip->mayor_request_document_name }}"
+                                            data-mayor-request-size="{{ $slip->mayor_request_document_size }}"
                                             data-trip-details="{{ json_encode($slip->only(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS)) }}"
                                             data-vehicle-id="{{ $slip->vehicle_id }}"
                                             data-status="{{ $slip->status }}"
@@ -1313,7 +1349,9 @@
                         </label>
                     @endif
                 </div>
-                <fieldset id="driverPartBFields" @disabled(auth()->user()->hasAnyRole(['department_head', 'fuel_staff']) && !old('driver_present'))>
+                <fieldset id="driverPartBFields"
+                          @if(auth()->user()->hasAnyRole(['department_head', 'fuel_staff']) && !old('driver_present')) hidden @endif
+                          @disabled(auth()->user()->hasAnyRole(['department_head', 'fuel_staff']) && !old('driver_present'))>
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
                     @foreach([
                         'time_departure_office' => '1. Time of departure from Office/Garage',
@@ -1366,20 +1404,45 @@
                     <textarea id="trip_remarks" name="trip_remarks" class="ws-input" rows="2" maxlength="2000">{{ old('trip_remarks') }}</textarea>
                 </div>
                 </fieldset>
-                <div class="ws-field" id="mayorRequestDocumentField" style="margin-top:0.75rem;display:none;">
-                    <label for="mayor_request_document">Request document signed by the Mayor <span class="ws-required" aria-hidden="true">*</span></label>
-                    <input id="mayor_request_document" name="mayor_request_document" type="file" class="ws-input" accept=".pdf,.jpg,.jpeg,.png">
-                    <button type="button" class="ws-camera-btn" id="takeMayorRequestPhoto" onclick="takeMayorRequestPhoto()">Take photo</button>
-                    <small>PDF, JPG, or PNG, up to 10 MB.</small>
-                    <a id="existingMayorRequestDocument" href="#" target="_blank" rel="noopener" style="display:none;color:#1e3a5f;font-size:0.8rem;">Preview current signed request</a>
+                <div class="ws-outside-lgu-block">
+                    <label for="outside_lgu" class="ws-outside-lgu-option">
+                        <input id="outside_lgu" name="outside_lgu" type="checkbox" value="1" {{ old('outside_lgu') ? 'checked' : '' }} onchange="syncOutsideLguRequest()">
+                        Request outside the LGU?
+                    </label>
+                    <p class="ws-outside-lgu-help">Check this if the request is for a trip or fuel outside the LGU. A document signed by the Mayor is needed.</p>
+                </div>
+                <div class="ws-field" id="mayorRequestDocumentField" style="margin-top:0.9rem;display:none;">
+                    <label>Request document signed by the Mayor <span class="ws-required" aria-hidden="true">*</span></label>
+                    <input id="mayor_request_document" name="mayor_request_document" type="file" accept="application/pdf,image/jpeg,image/png" hidden>
+                    <input id="mayor_request_document_remove" name="mayor_request_document_remove" type="hidden" value="0">
+                    <div id="mayorRequestUploadZone" class="ws-upload-zone" tabindex="0" role="button" aria-label="Choose or drop the Mayor-signed request document">
+                        <svg class="ws-upload-zone__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4a2 2 0 002 2h10a2 2 0 002-2v-4"/></svg>
+                        <strong>Attach the signed request document</strong>
+                        <div class="ws-upload-zone__actions">
+                            <button type="button" class="ws-upload-action" onclick="takeMayorRequestPhoto()">Take Photo</button>
+                            <button type="button" class="ws-upload-action ws-upload-action--primary" onclick="chooseMayorRequestFile()">Upload File</button>
+                        </div>
+                        <p class="ws-upload-rules">PDF, JPG, or PNG. Maximum 10 MB.</p>
+                    </div>
+                    <div id="mayorRequestPreviewCard" class="ws-upload-card" hidden>
+                        <div id="mayorRequestThumb" class="ws-upload-card__thumb">PDF</div>
+                        <div class="ws-upload-card__info">
+                            <div id="mayorRequestFileName" class="ws-upload-card__name"></div>
+                            <div id="mayorRequestFileSize" class="ws-upload-card__size"></div>
+                            <div class="ws-upload-card__links">
+                                <a id="existingMayorRequestDocument" href="#" target="_blank" rel="noopener">View</a>
+                                <button type="button" onclick="chooseMayorRequestFile()">Replace</button>
+                                <button type="button" id="rotateMayorRequestPhoto" onclick="rotateMayorRequestPhoto()" hidden>Rotate photo</button>
+                            </div>
+                        </div>
+                        <button type="button" class="ws-upload-card__remove" onclick="removeMayorRequestFile()" aria-label="Remove document" title="Remove document">&times;</button>
+                    </div>
+                    <div id="mayorRequestUploadProgress" class="ws-upload-progress" hidden><span></span></div>
+                    <div id="mayorRequestUploadError" class="ws-upload-error" role="alert">@error('mayor_request_document'){{ $message }}@enderror</div>
                 </div>
             </div>{{-- end card body --}}
 
             <div class="ws-modal-actions">
-                <label for="outside_lgu" class="ws-outside-lgu-option">
-                    <input id="outside_lgu" name="outside_lgu" type="checkbox" value="1" {{ old('outside_lgu') ? 'checked' : '' }} onchange="syncOutsideLguRequest()">
-                    Request outside the LGU?
-                </label>
                 <button type="button" class="ws-btn-cancel" id="closeWsModalBtn2">Cancel</button>
                 <button type="submit" class="ws-btn-save" id="wsSaveButton">
                     <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
@@ -1447,18 +1510,22 @@ const fuelCurrentUserRole = @json(auth()->user()->currentRole());
 const fuelViewerMayEditHead = ['admin', 'fuel_staff'].includes(fuelCurrentUserRole);
 const tripDriverFields = @json(\App\Models\FuelWithdrawalSlip::DRIVER_SECTION_FIELDS);
 let fuelHeadLockedForRequest = true;
+let fuelTripTicketFormMode = 'create';
 
 function syncDriverPresencePartB() {
     const fields = document.getElementById('driverPartBFields');
     if (!fields) return;
 
     if (!['department_head', 'fuel_staff'].includes(fuelCurrentUserRole)) {
+        fields.hidden = false;
         fields.disabled = false;
         return;
     }
 
     const driverPresent = document.getElementById('driver_present');
-    fields.disabled = !driverPresent?.checked;
+    const hideForNewRequest = fuelTripTicketFormMode === 'create' && !driverPresent?.checked;
+    fields.hidden = hideForNewRequest;
+    fields.disabled = hideForNewRequest;
 }
 
 syncDriverPresencePartB();
@@ -1509,39 +1576,219 @@ function configureFuelDepartmentHead(department, savedHead = null, locked = true
     if (saveButton) saveButton.disabled = false;
 }
 
+const mayorRequestMaxBytes = 10 * 1024 * 1024;
+const mayorRequestAllowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+const mayorRequestFileInput = document.getElementById('mayor_request_document');
+let mayorRequestObjectUrl = '';
+let mayorRequestHadSavedDocument = false;
+let mayorRequestSavedName = '';
+let mayorRequestSavedSize = 0;
+
 function syncOutsideLguRequest() {
     const checked = document.getElementById('outside_lgu').checked;
     const field = document.getElementById('mayorRequestDocumentField');
-    const input = document.getElementById('mayor_request_document');
-    const existingLink = document.getElementById('existingMayorRequestDocument');
-    field.style.display = checked ? 'flex' : 'none';
-    input.disabled = !checked;
-    input.required = checked && existingLink.style.display === 'none';
+    field.style.display = checked ? 'block' : 'none';
+    mayorRequestFileInput.disabled = !checked;
+    if (checked) renderMayorRequestPreview();
 }
-let openingMayorRequestCamera = false;
-const mayorRequestFileInput = document.getElementById('mayor_request_document');
-mayorRequestFileInput.addEventListener('click', () => {
-    if (!openingMayorRequestCamera) {
-        mayorRequestFileInput.removeAttribute('capture');
-        mayorRequestFileInput.accept = '.pdf,.jpg,.jpeg,.png';
-    }
-});
-mayorRequestFileInput.addEventListener('change', () => {
+
+function chooseMayorRequestFile() {
     mayorRequestFileInput.removeAttribute('capture');
-    mayorRequestFileInput.accept = '.pdf,.jpg,.jpeg,.png';
-});
-function takeMayorRequestPhoto() {
-    const input = document.getElementById('mayor_request_document');
-    input.accept = 'image/*';
-    input.setAttribute('capture', 'environment');
-    openingMayorRequestCamera = true;
-    input.click();
-    openingMayorRequestCamera = false;
+    mayorRequestFileInput.accept = 'application/pdf,image/jpeg,image/png';
+    mayorRequestFileInput.click();
 }
+
+function takeMayorRequestPhoto() {
+    mayorRequestFileInput.accept = 'image/*';
+    mayorRequestFileInput.setAttribute('capture', 'environment');
+    mayorRequestFileInput.click();
+}
+
+function setMayorRequestError(message = '') {
+    document.getElementById('mayorRequestUploadError').textContent = message;
+}
+
+function formatMayorRequestSize(bytes) {
+    if (!bytes) return 'Saved document';
+    return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(2)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+function assignMayorRequestFile(file) {
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    mayorRequestFileInput.files = transfer.files;
+}
+
+function resetMayorRequestUpload() {
+    mayorRequestFileInput.value = '';
+    document.getElementById('mayor_request_document_remove').value = '0';
+    mayorRequestHadSavedDocument = false;
+    mayorRequestSavedName = '';
+    mayorRequestSavedSize = 0;
+    if (mayorRequestObjectUrl) URL.revokeObjectURL(mayorRequestObjectUrl);
+    mayorRequestObjectUrl = '';
+    setMayorRequestError('');
+    renderMayorRequestPreview();
+}
+
+function setExistingMayorRequest(data) {
+    mayorRequestFileInput.value = '';
+    document.getElementById('mayor_request_document_remove').value = '0';
+    mayorRequestHadSavedDocument = data.hasMayorRequest === '1';
+    mayorRequestSavedName = data.mayorRequestName || 'Mayor-signed request document';
+    mayorRequestSavedSize = Number(data.mayorRequestSize || 0);
+    const link = document.getElementById('existingMayorRequestDocument');
+    link.href = `/fuel/withdrawal-slip/${data.id}/mayor-request`;
+    setMayorRequestError('');
+    renderMayorRequestPreview();
+}
+
+function renderMayorRequestPreview() {
+    const file = mayorRequestFileInput.files[0];
+    const hasDocument = Boolean(file) || (mayorRequestHadSavedDocument && document.getElementById('mayor_request_document_remove').value !== '1');
+    const zone = document.getElementById('mayorRequestUploadZone');
+    const card = document.getElementById('mayorRequestPreviewCard');
+    zone.hidden = hasDocument;
+    card.hidden = !hasDocument;
+    if (!hasDocument) return;
+
+    const name = file?.name || mayorRequestSavedName;
+    const size = file?.size || mayorRequestSavedSize;
+    const type = file?.type || '';
+    document.getElementById('mayorRequestFileName').textContent = name;
+    document.getElementById('mayorRequestFileSize').textContent = formatMayorRequestSize(size);
+    const thumb = document.getElementById('mayorRequestThumb');
+    const viewLink = document.getElementById('existingMayorRequestDocument');
+    const rotate = document.getElementById('rotateMayorRequestPhoto');
+    thumb.innerHTML = 'PDF';
+    rotate.hidden = !file || !type.startsWith('image/');
+    if (file) {
+        if (mayorRequestObjectUrl) URL.revokeObjectURL(mayorRequestObjectUrl);
+        mayorRequestObjectUrl = URL.createObjectURL(file);
+        viewLink.href = mayorRequestObjectUrl;
+        if (type.startsWith('image/')) {
+            const image = document.createElement('img');
+            image.src = mayorRequestObjectUrl;
+            image.alt = '';
+            thumb.replaceChildren(image);
+        }
+    }
+}
+
+async function compressMayorRequestPhoto(file) {
+    if (!file.type.startsWith('image/') || file.size <= mayorRequestMaxBytes) return file;
+    const image = await createImageBitmap(file);
+    let width = image.width;
+    let height = image.height;
+    let quality = 0.86;
+    let blob = file;
+    for (let attempt = 0; attempt < 6 && blob.size > mayorRequestMaxBytes; attempt++) {
+        const scale = attempt === 0 ? Math.min(1, 2400 / Math.max(width, height)) : 0.82;
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(image, 0, 0, width, height);
+        blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        quality = Math.max(0.55, quality - 0.08);
+    }
+    image.close();
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+}
+
+async function handleMayorRequestFile(file) {
+    setMayorRequestError('');
+    if (!file) return;
+    const normalizedType = file.type === 'image/jpg' ? 'image/jpeg' : file.type;
+    if (!mayorRequestAllowedTypes.includes(normalizedType)) {
+        mayorRequestFileInput.value = '';
+        setMayorRequestError('Only PDF, JPG, or PNG files are allowed.');
+        return;
+    }
+    try {
+        const prepared = await compressMayorRequestPhoto(file);
+        if (prepared.size > mayorRequestMaxBytes) {
+            mayorRequestFileInput.value = '';
+            setMayorRequestError('This file is more than 10 MB. Choose a smaller file.');
+            return;
+        }
+        assignMayorRequestFile(prepared);
+        document.getElementById('mayor_request_document_remove').value = '0';
+        renderMayorRequestPreview();
+    } catch (error) {
+        mayorRequestFileInput.value = '';
+        setMayorRequestError('This photo could not be prepared. Choose another file.');
+    }
+}
+
+function removeMayorRequestFile() {
+    mayorRequestFileInput.value = '';
+    if (mayorRequestHadSavedDocument) document.getElementById('mayor_request_document_remove').value = '1';
+    if (mayorRequestObjectUrl) URL.revokeObjectURL(mayorRequestObjectUrl);
+    mayorRequestObjectUrl = '';
+    renderMayorRequestPreview();
+}
+
+async function rotateMayorRequestPhoto() {
+    const file = mayorRequestFileInput.files[0];
+    if (!file?.type.startsWith('image/')) return;
+    const image = await createImageBitmap(file);
+    const canvas = document.createElement('canvas');
+    canvas.width = image.height;
+    canvas.height = image.width;
+    const context = canvas.getContext('2d');
+    context.translate(canvas.width, 0);
+    context.rotate(Math.PI / 2);
+    context.drawImage(image, 0, 0);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    image.close();
+    assignMayorRequestFile(new File([blob], file.name.replace(/\.[^.]+$/, '') + '-rotated.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
+    renderMayorRequestPreview();
+}
+
+mayorRequestFileInput.addEventListener('change', event => {
+    mayorRequestFileInput.removeAttribute('capture');
+    handleMayorRequestFile(event.target.files[0]);
+});
+const mayorRequestUploadZone = document.getElementById('mayorRequestUploadZone');
+['dragenter', 'dragover'].forEach(name => mayorRequestUploadZone.addEventListener(name, event => {
+    event.preventDefault();
+    mayorRequestUploadZone.classList.add('is-dragging');
+}));
+['dragleave', 'drop'].forEach(name => mayorRequestUploadZone.addEventListener(name, event => {
+    event.preventDefault();
+    mayorRequestUploadZone.classList.remove('is-dragging');
+}));
+mayorRequestUploadZone.addEventListener('drop', event => handleMayorRequestFile(event.dataTransfer.files[0]));
+mayorRequestUploadZone.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); chooseMayorRequestFile(); }
+});
+document.getElementById('withdrawalSlipForm').addEventListener('submit', event => {
+    const outsideLgu = document.getElementById('outside_lgu').checked;
+    const savedDocumentAvailable = mayorRequestHadSavedDocument
+        && document.getElementById('mayor_request_document_remove').value !== '1';
+    if (outsideLgu && !mayorRequestFileInput.files.length && !savedDocumentAvailable) {
+        event.preventDefault();
+        setMayorRequestError('Upload the request document signed by the Mayor.');
+        const field = document.getElementById('mayorRequestDocumentField');
+        field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('mayorRequestUploadZone').focus({ preventScroll: true });
+        return;
+    }
+    if (!outsideLgu && mayorRequestHadSavedDocument
+        && !window.confirm('The saved document will be removed. Continue?')) {
+        event.preventDefault();
+        return;
+    }
+    if (!outsideLgu) mayorRequestFileInput.disabled = true;
+    document.getElementById('mayorRequestUploadProgress').hidden = false;
+});
 document.addEventListener('DOMContentLoaded', syncOutsideLguRequest);
 
 function resetModalToCreate() {
     vehicleFetchGeneration++;
+    fuelTripTicketFormMode = 'create';
     const form = document.getElementById('withdrawalSlipForm');
     form.action = "{{ route('fuel.withdrawal-slip.store') }}";
     document.getElementById('wsFormMethod').value = 'POST';
@@ -1553,8 +1800,7 @@ function resetModalToCreate() {
     document.getElementById('destinations').value = '';
     document.getElementById('purpose').value = '';
     document.getElementById('outside_lgu').checked = false;
-    document.getElementById('mayor_request_document').value = '';
-    document.getElementById('existingMayorRequestDocument').style.display = 'none';
+    resetMayorRequestUpload();
     syncOutsideLguRequest();
     document.getElementById('passenger_name').required = true;
     document.getElementById('destinations').required = true;
@@ -1830,6 +2076,7 @@ function setDropdownVal(wrap, val, vehicleId = null, displayVal = null) {
 }
 
 function openEditWsModal(slip) {
+    fuelTripTicketFormMode = 'edit';
     const slipId = slip.id;
     const slipNumber = slip.slipNumber || slip.slip_number || '';
     const dateVal = slip.date || '';
@@ -1858,10 +2105,7 @@ function openEditWsModal(slip) {
     document.getElementById('destinations').value = destinations;
     document.getElementById('purpose').value = purpose;
     document.getElementById('outside_lgu').checked = slip.outsideLgu === '1' || slip.outside_lgu === '1';
-    document.getElementById('mayor_request_document').value = '';
-    const existingRequestLink = document.getElementById('existingMayorRequestDocument');
-    existingRequestLink.style.display = slip.hasMayorRequest === '1' ? 'inline' : 'none';
-    existingRequestLink.href = '/fuel/withdrawal-slip/' + slipId + '/mayor-request';
+    setExistingMayorRequest(slip);
     syncOutsideLguRequest();
     document.getElementById('passenger_name').required = Boolean(passengerName);
     document.getElementById('destinations').required = Boolean(destinations);

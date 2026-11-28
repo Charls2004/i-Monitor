@@ -132,10 +132,12 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->actingAs($admin)
             ->putJson(route('fuel.withdrawal-slip.update', $slip), $this->payload($slip, [
                 'department_head_id' => $otherHead->user_id,
+                'trip_remarks' => 'Part B remains editable during ticket editing.',
             ]))
             ->assertOk();
 
         $this->assertSame($creator->user_id, $slip->fresh()->dept_head_id);
+        $this->assertSame('Part B remains editable during ticket editing.', $slip->fresh()->trip_remarks);
     }
 
     public function test_department_head_creates_for_another_department_driver_while_request_department_stays_locked(): void
@@ -404,10 +406,19 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $driver = $this->user('driver', 'Engineering');
         $head = $this->user('department_head', 'Engineering');
 
-        $this->actingAs($fuelStaff)->get(route('fuel.withdrawal-slip.index'))
-            ->assertOk()
-            ->assertSee('id="driver_present"', false)
-            ->assertSee('Driver present?');
+        foreach ([$fuelStaff, $head] as $requestCreator) {
+            $response = $this->actingAs($requestCreator)->get(route('fuel.withdrawal-slip.index'))
+                ->assertOk()
+                ->assertSee('id="driver_present"', false)
+                ->assertSee('Driver present?')
+                ->assertSee('Request outside the LGU?')
+                ->assertSee('A document signed by the Mayor is needed.');
+
+            $this->assertMatchesRegularExpression(
+                '/<fieldset id="driverPartBFields"\s+hidden\s+disabled>/',
+                $response->getContent(),
+            );
+        }
 
         $basePayload = $this->createPayload([
             'driver_id' => $driver->user_id,
