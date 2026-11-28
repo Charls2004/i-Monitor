@@ -77,6 +77,73 @@ class VehicleControllerTest extends TestCase
         $this->actingAs($this->staff2User)->get(route('vehicles.archived'))->assertStatus(403);
     }
 
+    public function test_expired_document_filters_use_each_vehicles_latest_record(): void
+    {
+        Registration::create([
+            'vehicle_id' => $this->serviceableVehicle->vehicle_id,
+            'or_number' => 'OR-EXPIRED',
+            'cr_number' => 'CR-EXPIRED',
+            'issue_date' => today()->subYear(),
+            'expiry_date' => today()->subDay(),
+            'amount' => 0,
+        ]);
+
+        $insuranceExpiredVehicle = Vehicle::create([
+            'file_no' => 'FILE-INS-EXPIRED',
+            'plate_number' => 'INS-EXPIRED',
+            'vehicle_type' => 'four_wheels',
+            'classification_model' => 'Insurance Expired Vehicle',
+            'assigned_to' => 'GSO Carmen',
+            'status' => 'serviceable',
+        ]);
+        Insurance::create([
+            'vehicle_id' => $insuranceExpiredVehicle->vehicle_id,
+            'provider' => 'Expired Provider',
+            'policy_number' => 'POL-EXPIRED',
+            'issue_date' => today()->subYear(),
+            'expiry_date' => today()->subDay(),
+            'amount' => 0,
+        ]);
+
+        $renewedVehicle = Vehicle::create([
+            'file_no' => 'FILE-RENEWED',
+            'plate_number' => 'RENEWED-001',
+            'vehicle_type' => 'four_wheels',
+            'classification_model' => 'Renewed Vehicle',
+            'assigned_to' => 'GSO Carmen',
+            'status' => 'serviceable',
+        ]);
+        Registration::create([
+            'vehicle_id' => $renewedVehicle->vehicle_id,
+            'or_number' => 'OR-OLD',
+            'cr_number' => 'CR-OLD',
+            'issue_date' => today()->subYears(2),
+            'expiry_date' => today()->subYear(),
+            'amount' => 0,
+        ]);
+        Registration::create([
+            'vehicle_id' => $renewedVehicle->vehicle_id,
+            'or_number' => 'OR-RENEWED',
+            'cr_number' => 'CR-RENEWED',
+            'issue_date' => today(),
+            'expiry_date' => today()->addYear(),
+            'amount' => 0,
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->get(route('vehicles.index', ['document_status' => 'expired_registration']))
+            ->assertOk()
+            ->assertViewHas('documentStatusFilter', 'expired_registration')
+            ->assertSee('ABC-123')
+            ->assertDontSee('RENEWED-001');
+
+        $this->get(route('vehicles.index', ['document_status' => 'expired_insurance']))
+            ->assertOk()
+            ->assertViewHas('documentStatusFilter', 'expired_insurance')
+            ->assertSee('INS-EXPIRED')
+            ->assertDontSee('ABC-123');
+    }
+
     public function test_motorcycles_and_four_wheel_vehicles_without_insurance_are_flagged(): void
     {
         Vehicle::create([

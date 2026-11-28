@@ -60,6 +60,47 @@
         height: 294px;
         max-height: 294px;
     }
+    .dashboard-expired-notice,
+    .dashboard-expired-clear {
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.65rem 0.8rem;
+        font-size: 13px;
+        line-height: 1.2;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+    .dashboard-expired-notice {
+        border-left: 4px solid #dc2626;
+        border-bottom: 1px solid #fecaca;
+        background: #fef2f2;
+        color: #991b1b;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .dashboard-expired-notice:hover { background: #fee2e2; }
+    .dashboard-expired-notice:focus-visible { outline: 2px solid #dc2626; outline-offset: -2px; }
+    .dashboard-expired-notice svg { width: 17px; height: 17px; flex: 0 0 auto; }
+    .dashboard-expired-notice strong { font-weight: 900; }
+    .dashboard-expired-notice__short { display: none; }
+    .dashboard-expired-clear {
+        border-left: 4px solid #16a34a;
+        border-bottom: 1px solid #bbf7d0;
+        background: #f0fdf4;
+        color: #166534;
+    }
+    @media (max-width: 360px) {
+        .dashboard-expired-notice__full { display: none; }
+        .dashboard-expired-notice__short { display: inline; }
+    }
+    @media (prefers-color-scheme: dark) {
+        .dashboard-expired-notice { background: #450a0a; border-color: #ef4444; color: #fecaca; }
+        .dashboard-expired-notice:hover { background: #7f1d1d; }
+        .dashboard-expired-clear { background: #052e16; border-color: #22c55e; color: #bbf7d0; }
+    }
     .dash-scroll-panel::-webkit-scrollbar {
         width: 4px;
     }
@@ -634,9 +675,6 @@
                 </div>
 
                 <div class="p-5">
-                    <div class="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-semibold text-blue-950" aria-label="Expired vehicle document totals">
-                        Expired Registration: <strong>{{ $expiredRegistrationsCount }}</strong>, Expired Insurance: <strong>{{ $expiredInsurancesCount }}</strong>
-                    </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {{-- Expiring Registrations --}}
                     <div class="border border-black rounded-lg overflow-hidden bg-white shadow-2xs">
@@ -644,6 +682,17 @@
                             <span class="text-xs font-bold text-white">Expiring Registrations</span>
                             <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-100 text-blue-950 border border-blue-200">{{ $expiringRegistrations->count() }}</span>
                         </div>
+                        @if($expiredRegistrationsCount > 0)
+                            <a href="{{ route('vehicles.index', ['document_status' => 'expired_registration', 'sort' => 'registration']) }}"
+                               class="dashboard-expired-notice"
+                               title="View expired registrations">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.3 3.7 2.4 17.3A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.7L13.7 3.7a2 2 0 0 0-3.4 0Z"/><path stroke-linecap="round" d="M12 9v4m0 3h.01"/></svg>
+                                <span class="dashboard-expired-notice__full">Expired Registration: <strong>{{ $expiredRegistrationsCount }}</strong></span>
+                                <span class="dashboard-expired-notice__short">Expired: <strong>{{ $expiredRegistrationsCount }}</strong></span>
+                            </a>
+                        @else
+                            <div class="dashboard-expired-clear">No expired registrations</div>
+                        @endif
                         <div class="divide-y divide-slate-100 dash-scroll-panel dash-six-row-panel">
                             @forelse($expiringRegistrations as $reg)
                                 @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($reg->expiry_date)->startOfDay(), false); @endphp
@@ -677,6 +726,17 @@
                             <span class="text-xs font-bold text-white">Expiring Insurances</span>
                             <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-100 text-blue-950 border border-blue-200">{{ $expiringInsurances->count() }}</span>
                         </div>
+                        @if($expiredInsurancesCount > 0)
+                            <a href="{{ route('vehicles.index', ['document_status' => 'expired_insurance', 'sort' => 'insurance']) }}"
+                               class="dashboard-expired-notice"
+                               title="View expired insurances">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.3 3.7 2.4 17.3A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.7L13.7 3.7a2 2 0 0 0-3.4 0Z"/><path stroke-linecap="round" d="M12 9v4m0 3h.01"/></svg>
+                                <span class="dashboard-expired-notice__full">Expired Insurance: <strong>{{ $expiredInsurancesCount }}</strong></span>
+                                <span class="dashboard-expired-notice__short">Expired: <strong>{{ $expiredInsurancesCount }}</strong></span>
+                            </a>
+                        @else
+                            <div class="dashboard-expired-clear">No expired insurances</div>
+                        @endif
                         <div class="divide-y divide-slate-100 dash-scroll-panel dash-six-row-panel">
                             @forelse($expiringInsurances as $ins)
                                 @php $daysLeft = \Carbon\Carbon::now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($ins->expiry_date)->startOfDay(), false); @endphp

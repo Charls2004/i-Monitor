@@ -636,8 +636,11 @@
                     'wide' => false,
                     'liveSearch' => true,
                     'liveSearchResults' => '#vehiclesLiveResults',
-                    'liveSearchDefaults' => ['sort' => 'latest', 'vehicle_type_filter' => '', 'incomplete_only' => ''],
+                    'liveSearchDefaults' => ['sort' => 'latest', 'vehicle_type_filter' => '', 'incomplete_only' => '', 'document_status' => ''],
                 ])
+                    @if(!empty($documentStatusFilter))
+                        <input type="hidden" name="document_status" value="{{ $documentStatusFilter }}">
+                    @endif
                     <select name="sort" id="vehicleSortSelect" onchange="this.form.requestSubmit()" class="im-filter-select">
                         <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
                         <option value="file_no" {{ ($sort ?? '') == 'file_no' ? 'selected' : '' }}>Sort by File No.</option>
@@ -684,6 +687,13 @@
         </div>
     </div>
 </div>
+
+@if(($documentStatusFilter ?? '') === 'expired_registration' || ($documentStatusFilter ?? '') === 'expired_insurance')
+    <div class="mb-3 flex items-center justify-between gap-3 rounded-lg border border-red-200 border-l-4 border-l-red-600 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-900">
+        <span>{{ $documentStatusFilter === 'expired_registration' ? 'Showing vehicles with expired registration' : 'Showing vehicles with expired insurance' }}</span>
+        <a href="{{ route('vehicles.index') }}" class="whitespace-nowrap text-xs font-bold text-red-800 underline">Clear filter</a>
+    </div>
+@endif
 
 <div id="vehiclesLiveResults" class="maint-table-card mb-8">
     <div class="maint-table-card__header">

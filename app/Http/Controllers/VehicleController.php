@@ -57,10 +57,22 @@ class VehicleController extends Controller
 
         $sort = $request->input('sort', 'latest');
         $vehicleTypeFilter = $request->input('vehicle_type_filter');
+        $documentStatusFilter = $request->input('document_status');
 
         // Apply vehicle type filter universally across all sort modes
         if ($vehicleTypeFilter) {
             $query->where('vehicle_type', $vehicleTypeFilter);
+        }
+
+        if ($documentStatusFilter === 'expired_registration') {
+            $query->where('vehicle_type', '!=', 'floater')
+                ->whereHas('latestRegistration', fn (Builder $registrationQuery) =>
+                    $registrationQuery->whereDate('expiry_date', '<', today())
+                );
+        } elseif ($documentStatusFilter === 'expired_insurance') {
+            $query->whereHas('latestInsurance', fn (Builder $insuranceQuery) =>
+                $insuranceQuery->whereDate('expiry_date', '<', today())
+            );
         }
 
         $incompleteOnly = $request->boolean('incomplete_only');
@@ -81,6 +93,7 @@ class VehicleController extends Controller
             'search' => $search,
             'sort' => $sort,
             'vehicleTypeFilter' => $vehicleTypeFilter,
+            'documentStatusFilter' => $documentStatusFilter,
             'incompleteOnly' => $incompleteOnly,
             'vehicleFormOptions' => $this->getVehicleFormOptions(),
             'vehicleCompletenessChecks' => \App\Services\VehicleRegistrationCompleteness::checkDefinitions(),
