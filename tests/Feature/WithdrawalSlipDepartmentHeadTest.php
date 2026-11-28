@@ -403,16 +403,17 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
     public function test_fuel_staff_uses_driver_present_checkbox_for_optional_driver_details(): void
     {
         $fuelStaff = $this->user('fuel_staff', 'GSO');
+        $admin = $this->user('admin', 'GSO');
         $driver = $this->user('driver', 'Engineering');
         $head = $this->user('department_head', 'Engineering');
 
-        foreach ([$fuelStaff, $head] as $requestCreator) {
+        foreach ([$fuelStaff, $head, $admin] as $requestCreator) {
             $response = $this->actingAs($requestCreator)->get(route('fuel.withdrawal-slip.index'))
                 ->assertOk()
                 ->assertSee('id="driver_present"', false)
                 ->assertSee('Driver present?')
                 ->assertSee('Request outside the LGU?')
-                ->assertSee('A document signed by the Mayor is needed.');
+                ->assertSee('Check this if the request is for outside the LGU. A document signed by the Mayor is needed.');
 
             $this->assertMatchesRegularExpression(
                 '/<fieldset id="driverPartBFields"\s+hidden\s+disabled>/',
@@ -444,6 +445,20 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $withDriver = FuelWithdrawalSlip::latest('fuel_withdrawal_slip_id')->firstOrFail();
         $this->assertSame('08:30', $withDriver->time_departure_office);
         $this->assertSame('Entered while driver was present', $withDriver->trip_remarks);
+
+        $this->actingAs($admin)->post(route('fuel.withdrawal-slip.store'), $basePayload)
+            ->assertRedirect(route('fuel.withdrawal-slip.index'));
+        $adminWithoutDriver = FuelWithdrawalSlip::latest('fuel_withdrawal_slip_id')->firstOrFail();
+        $this->assertNull($adminWithoutDriver->time_departure_office);
+        $this->assertNull($adminWithoutDriver->trip_remarks);
+
+        $this->actingAs($admin)->post(route('fuel.withdrawal-slip.store'), [
+            ...$basePayload,
+            'driver_present' => '1',
+        ])->assertRedirect(route('fuel.withdrawal-slip.index'));
+        $adminWithDriver = FuelWithdrawalSlip::latest('fuel_withdrawal_slip_id')->firstOrFail();
+        $this->assertSame('08:30', $adminWithDriver->time_departure_office);
+        $this->assertSame('Entered while driver was present', $adminWithDriver->trip_remarks);
     }
 
     public function test_department_head_sees_own_vehicles_first_and_external_owners_are_notified(): void

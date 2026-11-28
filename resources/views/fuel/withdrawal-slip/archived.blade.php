@@ -652,7 +652,7 @@
                     <td data-label="Date">{{ $slip->date ? $slip->date->format('m/d/Y') : '—' }}</td>
                     <td data-label="Driver / Operator">{{ $slip->driver_name ?? '—' }}</td>
                     <td data-label="Plate / Body No.">{{ $slip->plate_number ?? '—' }}</td>
-                    <td data-label="Qty" style="font-weight:600;">{{ $slip->quantity ? number_format($slip->quantity, 2) : '—' }}</td>
+                    <td data-label="Qty" style="font-weight:600;">{{ $slip->quantity !== null ? rtrim(rtrim(number_format((float) $slip->quantity, 2, '.', ''), '0'), '.') : '—' }}</td>
                     <td data-label="Unit">{{ $slip->unit ?? '—' }}</td>
                     <td data-label="Particulars">{{ $slip->particulars ?? '—' }}</td>
                     <td data-label="Status">

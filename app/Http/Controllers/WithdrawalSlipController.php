@@ -975,7 +975,7 @@ class WithdrawalSlipController extends FuelController
     private function partBAllowedWhenDriverPresent(Request $request, array $validated): array
     {
         if (! $request->isMethod('post')
-            || ! $request->user()->hasAnyRole(['department_head', 'fuel_staff'])
+            || ! $request->user()->hasAnyRole(['admin', 'department_head', 'fuel_staff'])
             || $request->boolean('driver_present')) {
             return $validated;
         }

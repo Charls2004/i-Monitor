@@ -1340,9 +1340,9 @@
                 </div>
 
                 <hr class="ws-divider">
-                <div class="ws-section-title{{ auth()->user()->hasAnyRole(['department_head', 'fuel_staff']) ? ' ws-section-title--with-option' : '' }}">
+                <div class="ws-section-title{{ auth()->user()->hasAnyRole(['admin', 'department_head', 'fuel_staff']) ? ' ws-section-title--with-option' : '' }}">
                     <span>B. To be Filled by the Driver · Optional</span>
-                    @if(auth()->user()->hasAnyRole(['department_head', 'fuel_staff']))
+                    @if(auth()->user()->hasAnyRole(['admin', 'department_head', 'fuel_staff']))
                         <label for="driver_present" class="ws-driver-present-option">
                             <input id="driver_present" name="driver_present" type="checkbox" value="1" onchange="syncDriverPresencePartB()" @checked(old('driver_present'))>
                             Driver present?
@@ -1350,8 +1350,8 @@
                     @endif
                 </div>
                 <fieldset id="driverPartBFields"
-                          @if(auth()->user()->hasAnyRole(['department_head', 'fuel_staff']) && !old('driver_present')) hidden @endif
-                          @disabled(auth()->user()->hasAnyRole(['department_head', 'fuel_staff']) && !old('driver_present'))>
+                          @if(auth()->user()->hasAnyRole(['admin', 'department_head', 'fuel_staff']) && !old('driver_present')) hidden @endif
+                          @disabled(auth()->user()->hasAnyRole(['admin', 'department_head', 'fuel_staff']) && !old('driver_present'))>
                 <div class="ws-form-grid" style="margin-bottom:1rem;">
                     @foreach([
                         'time_departure_office' => '1. Time of departure from Office/Garage',
@@ -1409,7 +1409,7 @@
                         <input id="outside_lgu" name="outside_lgu" type="checkbox" value="1" {{ old('outside_lgu') ? 'checked' : '' }} onchange="syncOutsideLguRequest()">
                         Request outside the LGU?
                     </label>
-                    <p class="ws-outside-lgu-help">Check this if the request is for a trip or fuel outside the LGU. A document signed by the Mayor is needed.</p>
+                    <p class="ws-outside-lgu-help">Check this if the request is for outside the LGU. A document signed by the Mayor is needed.</p>
                 </div>
                 <div class="ws-field" id="mayorRequestDocumentField" style="margin-top:0.9rem;display:none;">
                     <label>Request document signed by the Mayor <span class="ws-required" aria-hidden="true">*</span></label>
@@ -1516,7 +1516,7 @@ function syncDriverPresencePartB() {
     const fields = document.getElementById('driverPartBFields');
     if (!fields) return;
 
-    if (!['department_head', 'fuel_staff'].includes(fuelCurrentUserRole)) {
+    if (!['admin', 'department_head', 'fuel_staff'].includes(fuelCurrentUserRole)) {
         fields.hidden = false;
         fields.disabled = false;
         return;
@@ -2578,7 +2578,10 @@ function openPreviewWsModal(data) {
     document.getElementById('pvWsDriver').textContent = data.driver_name || '—';
     document.getElementById('pvWsPassenger').textContent = data.passenger_name || '—';
     document.getElementById('pvWsPlate').textContent = data.plateDisplay || data.plate_number || '—';
-    const quantityLabel = data.quantity ? `${data.quantity} ${data.unit || 'LITERS'}` : '—';
+    const numericQuantity = Number(data.quantity);
+    const quantityLabel = data.quantity !== undefined && data.quantity !== null && data.quantity !== '' && Number.isFinite(numericQuantity)
+        ? `${numericQuantity} ${data.unit || 'LITERS'}`
+        : '—';
     document.getElementById('pvWsFuelQuantity').textContent = quantityLabel;
     document.getElementById('pvWsFuelType').textContent = data.particulars || '—';
     document.getElementById('pvWsDestinations').textContent = data.destinations || '—';

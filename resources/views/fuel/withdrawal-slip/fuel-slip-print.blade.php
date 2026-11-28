@@ -66,7 +66,7 @@
                 <table>
                     <thead><tr><th>Quantity</th><th>Unit</th><th>Particulars</th></tr></thead>
                     <tbody>
-                        <tr><td>{{ number_format((float) $slip->quantity, 2) }}</td><td>{{ $slip->unit }}</td><td>{{ $slip->particulars }}</td></tr>
+                        <tr><td>{{ rtrim(rtrim(number_format((float) $slip->quantity, 2, '.', ''), '0'), '.') }}</td><td>{{ $slip->unit }}</td><td>{{ $slip->particulars }}</td></tr>
                         <tr><td class="words">{{ $quantityWords }}</td><td></td><td></td></tr>
                         <tr><td></td><td></td><td></td></tr>
                         <tr><td></td><td></td><td></td></tr>

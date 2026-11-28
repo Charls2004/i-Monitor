@@ -82,7 +82,7 @@
                     <thead><tr><th>Quantity <span style="color:#fca5a5">*</span></th><th>Unit</th><th>Particulars <span style="color:#fca5a5">*</span></th></tr></thead>
                     <tbody>
                         <tr>
-                            <td><input id="quantity" name="quantity" type="number" step="0.01" min="0.01" max="999999.99" required value="{{ old('quantity', $slip->quantity) }}" aria-label="Quantity of fuel in liters" placeholder="0.00"></td>
+                            <td><input id="quantity" name="quantity" type="number" step="0.01" min="0.01" max="999999.99" required value="{{ old('quantity', $slip->quantity !== null ? rtrim(rtrim(number_format((float) $slip->quantity, 2, '.', ''), '0'), '.') : '') }}" aria-label="Quantity of fuel in liters" placeholder="0.00"></td>
                             <td>LITERS</td>
                             <td class="fuel-slip-particulars"><select id="particulars" name="particulars" required aria-label="Particulars"><option value="XCS" {{ old('particulars', $slip->particulars ?: 'XCS') === 'XCS' ? 'selected' : '' }}>XCS</option><option value="DIESEL" {{ old('particulars', $slip->particulars) === 'DIESEL' ? 'selected' : '' }}>DIESEL</option></select></td>
                         </tr>
