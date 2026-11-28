@@ -268,7 +268,6 @@
                     <thead>
                         <tr>
                             <th scope="col" class="px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wider">Vehicle</th>
-                            <th scope="col" class="px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wider">Type</th>
                             <th scope="col" class="px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wider">Details</th>
                             <th scope="col" class="px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wider">Validity</th>
                             <th scope="col" class="px-4 py-2.5 text-right text-xs font-medium uppercase tracking-wider">Actions</th>
@@ -283,17 +282,6 @@
                                     <div class="text-xs text-gray-500">
                                         {{ str_replace('_', ' ', $doc->vehicle->specific_vehicle_type ?: $doc->vehicle->vehicle_type ?? '') }}
                                     </div>
-                                </td>
-                                <td class="px-4 py-3 whitespace-nowrap">
-                                    @if($doc->doc_type === 'Registration')
-                                        <span class="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                                            Registration
-                                        </span>
-                                    @else
-                                        <span class="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-indigo-100 text-indigo-800">
-                                            Insurance
-                                        </span>
-                                    @endif
                                 </td>
                                 <td class="px-4 py-3">
                                     <div class="text-sm text-gray-900 font-medium">{{ $doc->details }}</div>
@@ -348,7 +336,7 @@
                         @endforeach
                         @if($documents->isEmpty())
                             <tr>
-                                <td colspan="5" class="px-6 py-10 text-center text-gray-500 text-sm">
+                                <td colspan="4" class="px-6 py-10 text-center text-gray-500 text-sm">
                                     No vehicle documents found.
                                 </td>
                             </tr>

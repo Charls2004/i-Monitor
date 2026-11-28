@@ -60,6 +60,7 @@ class VehicleDocumentRenewalTest extends TestCase
         $response->assertSee('ABC-999 (four wheels)');
         $response->assertDontSee('FLT-001 (Backhoe)');
         $response->assertDontSee('FLT-001 (floater)');
+        $response->assertDontSee('>Type</th>', false);
     }
 
     public function test_insurance_view_includes_all_vehicles_including_floaters(): void
@@ -70,6 +71,7 @@ class VehicleDocumentRenewalTest extends TestCase
         $response->assertSee('12345 (motorcycle)');
         $response->assertSee('ABC-999 (four wheels)');
         $response->assertSee('FLT-001 (Backhoe)');
+        $response->assertDontSee('>Type</th>', false);
     }
 
     public function test_new_registration_and_insurance_save_without_amount_inputs(): void
