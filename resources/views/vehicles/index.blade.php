@@ -18,17 +18,17 @@
     }
 
     .im-page-header #openAddVehicleModal.vehicle-directory-header-add {
-        background: #3b82f6 !important;
-        border: 1px solid #93c5fd !important;
-        color: #fff !important;
+        background: #eaf1f9 !important;
+        border: 1px solid #b7cbe1 !important;
+        color: #1e3a5f !important;
         box-shadow: 0 3px 10px rgba(15, 23, 42, 0.2) !important;
         min-height: 2.5rem;
         flex-shrink: 0;
     }
 
     .im-page-header #openAddVehicleModal.vehicle-directory-header-add:hover {
-        background: #2563eb !important;
-        border-color: #bfdbfe !important;
+        background: #dbeafe !important;
+        border-color: #93b4d8 !important;
     }
 
     @media (max-width: 639px) {

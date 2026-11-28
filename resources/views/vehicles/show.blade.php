@@ -46,6 +46,16 @@
     .vehicle-profile .vehicle-profile__history-table--withdrawal .maint-badge {
         white-space: nowrap !important;
     }
+    @media (min-width: 1200px) {
+        .vehicle-profile__details--with-documents {
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 1fr);
+            gap: 1rem;
+        }
+    }
+    .vehicle-profile__date-details {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
 </style>
 @endsection
 
@@ -147,6 +157,14 @@
                             <p class="vehicle-profile__spec mt-1"><strong>CR No:</strong> {{ $vehicle->latestRegistration?->cr_number ?: '—' }}</p>
                             @if($canViewDocumentNumbers)
                                 <p class="vehicle-profile__spec mt-1"><strong>Insurance Policy No:</strong> {{ $vehicle->latestInsurance?->policy_number ?: '—' }}</p>
+                            @endif
+                        </div>
+                        <div class="vehicle-profile__date-details">
+                            <p class="vehicle-profile__spec"><strong>Registration Date:</strong> {{ $vehicle->latestRegistration?->issue_date ? \Carbon\Carbon::parse($vehicle->latestRegistration->issue_date)->format('M d, Y') : '—' }}</p>
+                            <p class="vehicle-profile__spec mt-1"><strong>Registration Due:</strong> {{ $vehicle->latestRegistration?->expiry_date ? \Carbon\Carbon::parse($vehicle->latestRegistration->expiry_date)->format('M d, Y') : '—' }}</p>
+                            @if($canViewDocumentNumbers)
+                                <p class="vehicle-profile__spec mt-1"><strong>Insurance Date:</strong> {{ $vehicle->latestInsurance?->issue_date ? \Carbon\Carbon::parse($vehicle->latestInsurance->issue_date)->format('M d, Y') : '—' }}</p>
+                                <p class="vehicle-profile__spec mt-1"><strong>Insurance Due:</strong> {{ $vehicle->latestInsurance?->expiry_date ? \Carbon\Carbon::parse($vehicle->latestInsurance->expiry_date)->format('M d, Y') : '—' }}</p>
                             @endif
                         </div>
                     </div>

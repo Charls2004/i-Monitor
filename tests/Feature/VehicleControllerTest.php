@@ -165,6 +165,37 @@ class VehicleControllerTest extends TestCase
         $this->actingAs($this->staff2User)->get($qrDownload)->assertForbidden();
     }
 
+    public function test_vehicle_profile_shows_latest_registration_and_insurance_dates(): void
+    {
+        Registration::create([
+            'vehicle_id' => $this->serviceableVehicle->vehicle_id,
+            'or_number' => 'OR-DATES',
+            'cr_number' => 'CR-DATES',
+            'issue_date' => '2026-01-10',
+            'expiry_date' => '2027-01-10',
+            'amount' => 0,
+        ]);
+        Insurance::create([
+            'vehicle_id' => $this->serviceableVehicle->vehicle_id,
+            'provider' => 'Insurer',
+            'policy_number' => 'POLICY-DATES',
+            'issue_date' => '2026-02-15',
+            'expiry_date' => '2027-02-15',
+            'amount' => 0,
+        ]);
+
+        $this->actingAs($this->adminUser)->get(route('vehicle.profile', $this->serviceableVehicle))
+            ->assertOk()
+            ->assertSee('Registration Date:')
+            ->assertSee('Jan 10, 2026')
+            ->assertSee('Registration Due:')
+            ->assertSee('Jan 10, 2027')
+            ->assertSee('Insurance Date:')
+            ->assertSee('Feb 15, 2026')
+            ->assertSee('Insurance Due:')
+            ->assertSee('Feb 15, 2027');
+    }
+
     public function test_qr_profile_shows_fuel_history_to_other_roles_without_vehicle_documents(): void
     {
         Document::create([
