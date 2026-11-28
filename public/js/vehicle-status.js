@@ -36,7 +36,7 @@
         const unserviceable = status === 'unserviceable';
         const plate = button.dataset.plate;
         const choices = unserviceable
-            ? ['Cannot be repaired', 'To be disposed', 'Accident', 'Others']
+            ? ['Cannot be repaired', 'Accident', 'Others']
             : ['Repaired', 'Passed inspection', 'Back in use', 'Others'];
 
         form.action = button.dataset.actionUrl;

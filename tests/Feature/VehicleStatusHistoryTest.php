@@ -41,6 +41,9 @@ class VehicleStatusHistoryTest extends TestCase
         $this->postJson(route('vehicles.mark-unserviceable', $this->vehicle), [
             'reason' => 'Repaired',
         ])->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->postJson(route('vehicles.mark-unserviceable', $this->vehicle), [
+            'reason' => 'To be disposed',
+        ])->assertUnprocessable()->assertJsonValidationErrors('reason');
 
         $this->assertSame('serviceable', $this->vehicle->fresh()->status);
         $this->assertDatabaseCount('vehicle_status_histories', 0);

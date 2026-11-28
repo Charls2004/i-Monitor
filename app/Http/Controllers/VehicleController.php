@@ -739,7 +739,7 @@ class VehicleController extends Controller
     private function changeServiceStatus(Request $request, Vehicle $vehicle, string $newStatus)
     {
         $reasons = $newStatus === 'unserviceable'
-            ? ['Cannot be repaired', 'To be disposed', 'Accident', 'Others']
+            ? ['Cannot be repaired', 'Accident', 'Others']
             : ['Repaired', 'Passed inspection', 'Back in use', 'Others'];
 
         $validated = $request->validate([
