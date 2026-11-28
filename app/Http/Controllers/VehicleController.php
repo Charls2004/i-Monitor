@@ -12,12 +12,15 @@ use App\Models\VehicleFormOption;
 use App\Services\VehicleQrService;
 use App\Services\VehicleRegistrationCompleteness;
 use App\Services\DepartmentOptionDirectory;
+use App\Services\VehicleFileNumberSuggester;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class VehicleController extends Controller
 {
@@ -144,6 +147,16 @@ class VehicleController extends Controller
         ]);
     }
 
+    public function fileNoSuggestion(VehicleFileNumberSuggester $suggester): \Illuminate\Http\JsonResponse
+    {
+        $lastFileNo = $suggester->latestFileNo();
+
+        return response()->json([
+            'last_file_no' => $lastFileNo,
+            'suggested_file_no' => $lastFileNo === null ? null : $suggester->nextAvailableAfter($lastFileNo),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function edit(Vehicle $vehicle)
     {
         return view('vehicles.edit', [
@@ -238,7 +251,9 @@ class VehicleController extends Controller
             'registration_expiry_date' => [Rule::requiredIf(! $isFloater), 'nullable', 'date', 'after:registration_issue_date'],
             'insurance_issue_date' => ['nullable', 'date'],
             'insurance_expiry_date' => ['nullable', 'date', 'after:insurance_issue_date'],
-        ], $this->vehicleIdentifierValidationMessages());
+        ], array_merge($this->vehicleIdentifierValidationMessages(), [
+            'file_no.unique' => $this->fileNoDuplicateMessage($request->input('file_no')),
+        ]));
 
         if ($request->filled('registration_expiry_date') && $validated['vehicle_type'] === 'floater') {
             return back()
@@ -266,7 +281,19 @@ class VehicleController extends Controller
             $vehiclePayload['image_path'] = $request->file('vehicle_image')->store('vehicles', 'public');
         }
 
-        $vehicle = Vehicle::create($vehiclePayload);
+        try {
+            $vehicle = Vehicle::create($vehiclePayload);
+        } catch (QueryException $exception) {
+            if (isset($vehiclePayload['image_path'])) {
+                Storage::disk('public')->delete($vehiclePayload['image_path']);
+            }
+            if (is_string($validated['file_no']) && Vehicle::query()->where('file_no', $validated['file_no'])->exists()) {
+                throw ValidationException::withMessages([
+                    'file_no' => $this->fileNoDuplicateMessage($validated['file_no']),
+                ]);
+            }
+            throw $exception;
+        }
 
         // Handle combined registration documents (saves as both OR and CR)
         if ($request->hasFile('or_document')) {
@@ -896,6 +923,17 @@ class VehicleController extends Controller
             'cr_number.unique' => 'This CR number is already assigned to another vehicle.',
             'insurance_policy_number.unique' => 'This policy number is already assigned to another vehicle.',
         ];
+    }
+
+    private function fileNoDuplicateMessage(mixed $fileNo): string
+    {
+        $suggester = app(VehicleFileNumberSuggester::class);
+        $next = (is_string($fileNo) ? $suggester->nextAvailableAfter($fileNo) : null)
+            ?? $suggester->nextFromLatest();
+
+        return $next
+            ? "This File No. is already used. Try {$next}."
+            : 'This File No. is already used. Enter a different File No.';
     }
 
     private function normalizeVehicleFormOptionValue(mixed $value): ?string

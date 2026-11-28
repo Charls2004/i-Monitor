@@ -857,6 +857,7 @@
                 <div class="maint-field">
                     <label class="maint-field__label">File No. <span class="text-red-500">*</span></label>
                     <div class="maint-field__box maint-field__box--plain"><input type="text" name="file_no" id="addVehicleFileNoInput" value="{{ old('file_no') }}" required placeholder="e.g. FN-001" class="mt-1 block w-full h-11"></div>
+                    <p id="addVehicleFileNoHint" class="mt-1 text-xs text-gray-500" aria-live="polite"></p>
                 </div>
             </div>
 
@@ -1135,6 +1136,46 @@
         }
 
         const vehicleTypeSelect = document.getElementById('addVehicleTypeSelect');
+        const fileNoInput = document.getElementById('addVehicleFileNoInput');
+        const fileNoHint = document.getElementById('addVehicleFileNoHint');
+        const fileNoSuggestionUrl = @json(route('vehicles.file-no-suggestion'));
+        let fileNoSuggestionRequest = 0;
+        let fileNoTouched = false;
+
+        async function loadFileNoSuggestion() {
+            const requestNumber = ++fileNoSuggestionRequest;
+            fileNoTouched = false;
+            fileNoHint.textContent = 'Checking the latest File No....';
+
+            try {
+                const response = await fetch(fileNoSuggestionUrl, {
+                    headers: { 'Accept': 'application/json' },
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                });
+                if (!response.ok) throw new Error('Unable to get the next File No.');
+                const data = await response.json();
+                if (requestNumber !== fileNoSuggestionRequest || modal.classList.contains('hidden')) return;
+
+                if (!data.last_file_no) {
+                    fileNoHint.textContent = '';
+                } else if (!data.suggested_file_no) {
+                    fileNoHint.textContent = `Last entry (${data.last_file_no}) has no ending number. Enter a File No.`;
+                } else if (!fileNoTouched && !fileNoInput.value) {
+                    fileNoInput.value = data.suggested_file_no;
+                    fileNoHint.textContent = `Auto-filled from the last entry (${data.last_file_no}). You can change it.`;
+                    renderCompletenessPanel();
+                } else {
+                    fileNoHint.textContent = `Last entry (${data.last_file_no}); next available is ${data.suggested_file_no}. You can change it.`;
+                }
+            } catch (error) {
+                if (requestNumber === fileNoSuggestionRequest) {
+                    fileNoHint.textContent = 'Could not load the next File No. You can enter one manually.';
+                }
+            }
+        }
+
+        fileNoInput?.addEventListener('input', () => { fileNoTouched = true; });
         const plateNumberField  = document.getElementById('addPlateNumberField');
         const plateNumberInput  = document.getElementById('addPlateNumberInput');
         const completenessBarEl = document.getElementById('addVehicleCompletenessBar');
@@ -1992,6 +2033,7 @@
             openBtn.addEventListener('click', function () {
                 if (!hasValidationErrors) resetAddVehicleForm();
                 openModal();
+                loadFileNoSuggestion();
             });
         }
         if (closeBtn) closeBtn.addEventListener('click', closeModal);
@@ -2011,6 +2053,7 @@
         @if($errors->any())
             toggleRegistrationFields();
             openModal();
+            loadFileNoSuggestion();
             showIdentifierErrors(@json($errors->messages()));
         @else
             renderCompletenessPanel();
