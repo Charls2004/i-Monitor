@@ -187,12 +187,17 @@
         /* Logo loading feedback removed */
         /* ========== ACTIVE NAV LINK HIGHLIGHT ========== */
         /* Subtle left accent bar + slight background lift for the selected item */
-        #sidebar .sidebar-nav a.bg-slate-800 {
+        #sidebar .sidebar-nav a.sidebar-active-link {
             position: relative;
             overflow: visible;
-            background-color: rgba(15, 23, 42, 0.75);
+            background-color: rgba(255, 255, 255, 0.10);
+            color: #ffffff;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
         }
-        #sidebar .sidebar-nav a.bg-slate-800::before {
+        #sidebar .sidebar-nav a.sidebar-active-link:hover {
+            background-color: rgba(255, 255, 255, 0.14);
+        }
+        #sidebar .sidebar-nav a.sidebar-active-link::before {
             content: '';
             position: absolute;
             left: 0.5rem;
@@ -203,7 +208,7 @@
             border-radius: 2px;
             box-shadow: 0 1px 6px rgba(59,130,246,0.12);
         }
-        #sidebar .sidebar-nav a.bg-slate-800 svg {
+        #sidebar .sidebar-nav a.sidebar-active-link svg {
             color: #60a5fa; /* ensure icon uses the same blue */
         }
         #sidebar .sidebar-footer {
@@ -748,7 +753,7 @@ document.addEventListener('keydown', function(e) {
         <nav class="sidebar-nav px-3 py-4 space-y-0.5">
     @php
         $role = auth()->user()->currentRole();
-        $navLink = fn (bool $active) => 'flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ' . ($active ? 'bg-slate-800 text-blue-400' : 'text-slate-300 hover:bg-slate-800 hover:text-white');
+        $navLink = fn (bool $active) => 'flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ' . ($active ? 'sidebar-active-link text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white');
         $navIcon = 'h-5 w-5 flex-shrink-0';
     @endphp
 
