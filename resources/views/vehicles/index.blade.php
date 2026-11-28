@@ -616,7 +616,7 @@
                     'liveSearchResults' => '#vehiclesLiveResults',
                     'liveSearchDefaults' => ['sort' => 'latest', 'vehicle_type_filter' => '', 'incomplete_only' => ''],
                 ])
-                    <select name="sort" id="vehicleSortSelect" onchange="this.form.submit()" class="im-filter-select">
+                    <select name="sort" id="vehicleSortSelect" onchange="this.form.requestSubmit()" class="im-filter-select">
                         <option value="latest" {{ ($sort ?? '') == 'latest' ? 'selected' : '' }}>Latest Added</option>
                         <option value="file_no" {{ ($sort ?? '') == 'file_no' ? 'selected' : '' }}>Sort by File No.</option>
                         <option value="plate_number" {{ ($sort ?? '') == 'plate_number' ? 'selected' : '' }}>Sort by Plate</option>
@@ -626,14 +626,14 @@
                         <option value="registration" {{ ($sort ?? '') == 'registration' ? 'selected' : '' }}>Registration Expiry</option>
                         <option value="insurance" {{ ($sort ?? '') == 'insurance' ? 'selected' : '' }}>Insurance Expiry</option>
                     </select>
-                    <select name="vehicle_type_filter" id="vehicleTypeFilterSelect" onchange="this.form.submit()" class="im-filter-select">
+                    <select name="vehicle_type_filter" id="vehicleTypeFilterSelect" onchange="this.form.requestSubmit()" class="im-filter-select">
                         <option value="" {{ empty($vehicleTypeFilter) ? 'selected' : '' }}>All Types</option>
                         <option value="motorcycle" {{ ($vehicleTypeFilter ?? '') === 'motorcycle' ? 'selected' : '' }}>Motorcycle</option>
                         <option value="four_wheels" {{ ($vehicleTypeFilter ?? '') === 'four_wheels' ? 'selected' : '' }}>Four-Wheel</option>
                         <option value="floater" {{ ($vehicleTypeFilter ?? '') === 'floater' ? 'selected' : '' }}>Floater / Heavy Equipment</option>
                     </select>
                     <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 whitespace-nowrap">
-                        <input type="checkbox" name="incomplete_only" value="1" @checked($incompleteOnly) onchange="this.form.submit()">
+                        <input type="checkbox" name="incomplete_only" value="1" @checked($incompleteOnly) onchange="this.form.requestSubmit()">
                         Incomplete records
                     </label>
                 @include('partials.list-filter-close', [
@@ -642,6 +642,7 @@
                     'clearUrl' => route('vehicles.index'),
                     'liveSearch' => true,
                     'showArchiveButton' => false,
+                    'showSearchButton' => false,
                 ])
             </div>
             <div class="vehicle-page-actions flex items-center gap-2 flex-wrap">
@@ -653,6 +654,10 @@
                     @include('partials.action-icons', ['name' => 'add'])
                     Add New Vehicle
                 </button>
+                <a href="{{ route('vehicles.qr.print-all') }}" target="_blank" rel="noopener" class="maint-btn-inline vehicle-directory-add-btn whitespace-nowrap flex-shrink-0" title="Print QR codes for all directory vehicles">
+                    @include('partials.action-icons', ['name' => 'print'])
+                    Print All QR Codes
+                </a>
             </div>
         </div>
     </div>

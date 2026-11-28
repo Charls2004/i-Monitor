@@ -91,6 +91,7 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin,staff1')->group(function (): void {
         Route::get('/vehicle/{vehicle}/qr-download', [VehicleController::class, 'downloadQr'])->middleware('throttle:30,1')->name('vehicle.qr.download');
         Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
+        Route::get('/vehicles/qr/print-all', [VehicleController::class, 'printAllQrCodes'])->name('vehicles.qr.print-all');
         Route::get('/vehicles/file-no-suggestion', [VehicleController::class, 'fileNoSuggestion'])->name('vehicles.file-no-suggestion');
         Route::post('/vehicles/form-options', [VehicleController::class, 'storeFormOption'])->name('vehicles.form-options.store');
         Route::get('/vehicles/department-options', [VehicleController::class, 'departmentOptions'])->name('vehicles.department-options.index');

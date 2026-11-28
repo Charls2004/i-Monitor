@@ -157,6 +157,28 @@ class VehicleController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
+    public function printAllQrCodes(): \Illuminate\Http\Response
+    {
+        $disk = Storage::disk('public');
+        $qrVehicles = Vehicle::query()
+            ->where('vehicle_type', '!=', 'machinery')
+            ->orderBy('file_no')
+            ->orderBy('vehicle_id')
+            ->get()
+            ->map(function (Vehicle $vehicle) use ($disk): array {
+                $path = $this->vehicleQrService->ensureFor($vehicle);
+
+                return [
+                    'file_no' => $vehicle->file_no,
+                    'identifier' => $vehicle->vehicle_display_identifier,
+                    'qr_data' => 'data:image/png;base64,'.base64_encode($disk->get($path)),
+                ];
+            });
+
+        return response()->view('vehicles.print-all-qr', compact('qrVehicles'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function edit(Vehicle $vehicle)
     {
         return view('vehicles.edit', [
