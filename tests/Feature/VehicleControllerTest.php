@@ -390,6 +390,13 @@ class VehicleControllerTest extends TestCase
         $response->assertDontSee('XYZ-789'); // Archived vehicle
         $response->assertSee('data-file-action="remove"', false);
         $response->assertSee('data-file-target="vehicle_image"', false);
+        $response->assertSee('Download Vehicle List');
+        $response->assertSee(route('reports.export', [
+            'type' => 'vehicle',
+            'period' => 'all',
+            'category' => 'all',
+            'sort' => 'file_no',
+        ]));
     }
 
     public function test_authorized_user_can_access_vehicles_archived_and_sees_only_archived_vehicles()

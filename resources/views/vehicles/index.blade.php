@@ -676,6 +676,10 @@
                     @include('partials.action-icons', ['name' => 'print'])
                     Print All QR Codes
                 </a>
+                <a href="{{ route('reports.export', ['type' => 'vehicle', 'period' => 'all', 'category' => 'all', 'sort' => 'file_no']) }}" class="maint-btn-inline vehicle-directory-add-btn whitespace-nowrap flex-shrink-0" title="Download the complete vehicle list as Excel">
+                    @include('partials.action-icons', ['name' => 'download'])
+                    Download Vehicle List
+                </a>
             </div>
         </div>
     </div>
