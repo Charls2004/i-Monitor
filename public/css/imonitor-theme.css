@@ -3723,3 +3723,29 @@ select.maint-field__input:focus {
         color: #be123c;
     }
 }
+
+.defect-evidence-upload [hidden] { display: none !important; }
+.defect-evidence-upload__zone { margin-top: .45rem; border: 2px dashed #93b4d8; border-radius: .75rem; padding: 1.15rem; background: #f8fbff; text-align: center; cursor: pointer; }
+.defect-evidence-upload__zone.is-dragging { border-color: #2563eb; background: #eff6ff; }
+.defect-evidence-upload__icon { display: block; width: 34px; height: 34px; margin: 0 auto .55rem; color: #1e3a5f; }
+.defect-evidence-upload__zone strong { color: #1e293b; font-size: .88rem; }
+.defect-evidence-upload__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .55rem; margin: .75rem 0; }
+.defect-evidence-upload__actions button { min-height: 42px; padding: .6rem .9rem; border: 1px solid #1e3a5f; border-radius: .5rem; background: #fff; color: #1e3a5f; font-size: .84rem; font-weight: 700; cursor: pointer; }
+.defect-evidence-upload__actions .defect-evidence-upload__primary { background: #1e3a5f; color: #fff; }
+.defect-evidence-upload__zone p { margin: 0; color: #475569; font-size: .85rem; }
+.defect-evidence-upload__card { display: grid; grid-template-columns: 64px minmax(0,1fr) auto; gap: .85rem; align-items: center; margin-top: .45rem; padding: .8rem; border: 1px solid #bfdbfe; border-radius: .75rem; background: #f8fbff; }
+.defect-evidence-upload__thumb { width: 64px; height: 64px; overflow: hidden; border-radius: .5rem; background: #eaf2fb; }
+.defect-evidence-upload__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.defect-evidence-upload__info { min-width: 0; }
+.defect-evidence-upload__info strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #1e293b; font-size: .86rem; }
+.defect-evidence-upload__info span { display: block; margin-top: .15rem; color: #64748b; font-size: .78rem; }
+.defect-evidence-upload__links { display: flex; gap: .75rem; margin-top: .45rem; }
+.defect-evidence-upload__links a, .defect-evidence-upload__links button { border: 0; padding: 0; background: none; color: #1d4ed8; font-size: .8rem; font-weight: 700; cursor: pointer; text-decoration: none; }
+.defect-evidence-upload__remove { width: 32px; height: 32px; border: 1px solid #fecaca; border-radius: .45rem; background: #fff; color: #dc2626; font-size: 1rem; cursor: pointer; }
+.defect-evidence-upload__error { min-height: 1.1rem; margin: .4rem 0 0; color: #dc2626; font-size: .8rem; font-weight: 600; }
+@media (max-width: 640px) {
+    .defect-evidence-upload__actions { flex-direction: column; }
+    .defect-evidence-upload__actions button { width: 100%; }
+    .defect-evidence-upload__card { grid-template-columns: 52px minmax(0,1fr) auto; }
+    .defect-evidence-upload__thumb { width: 52px; height: 52px; }
+}

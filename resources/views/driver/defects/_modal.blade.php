@@ -201,13 +201,12 @@
                                 <p class="defect-error-msg hidden" id="errSeverity">Please select a severity level.</p>
                             </div>
 
-                            <div class="defect-form-group defect-form-group--full">
-                                <label for="defectEvidenceImage" class="defect-label">Photo of vehicle defect <span id="defectEvidenceRequired" class="defect-required hidden">*</span></label>
-                                <input type="file" id="defectEvidenceImage" name="evidence_image" accept="image/jpeg,image/png,image/webp" class="maint-modal__input">
-                                <p class="defect-hint">Required for Critical; optional for Low and Medium. JPG, PNG, or WebP, up to 5 MB.</p>
-                                <a id="defectExistingEvidence" class="hidden text-sm text-blue-700 underline" target="_blank" rel="noopener">View current photo</a>
-                                <p class="defect-error-msg hidden" id="errEvidenceImage">Attach a photo for a critical defect.</p>
-                            </div>
+                            @include('partials.defect-evidence-upload', [
+                                'inputId' => 'defectEvidenceImage',
+                                'requiredId' => 'defectEvidenceRequired',
+                                'existingId' => 'defectExistingEvidence',
+                                'errorId' => 'errEvidenceImage',
+                            ])
 
                             {{-- 5. Description/Kind of defect (optional) --}}
                             <div class="defect-form-group defect-form-group--full">

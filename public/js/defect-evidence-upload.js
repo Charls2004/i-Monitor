@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!event.target.closest('button')) choose(false);
         });
         zone.addEventListener('keydown', event => {
-            if (event.key === 'Enter' || event.key === ' ') {
+            if (event.target === zone && (event.key === 'Enter' || event.key === ' ')) {
                 event.preventDefault();
                 choose(false);
             }
@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 error.textContent = '';
             }
             render();
-        });
+        }, { capture: true });
         input.addEventListener('defect-evidence-reset', () => {
             error.textContent = '';
             render();

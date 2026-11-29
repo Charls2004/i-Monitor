@@ -112,12 +112,11 @@
                                 </div>
                                 <p class="defect-error-msg hidden" id="staffErrSeverity">Please select a severity level.</p>
                             </div>
-                            <div class="defect-form-group defect-form-group--full">
-                                <label for="staffEvidenceImage" class="defect-label">Photo of vehicle defect <span id="staffEvidenceRequired" class="defect-required hidden">*</span></label>
-                                <input type="file" id="staffEvidenceImage" name="evidence_image" accept="image/jpeg,image/png,image/webp" class="maint-modal__input">
-                                <p class="defect-hint">Required for Critical; optional for Low and Medium. JPG, PNG, or WebP, up to 5 MB.</p>
-                                <p class="defect-error-msg hidden" id="staffErrEvidence">Attach a photo for a critical defect.</p>
-                            </div>
+                            @include('partials.defect-evidence-upload', [
+                                'inputId' => 'staffEvidenceImage',
+                                'requiredId' => 'staffEvidenceRequired',
+                                'errorId' => 'staffErrEvidence',
+                            ])
 
                             <div class="defect-form-group defect-form-group--full">
                                 <label for="staffDefectDescription" class="defect-label">Description / Kind of Defect <span class="text-gray-400 font-normal text-xs">(optional)</span></label>
@@ -180,6 +179,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const dateInput = document.getElementById('staffDefectDate');
     const severityInput = document.getElementById('staffSeverityInput');
     const evidenceInput = document.getElementById('staffEvidenceImage');
+    document.getElementById('staffEvidenceRequired').classList.toggle('hidden', severityInput.value !== 'critical');
     const severityPills = modal.querySelectorAll('.defect-pill');
     const step1 = document.getElementById('staffDefectStep1');
     const step2 = document.getElementById('staffDefectStep2');

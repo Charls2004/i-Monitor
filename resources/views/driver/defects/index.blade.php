@@ -817,6 +817,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // ── RESET FORM ──
     function resetForm() {
         form.reset();
+        evidenceInput.dispatchEvent(new Event('defect-evidence-reset'));
         isDirty = false;
         isEditMode = false;
         currentEditDefect = null;
