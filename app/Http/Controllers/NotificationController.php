@@ -245,7 +245,9 @@ class NotificationController extends Controller
             if (! $redirectUrl
                 && auth()->user()->hasAnyRole(['admin', 'fuel_staff'])
                 && $slip?->isPendingStaff()) {
-                $redirectUrl = route('fuel.withdrawal-slip.review', $slip);
+                $redirectUrl = $this->isFuelStaffApprovalNotification($notification, $slip)
+                    ? route('fuel.withdrawal-slip.index', ['ws_status' => 'pending_staff'])
+                    : route('fuel.withdrawal-slip.review', $slip);
             }
 
             $redirectUrl ??= $this->dropdownDestination($notification);
@@ -386,6 +388,23 @@ class NotificationController extends Controller
         }
 
         return null;
+    }
+
+    private function isFuelStaffApprovalNotification(Notification $notification, FuelWithdrawalSlip $slip): bool
+    {
+        if ($notification->expiry_type !== 'fuel_workflow') {
+            return false;
+        }
+
+        $eventKey = (string) $notification->event_key;
+        $prefix = 'fuel:'.$slip->getKey().':';
+
+        return str_starts_with($eventKey, $prefix.'stage_one_approved_r')
+            || ($eventKey === $prefix.'created' && $slip->created_by_role === 'department_head')
+            || in_array($notification->title, [
+                'Withdrawal Slip Pending Fuel Staff Approval',
+                'Withdrawal Slip Approved by Department Head',
+            ], true);
     }
 
     private function dropdownDestination(Notification $notification): string

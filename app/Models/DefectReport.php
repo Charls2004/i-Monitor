@@ -20,6 +20,7 @@ class DefectReport extends Model
         'description',
         'additional_notes',
         'severity',
+        'evidence_image_path',
         'defect_date',
         'department_head_name',
         'status',

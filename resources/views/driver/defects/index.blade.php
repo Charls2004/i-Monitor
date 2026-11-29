@@ -256,6 +256,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const defectVehicleHint = document.getElementById('defectVehicleHint');
     const dateInput = document.getElementById('defectDateInput');
     const severityInput = document.getElementById('defectSeverityInput');
+    const evidenceInput = document.getElementById('defectEvidenceImage');
+    const evidenceRequired = document.getElementById('defectEvidenceRequired');
+    const existingEvidence = document.getElementById('defectExistingEvidence');
+    const errEvidence = document.getElementById('errEvidenceImage');
     const severityPills = document.querySelectorAll('.defect-pill');
     const descInput = document.getElementById('defectDescriptionInput');
     const notesInput = document.getElementById('defectAdditionalNotes');
@@ -462,6 +466,7 @@ document.addEventListener('DOMContentLoaded', function () {
         pill.addEventListener('click', function () {
             const val = this.dataset.value;
             severityInput.value = val;
+            evidenceRequired.classList.toggle('hidden', val !== 'critical');
 
             severityPills.forEach(p => {
                 p.classList.remove('is-selected');
@@ -485,6 +490,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (descInput) descInput.addEventListener('input', markDirty);
+    evidenceInput.addEventListener('change', () => { markDirty(); validateStep1(); });
     if (notesInput) notesInput.addEventListener('input', markDirty);
 
     // ── STEP 1 VALIDATION ──
@@ -523,6 +529,13 @@ document.addEventListener('DOMContentLoaded', function () {
             if (showErrors) errSeverity.classList.remove('hidden');
         } else {
             errSeverity.classList.add('hidden');
+        }
+        const hasEvidence = evidenceInput.files.length > 0 || (isEditMode && !!currentEditDefect?.evidence_image_url);
+        if (sevVal === 'critical' && !hasEvidence) {
+            valid = false;
+            if (showErrors) errEvidence.classList.remove('hidden');
+        } else {
+            errEvidence.classList.add('hidden');
         }
 
         continueBtn.disabled = !valid;
@@ -890,6 +903,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Reset pills
         severityInput.value = '';
+        evidenceRequired.classList.add('hidden');
+        existingEvidence.classList.add('hidden');
+        existingEvidence.removeAttribute('href');
+        errEvidence.classList.add('hidden');
         severityPills.forEach(p => {
             p.classList.remove('is-selected');
             p.setAttribute('aria-checked', 'false');
@@ -1033,6 +1050,9 @@ document.addEventListener('DOMContentLoaded', function () {
         else if (rawSev === 'low' || rawSev === 'minor') sevVal = 'low';
 
         severityInput.value = sevVal;
+        evidenceRequired.classList.toggle('hidden', sevVal !== 'critical');
+        existingEvidence.classList.toggle('hidden', !defect.evidence_image_url);
+        if (defect.evidence_image_url) existingEvidence.href = defect.evidence_image_url;
         severityPills.forEach(p => {
             const isMatch = p.dataset.value === sevVal;
             p.classList.toggle('is-selected', isMatch);
@@ -1305,6 +1325,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
             document.getElementById('previewDefectDescription').textContent = defect.description || 'None';
+            const evidenceSection = document.getElementById('previewDefectEvidenceSection');
+            const evidenceLink = document.getElementById('previewDefectEvidenceLink');
+            evidenceSection.style.display = defect.evidence_image_url ? 'block' : 'none';
+            if (defect.evidence_image_url) evidenceLink.href = defect.evidence_image_url;
+            else evidenceLink.removeAttribute('href');
 
             renderDefectItemsTable(defect.items, 'previewDefectItemsWrapper', 'previewDefectItemsCountBadge');
 

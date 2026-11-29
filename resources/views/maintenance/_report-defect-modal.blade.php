@@ -18,7 +18,7 @@
             </div>
         </div>
 
-        <form method="POST" action="{{ route('defects.admin-store') }}" id="staffDefectForm" novalidate>
+        <form method="POST" action="{{ route('defects.admin-store') }}" id="staffDefectForm" enctype="multipart/form-data" novalidate>
             @csrf
             <div class="maint-modal__body defect-modal__body">
                 <div class="defect-stepper" aria-label="Step progress">
@@ -112,6 +112,12 @@
                                 </div>
                                 <p class="defect-error-msg hidden" id="staffErrSeverity">Please select a severity level.</p>
                             </div>
+                            <div class="defect-form-group defect-form-group--full">
+                                <label for="staffEvidenceImage" class="defect-label">Photo of vehicle defect <span id="staffEvidenceRequired" class="defect-required hidden">*</span></label>
+                                <input type="file" id="staffEvidenceImage" name="evidence_image" accept="image/jpeg,image/png,image/webp" class="maint-modal__input">
+                                <p class="defect-hint">Required for Critical; optional for Low and Medium. JPG, PNG, or WebP, up to 5 MB.</p>
+                                <p class="defect-error-msg hidden" id="staffErrEvidence">Attach a photo for a critical defect.</p>
+                            </div>
 
                             <div class="defect-form-group defect-form-group--full">
                                 <label for="staffDefectDescription" class="defect-label">Description / Kind of Defect <span class="text-gray-400 font-normal text-xs">(optional)</span></label>
@@ -173,6 +179,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const vehicleSearch = document.getElementById('staffVehicleSearch');
     const dateInput = document.getElementById('staffDefectDate');
     const severityInput = document.getElementById('staffSeverityInput');
+    const evidenceInput = document.getElementById('staffEvidenceImage');
     const severityPills = modal.querySelectorAll('.defect-pill');
     const step1 = document.getElementById('staffDefectStep1');
     const step2 = document.getElementById('staffDefectStep2');
@@ -286,7 +293,9 @@ document.addEventListener('DOMContentLoaded', function () {
             [vehicleSelect.value, 'staffErrVehicle'], [dateInput.value, 'staffErrDate'],
             [severityInput.value, 'staffErrSeverity']
         ];
-        const valid = fields.every(([value]) => Boolean(value));
+        const evidenceValid = severityInput.value !== 'critical' || evidenceInput.files.length > 0;
+        document.getElementById('staffErrEvidence').classList.toggle('hidden', !showErrors || evidenceValid);
+        const valid = fields.every(([value]) => Boolean(value)) && evidenceValid;
         fields.forEach(([value, id]) => document.getElementById(id).classList.toggle('hidden', !showErrors || Boolean(value)));
         continueBtn.disabled = !valid;
         return valid;
@@ -394,7 +403,9 @@ document.addEventListener('DOMContentLoaded', function () {
     dateInput.addEventListener('change', validateDetails);
     severityPills.forEach(pill => pill.addEventListener('click', function () {
         severityPills.forEach(item => { item.classList.remove('is-selected'); item.setAttribute('aria-checked', 'false'); });
-        this.classList.add('is-selected'); this.setAttribute('aria-checked', 'true'); severityInput.value = this.dataset.value; validateDetails();
+        this.classList.add('is-selected'); this.setAttribute('aria-checked', 'true'); severityInput.value = this.dataset.value;
+        document.getElementById('staffEvidenceRequired').classList.toggle('hidden', severityInput.value !== 'critical');
+        validateDetails();
     }));
     continueBtn.addEventListener('click', () => showStep(2));
     backBtn.addEventListener('click', () => showStep(1));
@@ -405,6 +416,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('closeStaffDefectModalBtn').addEventListener('click', closeModal);
     document.getElementById('cancelStaffDefectModalBtn').addEventListener('click', closeModal);
     document.getElementById('staffDefectModalBackdrop').addEventListener('click', closeModal);
+    evidenceInput.addEventListener('change', () => validateDetails());
     form.addEventListener('submit', event => { if (!validateDetails(true) || !validateItems(true)) event.preventDefault(); });
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
     document.addEventListener('click', event => {

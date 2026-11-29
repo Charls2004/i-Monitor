@@ -467,7 +467,7 @@ class NotificationControllerTest extends TestCase
         $this->assertTrue($notification->fresh()->is_read);
     }
 
-    public function test_fuel_staff_approval_notification_view_opens_the_withdrawal_slip(): void
+    public function test_fuel_staff_approval_notification_view_opens_the_pending_request_tab(): void
     {
         $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
         $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
@@ -491,8 +491,60 @@ class NotificationControllerTest extends TestCase
 
         $this->actingAs($fuelStaff)
             ->post(route('notifications.read', $notification), ['follow' => 1])
-            ->assertRedirect(route('fuel.withdrawal-slip.review', $slip));
+            ->assertRedirect(route('fuel.withdrawal-slip.index', ['ws_status' => 'pending_staff']));
 
+        $this->assertTrue($notification->fresh()->is_read);
+    }
+
+    public function test_existing_fuel_workflow_notification_uses_the_pending_tab_and_falls_back_to_current_status(): void
+    {
+        $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $slip = $this->driverWithdrawalSlip($driver);
+        $slip->update(['status' => 'pending_staff']);
+
+        $notification = Notification::create([
+            'user_id' => $fuelStaff->user_id,
+            'fuel_withdrawal_slip_id' => $slip->getKey(),
+            'title' => 'Legacy fuel notification title',
+            'message' => 'Ready for fuel staff.',
+            'expiry_type' => 'fuel_workflow',
+            'event_key' => 'fuel:'.$slip->getKey().':stage_one_approved_r0',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($fuelStaff)->postJson(route('notifications.read', $notification), ['follow' => true])
+            ->assertOk()
+            ->assertJsonPath('redirect_url', route('fuel.withdrawal-slip.index', ['ws_status' => 'pending_staff']));
+        $this->assertTrue($notification->fresh()->is_read);
+
+        $slip->update(['status' => 'declined']);
+        $this->postJson(route('notifications.read', $notification), ['follow' => true])
+            ->assertOk()
+            ->assertJsonPath('redirect_url', route('fuel.withdrawal-slip.index', [
+                'ws_status' => 'declined',
+                'ws_search' => $slip->slip_number,
+            ]));
+    }
+
+    public function test_new_department_head_submission_notification_opens_the_pending_request_tab(): void
+    {
+        $fuelStaff = User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $slip = $this->driverWithdrawalSlip($driver);
+        $slip->update(['status' => 'pending_staff', 'created_by_role' => 'department_head']);
+        $notification = Notification::create([
+            'user_id' => $fuelStaff->user_id,
+            'fuel_withdrawal_slip_id' => $slip->getKey(),
+            'title' => 'Withdrawal Slip Pending Fuel Staff Approval',
+            'message' => 'A new trip ticket requires approval.',
+            'expiry_type' => 'fuel_workflow',
+            'event_key' => 'fuel:'.$slip->getKey().':created',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($fuelStaff)->post(route('notifications.read', $notification), ['follow' => 1])
+            ->assertRedirect(route('fuel.withdrawal-slip.index', ['ws_status' => 'pending_staff']));
         $this->assertTrue($notification->fresh()->is_read);
     }
 

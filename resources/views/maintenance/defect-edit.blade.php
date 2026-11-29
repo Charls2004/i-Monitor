@@ -19,7 +19,7 @@
 @endif
 
 <div class="maint-panel-card max-w-2xl">
-    <form method="POST" action="{{ route('defects.staff-update', $defect) }}" class="p-6 space-y-4">
+    <form method="POST" action="{{ route('defects.staff-update', $defect) }}" enctype="multipart/form-data" class="p-6 space-y-4">
         @csrf @method('PUT')
 
         <div class="maint-field">
@@ -54,6 +54,14 @@
             <div class="maint-field__box">
                 <textarea name="description" rows="4" class="w-full">{{ old('description', $defect->description) }}</textarea>
             </div>
+        </div>
+        <div class="maint-field">
+            <label for="staffEditEvidenceImage" class="maint-field__label">Photo of vehicle defect (required for Critical if none exists)</label>
+            <input type="file" id="staffEditEvidenceImage" name="evidence_image" accept="image/jpeg,image/png,image/webp" class="w-full">
+            @if($defect->evidence_image_path)
+                <a href="{{ route('defects.evidence-image', $defect) }}" target="_blank" rel="noopener" class="text-blue-700 underline">View current photo</a>
+            @endif
+            @error('evidence_image') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-4 border-t">

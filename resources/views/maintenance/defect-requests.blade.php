@@ -132,6 +132,7 @@
                                     data-date="{{ $req->defect_date ? $req->defect_date->format('Y-m-d') : '' }}"
                                     data-date_display="{{ $req->defect_date ? $req->defect_date->format('M d, Y') : '' }}"
                                     data-description="{{ $req->description }}"
+                                    data-evidence_url="{{ $req->evidence_image_path ? route('defects.evidence-image', $req) : '' }}"
                                     data-additional_notes="{{ $req->additional_notes ?? '' }}"
                                     data-items="{{ json_encode($req->items ?? []) }}"
                                     onclick="openPreviewAdminDefectModal(this.dataset)">
@@ -383,6 +384,7 @@
                 <div style="margin-bottom:1rem;">
                     <span class="ad-box-label">Description</span>
                     <div class="ad-box-content" id="adminPreviewDefectDescription">&mdash;</div>
+                    <a id="adminPreviewDefectEvidence" target="_blank" rel="noopener" class="hidden text-blue-700 underline">View defect photo</a>
                 </div>
 
                 {{-- NEW: ITEMS NEEDED SECTION --}}
@@ -432,7 +434,7 @@
                 </div>
                 <button type="button" onclick="switchToAdminViewDefectMode()" class="ad-modal-close-btn" aria-label="Close">&#10005;</button>
             </div>
-            <form method="POST" id="adminEditDefectForm" action="" style="display:flex;flex-direction:column;flex:1;margin:0;">
+            <form method="POST" id="adminEditDefectForm" action="" enctype="multipart/form-data" style="display:flex;flex-direction:column;flex:1;margin:0;">
                 @csrf @method('PUT')
                 <div class="ad-modal-body" style="background:#f8fafc;">
                     <div id="adminEditDefectError" class="hidden mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"></div>
@@ -479,6 +481,11 @@
                                 <label for="adminEditDefectDescriptionField">Description / Kind of Defect <span class="text-gray-400 font-normal text-xs">(optional)</span></label>
                                 <textarea name="description" id="adminEditDefectDescriptionField" rows="4" placeholder="Describe the vehicle defect"></textarea>
                                 <p class="ad-edit-hint">Short description or summary of the problem.</p>
+                            </div>
+                            <div class="ad-edit-field ad-edit-field--full">
+                                <label for="adminEditEvidenceImage">Photo of vehicle defect (required for Critical if none exists)</label>
+                                <input type="file" id="adminEditEvidenceImage" name="evidence_image" accept="image/jpeg,image/png,image/webp">
+                                <p class="ad-edit-hint">JPG, PNG, or WebP, up to 5 MB. Leave empty to keep the current photo.</p>
                             </div>
                         </div>
                     </div>
@@ -625,6 +632,10 @@ function openPreviewAdminDefectModal(data) {
     document.getElementById('adminPreviewDefectDate').textContent        = dateDisp || '\u2014';
     document.getElementById('adminPreviewDefectStatus').textContent      = data.status === 'rejected' ? 'Declined' : 'Staff Approval';
     document.getElementById('adminPreviewDefectDescription').textContent = description || 'None';
+    var evidenceLink = document.getElementById('adminPreviewDefectEvidence');
+    evidenceLink.classList.toggle('hidden', !data.evidence_url);
+    if (data.evidence_url) evidenceLink.href = data.evidence_url;
+    else evidenceLink.removeAttribute('href');
 
     // Render Items Needed
     renderAdminDefectItemsTable(data.items, 'adminPreviewDefectItemsWrapper', 'adminPreviewDefectItemsCountBadge');

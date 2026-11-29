@@ -338,6 +338,9 @@
                 <div style="margin-bottom:1rem;">
                     <span class="df-box-label">Description</span>
                     <div class="df-box-content" id="previewDefectDescription">None</div>
+                    <div id="previewDefectEvidenceSection" style="display:none; margin-top:0.75rem;">
+                        <a id="previewDefectEvidenceLink" target="_blank" rel="noopener" class="text-blue-700 underline">View defect photo</a>
+                    </div>
                 </div>
 
                 {{-- ITEMS NEEDED SECTION --}}

@@ -2418,16 +2418,6 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
                 <label>Government Car to be used, Plate No. <span class="ws-required" aria-hidden="true">*</span></label>
                 <div class="ws-input ws-preview-value" id="pvWsPlate">—</div>
             </div>
-            <div class="ws-form-grid" style="margin-bottom:1rem;">
-                <div class="ws-field">
-                    <label>Approved Fuel Quantity</label>
-                    <div class="ws-input ws-preview-value" id="pvWsFuelQuantity">—</div>
-                </div>
-                <div class="ws-field">
-                    <label>Approved Fuel Type</label>
-                    <div class="ws-input ws-preview-value" id="pvWsFuelType">—</div>
-                </div>
-            </div>
             <hr class="ws-divider">
             <div class="ws-section-title">Travel Details</div>
             <div class="ws-field" style="margin-bottom:1rem;">
@@ -2578,12 +2568,6 @@ function openPreviewWsModal(data) {
     document.getElementById('pvWsDriver').textContent = data.driver_name || '—';
     document.getElementById('pvWsPassenger').textContent = data.passenger_name || '—';
     document.getElementById('pvWsPlate').textContent = data.plateDisplay || data.plate_number || '—';
-    const numericQuantity = Number(data.quantity);
-    const quantityLabel = data.quantity !== undefined && data.quantity !== null && data.quantity !== '' && Number.isFinite(numericQuantity)
-        ? `${numericQuantity} ${data.unit || 'LITERS'}`
-        : '—';
-    document.getElementById('pvWsFuelQuantity').textContent = quantityLabel;
-    document.getElementById('pvWsFuelType').textContent = data.particulars || '—';
     document.getElementById('pvWsDestinations').textContent = data.destinations || '—';
     document.getElementById('pvWsPurpose').textContent = data.purpose || '—';
     const outsideLgu = data.outsideLgu === '1';

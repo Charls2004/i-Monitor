@@ -125,6 +125,7 @@ class DefectConfirmationTest extends TestCase
             'vehicle_id' => $vehicle->vehicle_id,
             'defect_date' => '2026-10-20',
             'severity' => 'high',
+            'evidence_image' => UploadedFile::fake()->image('brake.jpg'),
             'description' => 'Brake inspection',
             'items' => [[
                 'quantity' => 1,

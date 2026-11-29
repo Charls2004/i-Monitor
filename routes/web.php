@@ -44,6 +44,8 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/defects/{defect}/evidence-image', [DefectReportController::class, 'evidenceImage'])
+        ->name('defects.evidence-image');
     Route::get('/private-documents/{document}', [PrivateDocumentController::class, 'show'])
         ->name('private-documents.show');
     Route::get('/private-documents/{document}/download', [PrivateDocumentController::class, 'download'])

@@ -15,6 +15,8 @@ use App\Services\DefectWorkflowNotificationService;
 use App\Services\RequestEditedNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -327,6 +329,7 @@ class DefectReportController extends Controller
             'vehicle_id' => ['required', 'integer', 'in:'.implode(',', $allowedVehicleIds ?: [0])],
             'defect_date' => ['required', 'date', 'before_or_equal:today'],
             'severity' => ['required', 'in:low,medium,high,critical,minor,moderate'],
+            'evidence_image' => [Rule::requiredIf(in_array($request->input('severity'), ['critical', 'high'], true)), 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'description' => ['nullable', 'string', 'max:2000'],
             'additional_notes' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1'],
@@ -337,7 +340,9 @@ class DefectReportController extends Controller
             'items.*.remarks' => ['required', 'string', 'max:1000'],
         ]);
 
-        $report = DB::transaction(function () use ($user, $driver, $validated) {
+        $evidencePath = $request->file('evidence_image')?->store('defect-evidence', 'local');
+        try {
+        $report = DB::transaction(function () use ($user, $driver, $validated, $evidencePath) {
             $isOnBehalf = ($user->hasRole('department_head'));
             $status = $isOnBehalf ? 'awaiting_signature' : 'pending_approval';
 
@@ -350,6 +355,7 @@ class DefectReportController extends Controller
                 'department' => $driver->department,
                 'defect_date' => $validated['defect_date'],
                 'severity' => $validated['severity'],
+                'evidence_image_path' => $evidencePath,
                 'description' => $validated['description'] ?? null,
                 'additional_notes' => $validated['additional_notes'] ?? null,
                 'status' => $status,
@@ -428,6 +434,10 @@ class DefectReportController extends Controller
 
             return $report;
         });
+        } catch (\Throwable $exception) {
+            if ($evidencePath) Storage::disk('local')->delete($evidencePath);
+            throw $exception;
+        }
 
         // AJAX response
         if ($request->expectsJson() || $request->ajax()) {
@@ -543,6 +553,7 @@ class DefectReportController extends Controller
         $validated = $request->validate([
             'vehicle_id' => ['required', 'integer', 'in:'.implode(',', $allowedVehicleIds ?: [0])],
             'severity' => ['required', 'in:low,medium,high,critical,minor,moderate'],
+            'evidence_image' => [Rule::requiredIf(in_array($request->input('severity'), ['critical', 'high'], true) && ! $defect->evidence_image_path), 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'description' => ['nullable', 'string', 'max:2000'],
             'additional_notes' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1'],
@@ -556,7 +567,9 @@ class DefectReportController extends Controller
 
         $requestedDeclinedResubmission = $request->boolean('resubmit_declined');
 
-        [$updatedDefect, $wasDeclinedResubmission] = DB::transaction(function () use ($defect, $validated, $user, $requestedDeclinedResubmission) {
+        $evidencePath = $request->file('evidence_image')?->store('defect-evidence', 'local');
+        try {
+        [$updatedDefect, $wasDeclinedResubmission] = DB::transaction(function () use ($defect, $validated, $user, $requestedDeclinedResubmission, $evidencePath) {
             $lockedDefect = DefectReport::query()
                 ->whereKey($defect->getKey())
                 ->lockForUpdate()
@@ -599,6 +612,7 @@ class DefectReportController extends Controller
                 'description' => $validated['description'] ?? null,
                 'additional_notes' => $validated['additional_notes'] ?? null,
             ];
+            if ($evidencePath) $updateData['evidence_image_path'] = $evidencePath;
 
             if ($isDeclinedResubmission) {
                 $isDepartmentHead = $user->hasRole('department_head');
@@ -638,6 +652,13 @@ class DefectReportController extends Controller
 
             return [$lockedDefect->fresh(['vehicle', 'reporter', 'items']), $isDeclinedResubmission];
         });
+        } catch (\Throwable $exception) {
+            if ($evidencePath) Storage::disk('local')->delete($evidencePath);
+            throw $exception;
+        }
+        if ($evidencePath && $defect->evidence_image_path) {
+            Storage::disk('local')->delete($defect->evidence_image_path);
+        }
 
         if ($wasDeclinedResubmission && $user->hasRole('department_head')) {
             app(DefectWorkflowNotificationService::class)->notifyReadyForStaff($updatedDefect, $user);
@@ -822,6 +843,7 @@ class DefectReportController extends Controller
         $data['vehicle_display'] = $defect->vehicle->vehicle_display_identifier ?? '—';
         $data['creator_name'] = $defect->creator->name ?? null;
         $data['is_on_behalf'] = (bool) $defect->is_on_behalf;
+        $data['evidence_image_url'] = $defect->evidence_image_path ? route('defects.evidence-image', $defect) : null;
         $data['display_status'] = $defect->status === 'awaiting_signature'
             ? __('statuses.staff_approval')
             : ($defect->status === 'maintenance_created' && $defect->maintenance
@@ -829,6 +851,28 @@ class DefectReportController extends Controller
                 : ($defect->status === 'maintenance_created' ? 'Maintenance Created' : null));
 
         return response()->json($data);
+    }
+
+    public function evidenceImage(DefectReport $defect)
+    {
+        $user = auth()->user();
+        if ($user->hasRole('driver')) {
+            abort_unless((int) $defect->reported_by === (int) $user->user_id, 403);
+        } elseif ($user->hasRole('department_head')) {
+            abort_unless($defect->department === $user->department
+                || $defect->reporter?->department === $user->department, 403);
+        } else {
+            abort_unless($user->hasAnyRole(['admin', 'staff2']), 403);
+        }
+
+        abort_unless($defect->evidence_image_path
+            && Storage::disk('local')->exists($defect->evidence_image_path), 404);
+
+        return Storage::disk('local')->response($defect->evidence_image_path, null, [
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     /* ══════════════════════════════════════════════════════
@@ -914,6 +958,7 @@ class DefectReportController extends Controller
             'vehicle_id' => ['required', 'integer', 'exists:vehicles,vehicle_id'],
             'defect_date' => ['required', 'date', 'before_or_equal:today'],
             'severity' => ['required', 'in:low,medium,high,critical,minor,moderate'],
+            'evidence_image' => [Rule::requiredIf(in_array($request->input('severity'), ['critical', 'high'], true)), 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'description' => ['nullable', 'string', 'max:2000'],
             'additional_notes' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1'],
@@ -945,7 +990,9 @@ class DefectReportController extends Controller
             ]);
         }
 
-        $report = DB::transaction(function () use ($validated, $staff, $head, $driver, $defectMaintenance) {
+        $evidencePath = $request->file('evidence_image')?->store('defect-evidence', 'local');
+        try {
+        $report = DB::transaction(function () use ($validated, $staff, $head, $driver, $defectMaintenance, $evidencePath) {
             $report = DefectReport::create([
                 'vehicle_id' => $validated['vehicle_id'],
                 'reported_by' => $driver->user_id,
@@ -955,6 +1002,7 @@ class DefectReportController extends Controller
                 'department' => $driver->department,
                 'defect_date' => $validated['defect_date'],
                 'severity' => $validated['severity'],
+                'evidence_image_path' => $evidencePath,
                 'description' => $validated['description'] ?? null,
                 'additional_notes' => $validated['additional_notes'] ?? null,
                 'status' => 'maintenance_created',
@@ -991,6 +1039,10 @@ class DefectReportController extends Controller
 
             return $report;
         });
+        } catch (\Throwable $exception) {
+            if ($evidencePath) Storage::disk('local')->delete($evidencePath);
+            throw $exception;
+        }
 
         return redirect()->route('maintenance.index')
             ->with('success', "Report {$report->ref_number} was approved and added to Maintenance as Unpaid.")
@@ -1010,7 +1062,8 @@ class DefectReportController extends Controller
         }
 
         $validated = $request->validate([
-            'severity' => ['required', 'in:minor,moderate,high,critical'],
+            'severity' => ['required', 'in:low,medium,minor,moderate,high,critical'],
+            'evidence_image' => [Rule::requiredIf(in_array($request->input('severity'), ['critical', 'high'], true) && ! $defect->evidence_image_path), 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
 
@@ -1019,7 +1072,11 @@ class DefectReportController extends Controller
         if (! filled($validated['description'] ?? null)) {
             unset($validated['description']);
         }
+        unset($validated['evidence_image']);
+        $evidencePath = $request->file('evidence_image')?->store('defect-evidence', 'local');
+        if ($evidencePath) $validated['evidence_image_path'] = $evidencePath;
 
+        try {
         DB::transaction(function () use ($defect, $validated, $request): void {
             $lockedDefect = DefectReport::query()
                 ->whereKey($defect->getKey())
@@ -1036,6 +1093,11 @@ class DefectReportController extends Controller
             $lockedDefect->update($validated);
             app(RequestEditedNotificationService::class)->notifyDefect($lockedDefect, $request->user(), $original);
         });
+        } catch (\Throwable $exception) {
+            if ($evidencePath) Storage::disk('local')->delete($evidencePath);
+            throw $exception;
+        }
+        if ($evidencePath && $defect->evidence_image_path) Storage::disk('local')->delete($defect->evidence_image_path);
 
         $defect->refresh();
 
@@ -1114,8 +1176,12 @@ class DefectReportController extends Controller
      */
     public function staffUpdate(Request $request, DefectReport $defect)
     {
+        if (! $defect->isAwaitingSignature()) {
+            throw ValidationException::withMessages(['status' => 'Only requests awaiting staff approval may be edited by maintenance staff.']);
+        }
         $validated = $request->validate([
-            'severity' => ['required', 'in:minor,moderate,critical'],
+            'severity' => ['required', 'in:low,medium,minor,moderate,critical'],
+            'evidence_image' => [Rule::requiredIf($request->input('severity') === 'critical' && ! $defect->evidence_image_path), 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
 
@@ -1124,7 +1190,11 @@ class DefectReportController extends Controller
         if (! filled($validated['description'] ?? null)) {
             unset($validated['description']);
         }
+        unset($validated['evidence_image']);
+        $evidencePath = $request->file('evidence_image')?->store('defect-evidence', 'local');
+        if ($evidencePath) $validated['evidence_image_path'] = $evidencePath;
 
+        try {
         DB::transaction(function () use ($defect, $validated, $request): void {
             $lockedDefect = DefectReport::query()
                 ->whereKey($defect->getKey())
@@ -1141,6 +1211,11 @@ class DefectReportController extends Controller
             $lockedDefect->update($validated);
             app(RequestEditedNotificationService::class)->notifyDefect($lockedDefect, $request->user(), $original);
         });
+        } catch (\Throwable $exception) {
+            if ($evidencePath) Storage::disk('local')->delete($evidencePath);
+            throw $exception;
+        }
+        if ($evidencePath && $defect->evidence_image_path) Storage::disk('local')->delete($defect->evidence_image_path);
 
         return redirect()->route('maintenance.defect-requests')
             ->with('success', "Defect report {$defect->ref_number} updated successfully.");
