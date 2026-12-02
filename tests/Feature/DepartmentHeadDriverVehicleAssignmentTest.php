@@ -55,6 +55,28 @@ class DepartmentHeadDriverVehicleAssignmentTest extends TestCase
             ->assertDontSee('GSO-3333');
     }
 
+    public function test_trip_ticket_vehicle_picker_lists_selected_drivers_assignments_first(): void
+    {
+        $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $assigned = Vehicle::factory()->create(['department' => 'HR', 'plate_number' => 'ZZZ-1234', 'specific_vehicle_type' => 'Pickup']);
+        $otherDepartmentAssigned = Vehicle::factory()->create(['department' => 'GSO', 'plate_number' => 'ZZZ-5678', 'specific_vehicle_type' => 'Van']);
+        $unassigned = Vehicle::factory()->create(['department' => 'HR', 'plate_number' => 'AAA-1234']);
+        DriverVehicleAssignment::create(['user_id' => $driver->user_id, 'vehicle_id' => $assigned->vehicle_id]);
+        DriverVehicleAssignment::create(['user_id' => $driver->user_id, 'vehicle_id' => $otherDepartmentAssigned->vehicle_id]);
+
+        $vehicles = $this->actingAs($head)
+            ->getJson(route('fuel.withdrawal-slip.department-vehicles', $head->department_id).'?driver_id='.$driver->user_id)
+            ->assertOk()->json();
+
+        $this->assertSame([$assigned->vehicle_id, $otherDepartmentAssigned->vehicle_id], array_column(array_slice($vehicles, 0, 2), 'id'));
+        $this->assertSame('ZZZ-1234 - Pickup', $vehicles[0]['display']);
+        $this->assertTrue($vehicles[0]['is_driver_assigned']);
+        $this->assertTrue($vehicles[1]['is_driver_assigned']);
+        $this->assertSame($unassigned->vehicle_id, $vehicles[2]['id']);
+        $this->assertFalse($vehicles[2]['is_driver_assigned']);
+    }
+
     public function test_head_cannot_assign_another_departments_vehicle_or_driver(): void
     {
         $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);

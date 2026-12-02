@@ -142,7 +142,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #6b7280;
+    color: #f8fafc;
     white-space: nowrap;
 }
 .ws-slip-table.sticky-table__table > thead > tr > th {
@@ -2038,7 +2038,7 @@ function fetchDriverVehicles(driverId, preselectPlate = null, preselectVehicleId
     const url = useDriverAssignments
         ? '/fuel/withdrawal-slip/driver-vehicles/' + (driverId || @json(auth()->id()))
         : departmentId
-            ? '/fuel/withdrawal-slip/department-vehicles/' + departmentId
+            ? '/fuel/withdrawal-slip/department-vehicles/' + departmentId + (driverId ? '?driver_id=' + encodeURIComponent(driverId) : '')
             : '/fuel/withdrawal-slip/driver-vehicles/' + driverId;
     return fetch(url)
         .then(res => { if (!res.ok) throw new Error('Vehicle list unavailable'); return res.json(); })
@@ -2052,33 +2052,34 @@ function fetchDriverVehicles(driverId, preselectPlate = null, preselectVehicleId
             const groups = new Map();
             vehicles.forEach(v => {
                 const department = v.department || 'Unassigned';
-                if (!groups.has(department)) {
+                const groupKey = v.is_driver_assigned ? '__assigned_driver__' : department;
+                if (!groups.has(groupKey)) {
                     const group = document.createElement('div');
                     group.className = 'ws-vehicle-group';
                     const title = document.createElement('strong');
                     title.className = 'ws-vehicle-group__title';
-                    title.textContent = v.is_requesting_department ? 'YOUR DEPARTMENT' : department;
+                    title.textContent = v.is_driver_assigned ? 'ASSIGNED VEHICLES' : (v.is_requesting_department ? 'YOUR DEPARTMENT' : department);
                     group.appendChild(title);
                     list.appendChild(group);
-                    groups.set(department, group);
+                    groups.set(groupKey, group);
                 }
                 const item = document.createElement('button');
                 item.type = 'button';
                 item.className = 'ws-dropdown-item';
                 item.dataset.value = v.identifier;
-                item.dataset.search = `${v.display || v.identifier} ${department}`.toLowerCase();
+                item.dataset.search = `${v.display || v.identifier} ${department} ${v.is_driver_assigned ? 'assigned vehicle' : ''}`.toLowerCase();
                 item.dataset.vehicleId = v.id;
                 item.disabled = Boolean(v.restriction);
                 if (v.restriction) item.title = v.restriction;
                 const label = document.createElement('span');
                 label.className = 'ws-dropdown-item-label';
-                label.textContent = (v.display || v.identifier) + (v.restriction ? ` - ${v.restriction}` : '');
+                label.textContent = (v.display || v.identifier) + (v.is_driver_assigned ? ' - Assigned vehicle' : '') + (v.restriction ? ` - ${v.restriction}` : '');
                 item.appendChild(label);
                 item.addEventListener('click', function(e) {
                     e.preventDefault();
                     setDropdownVal(wrap, v.identifier, v.id, v.display);
                 });
-                groups.get(department).appendChild(item);
+                groups.get(groupKey).appendChild(item);
             });
             const selected = vehicles.find(v => !v.restriction && String(v.id) === String(preselectVehicleId))
                 || vehicles.find(v => !v.restriction && v.identifier === preselectPlate);

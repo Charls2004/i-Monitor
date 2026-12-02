@@ -59,6 +59,7 @@ class WithdrawalSlipController extends FuelController
                 'identifier' => $identifier,
                 'display'    => $type ? $identifier.' - '.$type : $identifier,
                 'department' => $v->department ?: 'Unassigned',
+                'is_driver_assigned' => true,
                 'restriction' => $v->tripTicketRestriction(),
                 ];
             })->values();
@@ -73,15 +74,24 @@ class WithdrawalSlipController extends FuelController
         if ($user->hasRole('department_head') && $user->department_id) {
             $department = Department::find($user->department_id) ?? $department;
         }
+        $driverId = $request->query('driver_id');
+        $assignedVehicleIds = collect();
+        if (filled($driverId)) {
+            $driver = User::query()->whereKey($driverId)->where('role', 'driver')->first();
+            abort_unless($driver, 422, 'Select a valid driver.');
+            $assignedVehicleIds = DriverVehicleAssignment::query()
+                ->where('user_id', $driver->user_id)->pluck('vehicle_id');
+        }
         $departments = Department::query()->get(['department_id', 'name']);
-        $vehicles = Vehicle::query()->get()->reject(fn (Vehicle $vehicle) => $vehicle->tripTicketRestriction() === 'Unserviceable')->sortBy(function (Vehicle $vehicle) use ($department, $departments): string {
+        $vehicles = Vehicle::query()->get()->reject(fn (Vehicle $vehicle) => $vehicle->tripTicketRestriction() === 'Unserviceable')->sortBy(function (Vehicle $vehicle) use ($department, $departments, $assignedVehicleIds): string {
             $ownerId = $this->matchingDepartmentId($vehicle->department, $departments);
-            return sprintf('%d|%s|%s', $ownerId === $department->department_id ? 0 : 1,
-                mb_strtolower(trim((string) $vehicle->department)), mb_strtolower($vehicle->fuel_identifier));
+            $assigned = $assignedVehicleIds->contains($vehicle->vehicle_id);
+            return sprintf('%d|%s|%s', $assigned ? 0 : ($ownerId === $department->department_id ? 1 : 2),
+                $assigned ? '' : mb_strtolower(trim((string) $vehicle->department)), mb_strtolower($vehicle->fuel_identifier));
         })->values();
         return response()->json(
             $vehicles
-                ->map(function (Vehicle $vehicle) use ($department, $departments) {
+                ->map(function (Vehicle $vehicle) use ($department, $departments, $assignedVehicleIds) {
                     $identifier = $vehicle->fuel_identifier ?? $vehicle->plate_number ?? $vehicle->engine_number ?? 'Vehicle #'.$vehicle->vehicle_id;
                     $type = $vehicle->specific_vehicle_type ?: ucwords(str_replace('_', ' ', (string) $vehicle->vehicle_type));
 
@@ -92,6 +102,7 @@ class WithdrawalSlipController extends FuelController
                     'department' => $vehicle->department ?: 'Unassigned',
                     'department_id' => $this->matchingDepartmentId($vehicle->department, $departments),
                     'is_requesting_department' => $this->matchingDepartmentId($vehicle->department, $departments) === $department->department_id,
+                    'is_driver_assigned' => $assignedVehicleIds->contains($vehicle->vehicle_id),
                     'restriction' => $vehicle->tripTicketRestriction(),
                     ];
                 })->values()
