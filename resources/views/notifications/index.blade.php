@@ -21,8 +21,9 @@
     .dashboard-expiring-documents-scroll {
         overflow-x: hidden;
         overflow-y: auto;
-        max-height: min(65vh, 28rem);
-        scrollbar-gutter: stable;
+        max-height: none;
+        scrollbar-width: thin;
+        scrollbar-color: #94a3b8 transparent;
     }
 
     .dashboard-expiring-documents-table {

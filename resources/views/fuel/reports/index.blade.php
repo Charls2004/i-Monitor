@@ -104,7 +104,7 @@
 .fuel-report-tab:hover { border-color: #2563eb; color: #1d4ed8; }
 .fuel-report-tab.is-active { border-color: #1d4ed8; background: #1d4ed8; color: #fff; }
 .fuel-report-title { background: #f2df00; color: #111827; padding: .7rem 1rem; text-align: center; font-weight: 800; font-size: .95rem; letter-spacing: .025em; }
-.fuel-report-table-scroll { max-height: 70vh; overflow: auto; position: relative; }
+.fuel-report-table-scroll { max-height: none; overflow: auto; position: relative; }
 .fuel-report-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: .75rem; }
 .fuel-report-table th, .fuel-report-table td { min-width: 7.4rem; padding: .55rem .65rem; border-right: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; background: #fff; vertical-align: middle; }
 .fuel-report-table th { position: sticky; top: 0; z-index: 5; background: #eaf0f7; color: #334155; text-align: center; text-transform: uppercase; font-size: .68rem; white-space: nowrap; }

@@ -3347,50 +3347,31 @@ select.maint-field__input:focus {
 
 /* ================================================================
    SHARED STICKY TABLES
-   The table wrapper scrolls below the card title; column headers stay sticky.
+   The entire table scrolls in one element so headers and rows share a width.
    ================================================================ */
-.sticky-table--rows {
-    display: block;
-    position: relative;
-}
-.sticky-table--rows > thead {
-    display: block;
-    background: #162d4a;
-}
-.sticky-table--rows > tbody {
-    display: block;
-    max-height: min(70vh, calc(100dvh - 11rem));
-    overflow-x: hidden;
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-    overscroll-behavior-y: auto;
-}
-.sticky-table--rows > thead > tr,
-.sticky-table--rows > tbody > tr {
-    display: grid;
-    width: 100%;
-    grid-template-columns: var(--sticky-table-columns);
-    align-items: center;
-}
-.sticky-table--rows > thead > tr {
-    box-sizing: border-box;
-    padding-right: var(--sticky-table-body-gutter, 0px);
-}
-.sticky-table--rows > tbody > tr > td[colspan] { grid-column: 1 / -1; }
-@media (max-width: 639px) {
-    .sticky-table--rows.im-mobile-cards > tbody {
-        max-height: none;
-        overflow: visible;
-        scrollbar-gutter: auto;
-    }
+:is(.maint-table-card__scroll, .ws-table-wrap, .fuel-report-table-scroll, .dashboard-expiring-documents-scroll, .table-responsive) {
+    scrollbar-width: thin;
+    scrollbar-color: #94a3b8 transparent;
 }
 .sticky-table {
     --sticky-table-title-height: 0px;
     position: relative;
-    max-height: min(70vh, calc(100dvh - 11rem));
+    width: 100%;
+    max-height: none;
     overflow: auto !important;
     overscroll-behavior-y: auto;
     scrollbar-gutter: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #94a3b8 transparent;
+}
+:is(.sticky-table, .maint-table-card__scroll, .ws-table-wrap, .fuel-report-table-scroll, .dashboard-expiring-documents-scroll, .table-responsive)::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+:is(.sticky-table, .maint-table-card__scroll, .ws-table-wrap, .fuel-report-table-scroll, .dashboard-expiring-documents-scroll, .table-responsive)::-webkit-scrollbar-track { background: transparent; }
+:is(.sticky-table, .maint-table-card__scroll, .ws-table-wrap, .fuel-report-table-scroll, .dashboard-expiring-documents-scroll, .table-responsive)::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 4px;
 }
 
 .sticky-table--shell {
@@ -3419,7 +3400,12 @@ select.maint-field__input:focus {
 
 .sticky-table__table {
     position: relative;
+    width: 100%;
+    min-width: 100%;
+    border-collapse: collapse;
 }
+.sticky-table__table > thead,
+.sticky-table__table > thead > tr { background: #162d4a; }
 
 .sticky-table__table > thead > tr > th,
 .sticky-table__table > thead > tr > td {
@@ -3445,7 +3431,6 @@ select.maint-field__input:focus {
 
 @media (max-width: 640px) {
     .sticky-table {
-        max-height: min(65vh, calc(100dvh - 9rem));
         scrollbar-gutter: auto;
     }
 }

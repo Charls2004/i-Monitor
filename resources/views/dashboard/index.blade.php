@@ -121,32 +121,23 @@
         color: #1e3a5f !important;
     }
 
-    .dashboard-scroll-table { display: block; }
-    .dashboard-scroll-table colgroup { display: none; }
-    .dashboard-scroll-table thead { display: block; background: #162d4a; }
-    .dashboard-scroll-table tbody {
-        display: block;
-        max-height: 360px;
-        overflow-y: auto;
-        overflow-x: hidden;
-        scrollbar-gutter: stable;
-        overscroll-behavior-y: auto;
+    .dashboard-tab-panel .maint-table-card__scroll {
+        overflow: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #94a3b8 transparent;
     }
-    .dashboard-scroll-table thead tr,
-    .dashboard-scroll-table tbody tr {
-        display: grid;
+    .dashboard-scroll-table {
         width: 100%;
-        align-items: center;
+        min-width: 100%;
+        border-collapse: collapse;
     }
-    .dashboard-scroll-table thead tr {
-        box-sizing: border-box;
-        padding-right: var(--dashboard-scrollbar-width, 0px);
+    .dashboard-scroll-table thead,
+    .dashboard-scroll-table thead tr { background: #162d4a; }
+    .dashboard-scroll-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
     }
-    .dashboard-scroll-table tbody td[colspan] { grid-column: 1 / -1; }
-    #tab-panel-fuel-slips .dashboard-scroll-table tr { grid-template-columns: 16% 32% 18% 14% 12% 8%; }
-    #tab-panel-fuel-records .dashboard-scroll-table tr { grid-template-columns: 14% 26% 22% 12% 14% 12%; }
-    #tab-panel-maintenance .dashboard-scroll-table tr { grid-template-columns: 25% 53% 12% 10%; }
-    #tab-panel-fleet-status .dashboard-scroll-table tr { grid-template-columns: 28% 18% 23% 21% 10%; }
 
     /* Pagination controls for paginated tables */
     .dash-pagination {
@@ -1068,18 +1059,6 @@
 
     {{-- JavaScript tab switcher --}}
     <script>
-        function alignDashboardTableHeaders() {
-            document.querySelectorAll('.dashboard-scroll-table').forEach(table => {
-                const body = table.tBodies[0];
-                if (body && body.offsetWidth) {
-                    table.style.setProperty('--dashboard-scrollbar-width', `${body.offsetWidth - body.clientWidth}px`);
-                }
-            });
-        }
-
-        alignDashboardTableHeaders();
-        window.addEventListener('resize', alignDashboardTableHeaders);
-
         function switchDashboardTab(tabId) {
             document.querySelectorAll('.dashboard-tab-panel').forEach(panel => {
                 panel.classList.add('hidden');
