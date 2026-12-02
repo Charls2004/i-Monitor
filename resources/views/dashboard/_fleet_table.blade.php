@@ -9,11 +9,11 @@
         </colgroup>
         <thead>
             <tr>
-                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-800">Vehicle</th>
-                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-800">Remarks</th>
-                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-800">Latest Registration (LTO)</th>
-                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-800">Latest Insurance</th>
-                <th scope="col" class="px-5 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-800">Action</th>
+                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-white">Vehicle</th>
+                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-white">Remarks</th>
+                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-white">Latest Registration (LTO)</th>
+                <th scope="col" class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-white">Latest Insurance</th>
+                <th scope="col" class="px-5 py-3 text-center text-xs font-bold uppercase tracking-wider text-white">Action</th>
             </tr>
         </thead>
         <tbody id="tbody-fleet-status" data-paginated="true" class="bg-white divide-y divide-gray-200">
