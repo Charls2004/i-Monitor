@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Document;
+use App\Models\DriverVehicleAssignment;
 use App\Models\Department;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\Registration;
@@ -21,6 +22,7 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
         $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
         $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
         $hrVehicle = Vehicle::factory()->create(['plate_number' => 'HR-001', 'assigned_to' => 'HR', 'department' => 'HR', 'remarks' => 'Needs tire inspection']);
+        DriverVehicleAssignment::create(['user_id' => $driver->user_id, 'vehicle_id' => $hrVehicle->vehicle_id]);
         Vehicle::factory()->create(['plate_number' => 'GSO-001', 'assigned_to' => 'GSO', 'department' => 'GSO']);
 
         foreach ([$driver, $head] as $user) {
@@ -64,6 +66,7 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
         $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
         $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'GSO']);
         $vehicle = Vehicle::factory()->create(['plate_number' => 'HR-002', 'assigned_to' => 'HR', 'department' => 'HR']);
+        DriverVehicleAssignment::create(['user_id' => $driver->user_id, 'vehicle_id' => $vehicle->vehicle_id]);
         Registration::create([
             'vehicle_id' => $vehicle->vehicle_id,
             'or_number' => 'OR-002',

@@ -18,9 +18,9 @@ class DriverVehicleController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $myVehicles = $this->departmentVehiclesQuery($user)
-            ->orderBy('plate_number')
-            ->get();
+        $myVehicles = $user->hasRole('driver')
+            ? $user->assignedVehicles()->orderBy('plate_number')->get()
+            : $this->departmentVehiclesQuery($user)->orderBy('plate_number')->get();
 
         return view('driver.my-vehicles', [
             'myVehicles' => $myVehicles,
@@ -30,7 +30,9 @@ class DriverVehicleController extends Controller
     public function show(Request $request, Vehicle $vehicle)
     {
         abort_unless(
-            $this->vehicleBelongsToDepartment($request->user(), $vehicle),
+            $request->user()->hasRole('driver')
+                ? $request->user()->assignedVehicles()->whereKey($vehicle->vehicle_id)->exists()
+                : $this->vehicleBelongsToDepartment($request->user(), $vehicle),
             403,
             'You can only view vehicles assigned to your department.'
         );

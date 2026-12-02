@@ -265,6 +265,9 @@ Route::middleware('auth')->group(function (): void {
         // Department Head manages their own department's drivers
         Route::get('/drivers', [DepartmentHeadDriverController::class, 'index'])->name('drivers.index');
         Route::post('/drivers', [DepartmentHeadDriverController::class, 'store'])->name('drivers.store');
+        Route::get('/drivers/{driver}/vehicles', [DepartmentHeadDriverController::class, 'vehicles'])->name('drivers.vehicles');
+        Route::post('/drivers/{driver}/vehicles', [DepartmentHeadDriverController::class, 'assignVehicle'])->name('drivers.vehicles.assign');
+        Route::delete('/drivers/{driver}/vehicles/{vehicle}', [DepartmentHeadDriverController::class, 'unassignVehicle'])->name('drivers.vehicles.unassign');
         Route::get('/drivers/{driver}/edit', [DepartmentHeadDriverController::class, 'edit'])->name('drivers.edit');
         Route::put('/drivers/{driver}', [DepartmentHeadDriverController::class, 'update'])->name('drivers.update');
         Route::patch('/drivers/{driver}/toggle-active', [DepartmentHeadDriverController::class, 'toggleActive'])->name('drivers.toggle-active');

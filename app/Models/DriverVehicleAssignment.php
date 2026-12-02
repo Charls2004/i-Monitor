@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DriverVehicleAssignment extends Model
 {
-    protected $fillable = ['user_id', 'vehicle_id'];
+    protected $fillable = ['user_id', 'vehicle_id', 'source'];
 
     public function driver(): BelongsTo
     {

@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\Vehicle;
+use App\Models\DriverVehicleAssignment;
 use App\Rules\UniqueUserEmail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 class DepartmentHeadDriverController extends Controller
 {
@@ -106,6 +109,74 @@ class DepartmentHeadDriverController extends Controller
             'driver'     => $driver,
             'department' => auth()->user()->department,
         ]);
+    }
+
+    public function vehicles(User $driver)
+    {
+        $this->authorizeDriver($driver);
+
+        $assignedVehicles = $driver->assignedVehicles()->orderBy('plate_number')->get();
+        $availableVehicles = Vehicle::query()
+            ->whereRaw('LOWER(TRIM(department)) = ?', [mb_strtolower(trim(auth()->user()->department))])
+            ->whereNotIn('vehicle_id', $assignedVehicles->pluck('vehicle_id'))
+            ->orderBy('plate_number')
+            ->get();
+
+        return view('department_head.drivers.vehicles', compact('driver', 'assignedVehicles', 'availableVehicles'));
+    }
+
+    public function assignVehicle(Request $request, User $driver)
+    {
+        $this->authorizeDriver($driver);
+        $validated = $request->validate(['vehicle_id' => ['required', 'integer', 'exists:vehicles,vehicle_id']]);
+        $vehicle = Vehicle::findOrFail($validated['vehicle_id']);
+        $this->authorizeVehicle($vehicle);
+
+        if (DriverVehicleAssignment::where('user_id', $driver->user_id)->where('vehicle_id', $vehicle->vehicle_id)->exists()) {
+            return back()->with('error', 'This vehicle is already assigned to the driver.');
+        }
+
+        DB::transaction(function () use ($driver, $vehicle): void {
+            DB::table('driver_vehicle_unassignments')
+                ->where('user_id', $driver->user_id)->where('vehicle_id', $vehicle->vehicle_id)->delete();
+            DriverVehicleAssignment::firstOrCreate(
+                ['user_id' => $driver->user_id, 'vehicle_id' => $vehicle->vehicle_id],
+                ['source' => 'manual'],
+            );
+        });
+
+        return back()->with('success', "Vehicle {$vehicle->vehicle_display_identifier} assigned to {$driver->name}.");
+    }
+
+    public function unassignVehicle(User $driver, Vehicle $vehicle)
+    {
+        $this->authorizeDriver($driver);
+        $this->authorizeVehicle($vehicle);
+
+        if (! DriverVehicleAssignment::where('user_id', $driver->user_id)->where('vehicle_id', $vehicle->vehicle_id)->exists()) {
+            return back()->with('error', 'This vehicle is not assigned to the driver.');
+        }
+
+        DB::transaction(function () use ($driver, $vehicle): void {
+            DB::table('driver_vehicle_unassignments')->updateOrInsert(
+                ['user_id' => $driver->user_id, 'vehicle_id' => $vehicle->vehicle_id],
+                ['updated_at' => now(), 'created_at' => now()],
+            );
+            DriverVehicleAssignment::where('user_id', $driver->user_id)
+                ->where('vehicle_id', $vehicle->vehicle_id)->delete();
+        });
+
+        return back()->with('success', "Vehicle {$vehicle->vehicle_display_identifier} unassigned from {$driver->name}.");
+    }
+
+    private function authorizeVehicle(Vehicle $vehicle): void
+    {
+        abort_unless(
+            filled($vehicle->department)
+                && mb_strtolower(trim($vehicle->department)) === mb_strtolower(trim((string) auth()->user()->department)),
+            403,
+            'You can only assign vehicles belonging to your department.',
+        );
     }
 
     public function update(Request $request, User $driver)

@@ -15,7 +15,7 @@ class DepartmentVehicleAssignmentTest extends TestCase
     public function test_assigning_a_vehicle_from_department_users_updates_the_vehicle_directory_department(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $hrHead = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
+        $hrDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
         $vehicle = Vehicle::factory()->create([
             'assigned_to' => 'GSO',
             'department' => 'GSO',
@@ -33,7 +33,7 @@ class DepartmentVehicleAssignmentTest extends TestCase
         $this->assertSame('HR', $vehicle->assigned_to);
         $this->assertSame('HR', $vehicle->department);
         $this->assertDatabaseHas('driver_vehicle_assignments', [
-            'user_id' => $hrHead->user_id,
+            'user_id' => $hrDriver->user_id,
             'vehicle_id' => $vehicle->vehicle_id,
         ]);
     }
@@ -41,13 +41,13 @@ class DepartmentVehicleAssignmentTest extends TestCase
     public function test_removing_a_department_vehicle_clears_both_department_fields(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $hrHead = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
+        $hrDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
         $vehicle = Vehicle::factory()->create([
             'assigned_to' => 'HR',
             'department' => 'HR',
         ]);
         DriverVehicleAssignment::create([
-            'user_id' => $hrHead->user_id,
+            'user_id' => $hrDriver->user_id,
             'vehicle_id' => $vehicle->vehicle_id,
         ]);
 
@@ -60,7 +60,7 @@ class DepartmentVehicleAssignmentTest extends TestCase
         $this->assertSame('', $vehicle->assigned_to);
         $this->assertNull($vehicle->department);
         $this->assertDatabaseMissing('driver_vehicle_assignments', [
-            'user_id' => $hrHead->user_id,
+            'user_id' => $hrDriver->user_id,
             'vehicle_id' => $vehicle->vehicle_id,
         ]);
     }

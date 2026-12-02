@@ -108,6 +108,7 @@
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right">
                                     <div class="maint-row-actions">
+                                        <a href="{{ route('department-head.drivers.vehicles', $driver) }}" class="maint-btn-action text-xs">Vehicles</a>
                                         <a href="{{ route('department-head.drivers.edit', $driver) }}" class="maint-icon-btn maint-icon-btn--edit" title="Edit driver" aria-label="Edit {{ $driver->name }}">@include('partials.action-icons', ['name' => 'edit'])</a>
                                         <form method="POST" action="{{ route('department-head.drivers.toggle-active', $driver) }}" class="inline">
                                             @csrf @method('PATCH')

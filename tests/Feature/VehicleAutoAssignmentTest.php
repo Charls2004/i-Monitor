@@ -18,7 +18,7 @@ class VehicleAutoAssignmentTest extends TestCase
             'name'       => 'HR Head',
             'email'      => 'hr@test.com',
             'password'   => bcrypt('password'),
-            'role'       => 'department_head',
+            'role'       => 'driver',
             'department' => 'HR',
         ]);
 
@@ -98,7 +98,7 @@ class VehicleAutoAssignmentTest extends TestCase
             'name'       => 'HR Head',
             'email'      => 'hr2@test.com',
             'password'   => bcrypt('password'),
-            'role'       => 'department_head',
+            'role'       => 'driver',
             'department' => 'HR',
         ]);
 
@@ -106,7 +106,7 @@ class VehicleAutoAssignmentTest extends TestCase
             'name'       => 'Finance Head',
             'email'      => 'finance@test.com',
             'password'   => bcrypt('password'),
-            'role'       => 'department_head',
+            'role'       => 'driver',
             'department' => 'Finance',
         ]);
 

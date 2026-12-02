@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\DriverVehicleAssignment;
 use App\Models\User;
 use App\Models\Vehicle;
+use Illuminate\Support\Facades\DB;
 
 class VehicleAssignmentService
 {
@@ -25,7 +26,7 @@ class VehicleAssignmentService
         // If assigned_to changed, remove assignments for users matching old target
         // who do not match the new target or department.
         if ($oldTarget !== null && $oldTarget !== '' && $oldTarget !== $newTarget && $oldTarget !== $newDeptTarget) {
-            $oldUserIds = User::where(function ($q) use ($oldTarget) {
+            $oldUserIds = User::where('role', 'driver')->where(function ($q) use ($oldTarget) {
                 $q->whereRaw('LOWER(TRIM(department)) = ?', [$oldTarget])
                   ->orWhereRaw('LOWER(TRIM(name)) = ?', [$oldTarget]);
             })->pluck('user_id')->toArray();
@@ -33,6 +34,7 @@ class VehicleAssignmentService
             if (! empty($oldUserIds)) {
                 DriverVehicleAssignment::whereIn('user_id', $oldUserIds)
                     ->where('vehicle_id', $vehicle->vehicle_id)
+                    ->where('source', 'auto')
                     ->delete();
             }
         }
@@ -42,7 +44,7 @@ class VehicleAssignmentService
         }
 
         // Find users whose department or name matches assigned_to or department
-        $matchingUserIds = User::where(function ($q) use ($newTarget, $newDeptTarget) {
+        $matchingUserIds = User::where('role', 'driver')->where(function ($q) use ($newTarget, $newDeptTarget) {
             if ($newTarget !== '') {
                 $q->whereRaw('LOWER(TRIM(department)) = ?', [$newTarget])
                   ->orWhereRaw('LOWER(TRIM(name)) = ?', [$newTarget]);
@@ -54,10 +56,13 @@ class VehicleAssignmentService
         })->pluck('user_id')->toArray();
 
         foreach ($matchingUserIds as $userId) {
+            if (self::wasManuallyUnassigned($userId, $vehicle->vehicle_id)) {
+                continue;
+            }
             DriverVehicleAssignment::firstOrCreate([
                 'user_id'    => $userId,
                 'vehicle_id' => $vehicle->vehicle_id,
-            ]);
+            ], ['source' => 'auto']);
         }
     }
 
@@ -67,6 +72,10 @@ class VehicleAssignmentService
      */
     public static function syncAssignmentsForUser(User $user): void
     {
+        if ($user->role !== 'driver') {
+            return;
+        }
+
         $userDept = trim((string) $user->department);
         $userName = trim((string) $user->name);
 
@@ -89,10 +98,21 @@ class VehicleAssignmentService
         })->pluck('vehicle_id')->toArray();
 
         foreach ($matchingVehicleIds as $vehicleId) {
+            if (self::wasManuallyUnassigned($user->user_id, $vehicleId)) {
+                continue;
+            }
             DriverVehicleAssignment::firstOrCreate([
                 'user_id'    => $user->user_id,
                 'vehicle_id' => $vehicleId,
-            ]);
+            ], ['source' => 'auto']);
         }
+    }
+
+    private static function wasManuallyUnassigned(int $userId, int $vehicleId): bool
+    {
+        return DB::table('driver_vehicle_unassignments')
+            ->where('user_id', $userId)
+            ->where('vehicle_id', $vehicleId)
+            ->exists();
     }
 }
