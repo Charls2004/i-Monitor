@@ -21,6 +21,12 @@
         let activeRequest = null;
         let requestNumber = 0;
         let isComposing = false;
+        let lastInteractionAt = 0;
+
+        // A clicked Search/print button can retain focus indefinitely. Pause for
+        // the interaction, rather than treating that retained focus as editing.
+        document.addEventListener('pointerdown', function () { lastInteractionAt = Date.now(); });
+        document.addEventListener('keydown', function () { lastInteractionAt = Date.now(); });
 
         function fieldValue(field) {
             if (field.type === 'checkbox' || field.type === 'radio') {
@@ -74,15 +80,14 @@
         function isEditingOrInspecting() {
             const active = document.activeElement;
             const results = document.querySelector(resultsSelector);
-            return active?.matches('input, select, textarea, [contenteditable="true"]')
+            return (active?.matches('input, select, textarea, [contenteditable="true"]') && !form.contains(active))
+                || Date.now() - lastInteractionAt < 1500
                 || !!results?.querySelector('tr[id^="dept-row-"]:not(.hidden), details[open], [aria-expanded="true"]');
         }
 
         async function updateResults(passive = false) {
             if (passive) {
-                if (document.hidden || activeRequest || debounceTimer || isComposing || hasOpenDialog() || isEditingOrInspecting()
-                    || form.contains(document.activeElement)
-                    || document.querySelector(resultsSelector)?.contains(document.activeElement)) return;
+                if (document.hidden || activeRequest || debounceTimer || isComposing || hasOpenDialog() || isEditingOrInspecting()) return;
             } else {
                 window.clearTimeout(debounceTimer);
                 debounceTimer = null;
@@ -122,8 +127,7 @@
                 if (!newResults || !currentResults || currentRequest !== requestNumber
                     || (passive && requestUrl.toString() !== window.location.href)) return;
 
-                if (passive && (hasOpenDialog() || isEditingOrInspecting()
-                    || document.querySelector(resultsSelector)?.contains(document.activeElement))) return;
+                if (passive && (document.hidden || hasOpenDialog() || isEditingOrInspecting())) return;
 
                 const inputWasFocused = document.activeElement === searchInput;
                 const selectionStart = searchInput.selectionStart;
@@ -234,6 +238,10 @@
         updateClearButton();
         if (Number.isFinite(refreshInterval) && refreshInterval >= 5000) {
             window.setInterval(function () { updateResults(true); }, refreshInterval);
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) updateResults(true);
+            });
+            window.addEventListener('focus', function () { updateResults(true); });
         }
     }
 
