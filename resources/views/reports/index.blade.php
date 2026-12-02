@@ -129,7 +129,7 @@
             <div class="maint-field">
                 <label class="maint-field__label">Report Type</label>
                 <div class="maint-field__box maint-field__box--plain">
-                    <select id="report-type" onchange="previewReport()">
+                    <select id="report-type" onchange="setReportPeriodForType()">
                     @if(auth()->user()->hasRole('admin'))
                         <option value="vehicle">Vehicles List</option>
                         <option value="registration">LTO Registrations</option>
@@ -139,6 +139,8 @@
                         <option value="all">All Types (Multi-sheet Excel)</option>
                     @elseif(auth()->user()->hasRole('staff1'))
                         <option value="vehicle">Vehicles List</option>
+                        <option value="driver">Driver Report</option>
+                        <option value="insurance_due">Insurance Due Report</option>
                         <option value="registration">LTO Registrations</option>
                         <option value="insurance">Insurance Policies</option>
                         <option value="expense">Expense Reports</option>
@@ -221,6 +223,15 @@
     document.addEventListener('DOMContentLoaded', function() {
         previewReport();
     });
+
+    function setReportPeriodForType() {
+        const type = document.getElementById('report-type').value;
+        const period = document.getElementById('report-period');
+        const allTime = period.querySelector('option[value="all"]');
+        allTime.hidden = type === 'driver' || type === 'insurance_due';
+        if (type === 'driver' || type === 'insurance_due') period.value = 'quarterly';
+        previewReport();
+    }
 
     function generateReport() {
         const type = document.getElementById('report-type').value;
@@ -353,6 +364,13 @@
                     body.appendChild(emptyRow);
                 } else {
                     appendPreviewRows(body, data.rows, firstColumnClass, false, type === 'maintenance');
+                }
+                if ((type === 'driver' || type === 'insurance_due') && data.totals) {
+                    appendPreviewRows(body, [
+                        ['', '', '', '', 'Total of Vehicles', data.totals.vehicles],
+                        ['', '', '', '', 'Total Renewed', data.totals.renewed],
+                        ['', '', '', '', 'To be Renewed', data.totals.due],
+                    ]);
                 }
             }
         } catch (error) {

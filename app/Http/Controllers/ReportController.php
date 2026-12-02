@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\GenericReportExport;
+use App\Exports\DriverReportExport;
 use App\Exports\MaintenanceLogsExport;
 use App\Exports\MultiReportExport;
 use App\Exports\ReportConfig;
@@ -46,11 +47,21 @@ class ReportController extends Controller
 
     public function export(string $type)
     {
-        $period = request('period', 'yearly');
+        $period = request('period', in_array($type, ['driver', 'insurance_due'], true) ? 'quarterly' : 'yearly');
         $category = request('category', 'all');
         $sort = request('sort', 'file_no');
 
         $this->checkRole($type);
+
+        if (in_array($type, ['driver', 'insurance_due'], true)) {
+            $period = $this->driverPeriod($period);
+            $dueType = $type === 'insurance_due' ? 'insurance' : 'registration';
+
+            return Excel::download(
+                new DriverReportExport($this->driverReportRows($period, $dueType), $this->driverPeriodLabel($period), $dueType),
+                "{$type}_{$period}_report.xlsx"
+            );
+        }
 
         if ($type === 'maintenance') {
             $rows = $this->maintenanceLogRows($period, request()->boolean('include_unpaid', true));
@@ -116,11 +127,27 @@ class ReportController extends Controller
 
     public function preview(string $type)
     {
-        $period = request('period', 'yearly');
+        $period = request('period', in_array($type, ['driver', 'insurance_due'], true) ? 'quarterly' : 'yearly');
         $category = request('category', 'all');
         $sort = request('sort', 'file_no');
 
         $this->checkRole($type);
+
+        if (in_array($type, ['driver', 'insurance_due'], true)) {
+            $dueType = $type === 'insurance_due' ? 'insurance' : 'registration';
+            $rows = $this->driverReportRows($this->driverPeriod($period), $dueType);
+
+            return response()->json([
+                'fileNoColumn' => false,
+                'headings' => ['No.', 'Type of Vehicles', 'Plate No.', $dueType === 'insurance' ? 'Insurance Due' : 'Registration Due', 'Driver', 'Remarks'],
+                'rows' => $rows->take(5)->map(fn (array $row) => array_slice($row, 0, 6))->values(),
+                'totals' => [
+                    'vehicles' => $rows->count(),
+                    'renewed' => $rows->where('renewed', true)->count(),
+                    'due' => $rows->where('due', true)->count(),
+                ],
+            ]);
+        }
 
         if ($type === 'maintenance') {
             $rows = $this->maintenanceLogRows($period, request()->boolean('include_unpaid', true));
@@ -347,6 +374,60 @@ class ReportController extends Controller
             : 'yearly';
     }
 
+    private function driverPeriod(string $period): string
+    {
+        return in_array($period, ['monthly', 'quarterly', 'yearly'], true) ? $period : 'quarterly';
+    }
+
+    private function driverPeriodLabel(string $period): string
+    {
+        return match ($period) {
+            'monthly' => 'MONTHLY',
+            'yearly' => 'YEARLY',
+            default => 'QUARTERLY',
+        };
+    }
+
+    private function driverReportRows(string $period, string $dueType = 'registration'): Collection
+    {
+        $now = now();
+        $start = match ($period) {
+            'monthly' => $now->copy()->startOfMonth(),
+            'yearly' => $now->copy()->startOfYear(),
+            default => $now->copy()->startOfQuarter(),
+        };
+        $end = match ($period) {
+            'monthly' => $now->copy()->endOfMonth(),
+            'yearly' => $now->copy()->endOfYear(),
+            default => $now->copy()->endOfQuarter(),
+        };
+
+        $relation = $dueType === 'insurance' ? 'latestInsurance' : 'latestRegistration';
+
+        return Vehicle::with([$relation, 'driverAssignments.driver'])
+            ->orderBy('vehicle_id')
+            ->get()
+            ->values()
+            ->map(function (Vehicle $vehicle, int $index) use ($start, $end, $relation): array {
+                $policy = $vehicle->{$relation};
+                $issueDate = $policy?->issue_date ? \Carbon\Carbon::parse($policy->issue_date) : null;
+                $expiryDate = $policy?->expiry_date ? \Carbon\Carbon::parse($policy->expiry_date) : null;
+                $renewed = $issueDate?->between($start, $end, true) ?? false;
+                $due = ! $renewed && $expiryDate !== null && $expiryDate->lte($end);
+
+                return [
+                    $index + 1,
+                    $vehicle->specific_vehicle_type ?: '',
+                    $vehicle->plate_number ?: '',
+                    $expiryDate?->format('Y-m-d') ?? '',
+                    $vehicle->driverAssignments->pluck('driver.name')->filter()->join(', '),
+                    $vehicle->remarks ?: '',
+                    'renewed' => $renewed,
+                    'due' => $due,
+                ];
+            });
+    }
+
     private function generalizedOverview(string $period): array
     {
         $now = now();
@@ -512,10 +593,13 @@ class ReportController extends Controller
 
     private function checkRole(string $type)
     {
-                $allowed = ['vehicle', 'registration', 'insurance', 'maintenance', 'expense', 'all'];
+        $allowed = ['vehicle', 'driver', 'insurance_due', 'registration', 'insurance', 'maintenance', 'expense', 'all'];
         abort_unless(in_array($type, $allowed, true), 404);
 
         $user = auth()->user();
+        if (in_array($type, ['driver', 'insurance_due'], true)) {
+            abort_unless($user->hasRole('staff1'), 403, 'Unauthorized');
+        }
         if ($user->hasRole('admin')) return;
 
         if ($type === 'all') {
@@ -524,7 +608,7 @@ class ReportController extends Controller
 
         if ($user->hasRole('staff1')) {
             // Staff1 can access vehicle list, registrations, insurance, and expense reports
-            abort_unless(in_array($type, ['vehicle', 'registration', 'insurance', 'expense'], true), 403, 'Unauthorized');
+            abort_unless(in_array($type, ['vehicle', 'driver', 'insurance_due', 'registration', 'insurance', 'expense'], true), 403, 'Unauthorized');
         }
 
         if ($user->hasRole('staff2')) {
