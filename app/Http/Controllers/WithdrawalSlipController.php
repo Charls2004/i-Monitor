@@ -147,6 +147,9 @@ class WithdrawalSlipController extends FuelController
         $status = in_array($request->input('ws_status'), ['pending_dept_head', 'pending_staff', 'approved', 'declined'], true)
             ? $request->input('ws_status')
             : 'pending_staff';
+        $slipFilter = $status === 'approved' && in_array($request->input('ws_slip_filter'), ['awaiting', 'created'], true)
+            ? $request->input('ws_slip_filter')
+            : 'all';
 
         $query = FuelWithdrawalSlip::query()->standalone()->active()
             ->with(['fuelRecord', 'creator', 'departmentHead', 'createdBy', 'homeDepartment', 'requestingDepartment', 'vehicle']);
@@ -220,6 +223,14 @@ class WithdrawalSlipController extends FuelController
             });
         }
 
+        if ($status === 'approved') {
+            match ($slipFilter) {
+                'awaiting' => $query->whereNull('quantity'),
+                'created' => $query->whereNotNull('quantity'),
+                default => null,
+            };
+        }
+
         match ($sort) {
             'oldest'      => $query->oldest(),
             'slip_number' => $query->orderBy('slip_number'),
@@ -270,6 +281,7 @@ class WithdrawalSlipController extends FuelController
             'wsSearch'            => $search,
             'wsSort'              => $sort,
             'wsStatus'            => $status,
+            'wsSlipFilter'        => $slipFilter,
             'statusCounts'        => $statusCounts,
             'selectableDrivers'   => $selectableDrivers,
             'selectableDepartmentHeads' => $selectableDepartmentHeads,

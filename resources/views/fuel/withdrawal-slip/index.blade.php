@@ -275,6 +275,16 @@
     font-size: 0.75rem;
     font-weight: 600;
 }
+.ws-approved-badge--created {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #86efac;
+}
+.ws-approved-badge--awaiting {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #fcd34d;
+}
 .ws-create-slip-btn {
     --action-accent: #9f3a38;
     --action-accent-hover: #842e2d;
@@ -906,13 +916,20 @@
 @endif
 
 {{-- ===== SEARCH / SORT BAR ===== --}}
-<form method="GET" action="{{ route('fuel.withdrawal-slip.index') }}" class="ws-filter-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:1rem;" data-live-search data-live-search-results="#withdrawalSlipsLiveResults" data-live-search-defaults="{{ json_encode(['ws_sort' => 'latest']) }}" data-live-refresh="30000" data-live-refresh-sync=".ws-status-filters">
+<form method="GET" action="{{ route('fuel.withdrawal-slip.index') }}" class="ws-filter-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:1rem;" data-live-search data-live-search-results="#withdrawalSlipsLiveResults" data-live-search-defaults="{{ json_encode(['ws_status' => $wsStatus ?? 'pending_staff', 'ws_sort' => 'latest', 'ws_slip_filter' => 'all']) }}" data-live-refresh="30000" data-live-refresh-sync=".ws-status-filters">
     <input type="hidden" name="ws_status" value="{{ $wsStatus ?? 'pending_staff' }}">
     <div style="position:relative;flex:1;min-width:180px;">
         <svg style="position:absolute;left:0.6rem;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#9ca3af;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         <input type="text" name="ws_search" value="{{ $wsSearch ?? '' }}" placeholder="Search slip #, driver, plate..." data-manual-live-search="true"
                style="width:100%;padding:0.45rem 0.75rem 0.45rem 2rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;outline:none;">
     </div>
+    @if(($wsStatus ?? 'pending_staff') === 'approved')
+    <select name="ws_slip_filter" aria-label="Filter approved tickets by withdrawal slip" onchange="this.form.requestSubmit()" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;background:#fff;">
+        <option value="all" {{ ($wsSlipFilter ?? 'all') === 'all' ? 'selected' : '' }}>All</option>
+        <option value="awaiting" {{ ($wsSlipFilter ?? 'all') === 'awaiting' ? 'selected' : '' }}>Awaiting Slip</option>
+        <option value="created" {{ ($wsSlipFilter ?? 'all') === 'created' ? 'selected' : '' }}>Slip Created</option>
+    </select>
+    @endif
     <select name="ws_sort" onchange="this.form.submit()" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;background:#fff;">
         <option value="latest"      {{ ($wsSort ?? 'latest') === 'latest'      ? 'selected' : '' }}>Latest First</option>
         <option value="oldest"      {{ ($wsSort ?? '') === 'oldest'            ? 'selected' : '' }}>Oldest First</option>
@@ -920,7 +937,7 @@
         <option value="driver"      {{ ($wsSort ?? '') === 'driver'            ? 'selected' : '' }}>Driver Name</option>
     </select>
     <button type="submit" style="padding:0.45rem 1rem;background:#2563eb;color:#fff;border:none;border-radius:0.5rem;font-size:0.82rem;font-weight:600;cursor:pointer;">Search</button>
-    <a href="{{ route('fuel.withdrawal-slip.index') }}" data-live-search-clear class="{{ filled($wsSearch ?? '') || (($wsSort ?? 'latest') !== 'latest') ? '' : 'hidden' }}" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;color:#374151;text-decoration:none;background:#fff;">Clear</a>
+    <a href="{{ route('fuel.withdrawal-slip.index') }}" data-live-search-clear class="{{ filled($wsSearch ?? '') || (($wsSort ?? 'latest') !== 'latest') || (($wsSlipFilter ?? 'all') !== 'all') ? '' : 'hidden' }}" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;color:#374151;text-decoration:none;background:#fff;">Clear</a>
 </form>
 
 @php
@@ -928,7 +945,7 @@
 @endphp
 <nav class="im-status-filter-row ws-status-filters" aria-label="Withdrawal slip status filters">
     @foreach($withdrawalStatusPills as $statusValue => $statusLabel)
-        <a href="{{ route('fuel.withdrawal-slip.index', array_merge(request()->except(['page', 'ws_status']), ['ws_status' => $statusValue])) }}"
+        <a href="{{ route('fuel.withdrawal-slip.index', array_merge(request()->except(['page', 'ws_status', 'ws_slip_filter']), ['ws_status' => $statusValue])) }}"
            class="im-status-filter {{ ($wsStatus ?? 'pending_staff') === $statusValue ? 'is-active' : '' }}"
            @if(($wsStatus ?? 'pending_staff') === $statusValue) aria-current="page" @endif>
             <span>{{ $statusLabel }}</span>
@@ -947,7 +964,11 @@
     @endif
     <div class="ws-list-card__header">
         <div>
-            <h3>Driver Trip Ticket Request</h3>
+            <h3>{{ match ($wsStatus ?? 'pending_staff') {
+                'approved' => 'Approved Driver Trip Tickets',
+                'declined' => 'Declined Driver Trip Tickets',
+                default => 'Driver Trip Ticket Request - Pending for Withdrawal Slip',
+            } }}</h3>
         </div>
         @if(auth()->user()->hasRole('driver'))
             <p class="ws-ticket-instruction">Get your Driver's Trip Ticket from the person who created the request.</p>
@@ -1049,8 +1070,8 @@
                                 Pending Fuel Staff
                             </span>
                         @elseif($slip->isApproved())
-                            <span class="ws-approved-badge">
-                                Approved
+                            <span class="ws-approved-badge {{ $slip->quantity !== null ? 'ws-approved-badge--created' : 'ws-approved-badge--awaiting' }}">
+                                {{ $slip->quantity !== null ? 'Approved - Slip Created' : 'Approved - Awaiting Slip' }}
                             </span>
                         @elseif($slip->isDeclined())
                             <span style="display:inline-flex;align-items:center;padding:0.2rem 0.5rem;background:#fee2e2;color:#991b1b;font-size:0.75rem;font-weight:600;border-radius:999px;">
