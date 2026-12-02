@@ -139,7 +139,7 @@ class ReportController extends Controller
 
             return response()->json([
                 'fileNoColumn' => false,
-                'headings' => ['No.', 'Type of Vehicles', 'Plate No.', $dueType === 'insurance' ? 'Insurance Due' : 'Registration Due', 'Driver', 'Remarks'],
+                'headings' => ['No.', 'Type of Vehicles', 'Plate No.', $dueType === 'insurance' ? 'Insurance Due' : 'Registration Due', 'Assigned To', 'Remarks'],
                 'rows' => $rows->take(5)->map(fn (array $row) => array_slice($row, 0, 6))->values(),
                 'totals' => [
                     'vehicles' => $rows->count(),
@@ -404,7 +404,7 @@ class ReportController extends Controller
 
         $relation = $dueType === 'insurance' ? 'latestInsurance' : 'latestRegistration';
 
-        return Vehicle::with([$relation, 'driverAssignments.driver'])
+        return Vehicle::with($relation)
             ->orderBy('vehicle_id')
             ->get()
             ->values()
@@ -420,7 +420,7 @@ class ReportController extends Controller
                     $vehicle->specific_vehicle_type ?: '',
                     $vehicle->plate_number ?: '',
                     $expiryDate?->format('Y-m-d') ?? '',
-                    $vehicle->driverAssignments->pluck('driver.name')->filter()->join(', '),
+                    $vehicle->assigned_to ?: '',
                     $vehicle->remarks ?: '',
                     'renewed' => $renewed,
                     'due' => $due,
@@ -607,8 +607,8 @@ class ReportController extends Controller
         }
 
         if ($user->hasRole('staff1')) {
-            // Staff1 can access vehicle list, registrations, insurance, and expense reports
-            abort_unless(in_array($type, ['vehicle', 'driver', 'insurance_due', 'registration', 'insurance', 'expense'], true), 403, 'Unauthorized');
+            // Staff1 handles vehicle, registration, and insurance reports.
+            abort_unless(in_array($type, ['vehicle', 'driver', 'insurance_due', 'registration', 'insurance'], true), 403, 'Unauthorized');
         }
 
         if ($user->hasRole('staff2')) {

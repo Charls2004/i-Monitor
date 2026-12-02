@@ -139,11 +139,10 @@
                         <option value="all">All Types (Multi-sheet Excel)</option>
                     @elseif(auth()->user()->hasRole('staff1'))
                         <option value="vehicle">Vehicles List</option>
-                        <option value="driver">Driver Report</option>
+                        <option value="driver">Registration Due Report</option>
                         <option value="insurance_due">Insurance Due Report</option>
                         <option value="registration">LTO Registrations</option>
                         <option value="insurance">Insurance Policies</option>
-                        <option value="expense">Expense Reports</option>
                     @elseif(auth()->user()->hasRole('staff2'))
                         <option value="maintenance">Maintenance Logs</option>
                         <option value="expense">Expense Reports</option>

@@ -29,7 +29,7 @@ class DriverReportExport implements FromArray, WithEvents, WithTitle
 
     public function title(): string
     {
-        return $this->dueType === 'insurance' ? 'Insurance Due Report' : 'Driver Report';
+        return $this->dueType === 'insurance' ? 'Insurance Due Report' : 'Registration Due Report';
     }
 
     public function registerEvents(): array
@@ -39,7 +39,7 @@ class DriverReportExport implements FromArray, WithEvents, WithTitle
                 $sheet = $event->sheet->getDelegate();
                 $sheet->mergeCells('A1:F1');
                 $sheet->setCellValue('A1', $this->periodLabel.' REPORT OF MOTOR VEHICLES');
-                $sheet->fromArray(['No.', 'Type of Vehicles', 'Plate No.', $this->dueType === 'insurance' ? 'Insurance Due' : 'Registration Due', 'Driver', 'Remarks'], null, 'A3');
+                $sheet->fromArray(['No.', 'Type of Vehicles', 'Plate No.', $this->dueType === 'insurance' ? 'Insurance Due' : 'Registration Due', 'Assigned To', 'Remarks'], null, 'A3');
 
                 foreach ($this->rows as $index => $row) {
                     $sheet->fromArray(array_slice($row, 0, 6), null, 'A'.($index + 4));

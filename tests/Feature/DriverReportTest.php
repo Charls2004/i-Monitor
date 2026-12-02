@@ -20,6 +20,7 @@ class DriverReportTest extends TestCase
             'vehicle_type' => 'motorcycle',
             'specific_vehicle_type' => 'Scooter',
             'plate_number' => 'SCO-123',
+            'assigned_to' => 'Registration Office',
             'remarks' => 'In service',
             'created_at' => '2025-01-01',
         ]);
@@ -47,7 +48,8 @@ class DriverReportTest extends TestCase
         $preview->assertOk()->assertJsonPath('rows.0.1', 'Scooter')
             ->assertJsonPath('rows.0.2', 'SCO-123')
             ->assertJsonPath('rows.0.3', '2027-11-15')
-            ->assertJsonPath('rows.0.4', $driver->name)
+            ->assertJsonPath('headings.4', 'Assigned To')
+            ->assertJsonPath('rows.0.4', 'Registration Office')
             ->assertJsonPath('totals.vehicles', 2)
             ->assertJsonPath('totals.renewed', 1)
             ->assertJsonPath('totals.due', 1);
@@ -74,12 +76,16 @@ class DriverReportTest extends TestCase
         $otherStaff = $this->user('staff2', 'staff2-due-access@test.com');
 
         $this->actingAs($staff)->get(route('reports.index'))
-            ->assertSee('<option value="driver">Driver Report</option>', false)
-            ->assertSee('<option value="insurance_due">Insurance Due Report</option>', false);
+            ->assertSee('<option value="driver">Registration Due Report</option>', false)
+            ->assertSee('<option value="insurance_due">Insurance Due Report</option>', false)
+            ->assertDontSee('<option value="expense">Expense Reports</option>', false);
+
+        $this->actingAs($staff)->get(route('reports.export', ['type' => 'expense']))->assertForbidden();
+        $this->actingAs($staff)->get(route('reports.preview', ['type' => 'expense']))->assertForbidden();
 
         foreach ([$admin, $otherStaff] as $user) {
             $this->actingAs($user)->get(route('reports.index'))
-                ->assertDontSee('Download Driver Report')
+                ->assertDontSee('Download Registration Due Report')
                 ->assertDontSee('Download Insurance Due Report');
 
             foreach (['driver', 'insurance_due'] as $type) {
@@ -93,7 +99,7 @@ class DriverReportTest extends TestCase
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-12-02 10:00:00'));
         $staff = $this->user('staff1', 'staff-insurance-due@test.com');
-        $vehicle = Vehicle::factory()->create(['specific_vehicle_type' => 'Scooter']);
+        $vehicle = Vehicle::factory()->create(['specific_vehicle_type' => 'Scooter', 'assigned_to' => 'Transport Unit']);
         $vehicle->registrations()->create([
             'or_number' => 'OR-INS-1', 'cr_number' => 'CR-INS-1',
             'issue_date' => '2025-01-01', 'expiry_date' => '2028-01-01', 'amount' => 1000,
@@ -106,8 +112,10 @@ class DriverReportTest extends TestCase
         $this->actingAs($staff)->getJson(route('reports.preview', ['type' => 'insurance_due']))
             ->assertOk()
             ->assertJsonPath('headings.3', 'Insurance Due')
+            ->assertJsonPath('headings.4', 'Assigned To')
             ->assertJsonPath('rows.0.1', 'Scooter')
             ->assertJsonPath('rows.0.3', '2026-12-10')
+            ->assertJsonPath('rows.0.4', 'Transport Unit')
             ->assertJsonPath('totals.renewed', 0)
             ->assertJsonPath('totals.due', 1);
 
