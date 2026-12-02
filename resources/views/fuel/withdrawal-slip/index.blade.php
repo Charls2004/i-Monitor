@@ -273,14 +273,14 @@
 }
 .ws-slip-table--approved .ws-action--view-slip:hover { border-color: #2563eb; }
 .ws-slip-table--approved .ws-action--create-slip {
-    --action-accent: #fff;
-    --action-accent-hover: #fff;
-    --action-border: #b45309;
-    background: #d97706;
+    --action-accent: #c2410c;
+    --action-accent-hover: #9a3412;
+    --action-tint: #fff7ed;
+    --action-tint-hover: #ffedd5;
+    --action-border: #fdba74;
 }
 .ws-slip-table--approved .ws-action--create-slip:hover {
-    background: #b45309;
-    border-color: #92400e;
+    border-color: #fb923c;
 }
 .ws-slip-table--approved .ws-action--record {
     --action-accent: #475569;
@@ -296,7 +296,7 @@
     outline-offset: 2px;
 }
 .ws-slip-table--approved .ws-action--view-slip:focus-visible { outline-color: #1d4ed8; }
-.ws-slip-table--approved .ws-action--create-slip:focus-visible { outline-color: #92400e; }
+.ws-slip-table--approved .ws-action--create-slip:focus-visible { outline-color: #c2410c; }
 .ws-slip-table--approved .ws-action--record:focus-visible { outline-color: #475569; }
 
 .ws-slip-row--used {
