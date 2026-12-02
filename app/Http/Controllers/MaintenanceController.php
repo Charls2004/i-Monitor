@@ -113,7 +113,7 @@ class MaintenanceController extends Controller
         $drivers = User::query()
             ->where('role', 'driver')
             ->where('is_active', true)
-            ->with(['driverVehicleAssignments.vehicle'])
+            ->with(['driverVehicleAssignments.vehicle' => fn ($query) => $query->where('status', 'serviceable')])
             ->orderBy('name')
             ->get();
 
@@ -289,7 +289,7 @@ class MaintenanceController extends Controller
     public function store(Request $request, MaintenanceRepairRemarkService $repairRemarks)
     {
         $validated = $request->validate([
-            'vehicle_id' => 'required|exists:vehicles,vehicle_id',
+            'vehicle_id' => ['required', Rule::exists('vehicles', 'vehicle_id')->where('status', 'serviceable')],
             'description' => 'required|string',
             'maintenance_date' => 'required|date',
             'document' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',

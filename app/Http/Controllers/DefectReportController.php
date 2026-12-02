@@ -51,6 +51,7 @@ class DefectReportController extends Controller
                 ->get();
 
             $departmentVehicles = Vehicle::where('department', $user->department)
+                ->where('status', 'serviceable')
                 ->orderBy('plate_number')
                 ->get();
 
@@ -90,6 +91,7 @@ class DefectReportController extends Controller
                 ->toArray();
 
             $myVehicles = Vehicle::whereIn('vehicle_id', $myVehicleIds)
+                ->where('status', 'serviceable')
                 ->orderBy('plate_number')
                 ->get();
 
@@ -198,6 +200,7 @@ class DefectReportController extends Controller
             ->toArray();
 
         $vehicles = Vehicle::whereIn('vehicle_id', $vIds)
+            ->where('status', 'serviceable')
             ->orderBy('plate_number')
             ->get()
             ->map(fn ($v) => [
@@ -326,7 +329,7 @@ class DefectReportController extends Controller
         }
 
         $validated = $request->validate([
-            'vehicle_id' => ['required', 'integer', 'in:'.implode(',', $allowedVehicleIds ?: [0])],
+            'vehicle_id' => ['required', 'integer', 'in:'.implode(',', $allowedVehicleIds ?: [0]), Rule::exists('vehicles', 'vehicle_id')->where('status', 'serviceable')],
             'defect_date' => ['required', 'date', 'before_or_equal:today'],
             'severity' => ['required', 'in:low,medium,high,critical,minor,moderate'],
             'evidence_image' => [Rule::requiredIf(in_array($request->input('severity'), ['critical', 'high'], true)), 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -551,7 +554,7 @@ class DefectReportController extends Controller
         }
 
         $validated = $request->validate([
-            'vehicle_id' => ['required', 'integer', 'in:'.implode(',', $allowedVehicleIds ?: [0])],
+            'vehicle_id' => ['required', 'integer', 'in:'.implode(',', $allowedVehicleIds ?: [0]), Rule::exists('vehicles', 'vehicle_id')->where('status', 'serviceable')],
             'severity' => ['required', 'in:low,medium,high,critical,minor,moderate'],
             'evidence_image' => [Rule::requiredIf(in_array($request->input('severity'), ['critical', 'high'], true) && ! $defect->evidence_image_path), 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -955,7 +958,7 @@ class DefectReportController extends Controller
         $validated = $request->validate([
             'department_head_id' => ['required', 'integer', 'exists:users,user_id'],
             'driver_id' => ['required', 'integer', 'exists:users,user_id'],
-            'vehicle_id' => ['required', 'integer', 'exists:vehicles,vehicle_id'],
+            'vehicle_id' => ['required', 'integer', Rule::exists('vehicles', 'vehicle_id')->where('status', 'serviceable')],
             'defect_date' => ['required', 'date', 'before_or_equal:today'],
             'severity' => ['required', 'in:low,medium,high,critical,minor,moderate'],
             'evidence_image' => [Rule::requiredIf(in_array($request->input('severity'), ['critical', 'high'], true)), 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
