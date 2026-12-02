@@ -40,7 +40,7 @@ class DepartmentHeadDriverController extends Controller
                 ->first();
         }
 
-        $query = User::where('role', 'driver')
+        $query = User::with('assignedVehicles')->where('role', 'driver')
             ->where('department', $head->department);
 
         if ($search = $request->input('search')) {
@@ -63,6 +63,9 @@ class DepartmentHeadDriverController extends Controller
             'search'     => $search ?? '',
             'sort'       => $sort,
             'department' => $head->department,
+            'departmentVehicles' => Vehicle::query()
+                ->whereRaw('LOWER(TRIM(department)) = ?', [mb_strtolower(trim((string) $head->department))])
+                ->orderBy('plate_number')->get(),
             'existingDriver' => $existingDriver,
         ]);
     }

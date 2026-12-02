@@ -35,6 +35,26 @@ class DepartmentHeadDriverVehicleAssignmentTest extends TestCase
             ->assertOk()->assertJsonFragment(['vehicle_id' => $vehicle->vehicle_id]);
     }
 
+    public function test_manage_drivers_page_shows_inline_vehicle_controls_for_own_department(): void
+    {
+        $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $assigned = Vehicle::factory()->create(['department' => 'HR', 'plate_number' => 'HR-1111']);
+        $available = Vehicle::factory()->create(['department' => 'HR', 'plate_number' => 'HR-2222']);
+        $other = Vehicle::factory()->create(['department' => 'GSO', 'plate_number' => 'GSO-3333']);
+        DriverVehicleAssignment::create(['user_id' => $driver->user_id, 'vehicle_id' => $assigned->vehicle_id]);
+
+        $this->actingAs($head)->get(route('department-head.drivers.index'))
+            ->assertOk()
+            ->assertSee('driver-vehicles-'.$driver->user_id)
+            ->assertSee('1 vehicle')
+            ->assertSee('HR-1111')
+            ->assertSee('HR-2222')
+            ->assertSee(route('department-head.drivers.vehicles.assign', $driver), false)
+            ->assertSee(route('department-head.drivers.vehicles.unassign', [$driver, $assigned]), false)
+            ->assertDontSee('GSO-3333');
+    }
+
     public function test_head_cannot_assign_another_departments_vehicle_or_driver(): void
     {
         $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
