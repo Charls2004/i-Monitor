@@ -11,7 +11,7 @@ class DriverReportTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_driver_report_uses_specific_type_assignments_and_selected_period(): void
+    public function test_registration_due_report_includes_only_next_month_and_uses_assigned_to(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-12-02 10:00:00'));
         $staff = $this->user('staff1', 'staff-driver-report@test.com');
@@ -24,7 +24,6 @@ class DriverReportTest extends TestCase
             'remarks' => 'In service',
             'created_at' => '2025-01-01',
         ]);
-        $vehicle->driverAssignments()->create(['user_id' => $driver->user_id]);
         $vehicle->registrations()->create([
             'or_number' => 'OR-123',
             'cr_number' => 'CR-123',
@@ -35,7 +34,9 @@ class DriverReportTest extends TestCase
         $dueVehicle = Vehicle::factory()->create([
             'specific_vehicle_type' => 'Pickup',
             'plate_number' => 'DUE-456',
+            'assigned_to' => 'Road Unit',
         ]);
+        $dueVehicle->driverAssignments()->create(['user_id' => $driver->user_id]);
         $dueVehicle->registrations()->create([
             'or_number' => 'OR-456',
             'cr_number' => 'CR-456',
@@ -45,20 +46,21 @@ class DriverReportTest extends TestCase
         ]);
 
         $preview = $this->actingAs($staff)->getJson(route('reports.preview', ['type' => 'driver']));
-        $preview->assertOk()->assertJsonPath('rows.0.1', 'Scooter')
-            ->assertJsonPath('rows.0.2', 'SCO-123')
-            ->assertJsonPath('rows.0.3', '2027-11-15')
+        $preview->assertOk()->assertJsonPath('rows.0.1', 'Pickup')
+            ->assertJsonPath('rows.0.2', 'DUE-456')
+            ->assertJsonPath('rows.0.3', '2026-12-15')
             ->assertJsonPath('headings.4', 'Assigned To')
-            ->assertJsonPath('rows.0.4', 'Registration Office')
-            ->assertJsonPath('totals.vehicles', 2)
-            ->assertJsonPath('totals.renewed', 1)
+            ->assertJsonPath('rows.0.4', 'Road Unit')
+            ->assertJsonPath('rows.0.5', '/')
+            ->assertJsonPath('totals.vehicles', 1)
+            ->assertJsonPath('totals.renewed', 0)
             ->assertJsonPath('totals.due', 1);
 
         $this->actingAs($staff)->get(route('reports.export', ['type' => 'driver']))
             ->assertOk()->assertDownload('driver_quarterly_report.xlsx');
 
         $this->actingAs($staff)->getJson(route('reports.preview', ['type' => 'driver', 'period' => 'monthly']))
-            ->assertJsonPath('totals.renewed', 0);
+            ->assertJsonPath('totals.vehicles', 1);
 
     }
 
@@ -108,6 +110,11 @@ class DriverReportTest extends TestCase
             'provider' => 'Sample Insurer', 'policy_number' => 'POL-1',
             'issue_date' => '2025-12-10', 'expiry_date' => '2026-12-10', 'amount' => 500,
         ]);
+        $expiredVehicle = Vehicle::factory()->create();
+        $expiredVehicle->insurances()->create([
+            'provider' => 'Sample Insurer', 'policy_number' => 'POL-OLD',
+            'issue_date' => '2025-11-30', 'expiry_date' => '2026-12-01', 'amount' => 500,
+        ]);
 
         $this->actingAs($staff)->getJson(route('reports.preview', ['type' => 'insurance_due']))
             ->assertOk()
@@ -116,6 +123,8 @@ class DriverReportTest extends TestCase
             ->assertJsonPath('rows.0.1', 'Scooter')
             ->assertJsonPath('rows.0.3', '2026-12-10')
             ->assertJsonPath('rows.0.4', 'Transport Unit')
+            ->assertJsonPath('rows.0.5', '/')
+            ->assertJsonPath('totals.vehicles', 1)
             ->assertJsonPath('totals.renewed', 0)
             ->assertJsonPath('totals.due', 1);
 
@@ -127,8 +136,8 @@ class DriverReportTest extends TestCase
             'issue_date' => '2026-12-02', 'expiry_date' => '2027-12-02', 'amount' => 500,
         ]);
         $this->actingAs($staff)->getJson(route('reports.preview', ['type' => 'insurance_due', 'period' => 'monthly']))
-            ->assertJsonPath('rows.0.3', '2027-12-02')
-            ->assertJsonPath('totals.renewed', 1)
+            ->assertJsonPath('totals.vehicles', 0)
+            ->assertJsonPath('totals.renewed', 0)
             ->assertJsonPath('totals.due', 0);
     }
 

@@ -189,6 +189,8 @@
             </div>
         </div>
 
+        <p id="due-report-window-hint" class="hidden text-sm text-gray-500 mb-4">Due reports include only vehicles whose registration or insurance expires within the next month.</p>
+
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <button type="button" onclick="generateReport()" class="maint-btn-submit w-full sm:w-auto">
                 <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
@@ -281,6 +283,7 @@
 
     async function previewReport() {
         const type = document.getElementById('report-type').value;
+        document.getElementById('due-report-window-hint').classList.toggle('hidden', type !== 'driver' && type !== 'insurance_due');
         const period = document.getElementById('report-period').value;
         const category = document.getElementById('vehicle-category').value;
         const sort = document.getElementById('vehicle-sort').value;

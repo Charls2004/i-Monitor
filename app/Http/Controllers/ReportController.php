@@ -391,6 +391,8 @@ class ReportController extends Controller
     private function driverReportRows(string $period, string $dueType = 'registration'): Collection
     {
         $now = now();
+        $dueWindowStart = $now->copy()->startOfDay();
+        $dueWindowEnd = $now->copy()->addMonth()->endOfDay();
         $start = match ($period) {
             'monthly' => $now->copy()->startOfMonth(),
             'yearly' => $now->copy()->startOfYear(),
@@ -407,6 +409,11 @@ class ReportController extends Controller
         return Vehicle::with($relation)
             ->orderBy('vehicle_id')
             ->get()
+            ->filter(function (Vehicle $vehicle) use ($relation, $dueWindowStart, $dueWindowEnd): bool {
+                $expiryDate = $vehicle->{$relation}?->expiry_date;
+
+                return $expiryDate && \Carbon\Carbon::parse($expiryDate)->between($dueWindowStart, $dueWindowEnd, true);
+            })
             ->values()
             ->map(function (Vehicle $vehicle, int $index) use ($start, $end, $relation): array {
                 $policy = $vehicle->{$relation};
@@ -421,7 +428,7 @@ class ReportController extends Controller
                     $vehicle->plate_number ?: '',
                     $expiryDate?->format('Y-m-d') ?? '',
                     $vehicle->assigned_to ?: '',
-                    $vehicle->remarks ?: '',
+                    trim((string) $vehicle->remarks) !== '' ? $vehicle->remarks : '/',
                     'renewed' => $renewed,
                     'due' => $due,
                 ];
