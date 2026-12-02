@@ -386,7 +386,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 opt.dataset.plate = identifier;
                 const type = v.type || '';
                 opt.dataset.search = [v.plate_number, v.serial_number, v.engine_number, v.model, v.brand, type].filter(Boolean).join(' ').toLowerCase();
-                opt.textContent = `${identifier}${type ? ' — ' + type : ''}`;
+                opt.textContent = `${identifier}${type ? ' — ' + type : ''} - Assigned vehicle`;
                 vehicleSelect.appendChild(opt);
             });
 

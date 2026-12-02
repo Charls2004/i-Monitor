@@ -138,7 +138,7 @@
                                                         data-desc="{{ $type }}"
                                                         data-model="{{ $vehicle->model ?? $vehicle->classification_model ?? $vehicle->specific_vehicle_type }}"
                                                         data-search="{{ strtolower(implode(' ', array_filter([$vehicle->plate_number, $vehicle->serial_number, $vehicle->engine_number, $vehicle->model, $vehicle->classification_model, $vehicle->specific_vehicle_type, $vehicle->vehicle_type]))) }}">
-                                                    {{ $plate }} @if($type) — {{ $type }} @endif
+                                                    {{ $plate }} @if($type) — {{ $type }} @endif - Assigned vehicle
                                                 </option>
                                             @endforeach
                                         @endif

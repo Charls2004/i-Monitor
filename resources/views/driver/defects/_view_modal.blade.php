@@ -138,6 +138,28 @@
     color: #111827;
 }
 
+.df-photo-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.65rem 1rem;
+    border: 1px solid #93b4dc;
+    border-radius: 0.5rem;
+    background: #eff6ff;
+    color: #1e3a5f;
+    font-weight: 600;
+    text-decoration: none;
+}
+.df-photo-link:hover {
+    background: #dbeafe;
+    border-color: #1e3a5f;
+}
+.df-photo-link:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 3px;
+}
+
 /* Items Needed Section */
 .df-section-header {
     display: flex;
@@ -339,7 +361,14 @@
                     <span class="df-box-label">Description</span>
                     <div class="df-box-content" id="previewDefectDescription">None</div>
                     <div id="previewDefectEvidenceSection" style="display:none; margin-top:0.75rem;">
-                        <a id="previewDefectEvidenceLink" target="_blank" rel="noopener" class="text-blue-700 underline">View defect photo</a>
+                        <a id="previewDefectEvidenceLink" target="_blank" rel="noopener" class="df-photo-link">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <path d="m21 15-5-5L5 21"></path>
+                            </svg>
+                            View defect photo
+                        </a>
                     </div>
                 </div>
 
