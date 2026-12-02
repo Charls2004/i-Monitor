@@ -110,6 +110,20 @@
 /* Table */
 .ws-table-wrap {
     overflow-x: auto;
+    padding-right: 0;
+    margin-right: 0;
+    scrollbar-width: thin;
+    scrollbar-color: #94a3b8 transparent;
+}
+.ws-table-wrap::-webkit-scrollbar {
+    height: 8px;
+}
+.ws-table-wrap::-webkit-scrollbar-track {
+    background: transparent;
+}
+.ws-table-wrap::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 8px;
 }
 .ws-slip-table {
     width: 100%;
@@ -117,10 +131,11 @@
     font-size: 0.8rem;
 }
 .ws-slip-table thead tr {
-    background: #f8fafc;
+    background: #162d4a;
     border-bottom: 2px solid #e5e7eb;
 }
 .ws-slip-table th {
+    background: #162d4a;
     padding: 0.65rem 0.7rem;
     text-align: left;
     font-size: 0.72rem;
@@ -141,6 +156,19 @@
     white-space: nowrap;
 }
 @media (min-width: 640px) {
+    .ws-slip-table {
+        min-width: max-content;
+    }
+    .ws-slip-table.sticky-table--rows > tbody {
+        scrollbar-gutter: auto;
+        scrollbar-width: none;
+    }
+    .ws-slip-table.sticky-table--rows > tbody::-webkit-scrollbar {
+        width: 0;
+    }
+    .ws-slip-table.sticky-table--rows > thead > tr {
+        padding-right: 0;
+    }
     .ws-slip-table--approved {
         min-width: 1180px;
         font-size: 0.875rem;
@@ -182,11 +210,16 @@
 .ws-slip-table tbody tr:hover td {
     background: #f8fafc;
 }
+.ws-slip-table tbody tr:hover {
+    background: #f8fafc;
+}
 
+.ws-slip-row--declined,
 .ws-slip-row--declined td,
 .ws-slip-row--declined:hover td {
     background: #fff5f5;
 }
+.ws-slip-row--revised,
 .ws-slip-row--revised td,
 .ws-slip-row--revised:hover td {
     background: #fff8e1;
@@ -261,6 +294,8 @@
 .ws-slip-table tbody tr.ws-slip-row--external-dept > td,
 .ws-slip-table tbody tr.ws-slip-row--external-dept:hover > td { background: #eff6ff; }
 .ws-slip-row--external-dept td:first-child { border-left: 4px solid #1e3a5f; }
+.ws-slip-table tbody tr.ws-slip-row--upcoming,
+.ws-slip-table tbody tr.ws-slip-row--upcoming:hover,
 .ws-slip-table tbody tr.ws-slip-row--upcoming > td,
 .ws-slip-table tbody tr.ws-slip-row--upcoming:hover > td { background: #fffbeb; }
 .ws-slip-table tbody tr.ws-slip-row--upcoming > td:first-child { border-left: 4px solid #f59e0b; }
