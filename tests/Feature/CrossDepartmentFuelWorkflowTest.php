@@ -306,7 +306,7 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
             ->assertViewHas('statusCounts', fn (array $counts) => $counts['approved'] === 1);
     }
 
-    public function test_trip_ticket_headings_badges_and_approved_slip_filter(): void
+    public function test_trip_ticket_headings_approved_actions_and_slip_filter(): void
     {
         $staff = $this->user('fuel_staff');
         $driver = $this->user('driver', 'HR');
@@ -316,18 +316,29 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
         FuelWithdrawalSlip::create($this->slipAttributes($driver, [
             'slip_number' => 'CREATED-WS-02', 'quantity' => 10,
         ]));
+        FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'PENDING-WS-03', 'status' => 'pending_staff', 'quantity' => null,
+        ]));
+        FuelWithdrawalSlip::create($this->slipAttributes($driver, [
+            'slip_number' => 'DECLINED-WS-04', 'status' => 'declined', 'quantity' => null,
+        ]));
 
         $this->actingAs($staff)->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()
-            ->assertSee('Driver Trip Ticket Request - Pending for Withdrawal Slip');
+            ->assertSee('Driver Trip Ticket Request - Pending for Withdrawal Slip')
+            ->assertSee('<th>Status</th>', false)
+            ->assertSee('data-label="Status"', false);
 
         $this->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']))
             ->assertOk()
             ->assertSee('Approved Driver Trip Tickets')
-            ->assertSee('Approved - Awaiting Slip')
-            ->assertSee('Approved - Slip Created')
+            ->assertDontSee('<th>Status</th>', false)
+            ->assertDontSee('data-label="Status"', false)
             ->assertSee('Create Withdrawal Slip')
-            ->assertSee('View / Print Slip');
+            ->assertSee('View / Print Slip')
+            ->assertSee('ws-action--create-slip', false)
+            ->assertSee('ws-action--view-slip', false)
+            ->assertSee('ws-action--record', false);
 
         $this->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved', 'ws_slip_filter' => 'awaiting', 'ws_search' => 'WS-0']))
             ->assertOk()
@@ -345,7 +356,9 @@ class CrossDepartmentFuelWorkflowTest extends TestCase
 
         $this->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'declined']))
             ->assertOk()
-            ->assertSee('Declined Driver Trip Tickets');
+            ->assertSee('Declined Driver Trip Tickets')
+            ->assertSee('<th>Status</th>', false)
+            ->assertSee('data-label="Status"', false);
     }
 
     public function test_approved_filter_shows_only_tickets_available_for_fuel_records(): void

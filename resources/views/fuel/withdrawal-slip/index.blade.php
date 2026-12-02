@@ -160,8 +160,14 @@
         min-width: max-content;
     }
     .ws-slip-table--approved {
-        min-width: 1180px;
+        min-width: max(100%, 1080px);
+        table-layout: auto;
         font-size: 0.875rem;
+    }
+    .ws-slip-table--approved th:nth-child(2),
+    .ws-slip-table--approved td:nth-child(2) {
+        min-width: 7.5rem;
+        white-space: nowrap;
     }
     .ws-slip-table--approved th {
         padding: 0.75rem 1rem;
@@ -258,13 +264,40 @@
     color: #92400e;
     border-color: #fcd34d;
 }
-.ws-create-slip-btn {
-    --action-accent: #9f3a38;
-    --action-accent-hover: #842e2d;
-    --action-tint: #fff3f1;
-    --action-tint-hover: #ffe7e3;
-    --action-border: #e9b9b3;
+.ws-slip-table--approved .ws-action--view-slip {
+    --action-accent: #1d4ed8;
+    --action-accent-hover: #1e40af;
+    --action-tint: #eff6ff;
+    --action-tint-hover: #dbeafe;
+    --action-border: #93c5fd;
 }
+.ws-slip-table--approved .ws-action--view-slip:hover { border-color: #2563eb; }
+.ws-slip-table--approved .ws-action--create-slip {
+    --action-accent: #fff;
+    --action-accent-hover: #fff;
+    --action-border: #b45309;
+    background: #d97706;
+}
+.ws-slip-table--approved .ws-action--create-slip:hover {
+    background: #b45309;
+    border-color: #92400e;
+}
+.ws-slip-table--approved .ws-action--record {
+    --action-accent: #475569;
+    --action-accent-hover: #334155;
+    --action-tint: #fff;
+    --action-tint-hover: #f1f5f9;
+    --action-border: #94a3b8;
+}
+.ws-slip-table--approved .ws-action--view-slip:focus-visible,
+.ws-slip-table--approved .ws-action--create-slip:focus-visible,
+.ws-slip-table--approved .ws-action--record:focus-visible {
+    outline-width: 2px;
+    outline-offset: 2px;
+}
+.ws-slip-table--approved .ws-action--view-slip:focus-visible { outline-color: #1d4ed8; }
+.ws-slip-table--approved .ws-action--create-slip:focus-visible { outline-color: #92400e; }
+.ws-slip-table--approved .ws-action--record:focus-visible { outline-color: #475569; }
 
 .ws-slip-row--used {
     background: #fef2f2;
@@ -967,7 +1000,9 @@
                     <th>Authorized Passenger</th>
                     <th>Places to Visit</th>
                     <th>Purpose</th>
-                    <th>Status</th>
+                    @if(($wsStatus ?? 'pending_staff') !== 'approved')
+                        <th>Status</th>
+                    @endif
                     <th style="text-align:right;"></th>
                 </tr>
             </thead>
@@ -1030,6 +1065,7 @@
                     <td data-label="Authorized Passenger">{{ $slip->passenger_name ?? '—' }}</td>
                     <td data-label="Places to Visit">{{ $slip->destinations ?? '—' }}</td>
                     <td data-label="Purpose">{{ $slip->purpose ?? '—' }}</td>
+                    @if(($wsStatus ?? 'pending_staff') !== 'approved')
                     <td data-label="Status">
                         @if($slip->isRevised())
                             <span class="ws-revised-badge">Revised</span>
@@ -1061,6 +1097,7 @@
                             <div class="ws-previous-feedback">Previous feedback: {{ $slip->feedback }}</div>
                         @endif
                     </td>
+                    @endif
                     <td data-label="Actions" style="text-align:right; white-space:nowrap;">
                         <div class="maint-row-actions">
                             @if(auth()->user()->hasRole('driver'))
@@ -1177,7 +1214,7 @@
                                     {{-- Approved Slips Actions (Print & Download only, plus Create Record if applicable) --}}
                                     @if(auth()->user()->hasAnyRole(['admin', 'fuel_staff']) && ($slip->quantity !== null || !$slip->isUsedInRecord()))
                                         <a href="{{ $slip->quantity !== null ? route('fuel.withdrawal-slip.fuel-slip.print', $slip) : route('fuel.withdrawal-slip.issue-fuel', $slip) }}"
-                                           class="maint-icon-btn maint-icon-btn--labeled {{ $slip->quantity !== null ? 'maint-icon-btn--neutral' : 'ws-create-slip-btn' }}"
+                                           class="maint-icon-btn maint-icon-btn--labeled {{ $slip->quantity !== null ? 'ws-action--view-slip' : 'ws-action--create-slip' }}"
                                            title="{{ $slip->quantity !== null ? 'View or print the completed Withdrawal Slip' : 'Create the Withdrawal Slip' }}"
                                            aria-label="{{ $slip->quantity !== null ? 'View or print the completed Withdrawal Slip' : 'Create the Withdrawal Slip' }}">
                                             {{ $slip->quantity !== null ? 'View / Print Slip' : 'Create Withdrawal Slip' }}
@@ -1196,7 +1233,7 @@
                                                 'ws_particulars'  => $slip->particulars,
                                                 'ws_approved_by'  => $slip->approved_by,
                                             ]) }}"
-                                           class="maint-icon-btn maint-icon-btn--neutral maint-icon-btn--labeled" title="Create a Fuel Record" aria-label="Create a Fuel Record">
+                                           class="maint-icon-btn maint-icon-btn--labeled ws-action--record" title="Create a Fuel Record" aria-label="Create a Fuel Record">
                                             <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
                                             Create Record
                                         </a>
