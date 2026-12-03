@@ -12,7 +12,7 @@
     .fuel-edit-header {
         display: flex; align-items: center; justify-content: space-between; gap: 1rem;
         padding: 1.25rem 1.5rem; border-radius: 1rem; color: #fff;
-        background: #1e3a5f;
+        background: linear-gradient(135deg, #0b1f3a 0%, #173a65 100%);
         box-shadow: 0 12px 28px rgba(15, 42, 75, .14);
     }
     .fuel-edit-header__eyebrow { margin: 0 0 .25rem; color: #9fc5ef; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }

@@ -15,7 +15,7 @@
             min-height: 100vh;
             min-height: 100dvh;
             font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-            background: #eff6ff;
+            background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
             color: #1e293b;
         }
         .public-profile-wrap {

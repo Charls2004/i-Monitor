@@ -13,7 +13,7 @@ body {
     margin: 0;
     min-width: 320px;
     color: var(--agreement-text);
-    background: #eff6ff;
+    background: linear-gradient(145deg, #eef4f9 0%, #f8fafc 52%, #e8f2f5 100%);
     font-family: "Inter", Arial, sans-serif;
     line-height: 1.65;
 }
@@ -42,7 +42,7 @@ button, input { font: inherit; }
     gap: 1.25rem;
     padding: clamp(1.25rem, 3vw, 2rem);
     color: #fff;
-    background: #0b3c6d;
+    background: linear-gradient(135deg, var(--agreement-navy-dark), var(--agreement-navy) 58%, var(--agreement-teal));
 }
 
 .agreement-logo {

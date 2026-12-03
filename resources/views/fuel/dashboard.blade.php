@@ -60,7 +60,7 @@
 </style>
 
 {{-- Top Bar Header: Navy (#0F1F3D / #1E3A5F) background --}}
-<div class="mb-6 rounded-xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 navy-card-header" style="background: #1e3a5f !important;">
+<div class="mb-6 rounded-xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 navy-card-header" style="background: linear-gradient(135deg, #0F1F3D 0%, #1E3A5F 100%) !important;">
     <div>
         <h2 class="text-2xl font-bold text-white tracking-tight">Fuel Dashboard Overview</h2>
         <p class="text-xs text-slate-300 mt-1">Overview of managed assets and monthly fuel consumption.</p>

@@ -123,7 +123,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    background: #eff6ff;
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
     border: 1px solid #bfdbfe;
     border-radius: 999px;
     color: #1d4ed8;
@@ -294,7 +294,7 @@
 /* ========== QUANTITY DISPLAY ========== */
 .ws-qty-words {
     padding: 0.45rem 0.875rem;
-    background: #eff6ff;
+    background: linear-gradient(135deg, #eff6ff, #f0f9ff);
     border: 1.5px solid #bfdbfe;
     border-radius: 0.65rem;
     font-size: 0.82rem;

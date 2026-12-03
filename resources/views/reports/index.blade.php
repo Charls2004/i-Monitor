@@ -33,7 +33,7 @@
     .report-chart__title { color:#102a4c; font-size:.9rem; font-weight:800; margin-bottom:1rem; }
     .report-bar-row { display:grid; grid-template-columns:minmax(105px,1fr) 3fr 36px; gap:.65rem; align-items:center; margin:.65rem 0; font-size:.75rem; color:#475569; }
     .report-bar-track { height:9px; border-radius:99px; background:#e8eef6; overflow:hidden; }
-    .report-bar-fill { height:100%; min-width:2px; border-radius:99px; background:#2563eb; }
+    .report-bar-fill { height:100%; min-width:2px; border-radius:99px; background:linear-gradient(90deg,#2563eb,#38bdf8); }
     .report-trend { display:grid; grid-template-columns:repeat(6,minmax(60px,1fr)); gap:.75rem; align-items:end; height:150px; }
     .report-trend__month { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:.35rem; }
     .report-trend__bars { display:flex; gap:4px; align-items:end; height:110px; }
