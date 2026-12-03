@@ -122,7 +122,7 @@
                                         <button type="button" class="text-gray-400 hover:text-gray-600 transition-transform duration-200" id="chevron-{{ $u->user_id }}">
                                             <svg class="h-4 w-4 transform transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                                         </button>
-                                        <div class="h-8 w-8 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center text-slate-600 font-bold text-sm">{{ substr($u->name, 0, 1) }}</div>
+                                        <div class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-slate-600 font-bold text-sm">{{ substr($u->name, 0, 1) }}</div>
                                         <div>
                                             <div class="text-sm font-semibold text-gray-900">{{ $u->name }}</div>
                                             <div class="text-xs text-gray-500">{{ $u->email }}</div>

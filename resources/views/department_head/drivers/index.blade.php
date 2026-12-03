@@ -100,7 +100,7 @@
                                         <button type="button" class="text-gray-400 hover:text-gray-600" data-driver-toggle="{{ $driver->user_id }}" aria-label="Show vehicles for {{ $driver->name }}" aria-controls="driver-vehicles-{{ $driver->user_id }}" aria-expanded="false">
                                             <svg class="h-4 w-4 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                                         </button>
-                                        <div class="h-8 w-8 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center text-slate-600 font-bold text-sm">{{ substr($driver->name, 0, 1) }}</div>
+                                        <div class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-slate-600 font-bold text-sm">{{ substr($driver->name, 0, 1) }}</div>
                                         <div>
                                             <div class="text-sm font-medium text-gray-900">{{ $driver->name }}</div>
                                             <div class="text-xs text-gray-500">{{ $driver->email }}</div>

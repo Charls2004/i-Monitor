@@ -75,7 +75,7 @@
 <body style="margin:0; padding:0; background-color:#eef3fc; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
 
     <!-- MAIN WRAPPER -->
-    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background: linear-gradient(145deg, #eef3fc 0%, #dce6f5 100%); padding: 40px 0;">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background: #eff6ff; padding: 40px 0;">
         <tr>
             <td align="center">
 
@@ -84,7 +84,7 @@
 
                     <!-- ACCENT GRADIENT BAR (Blue tones) -->
                     <tr>
-                        <td style="height:6px; background: linear-gradient(90deg, #2563eb, #3b82f6, #60a5fa); font-size:0; line-height:0;">&nbsp;</td>
+                        <td style="height:6px; background: #2563eb; font-size:0; line-height:0;">&nbsp;</td>
                     </tr>
 
                     <!-- HEADER -->
@@ -170,8 +170,8 @@
                             <!-- ACTION BUTTON (Blue gradient pill) -->
                             <table cellpadding="0" cellspacing="0" border="0" style="margin:0 0 30px 0; width:100%;">
                                 <tr>
-                                    <td align="center" style="border-radius:100px; background: linear-gradient(135deg, #2563eb, #3b82f6); box-shadow: 0 8px 24px rgba(37, 99, 235, 0.3);">
-                                        <a href="{{ url('/login') }}" style="display:inline-block; background: linear-gradient(135deg, #2563eb, #3b82f6); color:#ffffff; font-size:16px; font-weight:600; text-decoration:none; padding:16px 48px; border-radius:100px; letter-spacing:0.2px; border:1px solid rgba(255,255,255,0.15);" class="btn-login btn-blue">
+                                    <td align="center" style="border-radius:100px; background: #2563eb; box-shadow: 0 8px 24px rgba(37, 99, 235, 0.3);">
+                                        <a href="{{ url('/login') }}" style="display:inline-block; background: #2563eb; color:#ffffff; font-size:16px; font-weight:600; text-decoration:none; padding:16px 48px; border-radius:100px; letter-spacing:0.2px; border:1px solid rgba(255,255,255,0.15);" class="btn-login btn-blue">
                                             Log In to Your Account →
                                         </a>
                                     </td>
@@ -193,7 +193,7 @@
                     <!-- DIVIDER LINE -->
                     <tr>
                         <td style="padding:0 32px; background:#ffffff;">
-                            <hr style="border:0; height:1px; background:linear-gradient(90deg, transparent, #bfdbfe, transparent); margin:0;" />
+                            <hr style="border:0; height:1px; background:#2563eb; margin:0;" />
                         </td>
                     </tr>
 

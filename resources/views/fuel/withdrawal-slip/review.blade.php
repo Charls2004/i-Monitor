@@ -50,7 +50,7 @@
     overflow: hidden;
 }
 .slip-preview-card__header {
-    background: linear-gradient(135deg, #1e3a5f, #1e40af);
+    background: #1e3a5f;
     padding: 1.1rem 1.5rem;
     display: flex;
     align-items: center;
@@ -140,7 +140,7 @@
 .action-panel__body { padding: 1.25rem; }
 
 .requester-card {
-    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    background: #eff6ff;
     border: 1px solid #bfdbfe;
     border-radius: 0.75rem;
     padding: 0.85rem 1rem;
@@ -158,7 +158,7 @@
     gap: 0.5rem;
     width: 100%;
     padding: 0.8rem 1.25rem;
-    background: linear-gradient(135deg, #059669, #047857);
+    background: #2563eb;
     color: #fff;
     border: none;
     border-radius: 0.75rem;
@@ -170,7 +170,7 @@
     text-decoration: none;
 }
 .action-btn-approve:hover {
-    background: linear-gradient(135deg, #047857, #065f46);
+    background: #2563eb;
     transform: translateY(-1px);
     box-shadow: 0 4px 16px rgba(5,150,105,0.4);
     color: #fff;

@@ -123,7 +123,7 @@
 .fuel-report-empty { display: flex; min-height: 15rem; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; padding: 2rem; color: #64748b; text-align: center; }
 .fuel-report-empty svg { width: 2.5rem; height: 2.5rem; color: #94a3b8; }
 .fuel-report-loading { min-height: 22rem; padding: 1rem; }
-.fuel-report-loading__bar { height: 2rem; margin-bottom: .65rem; border-radius: .35rem; background: linear-gradient(90deg, #edf2f7 25%, #f8fafc 50%, #edf2f7 75%); background-size: 200% 100%; animation: fuel-report-shimmer 1.2s infinite; }
+.fuel-report-loading__bar { height: 2rem; margin-bottom: .65rem; border-radius: .35rem; background: #eff6ff; background-size: 200% 100%; animation: fuel-report-shimmer 1.2s infinite; }
 .fuel-report-loading__bar:first-child { height: 3rem; background-color: #f2df00; }
 .fuel-report-spinner { width: 1rem; height: 1rem; margin-right: .4rem; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; animation: fuel-report-spin .7s linear infinite; }
 @keyframes fuel-report-shimmer { to { background-position: -200% 0; } }

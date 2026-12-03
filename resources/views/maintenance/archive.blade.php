@@ -18,7 +18,7 @@
 
 <div class="im-page-action-row">
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <a href="{{ route('maintenance.index') }}" class="w-full sm:w-auto maint-btn-inline flex items-center justify-center gap-1.5" style="background: linear-gradient(180deg, #475569 0%, #334155 100%); box-shadow: 0 2px 8px rgba(71, 85, 105, 0.35);">
+        <a href="{{ route('maintenance.index') }}" class="w-full sm:w-auto maint-btn-inline flex items-center justify-center gap-1.5" style="background: #2563eb; box-shadow: 0 2px 8px rgba(71, 85, 105, 0.35);">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
             </svg>

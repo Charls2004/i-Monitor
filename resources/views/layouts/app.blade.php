@@ -122,7 +122,7 @@
             align-items: center;
             padding: 0.75rem 1px;
             border-bottom: 2px solid #1e293b;
-            background: linear-gradient(180deg, #0f172a 0%, #0c1222 100%);
+            background: #1e3a5f;
             position: relative;
 
             /* Added */
@@ -136,7 +136,7 @@
             left: 0;
             right: 0;
             height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.2), transparent);
+            background: #bfdbfe;
         }
         #sidebar .logo-showcase {
             position: relative;
@@ -204,7 +204,7 @@
             top: 0.45rem;
             bottom: 0.45rem;
             width: 3px;
-            background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+            background: #2563eb;
             border-radius: 2px;
             box-shadow: 0 1px 6px rgba(59,130,246,0.12);
         }
@@ -225,11 +225,11 @@
 
         /* ========== DANGER CONFIRM BUTTON STYLES ========== */
         .maint-btn-confirm--danger {
-            background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%) !important;
+            background: #2563eb !important;
             box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35) !important;
         }
         .maint-btn-confirm--danger:hover {
-            background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%) !important;
+            background: #2563eb !important;
             box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4) !important;
             transform: translateY(-1px);
         }
@@ -243,7 +243,7 @@
             height: 3px;
             opacity: 0;
             pointer-events: none;
-            background: linear-gradient(90deg, #2563eb, #60a5fa, #2563eb);
+            background: #2563eb;
             box-shadow: 0 0 10px rgba(37, 99, 235, .55);
             transition: width .22s ease, opacity .18s ease;
         }
@@ -266,7 +266,7 @@
             position: absolute;
             inset: 0;
             z-index: 20;
-            background: linear-gradient(105deg, rgba(248,250,252,.72) 20%, rgba(219,234,254,.82) 40%, rgba(248,250,252,.72) 60%);
+            background: #eff6ff;
             background-size: 220% 100%;
             animation: im-loading-shimmer 1.15s linear infinite;
         }
@@ -293,7 +293,7 @@
      ============================================================ -->
 <div id="iMonitorCameraModal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.75);align-items:center;justify-content:center;">
     <div style="background:#fff;border-radius:1rem;max-width:36rem;width:calc(100% - 2rem);overflow:hidden;box-shadow:0 25px 60px rgba(0,0,0,0.4);">
-        <div style="background:linear-gradient(135deg,#0f172a,#1e3a5f);padding:1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;">
+        <div style="background:#1e3a5f;padding:1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;">
             <div>
                 <h3 id="iMonitorCameraTitle" style="margin:0;font-size:1rem;font-weight:700;color:#fff;">Take Photo</h3>
                 <p style="margin:0.25rem 0 0;font-size:0.75rem;color:#94a3b8;">Position the document and click Capture</p>
@@ -739,7 +739,7 @@ document.addEventListener('keydown', function(e) {
 <div id="main-wrapper" class="flex h-screen overflow-hidden transition-all duration-500">
 
     <!-- SIDEBAR (role‑based, with LARGER ICONS) -->
-    <aside id="sidebar" class="w-64 text-white flex-shrink-0 flex flex-col min-h-0 h-full transition-all duration-300 ease-in-out" style="background: linear-gradient(180deg, #0f172a 0%, #0c1222 100%);">
+    <aside id="sidebar" class="w-64 text-white flex-shrink-0 flex flex-col min-h-0 h-full transition-all duration-300 ease-in-out" style="background: #1e3a5f;">
         <button type="button" class="im-drawer-close" onclick="closeSidebar()" aria-label="Close navigation menu">&times;</button>
 
         <!-- LOGO -->
@@ -1029,7 +1029,7 @@ document.addEventListener('keydown', function(e) {
 
             <div class="relative" id="sidebarUserCardWrap">
                 <button type="button" id="sidebarUserCardBtn" class="w-full flex items-center gap-3 min-w-0 rounded-lg bg-slate-800/60 px-2 py-2 hover:bg-slate-700/80 transition-colors group" title="Account menu">
-                    <div class="w-9 h-9 flex-shrink-0 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white text-sm font-bold shadow-md ring-2 ring-blue-400/30 group-hover:ring-blue-300/50">
+                    <div class="w-9 h-9 flex-shrink-0 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-bold shadow-md ring-2 ring-blue-400/30 group-hover:ring-blue-300/50">
                         {{ substr($__au->name, 0, 1) }}
                     </div>
                     <div class="min-w-0 flex-1 text-left">
