@@ -139,10 +139,11 @@ class ReportController extends Controller
 
             return response()->json([
                 'fileNoColumn' => false,
-                'headings' => ['No.', 'Type of Vehicles', 'Plate No.', $dueType === 'insurance' ? 'Insurance Due' : 'Registration Due', 'Assigned To', 'Remarks'],
-                'rows' => $rows->take(5)->map(fn (array $row) => array_slice($row, 0, 6))->values(),
+                'headings' => ['No.', 'Type of Vehicles', 'Plate No.', $dueType === 'insurance' ? 'Insurance Due' : 'Registration Due', 'Assigned To', 'Remarks', 'Status', 'Issue / Renewal Date'],
+                'rows' => $rows->take(5)->map(fn (array $row) => array_slice($row, 0, 8))->values(),
                 'totals' => [
-                    'vehicles' => $rows->count(),
+                    'vehicles' => $rows->pluck('vehicle_id')->unique()->count(),
+                    'records' => $rows->count(),
                     'renewed' => $rows->where('renewed', true)->count(),
                     'due' => $rows->where('due', true)->count(),
                 ],
@@ -382,17 +383,15 @@ class ReportController extends Controller
     private function driverPeriodLabel(string $period): string
     {
         return match ($period) {
-            'monthly' => 'MONTHLY',
-            'yearly' => 'YEARLY',
-            default => 'QUARTERLY',
+            'monthly' => 'MONTHLY — '.strtoupper(now()->format('F Y')),
+            'yearly' => 'YEARLY — '.now()->year,
+            default => 'QUARTERLY — Q'.now()->quarter.' '.now()->year,
         };
     }
 
     private function driverReportRows(string $period, string $dueType = 'registration'): Collection
     {
         $now = now();
-        $dueWindowStart = $now->copy()->startOfDay();
-        $dueWindowEnd = $now->copy()->addMonth()->endOfDay();
         $start = match ($period) {
             'monthly' => $now->copy()->startOfMonth(),
             'yearly' => $now->copy()->startOfYear(),
@@ -404,23 +403,28 @@ class ReportController extends Controller
             default => $now->copy()->endOfQuarter(),
         };
 
-        $relation = $dueType === 'insurance' ? 'latestInsurance' : 'latestRegistration';
+        $model = $dueType === 'insurance' ? Insurance::class : Registration::class;
 
-        return Vehicle::with($relation)
-            ->orderBy('vehicle_id')
-            ->get()
-            ->filter(function (Vehicle $vehicle) use ($relation, $dueWindowStart, $dueWindowEnd): bool {
-                $expiryDate = $vehicle->{$relation}?->expiry_date;
-
-                return $expiryDate && \Carbon\Carbon::parse($expiryDate)->between($dueWindowStart, $dueWindowEnd, true);
+        return $model::with('vehicle')
+            ->whereHas('vehicle')
+            ->where(function ($query) use ($start, $end) {
+                $query->whereBetween('expiry_date', [$start->toDateString(), $end->toDateString()])
+                    ->orWhereBetween('issue_date', [$start->toDateString(), $end->toDateString()]);
             })
+            ->orderBy('vehicle_id')
+            ->orderBy('issue_date')
+            ->orderBy((new $model)->getKeyName())
+            ->get()
             ->values()
-            ->map(function (Vehicle $vehicle, int $index) use ($start, $end, $relation): array {
-                $policy = $vehicle->{$relation};
-                $issueDate = $policy?->issue_date ? \Carbon\Carbon::parse($policy->issue_date) : null;
-                $expiryDate = $policy?->expiry_date ? \Carbon\Carbon::parse($policy->expiry_date) : null;
+            ->map(function ($policy, int $index) use ($start, $end, $now): array {
+                $vehicle = $policy->vehicle;
+                $issueDate = $policy->issue_date ? \Carbon\Carbon::parse($policy->issue_date) : null;
+                $expiryDate = $policy->expiry_date ? \Carbon\Carbon::parse($policy->expiry_date) : null;
                 $renewed = $issueDate?->between($start, $end, true) ?? false;
-                $due = ! $renewed && $expiryDate !== null && $expiryDate->lte($end);
+                $due = $expiryDate?->between($start, $end, true) ?? false;
+                $status = $expiryDate && $expiryDate->lt($now->copy()->startOfDay())
+                    ? 'Expired'
+                    : ($due ? 'Expiring' : 'Issued / Renewed');
 
                 return [
                     $index + 1,
@@ -429,6 +433,9 @@ class ReportController extends Controller
                     $expiryDate?->format('Y-m-d') ?? '',
                     $vehicle->assigned_to ?: '',
                     trim((string) $vehicle->remarks) !== '' ? $vehicle->remarks : '/',
+                    $status,
+                    $issueDate?->format('Y-m-d') ?? '',
+                    'vehicle_id' => $vehicle->vehicle_id,
                     'renewed' => $renewed,
                     'due' => $due,
                 ];

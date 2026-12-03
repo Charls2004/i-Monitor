@@ -230,7 +230,7 @@
             </div>
         </div>
 
-        <p id="due-report-window-hint" class="hidden text-sm text-gray-500 mb-4">Due reports include only vehicles whose registration or insurance expires within the next month.</p>
+        <p id="due-report-window-hint" class="hidden text-sm text-gray-500 mb-4">Due reports include documents expiring or expired within the selected calendar month, quarter, or year, plus documents issued or renewed in that period. Historical records are included; a vehicle may appear more than once. A record can count in both totals if issued and expiring in the same period. Status is based on today?s date.</p>
 
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <button type="button" onclick="generateReport()" class="maint-btn-submit w-full sm:w-auto">
@@ -410,9 +410,10 @@
                 }
                 if ((type === 'driver' || type === 'insurance_due') && data.totals) {
                     appendPreviewRows(body, [
-                        ['', '', '', '', 'Total of Vehicles', data.totals.vehicles],
-                        ['', '', '', '', 'Total Renewed', data.totals.renewed],
-                        ['', '', '', '', 'To be Renewed', data.totals.due],
+                        ['', '', '', '', 'Total of Vehicles', data.totals.vehicles, '', ''],
+                        ['', '', '', '', 'Total document records', data.totals.records, '', ''],
+                        ['', '', '', '', 'Issued / renewed records', data.totals.renewed, '', ''],
+                        ['', '', '', '', 'Expiring / expired records', data.totals.due, '', ''],
                     ]);
                 }
             }
