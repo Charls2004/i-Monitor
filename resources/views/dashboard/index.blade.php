@@ -74,15 +74,17 @@
         overflow: hidden;
     }
     .dashboard-expired-notice {
-        border-left: 4px solid #dc2626;
-        border-bottom: 1px solid #fecaca;
-        background: #fef2f2;
-        color: #991b1b;
+        border-left: 4px solid var(--alert-danger-border);
+        border-bottom: 1px solid var(--alert-danger-divider);
+        background: var(--alert-danger-bg);
+        color: var(--alert-danger-text);
         cursor: pointer;
         text-decoration: none;
     }
-    .dashboard-expired-notice:hover { background: #fee2e2; }
-    .dashboard-expired-notice:focus-visible { outline: 2px solid #dc2626; outline-offset: -2px; }
+    .dashboard-expired-notice:hover { background: #fecaca; }
+    .dashboard-expired-notice:focus-visible { outline: 2px solid var(--alert-danger-border); outline-offset: -2px; }
+    .dashboard-expiry-badge--red { background: var(--alert-danger-bg); color: var(--alert-danger-text); border-color: var(--alert-danger-divider); }
+    .dashboard-expiry-badge--amber { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
     .dashboard-expired-notice svg { width: 17px; height: 17px; flex: 0 0 auto; }
     .dashboard-expired-notice strong { font-weight: 900; }
     .dashboard-expired-notice__short { display: none; }
@@ -97,8 +99,6 @@
         .dashboard-expired-notice__short { display: inline; }
     }
     @media (prefers-color-scheme: dark) {
-        .dashboard-expired-notice { background: #450a0a; border-color: #ef4444; color: #fecaca; }
-        .dashboard-expired-notice:hover { background: #7f1d1d; }
         .dashboard-expired-clear { background: #052e16; border-color: #22c55e; color: #bbf7d0; }
     }
     .dash-scroll-panel::-webkit-scrollbar {
@@ -694,11 +694,11 @@
                                     </div>
                                     <div class="text-right">
                                         @if($daysLeft > 0)
-                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-800 rounded border border-blue-200">{{ (int)$daysLeft }}d left</span>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold rounded border {{ $daysLeft < 7 ? 'dashboard-expiry-badge--red' : ($daysLeft <= 21 ? 'dashboard-expiry-badge--amber' : 'bg-blue-50 text-blue-800 border-blue-200') }}">{{ (int)$daysLeft }}d left</span>
                                         @elseif($daysLeft == 0)
-                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-100 text-blue-900 rounded border border-blue-300">Due today</span>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold rounded border dashboard-expiry-badge--red">Due today</span>
                                         @else
-                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-200 text-blue-950 rounded border border-blue-300">{{ abs((int)$daysLeft) }}d overdue</span>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold rounded border dashboard-expiry-badge--red">{{ abs((int)$daysLeft) }}d overdue</span>
                                         @endif
                                     </div>
                                 </div>
@@ -738,11 +738,11 @@
                                     </div>
                                     <div class="text-right">
                                         @if($daysLeft > 0)
-                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-800 rounded border border-blue-200">{{ (int)$daysLeft }}d left</span>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold rounded border {{ $daysLeft < 7 ? 'dashboard-expiry-badge--red' : ($daysLeft <= 21 ? 'dashboard-expiry-badge--amber' : 'bg-blue-50 text-blue-800 border-blue-200') }}">{{ (int)$daysLeft }}d left</span>
                                         @elseif($daysLeft == 0)
-                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-100 text-blue-900 rounded border border-blue-300">Due today</span>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold rounded border dashboard-expiry-badge--red">Due today</span>
                                         @else
-                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-200 text-blue-950 rounded border border-blue-300">{{ abs((int)$daysLeft) }}d overdue</span>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold rounded border dashboard-expiry-badge--red">{{ abs((int)$daysLeft) }}d overdue</span>
                                         @endif
                                     </div>
                                 </div>

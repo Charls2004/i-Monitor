@@ -18,7 +18,7 @@
         html {
             font-size: 80%; /* Scales down rem units globally */
         }
-        body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+        body { margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
         button, input, select, textarea { font-family: inherit; }
         .swal2-popup, .select2-container, .dataTables_wrapper, .flatpickr-calendar, .ui-datepicker,
         [role="dialog"], [role="menu"], [role="tooltip"] { font-family: inherit; }
@@ -110,6 +110,7 @@
             min-height: 0;
             background: var(--im-navy-start);
             border-right: 0;
+            outline: 0;
             box-shadow: none;
         }
         @media (max-width: 1023px) {
@@ -235,8 +236,8 @@
         #sidebar #sidebarUserCardBtn,
         #sidebar #logoutSidebarBtn,
         #sidebar .im-drawer-close {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
         }
         #sidebar #sidebarUserCardBtn:hover,
         #sidebar #logoutSidebarBtn:hover,

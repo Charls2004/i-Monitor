@@ -11,6 +11,10 @@
     /* Navy header */
     --im-navy-start: #0F1F3D;
     --im-navy-end:   #1E3A5F;
+    --alert-danger-bg: #fee2e2;
+    --alert-danger-text: #b91c1c;
+    --alert-danger-border: #dc2626;
+    --alert-danger-divider: #fecaca;
 }
 
 .user-oic-form {
