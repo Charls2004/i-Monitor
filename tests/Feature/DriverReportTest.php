@@ -176,10 +176,9 @@ class DriverReportTest extends TestCase
                     ->assertJsonPath('totals.records', $records)
                     ->assertJsonPath('totals.renewed', $renewed)
                     ->assertJsonPath('totals.due', $due)
-                    ->assertJsonPath('headings.6', 'Status')
-                    ->assertJsonPath('headings.7', 'Issue / Renewal Date');
-                if ($period === 'monthly') {
-                    $this->assertEqualsCanonicalizing(['Expired', 'Expiring', 'Issued / Renewed'], array_column($response->json('rows'), 6));
+                    ->assertJsonCount(6, 'headings');
+                foreach ($response->json('rows') as $row) {
+                    $this->assertCount(6, $row);
                 }
                 $this->get(route('reports.export', ['type' => $type, 'period' => $period]))
                     ->assertOk()->assertDownload("{$type}_{$period}_report.xlsx");

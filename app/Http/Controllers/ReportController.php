@@ -139,8 +139,8 @@ class ReportController extends Controller
 
             return response()->json([
                 'fileNoColumn' => false,
-                'headings' => ['No.', 'Type of Vehicles', 'Plate No.', $dueType === 'insurance' ? 'Insurance Due' : 'Registration Due', 'Assigned To', 'Remarks', 'Status', 'Issue / Renewal Date'],
-                'rows' => $rows->take(5)->map(fn (array $row) => array_slice($row, 0, 8))->values(),
+                'headings' => ['No.', 'Type of Vehicles', 'Plate No.', $dueType === 'insurance' ? 'Insurance Due' : 'Registration Due', 'Assigned To', 'Remarks'],
+                'rows' => $rows->take(5)->map(fn (array $row) => array_slice($row, 0, 6))->values(),
                 'totals' => [
                     'vehicles' => $rows->pluck('vehicle_id')->unique()->count(),
                     'records' => $rows->count(),
@@ -416,15 +416,12 @@ class ReportController extends Controller
             ->orderBy((new $model)->getKeyName())
             ->get()
             ->values()
-            ->map(function ($policy, int $index) use ($start, $end, $now): array {
+            ->map(function ($policy, int $index) use ($start, $end): array {
                 $vehicle = $policy->vehicle;
                 $issueDate = $policy->issue_date ? \Carbon\Carbon::parse($policy->issue_date) : null;
                 $expiryDate = $policy->expiry_date ? \Carbon\Carbon::parse($policy->expiry_date) : null;
                 $renewed = $issueDate?->between($start, $end, true) ?? false;
                 $due = $expiryDate?->between($start, $end, true) ?? false;
-                $status = $expiryDate && $expiryDate->lt($now->copy()->startOfDay())
-                    ? 'Expired'
-                    : ($due ? 'Expiring' : 'Issued / Renewed');
 
                 return [
                     $index + 1,
@@ -433,8 +430,6 @@ class ReportController extends Controller
                     $expiryDate?->format('Y-m-d') ?? '',
                     $vehicle->assigned_to ?: '',
                     trim((string) $vehicle->remarks) !== '' ? $vehicle->remarks : '/',
-                    $status,
-                    $issueDate?->format('Y-m-d') ?? '',
                     'vehicle_id' => $vehicle->vehicle_id,
                     'renewed' => $renewed,
                     'due' => $due,
