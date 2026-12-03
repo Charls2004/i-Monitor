@@ -109,6 +109,8 @@
             height: 100%;
             min-height: 0;
             background: var(--im-navy-start);
+            border-right: 0;
+            box-shadow: none;
         }
         @media (max-width: 1023px) {
             #sidebar {
@@ -122,8 +124,8 @@
             justify-content: center;
             align-items: center;
             padding: 0.75rem 1px;
-            border-bottom: 2px solid #1e293b;
-            background: var(--im-navy-start);
+            border-bottom: 2px solid rgba(255, 255, 255, 0.08);
+            background: transparent;
             position: relative;
 
             /* Added */
@@ -137,7 +139,7 @@
             left: 0;
             right: 0;
             height: 1px;
-            background: #bfdbfe;
+            background: transparent;
         }
         #sidebar .logo-showcase {
             position: relative;
@@ -173,6 +175,7 @@
             filter: brightness(1.1);
         }
         #sidebar .sidebar-nav {
+            background: transparent;
             flex: 1 1 auto;
             min-height: 0;
             overflow-x: hidden;
@@ -189,7 +192,7 @@
             color: #cbd5e1;
         }
         #sidebar .sidebar-nav a:hover {
-            background-color: rgba(255, 255, 255, 0.08);
+            background-color: rgba(255, 255, 255, 0.05);
         }
         /* Logo loading feedback removed */
         /* ========== ACTIVE NAV LINK HIGHLIGHT ========== */
@@ -197,12 +200,12 @@
         #sidebar .sidebar-nav a.sidebar-active-link {
             position: relative;
             overflow: visible;
-            background-color: rgba(255, 255, 255, 0.10);
+            background-color: rgba(255, 255, 255, 0.07);
             color: #ffffff;
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+            box-shadow: none;
         }
         #sidebar .sidebar-nav a.sidebar-active-link:hover {
-            background-color: rgba(255, 255, 255, 0.14);
+            background-color: rgba(255, 255, 255, 0.08);
         }
         #sidebar .sidebar-nav a.sidebar-active-link::before {
             content: '';
@@ -221,13 +224,25 @@
         #sidebar .sidebar-footer {
             flex-shrink: 0;
             margin-top: auto;
-            background-color: var(--im-navy-start);
-            border-top: 1px solid #1e293b;
+            background-color: transparent;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
             padding: 0.875rem;
             z-index: 2;
             display: flex;
             flex-direction: column;
             gap: 0.5rem;
+        }
+        #sidebar #sidebarUserCardBtn,
+        #sidebar #logoutSidebarBtn,
+        #sidebar .im-drawer-close {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        #sidebar #sidebarUserCardBtn:hover,
+        #sidebar #logoutSidebarBtn:hover,
+        #sidebar .im-drawer-close:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.08);
         }
 
         /* ========== DANGER CONFIRM BUTTON STYLES ========== */
@@ -1064,8 +1079,8 @@ document.addEventListener('keydown', function(e) {
                 </div>
             </div>
 
-            <button type="button" id="logoutSidebarBtn" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 border border-slate-600 rounded-lg text-sm font-semibold text-slate-200 bg-slate-800 hover:bg-red-950/40 hover:text-red-300 hover:border-red-500/40 transition-all duration-200 group cursor-pointer">
-                <svg class="h-5 w-5 flex-shrink-0 text-slate-400 group-hover:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <button type="button" id="logoutSidebarBtn" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 border border-slate-600 rounded-lg text-sm font-semibold text-slate-200 transition-all duration-200 group cursor-pointer">
+                <svg class="h-5 w-5 flex-shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                 </svg>
                 Logout
