@@ -195,7 +195,7 @@
 
     /* Enterprise Navy Header Styling */
     .navy-card-header {
-        background-color: #0F1F3D !important;
+        background-color: var(--im-navy-start) !important;
         color: #ffffff !important;
     }
     .navy-card-header h3, 
@@ -506,7 +506,7 @@
 </style>
 
 {{-- Top Bar Header: Navy (#0F1F3D / #1E3A5F) background --}}
-<div class="mb-6 rounded-xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 navy-card-header" style="background: #1e3a5f !important;">
+<div class="mb-6 rounded-xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 navy-card-header">
     <div>
         <h2 class="text-2xl font-bold text-white tracking-tight">Dashboard Overview</h2>
         <p class="text-xs text-slate-300 mt-1">Enterprise Fleet Overview &amp; System Status</p>
@@ -1414,7 +1414,7 @@
         const categories = staffData.map(d => d.staff);
         const amounts = staffData.map(d => d.amount);
 
-        const colorPalette = ['#1e40af', '#60a5fa'];
+        const colorPalette = ['#F59E0B', '#10B981'];
         const formatCurrency = (val) => '₱' + Number(val).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
         new Chart(expenseCtx, {
@@ -1459,10 +1459,10 @@
             data: {
                 labels: activityLabels,
                 datasets: [
-                    {label: 'Registration Renewals', data: regData, borderColor: 'rgb(30,58,138)', backgroundColor: 'rgba(30,58,138,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
-                    {label: 'Insurance Renewals', data: insData, borderColor: 'rgb(37,99,235)', backgroundColor: 'rgba(37,99,235,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
-                    {label: 'Maintenance Completed', data: maintData, borderColor: 'rgb(59,130,246)', backgroundColor: 'rgba(59,130,246,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
-                    {label: 'Fuel Transactions', data: fuelData, borderColor: 'rgb(14,165,233)', backgroundColor: 'rgba(14,165,233,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6}
+                    {label: 'Registration Renewals', data: regData, borderColor: 'rgb(21,128,61)', backgroundColor: 'rgba(34,197,94,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
+                    {label: 'Insurance Renewals', data: insData, borderColor: 'rgb(190,24,93)', backgroundColor: 'rgba(236,72,153,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
+                    {label: 'Maintenance Completed', data: maintData, borderColor: 'rgb(194,65,12)', backgroundColor: 'rgba(249,115,22,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
+                    {label: 'Fuel Transactions', data: fuelData, borderColor: 'rgb(5,150,105)', backgroundColor: 'rgba(16,185,129,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6}
                 ]
             },
             options: {

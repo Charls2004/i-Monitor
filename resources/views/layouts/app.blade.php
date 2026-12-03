@@ -108,6 +108,7 @@
         #sidebar {
             height: 100%;
             min-height: 0;
+            background: var(--im-navy-start);
         }
         @media (max-width: 1023px) {
             #sidebar {
@@ -122,7 +123,7 @@
             align-items: center;
             padding: 0.75rem 1px;
             border-bottom: 2px solid #1e293b;
-            background: #1e3a5f;
+            background: var(--im-navy-start);
             position: relative;
 
             /* Added */
@@ -184,6 +185,12 @@
             width: 0;
             height: 0;
         }
+        #sidebar .sidebar-nav > p {
+            color: #cbd5e1;
+        }
+        #sidebar .sidebar-nav a:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+        }
         /* Logo loading feedback removed */
         /* ========== ACTIVE NAV LINK HIGHLIGHT ========== */
         /* Subtle left accent bar + slight background lift for the selected item */
@@ -214,7 +221,7 @@
         #sidebar .sidebar-footer {
             flex-shrink: 0;
             margin-top: auto;
-            background-color: #0f172a;
+            background-color: var(--im-navy-start);
             border-top: 1px solid #1e293b;
             padding: 0.875rem;
             z-index: 2;
@@ -739,7 +746,7 @@ document.addEventListener('keydown', function(e) {
 <div id="main-wrapper" class="flex h-screen overflow-hidden transition-all duration-500">
 
     <!-- SIDEBAR (role‑based, with LARGER ICONS) -->
-    <aside id="sidebar" class="w-64 text-white flex-shrink-0 flex flex-col min-h-0 h-full transition-all duration-300 ease-in-out" style="background: #1e3a5f;">
+    <aside id="sidebar" class="w-64 text-white flex-shrink-0 flex flex-col min-h-0 h-full transition-all duration-300 ease-in-out">
         <button type="button" class="im-drawer-close" onclick="closeSidebar()" aria-label="Close navigation menu">&times;</button>
 
         <!-- LOGO -->
