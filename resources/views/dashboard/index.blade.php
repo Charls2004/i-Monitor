@@ -195,7 +195,6 @@
 
     /* Enterprise Navy Header Styling */
     .navy-card-header {
-        background-color: var(--im-navy-start) !important;
         color: #ffffff !important;
     }
     .navy-card-header h3, 

@@ -17,6 +17,18 @@
     --alert-danger-divider: #fecaca;
 }
 
+/* Shared solid navy for navigation and dashboard headers. */
+#sidebar,
+.navy-card-header {
+    background: var(--im-navy-start) !important;
+}
+
+#sidebar .sidebar-logo,
+#sidebar .sidebar-nav,
+#sidebar .sidebar-footer {
+    background: transparent;
+}
+
 .user-oic-form {
     display: inline-block;
 }

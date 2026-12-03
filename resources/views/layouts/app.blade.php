@@ -108,7 +108,6 @@
         #sidebar {
             height: 100%;
             min-height: 0;
-            background: var(--im-navy-start);
             border-right: 0;
             outline: 0;
             box-shadow: none;
@@ -125,7 +124,7 @@
             justify-content: center;
             align-items: center;
             padding: 0.75rem 1px;
-            border-bottom: 2px solid rgba(255, 255, 255, 0.08);
+            border-bottom: 2px solid transparent;
             background: transparent;
             position: relative;
 
@@ -226,7 +225,7 @@
             flex-shrink: 0;
             margin-top: auto;
             background-color: transparent;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-top: 1px solid transparent;
             padding: 0.875rem;
             z-index: 2;
             display: flex;
