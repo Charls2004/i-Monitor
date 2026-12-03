@@ -125,7 +125,7 @@
             justify-content: center;
             align-items: center;
             padding: 0.75rem 1px;
-            border-bottom: 2px solid transparent;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.15);
             background: transparent;
             box-shadow: none;
             position: relative;

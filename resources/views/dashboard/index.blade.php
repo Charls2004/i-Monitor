@@ -1458,7 +1458,7 @@
             data: {
                 labels: activityLabels,
                 datasets: [
-                    {label: 'Registration Renewals', data: regData, borderColor: 'rgb(21,128,61)', backgroundColor: 'rgba(34,197,94,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
+                    {label: 'Registration Renewals', data: regData, borderColor: 'rgb(37,99,235)', backgroundColor: 'rgba(37,99,235,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
                     {label: 'Insurance Renewals', data: insData, borderColor: 'rgb(190,24,93)', backgroundColor: 'rgba(236,72,153,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
                     {label: 'Maintenance Completed', data: maintData, borderColor: 'rgb(194,65,12)', backgroundColor: 'rgba(249,115,22,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6},
                     {label: 'Fuel Transactions', data: fuelData, borderColor: 'rgb(5,150,105)', backgroundColor: 'rgba(16,185,129,0.3)', fill: false, tension: 0.4, pointRadius: 4, pointHoverRadius: 6}
