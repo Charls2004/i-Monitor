@@ -27,7 +27,6 @@
         <img id="vehicleQrDialogImage" class="vehicle-qr-dialog__image" alt="Vehicle QR code">
         <div class="vehicle-qr-dialog__downloads">
             <a data-vehicle-qr-format="jpeg" href="#">Download JPEG</a>
-            <a data-vehicle-qr-format="png" href="#">Download PNG</a>
             <a data-vehicle-qr-format="pdf" href="#">Download PDF</a>
         </div>
     </div>

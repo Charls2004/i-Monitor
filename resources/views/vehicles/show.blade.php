@@ -239,7 +239,6 @@
                                 <summary class="vehicle-profile__qr-download">Download options</summary>
                                 <div class="vehicle-profile__qr-download-menu">
                                     <a href="{{ route('vehicle.qr.download', $vehicle) }}">JPEG</a>
-                                    <a href="{{ route('vehicle.qr.download', [$vehicle, 'format' => 'png']) }}">PNG</a>
                                     <a href="{{ route('vehicle.qr.download', [$vehicle, 'format' => 'pdf']) }}">PDF</a>
                                 </div>
                             </details>
