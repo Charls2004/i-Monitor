@@ -126,7 +126,8 @@
             align-items: center;
             padding: 0.75rem 1px;
             border-bottom: 2px solid transparent;
-            background: linear-gradient(180deg, #0f172a 0%, #0c1222 100%);
+            background: transparent;
+            box-shadow: none;
             position: relative;
 
             /* Added */
@@ -134,13 +135,7 @@
             overflow: hidden;
         }
         #sidebar .sidebar-logo::after {
-            content: '';
-            position: absolute;
-            bottom: -2px;
-            left: 0;
-            right: 0;
-            height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.2), transparent);
+            display: none;
         }
         #sidebar .logo-showcase {
             position: relative;
@@ -226,8 +221,9 @@
             flex-shrink: 0;
             margin-top: auto;
             background-color: transparent;
-            border-top: 1px solid transparent;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
             padding: 0.875rem;
+            padding-top: 12px;
             z-index: 2;
             display: flex;
             flex-direction: column;
