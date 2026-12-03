@@ -41,7 +41,9 @@ class AdminGeneralizedReportTest extends TestCase
 
         $this->actingAs($admin)->get(route('reports.index'))
             ->assertOk()
-            ->assertSee('Generalized Fleet Report')
+            ->assertSee('Fleet Performance Summary')
+            ->assertSee('Registration and insurance compliance')
+            ->assertSee('Six-month total')
             ->assertSee('Download PDF')
             ->assertSee('1 serviceable')
             ->assertDontSee('Report Settings')
@@ -60,7 +62,8 @@ class AdminGeneralizedReportTest extends TestCase
 
             $this->actingAs($staff)->get(route('reports.index'))
                 ->assertOk()
-                ->assertDontSee('Generalized Fleet Report')
+                ->assertDontSee('Fleet Performance Summary')
+                ->assertDontSee('Six-month total')
                 ->assertSee('Report Settings')
                 ->assertSee('Download Excel Report');
 
