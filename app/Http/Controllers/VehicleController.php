@@ -59,11 +59,6 @@ class VehicleController extends Controller
         $vehicleTypeFilter = $request->input('vehicle_type_filter');
         $documentStatusFilter = $request->input('document_status');
 
-        // Apply vehicle type filter universally across all sort modes
-        if ($vehicleTypeFilter) {
-            $query->where('vehicle_type', $vehicleTypeFilter);
-        }
-
         if ($documentStatusFilter === 'expired_registration') {
             $query->where('vehicle_type', '!=', 'floater')
                 ->whereHas('latestRegistration', fn (Builder $registrationQuery) =>
@@ -86,7 +81,8 @@ class VehicleController extends Controller
             'four_wheels' => 'Four-Wheel',
             'floater' => 'Floater / Heavy Equipment',
         ];
-        $category = $request->input('category', 'all');
+        // Older directory links used the category dropdown's parameter.
+        $category = $request->input('category', $vehicleTypeFilter ?: 'all');
         if (! is_string($category) || ! array_key_exists($category, $vehicleCategories)) {
             $category = 'all';
         }

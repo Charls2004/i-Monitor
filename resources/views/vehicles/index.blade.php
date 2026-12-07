@@ -637,7 +637,7 @@
                     'liveSearch' => true,
                     'liveSearchResults' => '#vehiclesLiveResults',
                     'liveRefreshSync' => '#vehicleCategoryTabs',
-                    'liveSearchDefaults' => ['sort' => 'latest', 'vehicle_type_filter' => '', 'incomplete_only' => '', 'document_status' => ''],
+                    'liveSearchDefaults' => ['sort' => 'latest', 'category' => 'all', 'incomplete_only' => '', 'document_status' => ''],
                 ])
                     <input type="hidden" name="category" value="{{ $category }}">
                     @if(!empty($documentStatusFilter))
@@ -652,14 +652,6 @@
                         <option value="assigned_to" {{ ($sort ?? '') == 'assigned_to' ? 'selected' : '' }}>Sort by Department</option>
                         <option value="registration" {{ ($sort ?? '') == 'registration' ? 'selected' : '' }}>Registration Expiry</option>
                         <option value="insurance" {{ ($sort ?? '') == 'insurance' ? 'selected' : '' }}>Insurance Expiry</option>
-                    </select>
-                    <select name="vehicle_type_filter" id="vehicleTypeFilterSelect" onchange="this.form.requestSubmit()" class="im-filter-select">
-                        <option value="" {{ empty($vehicleTypeFilter) ? 'selected' : '' }}>All Types</option>
-                        @foreach($vehicleCategories as $typeValue => $typeLabel)
-                            @if($category === 'all' || $category === $typeValue || ($vehicleTypeFilter ?? '') === $typeValue)
-                                <option value="{{ $typeValue }}" @selected(($vehicleTypeFilter ?? '') === $typeValue)>{{ $typeLabel }}</option>
-                            @endif
-                        @endforeach
                     </select>
                     <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 whitespace-nowrap">
                         <input type="checkbox" name="incomplete_only" value="1" @checked($incompleteOnly) onchange="this.form.requestSubmit()">
@@ -701,7 +693,7 @@
 
 <nav id="vehicleCategoryTabs" class="im-status-filter-row" aria-label="Vehicle category filters">
     @foreach(['all' => 'All'] + $vehicleCategories as $categoryValue => $categoryLabel)
-        <a href="{{ route('vehicles.index', array_merge(request()->except(['page', 'category']), ['category' => $categoryValue])) }}"
+        <a href="{{ route('vehicles.index', array_merge(request()->except(['page', 'category', 'vehicle_type_filter']), ['category' => $categoryValue])) }}"
            class="im-status-filter {{ $category === $categoryValue ? 'is-active' : '' }}"
            @if($category === $categoryValue) aria-current="page" @endif>
             <span>{{ $categoryLabel }}</span>

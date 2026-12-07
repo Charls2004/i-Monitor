@@ -36,14 +36,21 @@ class VehicleCategoryFilterTest extends TestCase
                 ->assertViewHas('categoryCounts', $counts)
                 ->assertViewHas('vehicles', fn ($vehicles) => $vehicles->total() === ($category === 'all' ? 3 : 1))
                 ->assertSee('id="vehicleCategoryTabs"', false)
+                ->assertDontSee('id="vehicleTypeFilterSelect"', false)
                 ->assertSee('data-live-refresh-sync="#vehicleCategoryTabs"', false);
             $response->assertSee(route('vehicles.index', $filters + ['category' => 'motorcycle']));
         }
 
         $this->get(route('vehicles.index', $filters + ['category' => 'floater', 'vehicle_type_filter' => 'motorcycle']))
             ->assertOk()
-            ->assertViewHas('categoryCounts', ['motorcycle' => 1, 'all' => 1])
-            ->assertViewHas('vehicles', fn ($vehicles) => $vehicles->total() === 0);
+            ->assertViewHas('categoryCounts', $counts)
+            ->assertViewHas('vehicles', fn ($vehicles) => $vehicles->total() === 1);
+
+        $this->get(route('vehicles.index', $filters + ['vehicle_type_filter' => 'motorcycle']))
+            ->assertOk()
+            ->assertViewHas('category', 'motorcycle')
+            ->assertViewHas('categoryCounts', $counts)
+            ->assertViewHas('vehicles', fn ($vehicles) => $vehicles->total() === 1);
 
         $this->get(route('vehicles.index', ['category' => 'unknown']))
             ->assertOk()->assertViewHas('category', 'all');
