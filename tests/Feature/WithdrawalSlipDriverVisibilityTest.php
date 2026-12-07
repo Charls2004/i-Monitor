@@ -109,6 +109,12 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
             ->assertSee('Get your Driver\'s Trip Ticket from the office shown under "Requested by".', false)
             ->assertDontSee($approved->slip_number)
             ->assertDontSee($otherDrivers->slip_number);
+
+        foreach (['approved', 'declined'] as $status) {
+            $this->get(route('fuel.withdrawal-slip.index', ['ws_status' => $status]))
+                ->assertOk()
+                ->assertDontSee('class="ws-ticket-instruction"', false);
+        }
     }
 
     public function test_driver_update_is_owner_scoped_and_ignores_read_only_tampering(): void

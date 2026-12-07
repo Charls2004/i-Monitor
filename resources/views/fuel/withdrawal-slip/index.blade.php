@@ -976,7 +976,7 @@
                 default => 'Driver Trip Ticket Request - Pending for Withdrawal Slip',
             } }}</h3>
         </div>
-        @if(auth()->user()->hasRole('driver'))
+        @if(auth()->user()->hasRole('driver') && ($wsStatus ?? 'pending_staff') === 'pending_staff')
             <p class="ws-ticket-instruction">Get your Driver's Trip Ticket from the office shown under "Requested by".</p>
         @endif
         <span class="ws-slip-count">{{ $recentSlips->total() }} {{ Str::plural('Slip', $recentSlips->total()) }}</span>
