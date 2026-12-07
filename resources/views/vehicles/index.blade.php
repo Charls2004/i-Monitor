@@ -637,7 +637,7 @@
                     'liveSearch' => true,
                     'liveSearchResults' => '#vehiclesLiveResults',
                     'liveRefreshSync' => '#vehicleCategoryTabs',
-                    'liveSearchDefaults' => ['sort' => 'latest', 'category' => 'all', 'incomplete_only' => '', 'document_status' => ''],
+                    'liveSearchDefaults' => ['sort' => 'latest', 'category' => $category, 'incomplete_only' => '', 'document_status' => ''],
                 ])
                     <input type="hidden" name="category" value="{{ $category }}">
                     @if(!empty($documentStatusFilter))
@@ -660,7 +660,7 @@
                 @include('partials.list-filter-close', [
                     'action' => route('vehicles.index'),
                     'search' => $search ?? '',
-                    'clearUrl' => route('vehicles.index'),
+                    'clearUrl' => route('vehicles.index', ['category' => $category]),
                     'liveSearch' => true,
                     'showArchiveButton' => false,
                     'showSearchButton' => false,
