@@ -81,6 +81,26 @@ class VehicleController extends Controller
             $query->whereKey($ids);
         }
 
+        $vehicleCategories = [
+            'motorcycle' => 'Motorcycle',
+            'four_wheels' => 'Four-Wheel',
+            'floater' => 'Floater / Heavy Equipment',
+        ];
+        $category = $request->input('category', 'all');
+        if (! is_string($category) || ! array_key_exists($category, $vehicleCategories)) {
+            $category = 'all';
+        }
+
+        // Count the current filters before applying the selected category.
+        $categoryCounts = (clone $query)->reorder()->select('vehicle_type')
+            ->selectRaw('COUNT(*) as category_count')->groupBy('vehicle_type')
+            ->pluck('category_count', 'vehicle_type')->map(fn ($count) => (int) $count)->all();
+        $categoryCounts['all'] = array_sum($categoryCounts);
+
+        if ($category !== 'all') {
+            $query->where('vehicle_type', $category);
+        }
+
         $this->applyVehicleSort($query, $sort);
         $vehicles = $query->paginate(10)->withQueryString();
 
@@ -93,6 +113,9 @@ class VehicleController extends Controller
             'search' => $search,
             'sort' => $sort,
             'vehicleTypeFilter' => $vehicleTypeFilter,
+            'category' => $category,
+            'categoryCounts' => $categoryCounts,
+            'vehicleCategories' => $vehicleCategories,
             'documentStatusFilter' => $documentStatusFilter,
             'incompleteOnly' => $incompleteOnly,
             'vehicleFormOptions' => $this->getVehicleFormOptions(),
