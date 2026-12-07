@@ -106,7 +106,7 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
             ->assertSee($awaitingHead->slip_number)
             ->assertDontSee(route('fuel.withdrawal-slip.print', $pending), false)
             ->assertDontSee(route('fuel.withdrawal-slip.download', $pending), false)
-            ->assertSee("Get your Driver's Trip Ticket from the person who created the request.", false)
+            ->assertSee('Get your Driver\'s Trip Ticket from the office shown under "Requested by".', false)
             ->assertDontSee($approved->slip_number)
             ->assertDontSee($otherDrivers->slip_number);
     }

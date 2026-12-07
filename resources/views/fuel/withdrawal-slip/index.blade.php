@@ -977,7 +977,7 @@
             } }}</h3>
         </div>
         @if(auth()->user()->hasRole('driver'))
-            <p class="ws-ticket-instruction">Get your Driver's Trip Ticket from the person who created the request.</p>
+            <p class="ws-ticket-instruction">Get your Driver's Trip Ticket from the office shown under "Requested by".</p>
         @endif
         <span class="ws-slip-count">{{ $recentSlips->total() }} {{ Str::plural('Slip', $recentSlips->total()) }}</span>
     </div>
