@@ -7,7 +7,7 @@ const source = readFileSync('resources/views/vehicles/index.blade.php', 'utf8');
 const validation = source.match(/function validateRequiredFields\(\) \{[\s\S]*?\n        \}/)[0];
 
 function setup() {
-    let focused, scrolled, floater = false;
+    let focused, scrolled, message, reported, floater = false;
     const files = new Set();
     const elements = [];
     const context = vm.createContext({
@@ -18,10 +18,11 @@ function setup() {
     });
     vm.runInContext(validation, context);
     function add(name, type = 'text', required = false, value = '') {
-        const target = { setAttribute() {}, focus: () => { focused = name; } };
+        const target = { setAttribute() {}, focus: () => { focused = name; },
+            setCustomValidity: value => { message = value; }, reportValidity: () => { reported = name; } };
         const field = {
             querySelector: selector => selector === '.maint-field__label' ? { textContent: name } : target,
-            classList: { add() {} }, appendChild() {},
+            classList: { add() {} }, appendChild: error => { message = error.textContent; },
             scrollIntoView: () => { scrolled = name; },
         };
         const control = { name, type, required, value, willValidate: type !== 'hidden', validity: { valid: true },
@@ -30,6 +31,7 @@ function setup() {
         return control;
     }
     return { add, files, validate: () => context.validateRequiredFields(),
+        message: () => message, reported: () => reported,
         focus: () => focused, scroll: () => scrolled, floater: () => { floater = true; } };
 }
 
@@ -55,6 +57,20 @@ test('validation starts at the earliest missing field, including uploads and cus
         fix();
     }
     assert.equal(page.validate(), true);
+});
+
+test('warnings explain how to fill, select, or upload the missing value', () => {
+    for (const [name, type, required, message] of [
+        ['color', 'text', true, 'Please fill out this field: color.'],
+        ['assigned_to', 'hidden', false, 'Please select assigned_to from the list.'],
+        ['vehicle_image', 'file', false, 'Please upload vehicle_image using Take Photo or Upload File.'],
+    ]) {
+        const page = setup();
+        page.add(name, type, required);
+        assert.equal(page.validate(), false);
+        assert.equal(page.message(), message);
+        assert.equal(page.reported(), name);
+    }
 });
 
 test('floaters skip OR/CR requirements and insurance remains optional', () => {

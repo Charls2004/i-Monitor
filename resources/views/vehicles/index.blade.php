@@ -1054,6 +1054,8 @@
 
 @include('vehicles._status_modal')
 @include('vehicles._qr_preview')
+@include('vehicles._upload_preview')
+@include('vehicles._upload_preview')
 @endsection
 
 @section('scripts')
@@ -1853,6 +1855,7 @@
             field.querySelectorAll('.vehicle-required-error').forEach(error => {
                 error.closest('.maint-field')?.classList.remove('maint-field--invalid');
                 const control = field.querySelector(`[aria-describedby="${error.id}"]`);
+                control?.setCustomValidity?.('');
                 control?.removeAttribute('aria-invalid');
                 control?.removeAttribute('aria-describedby');
                 error.remove();
@@ -1890,9 +1893,14 @@
             error.id = `add-vehicle-required-${invalid.name}`;
             error.className = 'vehicle-field__error vehicle-required-error';
             error.setAttribute('role', 'alert');
-            error.textContent = invalid.validity?.valid === false && invalid.validationMessage
+            const missingValue = invalid.type === 'file' ? !fileFieldComplete(invalid.name) : !String(invalid.value || '').trim();
+            error.textContent = !missingValue && invalid.validationMessage
                 ? invalid.validationMessage
-                : `Please ${invalid.type === 'file' ? 'upload' : invalid.type === 'hidden' ? 'select' : 'fill out'} ${label}.`;
+                : invalid.type === 'file'
+                    ? `Please upload ${label} using Take Photo or Upload File.`
+                    : invalid.type === 'hidden'
+                        ? `Please select ${label} from the list.`
+                        : `Please fill out this field: ${label}.`;
             field?.classList.add('maint-field--invalid');
             field?.appendChild(error);
             target?.setAttribute('aria-invalid', 'true');
@@ -1901,11 +1909,16 @@
             // earliest missing field rather than the currently visible section.
             (field || invalid).scrollIntoView({ behavior: 'instant', block: 'center' });
             target?.focus({ preventScroll: true });
+            if (target?.setCustomValidity) {
+                target.setCustomValidity(error.textContent);
+                target.reportValidity();
+            }
             return false;
         }
 
         document.addEventListener('keydown', function (e) {
             if (e.key !== 'Escape') return;
+            if (document.getElementById('vehicleUploadPreview')?.open) return;
             if (isCameraModalOpen()) {
                 closeCameraModal();
                 return;
@@ -2110,5 +2123,7 @@
 
 </script>
 <script src="{{ asset('js/vehicle-status.js') }}?v={{ filemtime(public_path('js/vehicle-status.js')) }}"></script>
+<script src="{{ asset('js/vehicle-upload-preview.js') }}?v={{ filemtime(public_path('js/vehicle-upload-preview.js')) }}"></script>
+<script src="{{ asset('js/vehicle-upload-preview.js') }}?v={{ filemtime(public_path('js/vehicle-upload-preview.js')) }}"></script>
 @include('vehicles._managed_option_script')
 @endsection
