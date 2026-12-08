@@ -770,6 +770,15 @@
 }
 .ws-section-title::after { content: ''; flex: 1; height: 1px; background: #e5e7eb; }
 .ws-section-title--with-option::after { display: none; }
+.ws-driver-section-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+.ws-driver-section-heading .ws-section-title { flex: 1 1 16rem; margin-bottom: 0; }
+.ws-driver-section-heading .ws-btn-cancel { margin-left: auto; }
 .ws-driver-present-option {
     display: inline-flex;
     align-items: center;
@@ -2527,7 +2536,12 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
             <form method="POST" id="pvWsDriverForm" action="">
                 @csrf @method('PATCH')
             @endif
-            <div class="ws-section-title">B. To be Filled by the Driver · Optional</div>
+            <div class="ws-driver-section-heading">
+                <div class="ws-section-title">B. To be Filled by the Driver · Optional</div>
+                @if(auth()->user()->hasRole('driver'))
+                    <button type="button" id="pvWsEditDriverBtn" class="ws-btn-cancel" style="background:#2563eb;color:#fff;border-color:#1d4ed8;display:none;">Update Trip Details</button>
+                @endif
+            </div>
             <div class="ws-form-grid" style="margin-bottom:1rem;">
                 @foreach([
                     'time_departure_office' => '1. Time of departure from Office/Garage',
@@ -2605,7 +2619,6 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
             @endif
             <div style="display:flex;gap:0.5rem;align-items:center;">
                 @if(auth()->user()->hasRole('driver'))
-                    <button type="button" id="pvWsEditDriverBtn" class="ws-btn-cancel" style="background:#2563eb;color:#fff;border-color:#1d4ed8;">Edit Trip Details</button>
                     <button type="submit" id="pvWsSaveDriverBtn" form="pvWsDriverForm" class="ws-btn-save" style="display:none;">Save Trip Details</button>
                 @endif
                 <button type="button" onclick="closePreviewWsModal()" class="ws-btn-cancel">Close</button>
@@ -2720,7 +2733,7 @@ function openPreviewWsModal(data) {
                 field.disabled = !editing;
                 field.style.background = editing ? '#fff' : '#f8fafc';
             });
-            editDriverBtn.textContent = editing ? 'Cancel Edit' : 'Edit Trip Details';
+            editDriverBtn.textContent = editing ? 'Cancel Update' : 'Update Trip Details';
             saveDriverBtn.style.display = editing ? 'inline-flex' : 'none';
             approveForm.style.display = editing ? 'none' : (data.can_approve === '1' ? 'inline' : 'none');
             declineBtn.style.display = editing ? 'none' : (data.can_approve === '1' ? 'inline' : 'none');
