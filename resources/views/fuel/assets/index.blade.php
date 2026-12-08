@@ -43,23 +43,9 @@
             'search' => $search ?? '',
             'searchPlaceholder' => 'Search plate, engine, serial...',
         ])
-            <select name="category" onchange="this.form.submit()" class="im-filter-select">
-                <option value="">All Categories</option>
-                <option value="__uncategorized" @selected(($categoryFilter ?? '') === '__uncategorized')>Uncategorized</option>
-                @foreach($categories as $cat)
-                    <option value="{{ $cat }}" {{ ($categoryFilter ?? '') === $cat ? 'selected' : '' }}>{{ $cat }}</option>
-                @endforeach
-            </select>
-            <select name="asset_type" onchange="this.form.submit()" class="im-filter-select">
-                <option value="">All Types</option>
-                <option value="vehicle" {{ ($assetTypeFilter ?? '') === 'vehicle' ? 'selected' : '' }}>Vehicles</option>
-                <option value="machinery" {{ ($assetTypeFilter ?? '') === 'machinery' ? 'selected' : '' }}>Machinery</option>
-            </select>
-            <select name="sort" onchange="this.form.submit()" class="im-filter-select">
-                <option value="identifier_asc" {{ ($sort ?? '') === 'identifier_asc' ? 'selected' : '' }}>Identifier A-Z</option>
-                <option value="identifier_desc" {{ ($sort ?? '') === 'identifier_desc' ? 'selected' : '' }}>Identifier Z-A</option>
-                <option value="category" {{ ($sort ?? '') === 'category' ? 'selected' : '' }}>Category</option>
-            </select>
+            <input type="hidden" name="category" value="{{ $categoryFilter ?? '' }}">
+            <input type="hidden" name="asset_type" value="{{ $assetTypeFilter ?? '' }}">
+            <input type="hidden" name="sort" value="{{ $sort ?? 'identifier_asc' }}">
         @include('partials.list-filter-close', [
             'action' => route('fuel.assets.index'),
             'search' => $search ?? '',
