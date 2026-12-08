@@ -57,6 +57,9 @@ class MaintenanceController extends Controller
                        ->orWhere('specific_vehicle_type', 'like', "%{$search}%")
                        ->orWhere('classification_model', 'like', "%{$search}%");
                 })->orWhere('description', 'like', "%{$search}%")
+                  ->orWhereHas('defectReport', function ($dq) use ($search) {
+                      $dq->where('ref_number', 'like', "%{$search}%");
+                  })
                   ->orWhere('maintenance_id', $search);
             });
         }
