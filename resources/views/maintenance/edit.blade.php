@@ -61,8 +61,11 @@
             </div>
             
             <div class="pt-2">
-                <label class="block text-sm font-medium text-gray-700 mb-2">Upload Approved Receipt / Document</label>
-                <input type="file" name="receipt" accept=".jpg,.jpeg,.png,.pdf" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                @php($hasApprovedReceipt = $maintenance->documents()->where('document_type', 'approved_receipt')->exists())
+                <label for="maintenanceReceipt" class="block text-sm font-medium text-gray-700 mb-2">Approved Receipt / Document (required for payment)</label>
+                <input type="file" name="receipt" id="maintenanceReceipt" data-has-receipt="{{ $hasApprovedReceipt ? '1' : '0' }}" @required($maintenance->is_paid && !$hasApprovedReceipt) accept=".jpg,.jpeg,.png,.pdf" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                <p class="text-xs text-gray-500 mt-2">{{ $hasApprovedReceipt ? 'A receipt is already recorded. Upload a new file only to add another receipt.' : 'Upload a receipt before marking this maintenance record as paid.' }}</p>
+                @error('receipt')<p class="text-sm text-red-600 mt-2">{{ $message }}</p>@enderror
             </div>
         </div>
 
@@ -76,4 +79,16 @@
         </div>
     </form>
 </div>
+@endsection
+
+@section('scripts')
+<script>
+    const maintenancePaidCheckbox = document.getElementById('is_paid');
+    const maintenanceReceiptInput = document.getElementById('maintenanceReceipt');
+    function syncMaintenanceReceiptRequirement() {
+        maintenanceReceiptInput.required = maintenancePaidCheckbox.checked && maintenanceReceiptInput.dataset.hasReceipt !== '1';
+    }
+    maintenancePaidCheckbox.addEventListener('change', syncMaintenanceReceiptRequirement);
+    syncMaintenanceReceiptRequirement();
+</script>
 @endsection

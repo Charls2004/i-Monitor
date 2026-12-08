@@ -298,7 +298,7 @@
             const addButton = manager.querySelector('.vehicle-option-manager__add');
             if (addButton) addButton.disabled = true;
             try {
-                const response = await fetch(@json(route('vehicles.form-options.store')), {
+                const response = await fetch(manager.dataset.storeUrl || @json(route('vehicles.form-options.store')), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) },
                     credentials: 'same-origin',
@@ -316,7 +316,7 @@
                 if (input) input.value = '';
                 clearFeedback(manager);
                 setOpenState(manager, true);
-                setFeedback(manager, 'Option saved for registration staff and admin.', 'success');
+                setFeedback(manager, manager.dataset.successMessage || 'Option saved for registration staff and admin.', 'success');
             } catch (error) {
                 setFeedback(manager, error.message || 'Could not save this option.', 'error');
             } finally {

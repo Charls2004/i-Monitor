@@ -274,7 +274,7 @@
                         <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                         Service Provider
                     </h4>
-                    <div class="vehicle-option-manager" data-option-category="maintenance_service_provider" data-field-name="service_provider" data-selected-value="" data-base-options='[]' data-placeholder-text="Select a service provider">
+                    <div class="vehicle-option-manager" data-option-category="maintenance_service_provider" data-field-name="service_provider" data-selected-value="" data-base-options='@json($serviceProviders)' data-store-url="{{ route('maintenance.service-providers.store') }}" data-success-message="Service provider saved." data-placeholder-text="Select a service provider">
                         <input type="hidden" name="service_provider" class="vehicle-option-manager__value" value="" required>
                         <button type="button" class="vehicle-option-manager__toggle is-placeholder" aria-haspopup="listbox" aria-expanded="false" style="min-height:2.5rem;">
                             <span class="vehicle-option-manager__toggle-value">Select a service provider</span>
@@ -309,7 +309,7 @@
                 <div class="maint-modal__section">
                     <h4 class="maint-modal__section-title">
                         <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        Receipt
+                        Receipt <span class="text-red-600" aria-hidden="true">*</span>
                     </h4>
                     <div class="maint-receipt-zone" style="padding:0.75rem;">
                         <input type="file" name="receipt" id="paidReceipt" accept=".jpg,.jpeg,.png,.pdf" required class="im-camera-upload__input">
@@ -731,6 +731,12 @@
 
     function validatePaidForm() {
         const form = document.getElementById('paidForm');
+        const receiptInput = document.getElementById('paidReceipt');
+        if (!receiptInput.files.length) {
+            showToast('Upload a receipt or take a photo of it before recording payment.', 'error');
+            receiptInput.closest('.maint-modal__section').scrollIntoView({ block: 'center', behavior: 'smooth' });
+            return false;
+        }
         // Validate service provider manually (hidden inputs are excluded from reportValidity)
         const spValue = (document.querySelector('#paidForm input[name="service_provider"]')?.value || '').trim();
         if (!spValue) {

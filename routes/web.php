@@ -132,6 +132,7 @@ Route::middleware('auth')->group(function (): void {
     // Maintenance staff (staff2) + admin defect management
     Route::middleware('role:admin,staff2')->group(function (): void {
         Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
+        Route::post('/maintenance/service-providers', [MaintenanceController::class, 'storeServiceProvider'])->name('maintenance.service-providers.store');
         Route::get('/maintenance/archive', [MaintenanceController::class, 'archive'])->name('maintenance.archive');
         Route::get('/maintenance/defect-requests', [DefectReportController::class, 'staffIndex'])->name('maintenance.defect-requests');
         Route::get('/maintenance/defect-requests/{defect}/edit', [DefectReportController::class, 'staffEdit'])->name('defects.staff-edit');

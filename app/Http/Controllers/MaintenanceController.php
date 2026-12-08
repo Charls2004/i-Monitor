@@ -11,6 +11,7 @@ use App\Models\MaintenancePart;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\VehicleFormOption;
 use App\Models\ActivityLog;
 use App\Services\MaintenanceRepairRemarkService;
 use Illuminate\Http\Request;
@@ -360,7 +361,7 @@ class MaintenanceController extends Controller
             'total_cost' => ['required', 'numeric', 'min:0'],
             'is_done' => ['nullable', 'boolean'],
             'is_paid' => ['nullable', 'boolean'],
-            'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
+            'receipt' => [Rule::requiredIf($request->boolean('is_paid') && ! $maintenance->documents()->where('document_type', 'approved_receipt')->exists()), 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
         ]);
 
         DB::transaction(function () use ($maintenance, $validated, $request, $repairRemarks): void {
@@ -370,7 +371,7 @@ class MaintenanceController extends Controller
                 'maintenance_date' => $validated['maintenance_date'],
                 'total_cost' => $validated['total_cost'],
                 'is_done' => $request->has('is_done'),
-                'is_paid' => $request->has('is_paid'),
+                'is_paid' => $request->boolean('is_paid'),
             ]);
             if ($maintenance->is_paid) {
                 $repairRemarks->clearIfFinished($maintenance, auth()->id());
@@ -539,6 +540,17 @@ class MaintenanceController extends Controller
         return back()->with('success', 'Maintenance deleted.');
     }
 
+    public function storeServiceProvider(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $validated = $request->validate([
+            'value' => ['required', 'string', 'max:255', 'regex:/\S/u'],
+        ]);
+        $value = Str::squish($validated['value']);
+        VehicleFormOption::firstOrCreate(['category' => 'maintenance_service_provider', 'value' => $value]);
+
+        return response()->json(['value' => $value]);
+    }
+
     private function maintenanceServiceProviders(): \Illuminate\Support\Collection
     {
         return Maintenance::query()
@@ -547,7 +559,11 @@ class MaintenanceController extends Controller
             ->whereHas('vehicle', fn ($query) => $query->where('vehicle_type', '!=', 'machinery'))
             ->distinct()
             ->orderBy('service_provider')
-            ->pluck('service_provider');
+            ->pluck('service_provider')
+            ->merge(VehicleFormOption::where('category', 'maintenance_service_provider')->pluck('value'))
+            ->unique(fn ($value) => mb_strtolower($value))
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
     }
 
     private function maintenanceVehicleIdentifier(Maintenance $maintenance): string
