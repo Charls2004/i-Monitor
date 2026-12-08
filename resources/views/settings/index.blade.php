@@ -77,7 +77,7 @@
                 <dt>Last login</dt>
                 <dd>
                     @if($user->last_login_at)
-                        <time datetime="{{ $user->last_login_at->toIso8601String() }}">{{ $user->last_login_at->format('M d, Y g:i A') }} PHT</time>
+                        <time datetime="{{ $user->last_login_at->toIso8601String() }}">{{ $user->last_login_at->format('M d, Y g:i A') }}</time>
                     @else
                         Not recorded
                     @endif

@@ -23,7 +23,7 @@ class AccountSettingsTest extends TestCase
 
         $this->assertTrue($user->fresh()->last_login_at->equalTo(now()));
         $this->get(route('settings.index'))->assertOk()
-            ->assertSee(now()->format('M d, Y g:i A').' PHT')
+            ->assertSee(now()->format('M d, Y g:i A'))
             ->assertSee('account-settings-status--active', false);
     }
 
