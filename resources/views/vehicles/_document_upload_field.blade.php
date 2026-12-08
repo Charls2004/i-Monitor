@@ -52,7 +52,7 @@
         </div>
 
         <div class="maint-file-pick">
-            {{-- Take Photo: uses camera modal (getUserMedia) with native capture as fallback --}}
+            {{-- Take Photo opens the live camera; Upload File opens the file picker. --}}
             <button type="button"
                 class="maint-file-pick__btn"
                 onclick="iMonitorTakePhoto('{{ $inputId }}', '{{ $name }}', '{{ addslashes($label) }}')">

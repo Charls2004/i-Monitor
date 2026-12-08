@@ -1604,15 +1604,6 @@
             input.click();
         }
 
-        function triggerCameraFallback(name) {
-            const input = getFileInput(name);
-            if (!input) return;
-
-            input.setAttribute('capture', 'environment');
-            input.accept = 'image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp';
-            input.click();
-        }
-
         function stopCameraStream() {
             if (cameraStream) {
                 cameraStream.getTracks().forEach(track => track.stop());
@@ -1636,43 +1627,9 @@
         }
 
         async function openCameraCapture(name, label) {
-            cameraTargetName = name;
-            if (cameraTitle) {
-                cameraTitle.textContent = label ? `Take Photo — ${label}` : 'Take Photo';
-            }
-            if (cameraError) {
-                cameraError.textContent = '';
-                cameraError.classList.add('hidden');
-            }
-            if (cameraModal) {
-                cameraModal.classList.remove('hidden');
-            }
-
-            if (!navigator.mediaDevices?.getUserMedia) {
-                closeCameraModal();
-                triggerCameraFallback(name);
-                return;
-            }
-
-            stopCameraStream();
-
-            try {
-                cameraStream = await navigator.mediaDevices.getUserMedia({
-                    video: {
-                        facingMode: { ideal: 'environment' },
-                        width: { ideal: 1920 },
-                        height: { ideal: 1080 },
-                    },
-                    audio: false,
-                });
-                if (cameraVideo) {
-                    cameraVideo.srcObject = cameraStream;
-                    await cameraVideo.play();
-                }
-            } catch (err) {
-                closeCameraModal();
-                triggerCameraFallback(name);
-            }
+            const input = getFileInput(name);
+            if (!input) return;
+            iMonitorTakePhoto(input.id, name, label || 'Document');
         }
 
         function captureCameraPhoto() {

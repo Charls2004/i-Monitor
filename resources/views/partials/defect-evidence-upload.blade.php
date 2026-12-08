@@ -34,6 +34,6 @@
 
 @once
     @push('scripts')
-        <script src="{{ asset('js/defect-evidence-upload.js') }}" defer></script>
+        <script src="{{ asset('js/defect-evidence-upload.js') }}?v={{ filemtime(public_path('js/defect-evidence-upload.js')) }}" defer></script>
     @endpush
 @endonce

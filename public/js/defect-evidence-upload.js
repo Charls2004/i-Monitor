@@ -32,9 +32,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function choose(camera) {
-            input.accept = camera ? 'image/*' : allowedTypes.join(',');
-            if (camera) input.setAttribute('capture', 'environment');
-            else input.removeAttribute('capture');
+            if (camera) {
+                iMonitorTakePhoto(input.id, input.name, 'Vehicle defect');
+                return;
+            }
+            input.accept = allowedTypes.join(',');
+            input.removeAttribute('capture');
             input.click();
         }
 

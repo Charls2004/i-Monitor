@@ -14,7 +14,8 @@ function setup(getUserMedia) {
     const ids = {};
     for (const id of ['iMonitorCameraModal', 'iMonitorCameraTitle', 'iMonitorCameraError',
         'iMonitorCaptureBtn', 'iMonitorUsePhotoBtn', 'iMonitorRetakeBtn', 'iMonitorCameraVideo',
-        'iMonitorCameraCanvas', 'mayor_request_document']) {
+        'iMonitorCameraCanvas', 'mayor_request_document', 'defectEvidence', 'vehicle_image',
+        'or_document', 'cr_document', 'insurance_document', 'paidReceipt', 'asset_photo']) {
         ids[id] = { style: {}, files: [], events: [], clicks: 0, play() {},
             click() { this.clicks++; }, dispatchEvent(event) { this.events.push(event); } };
     }
@@ -48,23 +49,25 @@ test('Take Photo delegates to the camera instead of the file picker', () => {
     assert.match(call[2], /Mayor/);
 });
 
-test('camera capture attaches a JPEG and dispatches the upload change event', async () => {
+for (const inputId of ['mayor_request_document', 'defectEvidence', 'vehicle_image', 'or_document', 'cr_document', 'insurance_document', 'paidReceipt', 'asset_photo']) {
+test(`camera capture attaches a JPEG and dispatches change to ${inputId}`, async () => {
     let stopped = 0;
     const stream = { getTracks: () => [{ stop() { stopped++; } }] };
     const page = setup(async () => stream);
-    page.context.iMonitorTakePhoto('mayor_request_document', 'mayor_request_document', 'Mayor request');
+    page.context.iMonitorTakePhoto(inputId, inputId, 'Document photo');
     await Promise.resolve();
     assert.equal(page.ids.iMonitorCameraVideo.srcObject, stream);
-    assert.equal(page.ids.mayor_request_document.clicks, 0);
+    assert.equal(page.ids[inputId].clicks, 0);
     page.context.iMonitorCapture();
     page.context.iMonitorUsePhoto();
-    const input = page.ids.mayor_request_document;
+    const input = page.ids[inputId];
     assert.equal(input.files[0].type, 'image/jpeg');
     assert.equal(input.events[0].type, 'change');
     assert.equal(input.events[0].bubbles, true);
     assert.equal(stopped, 1);
     assert.equal(page.body.style.overflow, 'hidden', 'Underlying trip-ticket modal keeps its scroll lock');
 });
+}
 
 test('unavailable camera shows an error without opening Upload File', () => {
     const page = setup();

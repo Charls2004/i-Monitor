@@ -928,31 +928,9 @@
     let _cameraCapturedBlob = null;
 
     function openCamera(inputId, previewId) {
-        _cameraTargetInputId = inputId;
-        _cameraTargetPreviewId = previewId;
-        _cameraCapturedBlob = null;
-
-        const modal = document.getElementById('imCameraModal');
-        modal.classList.remove('hidden');
-        document.body.classList.add('overflow-hidden');
-
-        // Reset UI
-        document.getElementById('imCameraVideo').style.display = 'block';
-        document.getElementById('imCameraCapture').classList.add('hidden');
-        document.getElementById('imCameraCaptureBtn').classList.remove('hidden');
-        document.getElementById('imCameraRetakeBtn').classList.add('hidden');
-        document.getElementById('imCameraUseBtn').classList.add('hidden');
-
-        navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } })
-            .then(stream => {
-                _cameraStream = stream;
-                const video = document.getElementById('imCameraVideo');
-                video.srcObject = stream;
-            })
-            .catch(err => {
-                showToast('Could not access camera. Please allow camera permission or use "Choose File" instead. ' + err.message, 'error');
-                closeCamera();
-            });
+        const input = document.getElementById(inputId);
+        if (!input) return;
+        iMonitorTakePhoto(inputId, input.name, 'Maintenance receipt');
     }
 
     function closeCamera() {

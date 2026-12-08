@@ -512,7 +512,11 @@ function iMonitorCloseCamera() {
 document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
         var modal = document.getElementById('iMonitorCameraModal');
-        if (modal && modal.style.display !== 'none') iMonitorCloseCamera();
+        if (modal && modal.style.display !== 'none') {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            iMonitorCloseCamera();
+        }
     }
 });
 </script>

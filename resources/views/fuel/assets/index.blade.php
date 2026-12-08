@@ -844,8 +844,7 @@ document.addEventListener('click', function(e) {
         input.removeAttribute('capture');
         input.click();
     } else if (action === 'camera') {
-        input.setAttribute('capture', 'environment');
-        input.click();
+        iMonitorTakePhoto(input.id, input.name, 'Asset photo');
     } else if (action === 'remove') {
         input.value = '';
         input.dispatchEvent(new Event('change', { bubbles: true }));
