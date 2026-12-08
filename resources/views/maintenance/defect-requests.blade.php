@@ -209,6 +209,10 @@
 .ad-modal-close-btn { margin-left:auto; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); border-radius:50%; width:2rem; height:2rem; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#fff; font-size:1rem; line-height:1; transition:background 0.15s; flex-shrink:0; }
 .ad-modal-close-btn:hover { background:rgba(255,255,255,0.28); }
 .ad-modal-body { padding:1.5rem; overflow-y:auto; font-size:0.875rem; color:#374151; }
+.ad-photo-link { display:inline-flex; align-items:center; gap:0.5rem; min-height:44px; margin-top:0.75rem; padding:0.65rem 1rem; border:1.5px solid #93c5fd; border-radius:0.65rem; background:#eff6ff; color:#1e3a5f; font-size:0.875rem; font-weight:700; text-decoration:none; transition:background 0.15s, border-color 0.15s; }
+.ad-photo-link.hidden { display:none; }
+.ad-photo-link:hover { background:#dbeafe; border-color:#2563eb; }
+.ad-photo-link:focus-visible { outline:2px solid #2563eb; outline-offset:3px; }
 .ad-info-card { display:grid; grid-template-columns:1fr 1fr; gap:1rem; background:#f9fafb; padding:1rem; border-radius:0.75rem; border:1px solid #e5e7eb; margin-bottom:1rem; }
 .ad-field-label { display:block; font-size:0.7rem; font-weight:600; color:#6b7280; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:2px; }
 .ad-field-value { font-weight:600; color:#111827; }
@@ -384,7 +388,14 @@
                 <div style="margin-bottom:1rem;">
                     <span class="ad-box-label">Description</span>
                     <div class="ad-box-content" id="adminPreviewDefectDescription">&mdash;</div>
-                    <a id="adminPreviewDefectEvidence" target="_blank" rel="noopener" class="hidden text-blue-700 underline">View defect photo</a>
+                    <a id="adminPreviewDefectEvidence" target="_blank" rel="noopener" class="ad-photo-link hidden">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <path d="m21 15-5-5L5 21"/>
+                        </svg>
+                        View defect photo
+                    </a>
                 </div>
 
                 {{-- NEW: ITEMS NEEDED SECTION --}}
