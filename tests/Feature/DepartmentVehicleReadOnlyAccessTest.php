@@ -39,21 +39,35 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
         }
     }
 
-    public function test_unavailable_department_vehicles_are_labeled_without_a_view_action(): void
+    public function test_unavailable_vehicles_keep_their_labels_and_details_access_for_drivers_and_department_heads(): void
     {
         $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
         $repair = Vehicle::factory()->create(['plate_number' => 'REPAIR-01', 'department' => 'HR', 'remarks' => 'To Repair']);
         $unserviceable = Vehicle::factory()->create(['plate_number' => 'OUT-01', 'department' => 'HR', 'status' => 'unserviceable']);
         $available = Vehicle::factory()->create(['plate_number' => 'READY-01', 'department' => 'HR', 'status' => 'serviceable']);
 
-        $this->actingAs($head)
+        foreach ([$repair, $unserviceable, $available] as $vehicle) {
+            DriverVehicleAssignment::firstOrCreate(['user_id' => $driver->user_id, 'vehicle_id' => $vehicle->vehicle_id]);
+        }
+
+        foreach ([$head, $driver] as $viewer) {
+            $this->actingAs($viewer)
             ->get(route('driver.my-vehicles'))
             ->assertOk()
             ->assertSee('REPAIR-01 - To Repair')
             ->assertSee('OUT-01 - Unserviceable')
-            ->assertDontSee(route('driver.my-vehicles.show', $repair), false)
-            ->assertDontSee(route('driver.my-vehicles.show', $unserviceable), false)
+            ->assertSee(route('driver.my-vehicles.show', $repair), false)
+            ->assertSee(route('driver.my-vehicles.show', $unserviceable), false)
             ->assertSee(route('driver.my-vehicles.show', $available), false);
+
+            foreach ([$repair, $unserviceable] as $vehicle) {
+                $this->get(route('driver.my-vehicles.show', $vehicle))
+                    ->assertOk()
+                    ->assertSee($vehicle->plate_number)
+                    ->assertDontSee(route('vehicles.edit', $vehicle), false);
+            }
+        }
     }
 
     public function test_department_vehicle_profile_is_scoped_and_does_not_expose_documents(): void

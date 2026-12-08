@@ -95,11 +95,9 @@
                         <p class="my-vehicles-mobile-list__remarks">Remarks: {{ filled($vehicle->remarks) ? $vehicle->remarks : '—' }}</p>
                     </div>
                     <div class="my-vehicles-mobile-list__action">
-                        @unless($restriction)
                         <a href="{{ route('driver.my-vehicles.show', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View vehicle information" aria-label="View {{ $vehicle->vehicle_display_identifier }} information">
                             @include('partials.action-icons', ['name' => 'view'])
                         </a>
-                        @endunless
                     </div>
                 </div>
             @empty
@@ -135,11 +133,9 @@
                         <td class="px-4 py-3"><span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--paid' : 'maint-badge--repair' }}">{{ ucfirst($vehicle->status ?: 'Unknown') }}</span></td>
                         <td class="px-4 py-3 text-sm text-gray-600 break-words">{{ filled($vehicle->remarks) ? $vehicle->remarks : '—' }}</td>
                         <td class="px-4 py-3 text-right">
-                            @unless($restriction)
                             <a href="{{ route('driver.my-vehicles.show', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View vehicle information" aria-label="View {{ $vehicle->vehicle_display_identifier }} information">
                                 @include('partials.action-icons', ['name' => 'view'])
                             </a>
-                            @endunless
                         </td>
                     </tr>
                 @empty
