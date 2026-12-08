@@ -492,6 +492,26 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
                 'fuel_withdrawal_slip_id' => $slip->getKey(),
             ]);
         }
+
+        $ownerNotification = Notification::where('user_id', $vehicleHead->user_id)
+            ->where('fuel_withdrawal_slip_id', $slip->getKey())->firstOrFail();
+        $this->actingAs($vehicleHead)->getJson(route('notifications.dropdown'))
+            ->assertOk()->assertJsonPath('count', 1)
+            ->assertJsonPath('items.0.id', $ownerNotification->getKey())
+            ->assertJsonPath('items.0.title', 'Your Department Vehicle Requested - Ticket #'.$slip->slip_number.' - Pending Approval');
+        $this->get(route('notifications.index'))->assertOk()
+            ->assertSee("Driver&#039;s Trip Ticket Uses Your Department Vehicle", false)
+            ->assertSee('PESO-200');
+
+        $read = $this->postJson(route('notifications.read', $ownerNotification), ['follow' => 1])
+            ->assertOk()->assertJsonPath('count', 0)
+            ->assertJsonPath('redirect_url', route('vehicle.profile', $pesoVehicle->vehicle_id));
+        $this->get($read->json('redirect_url'))->assertOk()->assertSee('PESO-200');
+
+        $unrelatedHead = $this->user('department_head', 'Engineering');
+        $this->actingAs($unrelatedHead)->getJson(route('notifications.dropdown'))
+            ->assertOk()->assertJsonPath('count', 0);
+        $this->postJson(route('notifications.read', $ownerNotification), ['follow' => 1])->assertForbidden();
     }
 
     public function test_department_head_driver_picker_groups_own_department_first(): void

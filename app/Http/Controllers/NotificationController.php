@@ -172,6 +172,9 @@ class NotificationController extends Controller
             };
             $slipNumber = ltrim((string) ($slip->slip_number ?: $slip->getKey()), '#');
             $title = 'Withdrawal Slip #'.$slipNumber.' - '.$status;
+            if ($notification->title === "Driver's Trip Ticket Uses Your Department Vehicle") {
+                $title = 'Your Department Vehicle Requested - Ticket #'.$slipNumber.' - '.$status;
+            }
             $vehicle = $slip->vehicle?->vehicle_display_identifier ?: $slip->plate_number;
             $departments = array_values(array_filter([
                 $slip->requestingDepartment?->name,
@@ -412,6 +415,13 @@ class NotificationController extends Controller
         $user = auth()->user();
         if ($notification->withdrawalSlip) {
             $slip = $notification->withdrawalSlip;
+            if ($user->hasRole('department_head')
+                && $user->department_id
+                && (int) $slip->vehicle_department_id === (int) $user->department_id
+                && (int) $slip->requesting_department_id !== (int) $user->department_id
+                && $slip->vehicle_id) {
+                return route('vehicle.profile', $slip->vehicle_id);
+            }
             if ($user->hasAnyRole(['admin', 'fuel_staff']) && $slip->isApproved()) {
                 return route('fuel.withdrawal-slip.approved', [
                     'ws_search' => $slip->slip_number,

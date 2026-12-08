@@ -62,7 +62,8 @@ class Notification extends Model
                 $query->whereHas('withdrawalSlip', function (Builder $slips) use ($user): void {
                     $slips->where(function (Builder $departmentQuery) use ($user): void {
                         $departmentQuery->where('requesting_department_id', $user->department_id)
-                            ->orWhere('driver_home_department_id', $user->department_id);
+                            ->orWhere('driver_home_department_id', $user->department_id)
+                            ->orWhere('vehicle_department_id', $user->department_id);
                     });
                 })->orWhereHas('defectReport', function (Builder $defects) use ($user): void {
                     $defects->where(function (Builder $departmentQuery) use ($user): void {
