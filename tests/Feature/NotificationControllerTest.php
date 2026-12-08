@@ -658,6 +658,24 @@ class NotificationControllerTest extends TestCase
             ->assertSee('Reminders <span id="sidebar-notif-badge"', false);
     }
 
+    public function test_notification_details_include_event_information_without_marking_it_read(): void
+    {
+        $driver = User::factory()->create(['role' => 'driver']);
+        $notification = Notification::create([
+            'user_id' => $driver->user_id, 'title' => 'Request updated',
+            'message' => 'Your <strong>trip ticket</strong> was updated.', 'is_read' => false,
+            'data' => ['details' => ['purpose' => '<img src=x onerror=alert(1)>'],
+                'changes' => [['label' => 'Destination', 'old' => 'Carmen', 'new' => 'Tagum']]],
+        ]);
+        $this->actingAs($driver)->getJson(route('notifications.details', $notification))
+            ->assertOk()->assertJsonPath('title', 'Request updated')
+            ->assertJsonPath('message', 'Your trip ticket was updated.')
+            ->assertJsonFragment(['label' => 'Purpose', 'value' => '<img src=x onerror=alert(1)>'])
+            ->assertJsonFragment(['label' => 'Destination', 'value' => 'Carmen → Tagum']);
+        $this->assertFalse($notification->fresh()->is_read);
+        $this->actingAs($this->otherUser)->getJson(route('notifications.details', $notification))->assertForbidden();
+    }
+
     private function driverDefect(User $driver): DefectReport
     {
         $vehicle = Vehicle::factory()->create(['department' => $driver->department]);

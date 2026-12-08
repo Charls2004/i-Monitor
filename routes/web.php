@@ -122,6 +122,7 @@ Route::middleware('auth')->group(function (): void {
     // Reminders / Notifications for the explicitly listed operational roles.
     Route::middleware('role:admin,staff1,staff2,fuel_staff,department_head,driver')->group(function (): void {
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::get('/notifications/{notification}/details', [NotificationController::class, 'details'])->name('notifications.details');
         Route::get('/notifications/{notification}/update', [NotificationController::class, 'updateDocument'])->name('notifications.update-document');
         Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
         Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');

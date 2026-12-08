@@ -495,6 +495,12 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
 
         $ownerNotification = Notification::where('user_id', $vehicleHead->user_id)
             ->where('fuel_withdrawal_slip_id', $slip->getKey())->firstOrFail();
+        $this->actingAs($vehicleHead)->getJson(route('notifications.details', $ownerNotification))
+            ->assertOk()->assertJsonPath('id', $ownerNotification->getKey())
+            ->assertJsonFragment(['label' => 'Vehicle', 'value' => 'PESO-200'])
+            ->assertJsonFragment(['label' => 'Purpose', 'value' => $slip->purpose])
+            ->assertJsonFragment(['label' => 'Requesting department', 'value' => 'HR']);
+        $this->assertFalse($ownerNotification->fresh()->is_read);
         $this->actingAs($vehicleHead)->getJson(route('notifications.dropdown'))
             ->assertOk()->assertJsonPath('count', 1)
             ->assertJsonPath('items.0.id', $ownerNotification->getKey())
@@ -512,6 +518,7 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->actingAs($unrelatedHead)->getJson(route('notifications.dropdown'))
             ->assertOk()->assertJsonPath('count', 0);
         $this->postJson(route('notifications.read', $ownerNotification), ['follow' => 1])->assertForbidden();
+        $this->getJson(route('notifications.details', $ownerNotification))->assertForbidden();
     }
 
     public function test_department_head_driver_picker_groups_own_department_first(): void

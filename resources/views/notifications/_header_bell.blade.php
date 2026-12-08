@@ -21,4 +21,22 @@
         <a class="im-notification-panel__footer" href="{{ route('notifications.index') }}">View all notifications</a>
     </div>
 </div>
+<dialog id="notificationDetailsModal" class="im-notification-details" aria-labelledby="notificationDetailsHeading">
+    <div class="im-notification-details__header">
+        <h2 id="notificationDetailsHeading">Notification details</h2>
+        <button type="button" data-notification-details-close aria-label="Close notification details"><x-icon name="close" /></button>
+    </div>
+    <div class="im-notification-details__body" data-notification-details-body aria-busy="false">
+        <div class="im-notification-details__selected">
+            <h3 data-notification-details-title></h3>
+            <p data-notification-details-time></p>
+        </div>
+        <p data-notification-details-message></p>
+        <p data-notification-details-status role="status"></p>
+        <dl class="im-notification-details__fields" data-notification-details-fields></dl>
+    </div>
+    <div class="im-notification-details__footer">
+        <button type="button" class="maint-btn-cancel" data-notification-details-close>Close</button>
+    </div>
+</dialog>
 @endif

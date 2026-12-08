@@ -205,7 +205,64 @@ class NotificationController extends Controller
             'time' => $notification->created_at?->format('M d, g:i A') ?? '',
             'is_read' => $notification->is_read,
             'read_url' => route('notifications.read', $notification),
+            'details_url' => route('notifications.details', $notification),
         ];
+    }
+
+    public function details(Notification $notification): \Illuminate\Http\JsonResponse
+    {
+        $user = Auth::user();
+        abort_unless((int) $notification->user_id === (int) $user->user_id, 403);
+        if ($user->hasRole('department_head')) {
+            abort_unless(Notification::whereKey($notification->getKey())->forDepartmentHead($user)->exists(), 403);
+        }
+
+        $notification->loadMissing(['withdrawalSlip.createdBy', 'withdrawalSlip.creator', 'withdrawalSlip.homeDepartment',
+            'withdrawalSlip.requestingDepartment', 'withdrawalSlip.vehicleDepartment', 'defectReport.vehicle', 'vehicle']);
+        $data = $notification->data ?? [];
+        $details = is_array($data['details'] ?? null) ? $data['details'] : [];
+        if ($slip = $notification->withdrawalSlip) {
+            $details += [
+                'slip_number' => $slip->slip_number, 'creator' => $slip->createdBy?->name,
+                'creator_department' => $slip->createdBy?->department, 'driver' => $slip->driver_name,
+                'home_department' => $slip->homeDepartment?->name, 'requesting_department' => $slip->requestingDepartment?->name,
+                'vehicle' => $slip->plate_number, 'vehicle_department' => $slip->vehicleDepartment?->name,
+                'passenger_name' => $slip->passenger_name, 'destinations' => $slip->destinations,
+                'purpose' => $slip->purpose, 'quantity' => $slip->quantity !== null ? $slip->quantity.' '.$slip->unit : null,
+                'charged_to' => $slip->charged_to, 'status' => $slip->status,
+            ];
+        } elseif ($defect = $notification->defectReport) {
+            $details += ['reference' => $defect->ref_number, 'vehicle' => $defect->vehicle?->vehicle_display_identifier,
+                'description' => $defect->description, 'status' => $defect->status];
+        } elseif ($notification->vehicle) {
+            $details += ['vehicle' => $notification->vehicle->vehicle_display_identifier];
+        }
+
+        $fields = [];
+        foreach ([
+            'slip_number' => 'Trip ticket', 'reference' => 'Request reference', 'creator' => 'Created by',
+            'creator_department' => 'Creator department', 'driver' => 'Driver', 'home_department' => 'Driver department',
+            'requesting_department' => 'Requesting department', 'vehicle' => 'Vehicle', 'vehicle_department' => 'Vehicle department',
+            'passenger_name' => 'Authorized passenger', 'destinations' => 'Places to visit', 'purpose' => 'Purpose',
+            'description' => 'Description', 'quantity' => 'Quantity', 'charged_to' => 'Charged to', 'status' => 'Status',
+        ] as $key => $label) {
+            if (is_scalar($details[$key] ?? null) && filled($details[$key])) {
+                $fields[] = ['label' => $label, 'value' => $key === 'status' ? Str::headline($details[$key]) : (string) $details[$key]];
+            }
+        }
+        foreach (is_array($data['changes'] ?? null) ? $data['changes'] : [] as $change) {
+            if (is_array($change) && is_scalar($change['label'] ?? null)
+                && is_scalar($change['old'] ?? null) && is_scalar($change['new'] ?? null)) {
+                $fields[] = ['label' => (string) $change['label'], 'value' => $change['old'].' → '.$change['new']];
+            }
+        }
+
+        return response()->json([
+            'id' => $notification->getKey(), 'title' => $notification->title,
+            'time' => $notification->created_at?->format('M d, Y g:i A'),
+            'message' => html_entity_decode(strip_tags((string) $notification->message), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'fields' => $fields,
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function markAllRead(Request $request)

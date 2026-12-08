@@ -10,6 +10,16 @@
         const badge = root.querySelector('[data-notification-count]');
         const list = root.querySelector('[data-notification-list]');
         const markAll = root.querySelector('[data-notification-mark-all]');
+        const detailsModal = document.getElementById('notificationDetailsModal');
+        const detailsBody = detailsModal.querySelector('[data-notification-details-body]');
+        const detailsTitle = detailsModal.querySelector('[data-notification-details-title]');
+        const detailsTime = detailsModal.querySelector('[data-notification-details-time]');
+        const detailsMessage = detailsModal.querySelector('[data-notification-details-message]');
+        const detailsStatus = detailsModal.querySelector('[data-notification-details-status]');
+        const detailsFields = detailsModal.querySelector('[data-notification-details-fields]');
+        let selectedId = null;
+        let detailsRequest = 0;
+        let previousOverflow = '';
         let refreshPromise = null;
 
         function setCount(count) {
@@ -38,6 +48,11 @@
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'im-notification-panel__item' + (item.is_read ? '' : ' im-notification-panel__item--unread');
+                button.dataset.notificationId = String(item.id);
+                if (String(item.id) === selectedId) {
+                    button.classList.add('im-notification-panel__item--selected');
+                    button.setAttribute('aria-current', 'true');
+                }
                 button.setAttribute('aria-label', `${item.title}. ${item.message || ''}. ${item.time}`);
 
                 const dot = document.createElement('span');
@@ -108,15 +123,75 @@
         }
 
         async function openNotification(item, button) {
+            selectedId = String(item.id);
+            const requestId = ++detailsRequest;
+            list.querySelectorAll('.im-notification-panel__item').forEach(function (entry) {
+                const selected = entry.dataset.notificationId === selectedId;
+                entry.classList.toggle('im-notification-panel__item--selected', selected);
+                if (selected) entry.setAttribute('aria-current', 'true');
+                else entry.removeAttribute('aria-current');
+            });
             button.disabled = true;
+            close();
+            detailsTitle.textContent = item.title;
+            detailsTime.textContent = item.time;
+            detailsMessage.textContent = '';
+            detailsFields.replaceChildren();
+            detailsStatus.textContent = 'Loading notification details…';
+            detailsBody.setAttribute('aria-busy', 'true');
+            previousOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'hidden';
+            detailsModal.showModal();
+            detailsBody.scrollTop = 0;
             try {
-                const result = await post(item.read_url, { follow: true });
-                window.location.assign(result.redirect_url || '/notifications');
+                const response = await fetch(item.details_url, {
+                    credentials: 'same-origin', headers: { 'Accept': 'application/json' }, cache: 'no-store'
+                });
+                if (!response.ok) throw new Error('Notification details unavailable');
+                const detail = await response.json();
+                if (!detailsModal.open || detailsRequest !== requestId) return;
+                detailsTitle.textContent = detail.title;
+                detailsTime.textContent = detail.time;
+                detailsMessage.textContent = detail.message;
+                (Array.isArray(detail.fields) ? detail.fields : []).forEach(function (field) {
+                    const label = document.createElement('dt');
+                    const value = document.createElement('dd');
+                    label.textContent = field.label;
+                    value.textContent = field.value;
+                    detailsFields.append(label, value);
+                });
+                detailsStatus.textContent = '';
+                try {
+                    const result = await post(item.read_url, { follow: false });
+                    item.is_read = true;
+                    button.classList.remove('im-notification-panel__item--unread');
+                    setCount(result.count);
+                    if (typeof window.updateNotificationCount === 'function') window.updateNotificationCount();
+                } catch (error) {
+                    detailsStatus.textContent = 'Details loaded, but this notification could not be marked as read.';
+                }
             } catch (error) {
+                if (detailsRequest === requestId) detailsStatus.textContent = 'Unable to load this notification. Close this window and try again.';
+            } finally {
+                if (detailsRequest === requestId) detailsBody.setAttribute('aria-busy', 'false');
                 button.disabled = false;
-                window.location.assign('/notifications');
             }
         }
+
+        detailsModal.querySelectorAll('[data-notification-details-close]').forEach(function (button) {
+            button.addEventListener('click', function () { detailsModal.close(); });
+        });
+        detailsModal.addEventListener('close', function () {
+            detailsRequest++;
+            document.body.style.overflow = previousOverflow;
+            toggle.focus();
+        });
+        detailsModal.addEventListener('click', function (event) {
+            if (event.target !== detailsModal) return;
+            const bounds = detailsModal.getBoundingClientRect();
+            if (event.clientX < bounds.left || event.clientX > bounds.right
+                || event.clientY < bounds.top || event.clientY > bounds.bottom) detailsModal.close();
+        });
 
         function close() {
             panel.hidden = true;
