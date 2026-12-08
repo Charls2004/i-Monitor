@@ -232,10 +232,10 @@
 .ad-modal-footer__actions { display:flex; align-items:center; justify-content:flex-end; gap:0.5rem; margin-left:auto; }
 .ad-btn-edit { display:inline-flex; align-items:center; gap:0.45rem; padding:0.575rem 1.1rem; background:#2563eb; color:#fff; border:none; border-radius:0.65rem; font-size:0.875rem; font-weight:600; cursor:pointer; box-shadow:0 2px 6px rgba(37,99,235,0.2); transition:background 0.15s; }
 .ad-btn-edit:hover { background:#1d4ed8; }
-.ad-btn-close { display:inline-flex; align-items:center; padding:0.575rem 1.1rem; background:#fff; color:#374151; border:1.5px solid #d1d5db; border-radius:0.65rem; font-size:0.875rem; font-weight:600; cursor:pointer; transition:all 0.15s; }
-.ad-btn-close:hover { background:#f9fafb; border-color:#9ca3af; }
-.ad-btn-confirm { display:inline-flex; align-items:center; gap:0.4rem; padding:0.575rem 1.1rem; background:#16a34a; color:#fff; border:none; border-radius:0.65rem; font-size:0.875rem; font-weight:600; cursor:pointer; transition:background 0.15s; }
-.ad-btn-confirm:hover { background:#15803d; }
+.ad-btn-close { display:inline-flex; align-items:center; padding:0.575rem 1.1rem; background:#eff6ff; color:#1e3a5f; border:1.5px solid #bfdbfe; border-radius:0.65rem; font-size:0.875rem; font-weight:600; cursor:pointer; transition:all 0.15s; }
+.ad-btn-close:hover { background:#dbeafe; border-color:#93c5fd; }
+.ad-btn-confirm { display:inline-flex; align-items:center; gap:0.4rem; padding:0.575rem 1.1rem; background:#2563eb; color:#fff; border:none; border-radius:0.65rem; font-size:0.875rem; font-weight:600; cursor:pointer; transition:background 0.15s; }
+.ad-btn-confirm:hover { background:#1d4ed8; }
 .ad-btn-decline { display:inline-flex; align-items:center; justify-content:center; padding:0.575rem 1.1rem; background:#dc2626; color:#fff; border:1px solid #dc2626; border-radius:0.65rem; font-size:0.875rem; font-weight:600; cursor:pointer; transition:background 0.15s; }
 .ad-btn-decline:hover { background:#b91c1c; border-color:#b91c1c; }
 .defect-queue-card .defect-queue-table .maint-row-actions > .defect-preview-approve {
