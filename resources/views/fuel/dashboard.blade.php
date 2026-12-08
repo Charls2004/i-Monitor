@@ -78,7 +78,7 @@
 </div>
 
 {{-- Key Metrics Row --}}
-<div class="mb-6">
+<div data-dashboard-region="fuel-stats" class="mb-6">
     <div class="fuel-dashboard-stats grid grid-cols-1 sm:grid-cols-2 {{ auth()->user()->hasRole('fuel_staff') ? 'lg:grid-cols-3' : 'lg:grid-cols-4' }} gap-4">
         {{-- Managed Assets Card --}}
         <div class="bg-white border border-slate-200 border-l-4 border-l-blue-500 rounded-xl p-4 shadow-sm hover:shadow transition-all">
@@ -198,11 +198,11 @@
         <div class="px-5 py-4 flex items-center justify-between navy-card-header">
             <div class="flex items-center gap-2.5">
                 <h3 class="text-sm font-bold text-white">{{ $isDriver ? 'My Assigned Vehicles' : 'Department Vehicles' }}</h3>
-                <span class="fuel-dashboard-count-badge px-2.5 py-0.5 text-[11px] font-semibold rounded-full">{{ $managedAssets->count() }} Vehicles</span>
+                <span data-dashboard-region="fuel-count-0" class="fuel-dashboard-count-badge px-2.5 py-0.5 text-[11px] font-semibold rounded-full">{{ $managedAssets->count() }} Vehicles</span>
             </div>
             <a href="{{ route('fuel.assets.index') }}" class="dashboard-view-all-btn">Manage &rarr;</a>
         </div>
-        <div class="p-5 divide-y divide-slate-100">
+        <div data-dashboard-region="assigned-vehicles" class="p-5 divide-y divide-slate-100">
             @forelse($managedAssets as $vehicle)
                 <div class="flex justify-between items-center py-3 first:pt-0 last:pb-0">
                     <span class="text-sm font-semibold text-slate-700">{{ $vehicle->vehicle_display_identifier }}</span>
@@ -222,7 +222,7 @@
         <div class="px-5 py-4 flex items-center justify-between navy-card-header">
             <div class="flex items-center gap-2.5">
                 <h3 class="text-sm font-bold text-white">{{ $isDriver ? 'Recent My Requests' : 'Recent Department Requests' }}</h3>
-                <span class="fuel-dashboard-count-badge px-2.5 py-0.5 text-[11px] font-semibold rounded-full">{{ count($recentRequests) }} Recent</span>
+                <span data-dashboard-region="fuel-count-1" class="fuel-dashboard-count-badge px-2.5 py-0.5 text-[11px] font-semibold rounded-full">{{ count($recentRequests) }} Recent</span>
             </div>
             <a href="{{ route('fuel.withdrawal-slip.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
         </div>
@@ -257,4 +257,8 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script src="{{ asset('js/dashboard-auto-refresh.js') }}?v={{ filemtime(public_path('js/dashboard-auto-refresh.js')) }}"></script>
 @endsection

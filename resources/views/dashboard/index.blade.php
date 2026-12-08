@@ -528,7 +528,7 @@
 @if(auth()->user()->hasRole('admin'))
 
     {{-- Key Metrics Row --}}
-    <div class="mb-8">
+    <div data-dashboard-region="stats" class="mb-8">
         <div class="dashboard-admin-stats grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {{-- Total Fleet Card (Blue border & Car icon) --}}
             <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
@@ -655,7 +655,7 @@
     </div>
 
     {{-- Row 2: Expiring Vehicle Documents (2 cols) + Recent Activity Feed (1 col) --}}
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 items-stretch">
+    <div data-dashboard-region="documents-activity" class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 items-stretch">
         {{-- Expiring Vehicle Documents Panel (2 cols) --}}
         <div class="lg:col-span-2">
             <div class="bg-white border border-black rounded-xl shadow-sm overflow-hidden h-full">
@@ -805,7 +805,7 @@
                     class="dashboard-tab-btn active-tab flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-xs font-bold flex items-center justify-center gap-2">
                 <svg class="w-4 h-4 text-cyan-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 <span>Fuel Slips</span>
-                <span class="tab-count-badge tab-count-badge--danger shadow-2xs">{{ $pendingFuelSlips->count() }}</span>
+                <span data-dashboard-region="tab-count-0" class="tab-count-badge tab-count-badge--danger shadow-2xs">{{ $pendingFuelSlips->count() }}</span>
             </button>
             <button type="button" 
                     onclick="switchDashboardTab('fuel-records')" 
@@ -813,7 +813,7 @@
                     class="dashboard-tab-btn inactive-tab flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-2">
                 <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 22V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v17M15 11a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1M3 22h10M7 9h2"/></svg>
                 <span>Fuel Records</span>
-                <span class="tab-count-badge tab-count-badge--secondary border border-slate-300">{{ $recentFuelRecords->count() }}</span>
+                <span data-dashboard-region="tab-count-1" class="tab-count-badge tab-count-badge--secondary border border-slate-300">{{ $recentFuelRecords->count() }}</span>
             </button>
             <button type="button" 
                     onclick="switchDashboardTab('maintenance')" 
@@ -821,7 +821,7 @@
                     class="dashboard-tab-btn inactive-tab flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-2">
                 <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
                 <span>Maintenance</span>
-                <span class="tab-count-badge tab-count-badge--warning">{{ $pendingMaintenances->count() }}</span>
+                <span data-dashboard-region="tab-count-2" class="tab-count-badge tab-count-badge--warning">{{ $pendingMaintenances->count() }}</span>
             </button>
             <button type="button" 
                     onclick="switchDashboardTab('fleet-status')" 
@@ -829,7 +829,7 @@
                     class="dashboard-tab-btn inactive-tab flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-2">
                 <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
                 <span>Fleet Status</span>
-                <span class="tab-count-badge tab-count-badge--success">{{ $vehicles->count() }}</span>
+                <span data-dashboard-region="tab-count-3" class="tab-count-badge tab-count-badge--success">{{ $vehicles->count() }}</span>
             </button>
         </div>
 
@@ -839,7 +839,7 @@
                 <div class="maint-table-card__header flex justify-between items-center navy-card-header">
                     <div class="flex items-center space-x-2">
                         <h3 class="text-white font-bold">Pending Fuel Withdrawal Slips</h3>
-                        <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #f43f5e !important; color: #ffffff !important;">{{ $pendingFuelSlips->count() }} Pending</span>
+                        <span data-dashboard-region="panel-count-0" class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #f43f5e !important; color: #ffffff !important;">{{ $pendingFuelSlips->count() }} Pending</span>
                     </div>
                     <a href="{{ route('fuel.withdrawal-slip.index') }}" class="dashboard-view-all-btn">View All Slips &rarr;</a>
                 </div>
@@ -911,7 +911,7 @@
                 <div class="maint-table-card__header flex justify-between items-center navy-card-header">
                     <div class="flex items-center space-x-2">
                         <h3 class="text-white font-bold">Recent Fuel Records</h3>
-                        <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #3b82f6 !important; color: #ffffff !important;">{{ $recentFuelRecords->count() }} Logged</span>
+                        <span data-dashboard-region="panel-count-1" class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #3b82f6 !important; color: #ffffff !important;">{{ $recentFuelRecords->count() }} Logged</span>
                     </div>
                     <a href="{{ route('fuel.records.index') }}" class="dashboard-view-all-btn">View All Fuel Records &rarr;</a>
                 </div>
@@ -985,7 +985,7 @@
                 <div class="maint-table-card__header flex justify-between items-center navy-card-header">
                     <div class="flex items-center space-x-2">
                         <h3 class="text-white font-bold">Pending Maintenance</h3>
-                        <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #f59e0b !important; color: #ffffff !important;">{{ $pendingMaintenances->count() }} For Repair</span>
+                        <span data-dashboard-region="panel-count-2" class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #f59e0b !important; color: #ffffff !important;">{{ $pendingMaintenances->count() }} For Repair</span>
                     </div>
                     <a href="{{ route('maintenance.index') }}" class="dashboard-view-all-btn">View All Maintenance &rarr;</a>
                 </div>
@@ -1047,7 +1047,7 @@
                 <div class="maint-table-card__header flex justify-between items-center navy-card-header">
                     <div class="flex items-center space-x-2">
                         <h3 class="text-white font-bold">Comprehensive Fleet Status</h3>
-                        <span class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #10b981 !important; color: #ffffff !important;">{{ $vehicles->count() }} Active</span>
+                        <span data-dashboard-region="panel-count-3" class="px-2.5 py-0.5 text-[11px] font-semibold text-white rounded-full" style="background-color: #10b981 !important; color: #ffffff !important;">{{ $vehicles->count() }} Active</span>
                     </div>
                     <a href="{{ route('vehicles.index') }}" class="dashboard-view-all-btn">View All Vehicles &rarr;</a>
                 </div>
@@ -1098,7 +1098,7 @@
 @elseif(auth()->user()->hasRole('staff2'))
 
     {{-- Key Metrics: 4 Stat Cards --}}
-    <div class="mb-8">
+    <div data-dashboard-region="stats" class="mb-8">
         <div class="dashboard-staff2-stats grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {{-- Total Vehicles --}}
             <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg p-4 shadow-sm hover:shadow transition-all">
@@ -1223,7 +1223,7 @@
 @elseif(auth()->user()->hasRole('staff1'))
 
     {{-- Fleet condition and document deadlines --}}
-    <div class="mb-8">
+    <div data-dashboard-region="stats" class="mb-8">
         <div class="dashboard-staff1-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {{-- Fleet condition row --}}
             <div class="dashboard-stat-card dashboard-stat-card--blue bg-white border border-slate-200 border-l-4 rounded-lg px-4 py-3 shadow-sm hover:shadow transition-all">
@@ -1302,7 +1302,7 @@
     </div>
 
     {{-- Compliance Documents — 2 col grid --}}
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    <div data-dashboard-region="renewals" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         {{-- Expiring Registrations Panel --}}
         <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
             <div class="px-5 py-4 flex items-center justify-between navy-card-header">
@@ -1396,6 +1396,8 @@
 @endsection
 
 @section('scripts')
+<script type="application/json" id="dashboard-chart-data">@json(['expenses' => $staffExpenseComparison ?? [], 'activity' => $monthlyActivity ?? []])</script>
+<script src="{{ asset('js/dashboard-auto-refresh.js') }}?v={{ filemtime(public_path('js/dashboard-auto-refresh.js')) }}"></script>
 @if(auth()->user()->hasRole('admin'))
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
@@ -1507,6 +1509,7 @@
 
             function render(page) {
                 currentPage = page;
+                tbody._dashPage = page;
                 var start = (page - 1) * PAGE_SIZE;
                 var end = start + PAGE_SIZE;
                 allRows.forEach(function (tr, i) {
@@ -1539,7 +1542,7 @@
 
             // Store state on the tbody element
             tbody._dashRender = render;
-            render(1);
+            render(Math.min(tbody._dashPage || 1, totalPages));
         });
     }
 
