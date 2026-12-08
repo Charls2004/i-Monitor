@@ -46,6 +46,17 @@
     .vehicle-profile .vehicle-profile__history-table--withdrawal .maint-badge {
         white-space: nowrap !important;
     }
+    .vehicle-profile .maint-table-card__scroll.vehicle-profile__history-scroll--status {
+        overflow-x: auto !important;
+    }
+    .vehicle-profile .maint-table-card__scroll > table.vehicle-profile__history-table--status {
+        table-layout: auto !important;
+    }
+    .vehicle-profile .vehicle-profile__history-table--status th:nth-child(2),
+    .vehicle-profile .vehicle-profile__history-table--status td:nth-child(2) {
+        white-space: nowrap !important;
+        overflow-wrap: normal !important;
+    }
     @media (min-width: 1200px) {
         .vehicle-profile__details--with-documents {
             grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 1fr);
@@ -484,13 +495,12 @@
         </div>
         <div class="maint-table-card vehicle-profile__history-card">
             <div class="maint-table-card__header"><h3>Service Status History</h3></div>
-            <div class="maint-table-card__scroll vehicle-profile__history-scroll w-full">
-                <table data-auto-refresh-table class="vehicle-profile__history-table divide-y divide-gray-200" data-sticky-table="off">
+            <div class="maint-table-card__scroll vehicle-profile__history-scroll vehicle-profile__history-scroll--status w-full">
+                <table data-auto-refresh-table class="vehicle-profile__history-table vehicle-profile__history-table--status divide-y divide-gray-200" data-sticky-table="off">
                     <thead><tr>
                         <th class="px-4 py-2 text-left text-xs font-medium uppercase">Date and time</th>
                         <th class="px-4 py-2 text-left text-xs font-medium uppercase">Change</th>
                         <th class="px-4 py-2 text-left text-xs font-medium uppercase">Reason</th>
-                        <th class="px-4 py-2 text-left text-xs font-medium uppercase">Changed by</th>
                     </tr></thead>
                     <tbody class="divide-y divide-gray-100">
                         @forelse($vehicle->statusHistories->sortByDesc('id') as $change)
@@ -498,10 +508,9 @@
                                 <td class="px-4 py-3 text-sm">{{ $change->created_at?->format('M d, Y g:i A') }}</td>
                                 <td class="px-4 py-3 text-sm">{{ ucfirst($change->old_status) }} → {{ ucfirst($change->new_status) }}</td>
                                 <td class="px-4 py-3 text-sm break-words">{{ $change->reason }}@if($change->details): {{ $change->details }}@endif</td>
-                                <td class="px-4 py-3 text-sm">{{ $change->user?->name ?? 'Former user' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="px-4 py-6 text-sm text-gray-500">No status changes recorded yet.</td></tr>
+                            <tr><td colspan="3" class="px-4 py-6 text-sm text-gray-500">No status changes recorded yet.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
