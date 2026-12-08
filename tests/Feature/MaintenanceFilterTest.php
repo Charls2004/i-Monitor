@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\DefectReport;
 use App\Models\Maintenance;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -11,6 +12,46 @@ use Tests\TestCase;
 class MaintenanceFilterTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_maintenance_search_matches_the_displayed_reference_number(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff2']);
+        $vehicle = Vehicle::factory()->create();
+        $defect = new DefectReport([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'reported_by' => $staff->user_id,
+            'description' => 'Reference search repair',
+            'severity' => 'minor',
+            'defect_date' => '2026-11-25',
+            'department_head_name' => 'DEPARTMENT HEAD',
+        ]);
+        $defect->defect_report_id = 2;
+        $defect->save();
+
+        $matching = Maintenance::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'defect_report_id' => $defect->defect_report_id,
+            'requested_by' => $staff->user_id,
+            'description' => 'Matching repair',
+            'maintenance_date' => '2026-11-25',
+        ]);
+        Maintenance::create([
+            'vehicle_id' => $vehicle->vehicle_id,
+            'requested_by' => $staff->user_id,
+            'description' => 'Unrelated repair',
+            'maintenance_date' => '2026-11-25',
+        ]);
+
+        foreach (['MRF-0002', 'mrf-0002', ' MRF-0002 '] as $search) {
+            $this->actingAs($staff)->get(route('maintenance.index', ['search' => $search]))
+                ->assertOk()
+                ->assertViewHas('maintenances', fn ($rows) => $rows->getCollection()->pluck('maintenance_id')->all() === [$matching->maintenance_id]);
+        }
+
+        $this->get(route('maintenance.index', ['search' => 'MRF-9999']))
+            ->assertOk()
+            ->assertViewHas('maintenances', fn ($rows) => $rows->isEmpty());
+    }
 
     public function test_maintenance_pagination_preserves_filters_and_has_no_duplicate_records(): void
     {

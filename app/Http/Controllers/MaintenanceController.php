@@ -50,17 +50,22 @@ class MaintenanceController extends Controller
           });
 
         if ($search = ($filters['search'] ?? null)) {
-            $query->where(function ($q) use ($search) {
+            $referenceId = preg_match('/^(?:MRF-?)?0*(\d+)$/i', trim($search), $matches)
+                ? (int) $matches[1]
+                : null;
+
+            $query->where(function ($q) use ($search, $referenceId) {
                 $q->whereHas('vehicle', function ($vq) use ($search) {
                     $vq->where('plate_number', 'like', "%{$search}%")
                        ->orWhere('specifications', 'like', "%{$search}%")
                        ->orWhere('specific_vehicle_type', 'like', "%{$search}%")
                        ->orWhere('classification_model', 'like', "%{$search}%");
                 })->orWhere('description', 'like', "%{$search}%")
-                  ->orWhereHas('defectReport', function ($dq) use ($search) {
-                      $dq->where('ref_number', 'like', "%{$search}%");
-                  })
                   ->orWhere('maintenance_id', $search);
+
+                if ($referenceId !== null) {
+                    $q->orWhere('maintenances.defect_report_id', $referenceId);
+                }
             });
         }
 
