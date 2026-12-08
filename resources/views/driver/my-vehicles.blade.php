@@ -92,7 +92,7 @@
                 <div class="my-vehicles-mobile-list__row">
                     <div>
                         <span class="my-vehicles-mobile-list__plate">{{ $vehicle->vehicle_display_identifier }}{{ $restriction ? ' - '.$restriction : '' }}</span>
-                        <p class="my-vehicles-mobile-list__remarks">Remarks: {{ filled($vehicle->remarks) ? $vehicle->remarks : '—' }}</p>
+                        <div class="my-vehicles-mobile-list__remarks">Remarks: @include('driver._vehicle-remarks', ['vehicle' => $vehicle])</div>
                     </div>
                     <div class="my-vehicles-mobile-list__action">
                         <a href="{{ route('driver.my-vehicles.show', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View vehicle information" aria-label="View {{ $vehicle->vehicle_display_identifier }} information">
@@ -131,7 +131,7 @@
                         </td>
                         <td class="px-4 py-3 text-sm text-gray-600">{{ $vehicle->specific_vehicle_type ?: ucfirst(str_replace('_', ' ', $vehicle->vehicle_type)) }}</td>
                         <td class="px-4 py-3"><span class="maint-badge {{ $vehicle->status === 'serviceable' ? 'maint-badge--paid' : 'maint-badge--repair' }}">{{ ucfirst($vehicle->status ?: 'Unknown') }}</span></td>
-                        <td class="px-4 py-3 text-sm text-gray-600 break-words">{{ filled($vehicle->remarks) ? $vehicle->remarks : '—' }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-600 break-words">@include('driver._vehicle-remarks', ['vehicle' => $vehicle])</td>
                         <td class="px-4 py-3 text-right">
                             <a href="{{ route('driver.my-vehicles.show', $vehicle) }}" class="maint-icon-btn maint-icon-btn--view" title="View vehicle information" aria-label="View {{ $vehicle->vehicle_display_identifier }} information">
                                 @include('partials.action-icons', ['name' => 'view'])

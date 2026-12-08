@@ -19,8 +19,8 @@ class DriverVehicleController extends Controller
     {
         $user = $request->user();
         $myVehicles = $user->hasRole('driver')
-            ? $user->assignedVehicles()->orderBy('plate_number')->get()
-            : $this->departmentVehiclesQuery($user)->orderBy('plate_number')->get();
+            ? $user->assignedVehicles()->with('latestStatusHistory')->orderBy('plate_number')->get()
+            : $this->departmentVehiclesQuery($user)->with('latestStatusHistory')->orderBy('plate_number')->get();
 
         return view('driver.my-vehicles', [
             'myVehicles' => $myVehicles,

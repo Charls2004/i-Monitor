@@ -44,7 +44,11 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
         $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
         $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
         $repair = Vehicle::factory()->create(['plate_number' => 'REPAIR-01', 'department' => 'HR', 'remarks' => 'To Repair']);
-        $unserviceable = Vehicle::factory()->create(['plate_number' => 'OUT-01', 'department' => 'HR', 'status' => 'unserviceable']);
+        $unserviceable = Vehicle::factory()->create(['plate_number' => 'OUT-01', 'department' => 'HR', 'status' => 'unserviceable', 'remarks' => 'For disposal review']);
+        $unserviceable->statusHistories()->create([
+            'old_status' => 'serviceable', 'new_status' => 'unserviceable',
+            'reason' => 'Cannot be repaired', 'details' => 'Engine damage', 'user_id' => $head->user_id,
+        ]);
         $available = Vehicle::factory()->create(['plate_number' => 'READY-01', 'department' => 'HR', 'status' => 'serviceable']);
 
         foreach ([$repair, $unserviceable, $available] as $vehicle) {
@@ -57,6 +61,9 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
             ->assertOk()
             ->assertSee('REPAIR-01 - To Repair')
             ->assertSee('OUT-01 - Unserviceable')
+            ->assertSee('For disposal review')
+            ->assertSee('Reason: Cannot be repaired')
+            ->assertSee('Engine damage')
             ->assertSee(route('driver.my-vehicles.show', $repair), false)
             ->assertSee(route('driver.my-vehicles.show', $unserviceable), false)
             ->assertSee(route('driver.my-vehicles.show', $available), false);
