@@ -8,6 +8,8 @@ use App\Models\DefectReport;
 use App\Models\Vehicle;
 use App\Services\SidebarCounts;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class FuelDashboardController extends FuelController
 {
@@ -64,7 +66,9 @@ class FuelDashboardController extends FuelController
 
         $pendingDefectCount = 0;
         $pendingFuelCount = 0;
-        $recentRequests = collect();
+        $recentRequests = new LengthAwarePaginator([], 0, 10, 1, [
+            'path' => $request->url(), 'pageName' => 'requests_page',
+        ]);
         if ($user->hasRole('fuel_staff')) {
             $pendingFuelCount = app(SidebarCounts::class)->actionableWithdrawalSlipsQuery($user)->count();
         }
@@ -82,23 +86,44 @@ class FuelDashboardController extends FuelController
                 }))
                 ->when($isDriver, fn ($query) => $query->where('user_id', $user->user_id));
             $pendingFuelCount = (clone $departmentSlips)->whereIn('status', ['pending', 'pending_dept_head', 'pending_staff'])->count();
-            $recentRequests = $departmentSlips->latest()->limit(8)->get()->map(fn (FuelWithdrawalSlip $slip) => [
-                'type' => 'Fuel request', 'date' => $slip->created_at, 'vehicle' => $slip->plate_number,
-                'status' => str_replace('_', ' ', $slip->status),
-                'external' => $slip->created_by_role === 'department_head'
-                    && (int) $slip->driver_home_department_id === (int) $user->department_id
-                    && (int) $slip->requesting_department_id !== (int) $user->department_id,
-                'requested_by' => $slip->requestingDepartment?->name,
-            ])->concat(
-                $defects->latest()->limit(8)->get()->map(fn (DefectReport $defect) => [
+            $requestIndex = (clone $departmentSlips)->reorder()->selectRaw("fuel_withdrawal_slip_id as request_id, created_at, 'fuel' as request_type")
+                ->unionAll((clone $defects)->reorder()->selectRaw("defect_report_id as request_id, created_at, 'defect' as request_type"));
+            $recentRequests = DB::query()->fromSub($requestIndex, 'dashboard_requests')
+                ->orderByDesc('created_at')->orderBy('request_type')->orderByDesc('request_id')
+                ->paginate(10, ['*'], 'requests_page')->withQueryString()->fragment('department-requests');
+            $requestRows = $recentRequests->getCollection();
+            $slipsById = (clone $departmentSlips)->whereKey($requestRows->where('request_type', 'fuel')->pluck('request_id'))->get()->keyBy('fuel_withdrawal_slip_id');
+            $defectsById = (clone $defects)->whereKey($requestRows->where('request_type', 'defect')->pluck('request_id'))->get()->keyBy('defect_report_id');
+            $recentRequests->setCollection($requestRows->map(function ($row) use ($slipsById, $defectsById, $user): array {
+                if ($row->request_type === 'fuel') {
+                    $slip = $slipsById->get($row->request_id);
+                    return [
+                        'type' => 'Fuel request', 'date' => $slip->created_at, 'vehicle' => $slip->plate_number,
+                        'status' => str_replace('_', ' ', $slip->status),
+                        'external' => $slip->created_by_role === 'department_head'
+                            && (int) $slip->driver_home_department_id === (int) $user->department_id
+                            && (int) $slip->requesting_department_id !== (int) $user->department_id,
+                        'requested_by' => $slip->requestingDepartment?->name,
+                    ];
+                }
+                $defect = $defectsById->get($row->request_id);
+                return [
                     'type' => 'Defect request', 'date' => $defect->created_at, 'vehicle' => $defect->vehicle?->vehicle_display_identifier,
                     'status' => str_replace('_', ' ', $defect->status), 'external' => false, 'requested_by' => null,
-                ])
-            )->sortByDesc('date')->take(8)->values();
+                ];
+            }));
         }
+
+        $vehiclesPage = LengthAwarePaginator::resolveCurrentPage('vehicles_page');
+        $assignedVehicles = new LengthAwarePaginator(
+            $managedAssets->forPage($vehiclesPage, 10)->values(), $managedAssets->count(), 10, $vehiclesPage,
+            ['path' => $request->url(), 'pageName' => 'vehicles_page'],
+        );
+        $assignedVehicles->withQueryString()->fragment('department-vehicles');
 
         return view('fuel.dashboard', [
             'managedAssets' => $managedAssets,
+            'assignedVehicles' => $assignedVehicles,
             'serviceableAssignedVehiclesCount' => $serviceableAssignedVehiclesCount,
             'managedVehiclesCount' => $managedVehiclesCount,
             'managedMachineryCount' => $managedMachineryCount,

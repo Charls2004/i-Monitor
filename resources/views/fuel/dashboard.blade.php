@@ -40,7 +40,7 @@
     .fuel-dashboard-stats .metric-badge {
         color: #0f1f3d;
     }
-    .fuel-dashboard-stats .metric-badge,
+    .fuel-dashboard-stats .metric-badge { background-color: transparent; }
     .fuel-dashboard-stats .metric-icon {
         background-color: #dbeafe;
     }
@@ -56,7 +56,14 @@
     .fuel-recent-requests-table thead th {
         background-color: #162d4a !important;
         color: #ffffff !important;
+        position: sticky;
+        top: 0;
+        z-index: 1;
     }
+    .fuel-dashboard-panel { min-width: 0; display: flex; flex-direction: column; }
+    .fuel-dashboard-panel-content { max-height: 22rem; overflow: auto; }
+    .fuel-dashboard-panel-pagination { margin-top: auto; padding: 0.75rem 1rem; border-top: 1px solid #e2e8f0; }
+    .fuel-dashboard-panel-pagination .vehicle-pagination { margin: 0; padding: 0; border: 0; flex-wrap: wrap; gap: 0.5rem; }
 </style>
 
 {{-- Top Bar Header: Navy (#0F1F3D / #1E3A5F) background --}}
@@ -194,7 +201,7 @@
 @endif
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     {{-- Department Vehicles Card --}}
-    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <div id="department-vehicles" class="fuel-dashboard-panel bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div class="px-5 py-4 flex items-center justify-between navy-card-header">
             <div class="flex items-center gap-2.5">
                 <h3 class="text-sm font-bold text-white">{{ $isDriver ? 'My Assigned Vehicles' : 'Department Vehicles' }}</h3>
@@ -202,8 +209,8 @@
             </div>
             <a href="{{ route('fuel.assets.index') }}" class="dashboard-view-all-btn">Manage &rarr;</a>
         </div>
-        <div data-dashboard-region="assigned-vehicles" class="p-5 divide-y divide-slate-100">
-            @forelse($managedAssets as $vehicle)
+        <div data-dashboard-region="assigned-vehicles" class="fuel-dashboard-panel-content p-5 divide-y divide-slate-100" tabindex="0" role="region" aria-label="Assigned vehicles">
+            @forelse($assignedVehicles as $vehicle)
                 <div class="flex justify-between items-center py-3 first:pt-0 last:pb-0">
                     <span class="text-sm font-semibold text-slate-700">{{ $vehicle->vehicle_display_identifier }}</span>
                     <span class="px-2.5 py-1 text-xs font-bold rounded-full border {{ $vehicle->status === 'unserviceable' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-blue-50 text-blue-700 border-blue-100' }}">{{ $vehicle->status }}</span>
@@ -215,18 +222,21 @@
                 </div>
             @endforelse
         </div>
+        <div class="fuel-dashboard-panel-pagination">
+            @include('partials.numbered-pagination', ['paginator' => $assignedVehicles, 'showAlways' => true, 'paginationLabel' => 'Assigned vehicles pagination', 'itemLabel' => 'vehicles'])
+        </div>
     </div>
 
     {{-- Recent Department Requests --}}
-    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <div id="department-requests" class="fuel-dashboard-panel bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div class="px-5 py-4 flex items-center justify-between navy-card-header">
             <div class="flex items-center gap-2.5">
                 <h3 class="text-sm font-bold text-white">{{ $isDriver ? 'Recent My Requests' : 'Recent Department Requests' }}</h3>
-                <span data-dashboard-region="fuel-count-1" class="fuel-dashboard-count-badge px-2.5 py-0.5 text-[11px] font-semibold rounded-full">{{ count($recentRequests) }} Recent</span>
+                <span data-dashboard-region="fuel-count-1" class="fuel-dashboard-count-badge px-2.5 py-0.5 text-[11px] font-semibold rounded-full">{{ $recentRequests->total() }} Requests</span>
             </div>
             <a href="{{ route('fuel.withdrawal-slip.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
         </div>
-        <div class="overflow-x-auto">
+        <div class="fuel-dashboard-panel-content" tabindex="0" role="region" aria-label="Recent requests">
             <table data-auto-refresh-table class="fuel-recent-requests-table w-full text-sm">
                 <thead class="bg-slate-50 border-b border-slate-200">
                     <tr>
@@ -254,6 +264,9 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+        <div class="fuel-dashboard-panel-pagination">
+            @include('partials.numbered-pagination', ['paginator' => $recentRequests, 'showAlways' => true, 'paginationLabel' => 'Recent requests pagination', 'itemLabel' => 'requests'])
         </div>
     </div>
 </div>
