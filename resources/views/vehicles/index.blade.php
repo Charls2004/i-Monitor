@@ -574,12 +574,6 @@
         box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15);
     }
 
-    [data-ocr-field].ocr-field--filled .maint-field__label::after {
-        content: ' (OCR filled)';
-        color: #16a34a;
-        font-weight: 600;
-    }
-
     [data-ocr-field].ocr-field--missing .maint-field__label::after {
         content: ' (needs input)';
         color: #dc2626;
