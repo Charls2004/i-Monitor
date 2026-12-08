@@ -60,6 +60,13 @@
         top: 0;
         z-index: 1;
     }
+    .fuel-recent-requests-table thead th:first-child {
+        border-left: 4px solid #ffffff;
+    }
+    .fuel-recent-requests-table .fuel-request-status--approved { color: #15803d; }
+    .fuel-recent-requests-table .fuel-request-status--pending { color: #a16207; }
+    .fuel-recent-requests-table .fuel-request-status--declined { color: #b91c1c; }
+    .fuel-recent-requests-table .fuel-request-status--other { color: #1d4ed8; }
     .fuel-dashboard-panel { min-width: 0; display: flex; flex-direction: column; }
     .fuel-dashboard-panel-content { max-height: 22rem; overflow: auto; }
     .fuel-dashboard-panel-pagination { margin-top: auto; padding: 0.75rem 1rem; border-top: 1px solid #e2e8f0; }
@@ -236,7 +243,7 @@
             </div>
             <a href="{{ route('fuel.withdrawal-slip.index') }}" class="dashboard-view-all-btn">View All &rarr;</a>
         </div>
-        <div class="fuel-dashboard-panel-content" tabindex="0" role="region" aria-label="Recent requests">
+        <div class="fuel-dashboard-panel-content table-body-scroll overflow-x-auto" tabindex="0" role="region" aria-label="Recent requests">
             <table data-auto-refresh-table class="fuel-recent-requests-table w-full text-sm">
                 <thead class="bg-slate-50 border-b border-slate-200">
                     <tr>
@@ -248,11 +255,19 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($recentRequests as $requestItem)
+                        @php
+                            $statusStyle = match (true) {
+                                in_array($requestItem['status'], ['approved', 'completed', 'repaired'], true) => 'approved',
+                                in_array($requestItem['status'], ['declined', 'rejected'], true) => 'declined',
+                                str_starts_with($requestItem['status'], 'pending') || str_starts_with($requestItem['status'], 'awaiting') => 'pending',
+                                default => 'other',
+                            };
+                        @endphp
                         <tr class="hover:bg-slate-50 transition-colors {{ $requestItem['external'] ? 'fuel-external-request' : '' }}">
                             <td class="px-5 py-3.5 text-slate-600 font-medium">{{ $requestItem['date']?->format('M d, Y') }}</td>
                             <td class="px-5 py-3.5 font-semibold text-slate-900">{{ $requestItem['type'] }} @if($requestItem['external'])<span class="fuel-external-request__label block text-xs">Requested by: {{ $requestItem['requested_by'] }}</span>@endif</td>
                             <td class="px-5 py-3.5 font-medium text-slate-700">{{ $requestItem['vehicle'] ?: '—' }}</td>
-                            <td class="px-5 py-3.5 text-right font-bold text-emerald-600">{{ ucfirst($requestItem['status']) }}</td>
+                            <td class="px-5 py-3.5 text-right font-bold fuel-request-status--{{ $statusStyle }}">{{ ucfirst($requestItem['status']) }}</td>
                         </tr>
                     @empty
                         <tr>
