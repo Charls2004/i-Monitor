@@ -1,6 +1,31 @@
 @extends('layouts.app')
 @section('title', 'Account Settings')
 
+@section('page_css')
+<style>
+.account-settings-layout { display: grid; grid-template-columns: minmax(210px, 260px) minmax(0, 1fr); align-items: start; gap: 1.25rem; }
+.account-settings-summary, .account-settings-form { min-width: 0; }
+.account-settings-summary .maint-panel-card__header { flex-direction: column; align-items: center; text-align: center; }
+.account-settings-avatar { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; }
+.account-settings-summary h3, .account-settings-summary p { overflow-wrap: anywhere; }
+.account-settings-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; font-size: 0.8rem; }
+.account-settings-facts dd { text-align: right; overflow-wrap: anywhere; }
+.account-settings-form { display: grid; gap: 1rem; }
+.account-settings-form .maint-form-section { margin: 0; padding-top: 0; border-top: 0; }
+.account-settings-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.account-settings-fields .maint-field { min-width: 0; }
+@media (max-width: 767px) {
+    .account-settings-layout { grid-template-columns: minmax(0, 1fr); }
+    .account-settings-summary .maint-panel-card__header { flex-direction: row; text-align: left; }
+    .account-settings-avatar { flex-shrink: 0; }
+}
+@media (max-width: 479px) {
+    .account-settings-fields { grid-template-columns: minmax(0, 1fr); }
+    .account-settings-form .maint-panel-card__body { padding: 1rem; }
+}
+</style>
+@endsection
+
 @section('content')
 {{-- Navy page header — matches Dashboard design system --}}
 <div class="im-navy-page-header mb-6">
@@ -23,29 +48,40 @@
     </div>
 @endif
 
-<div class="maint-panel-card w-full">
-    <div class="maint-panel-card__header">
-        <div class="maint-form-card__icon" aria-hidden="true">
-            <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+@php
+    $departmentName = trim((string) ($user->department ?: $user->departmentRecord?->name));
+    $roleLabel = match($user->currentRole()) {
+        'admin' => 'Administrator', 'staff1' => 'OIC - Registration', 'staff2' => 'OIC - Maintenance',
+        'fuel_staff' => 'OIC - Fuel', 'department_head' => ($departmentName !== '' ? $departmentName.' - ' : '').'Department Head',
+        'driver' => 'Driver', default => ucfirst(str_replace('_', ' ', $user->currentRole())),
+    };
+@endphp
+<div class="account-settings-layout">
+    <aside class="maint-panel-card account-settings-summary" aria-label="Account summary">
+        <div class="maint-panel-card__header">
+            <div class="maint-form-card__icon account-settings-avatar" aria-hidden="true">{{ mb_substr($user->name, 0, 1) }}</div>
+            <div>
+                <h3>{{ $user->name }}</h3>
+                <p>{{ $user->email }}</p>
+                <p>{{ $roleLabel }}</p>
+            </div>
         </div>
-        <div>
-            <h3>My Account</h3>
-            <p>
-                @if($user->role === 'admin') Administrator
-                @elseif($user->role === 'staff1') Staff · Registration
-                @else Staff · Maintenance
-                @endif
-            </p>
+        <div class="maint-panel-card__body">
+            <dl class="account-settings-facts">
+                <dt>Department</dt><dd>{{ $departmentName ?: '—' }}</dd>
+                <dt>Status</dt><dd>{{ $user->is_active ? 'Active' : 'Inactive' }}</dd>
+            </dl>
         </div>
-    </div>
+    </aside>
 
-    <form method="POST" action="{{ route('settings.update') }}">
+    <form method="POST" action="{{ route('settings.update') }}" class="account-settings-form">
         @csrf
         @method('PUT')
-        <div class="maint-panel-card__body space-y-6">
+        <section class="maint-panel-card" aria-label="Profile information">
+        <div class="maint-panel-card__body">
             <div class="maint-form-section">
                 <p class="maint-form-section__title">Profile Information</p>
-                <div class="space-y-4">
+                <div class="account-settings-fields">
                     <div class="maint-field">
                         <label class="maint-field__label">Full Name</label>
                         <div class="maint-field__box @error('name') maint-field__box--error @enderror">
@@ -67,13 +103,23 @@
                     <div class="maint-field">
                         <label class="maint-field__label">Role</label>
                         <div class="maint-field__box">
-                            @php $departmentName = $user->currentRole() === 'department_head' ? trim((string) ($user->department ?: $user->departmentRecord?->name)) : ''; @endphp
-                            <input type="text" disabled value="{{ match($user->currentRole()) { 'admin' => 'Administrator', 'staff1' => 'OIC - Registration', 'staff2' => 'OIC - Maintenance', 'fuel_staff' => 'OIC - Fuel', 'department_head' => ($departmentName !== '' ? $departmentName.' - ' : '').'Department Head', 'driver' => 'Driver', default => ucfirst(str_replace('_', ' ', $user->currentRole())) } }}">
+                            <input type="text" disabled value="{{ $roleLabel }}">
+                        </div>
+                    </div>
+                    <div class="maint-field">
+                        <label class="maint-field__label">Department</label>
+                        <div class="maint-field__box">
+                            <input type="text" disabled value="{{ $departmentName ?: '—' }}">
                         </div>
                     </div>
                 </div>
             </div>
 
+        </div>
+        </section>
+
+        <section class="maint-panel-card" aria-label="Change password">
+        <div class="maint-panel-card__body">
             <div class="maint-form-section">
                 <p class="maint-form-section__title">Change Password</p>
                 @unless($user->must_change_password)
@@ -120,6 +166,7 @@
                 </button>
             </div>
         </div>
+        </section>
     </form>
 </div>
 @endsection
