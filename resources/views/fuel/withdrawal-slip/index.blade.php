@@ -1004,6 +1004,9 @@
         @if(auth()->user()->hasRole('driver') && ($wsStatus ?? 'pending_staff') === 'pending_staff')
             <p class="ws-ticket-instruction">Get your Driver's Trip Ticket from the office shown under "Requested by".</p>
         @endif
+        @if(($wsStatus ?? 'pending_staff') === 'approved')
+            <p class="ws-ticket-instruction">Awaiting Fuel Record</p>
+        @endif
         <span class="ws-slip-count">{{ $recentSlips->total() }} {{ Str::plural('Slip', $recentSlips->total()) }}</span>
     </div>
 
