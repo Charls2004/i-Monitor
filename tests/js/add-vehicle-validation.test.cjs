@@ -7,7 +7,7 @@ const source = readFileSync('resources/views/vehicles/index.blade.php', 'utf8');
 const validation = source.match(/function validateRequiredFields\(\) \{[\s\S]*?\n        \}/)[0];
 
 function setup() {
-    let focused, scrolled, message, reported, floater = false;
+    let focused, scrolled, message, reported, inlineHidden, floater = false;
     const files = new Set();
     const elements = [];
     const context = vm.createContext({
@@ -22,7 +22,7 @@ function setup() {
             setCustomValidity: value => { message = value; }, reportValidity: () => { reported = name; } };
         const field = {
             querySelector: selector => selector === '.maint-field__label' ? { textContent: name } : target,
-            classList: { add() {} }, appendChild: error => { message = error.textContent; },
+            classList: { add() {} }, appendChild: error => { message = error.textContent; inlineHidden = error.hidden; },
             scrollIntoView: () => { scrolled = name; },
         };
         const control = { name, type, required, value, willValidate: type !== 'hidden', validity: { valid: true },
@@ -32,6 +32,7 @@ function setup() {
     }
     return { add, files, validate: () => context.validateRequiredFields(),
         message: () => message, reported: () => reported,
+        inlineHidden: () => inlineHidden,
         focus: () => focused, scroll: () => scrolled, floater: () => { floater = true; } };
 }
 
@@ -69,8 +70,19 @@ test('warnings explain how to fill, select, or upload the missing value', () => 
         page.add(name, type, required);
         assert.equal(page.validate(), false);
         assert.equal(page.message(), message);
-        assert.equal(page.reported(), name);
+        assert.equal(page.reported(), type === 'file' ? undefined : name);
+        assert.equal(page.inlineHidden(), type !== 'file');
     }
+});
+
+test('inline warning remains visible when a field cannot show a browser bubble', () => {
+    const page = setup();
+    const control = page.add('color', 'text', true);
+    control.reportValidity = undefined;
+    assert.equal(page.validate(), false);
+    assert.equal(page.inlineHidden(), false);
+    assert.equal(page.reported(), undefined);
+    assert.equal(page.message(), 'Please fill out this field: color.');
 });
 
 test('floaters skip OR/CR requirements and insurance remains optional', () => {

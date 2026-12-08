@@ -36,10 +36,6 @@
         media.setAttribute('tabindex', '0');
         media.setAttribute('aria-haspopup', 'dialog');
         media.setAttribute('aria-label', 'Preview uploaded document');
-        const hint = document.createElement('span');
-        hint.className = 'vehicle-upload-preview__hint';
-        hint.textContent = 'Click to preview';
-        media.appendChild(hint);
         media.addEventListener('click', () => openPreview(media));
         media.addEventListener('keydown', event => {
             if (event.key === 'Enter' || event.key === ' ') {

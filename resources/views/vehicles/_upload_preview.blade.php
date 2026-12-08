@@ -1,7 +1,6 @@
 <style>
     #addVehicleForm .maint-file-preview__media { cursor: zoom-in; border-radius: 0.375rem; }
     #addVehicleForm .maint-file-preview__media:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
-    .vehicle-upload-preview__hint { display: block; margin-top: 0.35rem; color: #1d4ed8; font-size: 0.7rem; }
     #addVehicleForm .vehicle-required-error { padding: 0.5rem 0.65rem; border: 1px solid #fecaca; border-radius: 0.375rem; background: #fef2f2; }
     #vehicleUploadPreview { width: min(64rem, calc(100vw - 2rem)); max-height: 90dvh; padding: 0; border: 0; border-radius: 0.75rem; margin: auto; background: #fff; box-shadow: 0 24px 70px rgba(0,0,0,0.35); }
     #vehicleUploadPreview::backdrop { background: rgba(15,23,42,0.7); }

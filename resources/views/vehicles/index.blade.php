@@ -1892,7 +1892,14 @@
             const error = document.createElement('p');
             error.id = `add-vehicle-required-${invalid.name}`;
             error.className = 'vehicle-field__error vehicle-required-error';
-            error.setAttribute('role', 'alert');
+            const canShowBubble = invalid.type !== 'file'
+                && typeof target?.setCustomValidity === 'function'
+                && typeof target?.reportValidity === 'function'
+                && target.willValidate !== false;
+            // Keep the description for accessibility and cleanup without
+            // displaying the same warning behind the browser's bubble.
+            error.hidden = canShowBubble;
+            if (!canShowBubble) error.setAttribute('role', 'alert');
             const missingValue = invalid.type === 'file' ? !fileFieldComplete(invalid.name) : !String(invalid.value || '').trim();
             error.textContent = !missingValue && invalid.validationMessage
                 ? invalid.validationMessage
@@ -1909,7 +1916,7 @@
             // earliest missing field rather than the currently visible section.
             (field || invalid).scrollIntoView({ behavior: 'instant', block: 'center' });
             target?.focus({ preventScroll: true });
-            if (target?.setCustomValidity) {
+            if (canShowBubble) {
                 target.setCustomValidity(error.textContent);
                 target.reportValidity();
             }
