@@ -1036,10 +1036,6 @@
                 </tr>
             </thead>
             <tbody>
-                @php
-                    $todayTripDate = today(config('app.timezone'));
-                    $upcomingTripDates = [$todayTripDate->toDateString(), $todayTripDate->copy()->addDay()->toDateString()];
-                @endphp
                 @foreach($recentSlips as $slip)
                 @php
                     $canEditDeclined = $slip->isDeclined()
@@ -1059,8 +1055,7 @@
                         $slip->isDeclined() ? 'ws-slip-row--declined' : null,
                         $slip->isRevised() ? 'ws-slip-row--revised' : null,
                         $isExternalDepartmentRequest ? 'ws-slip-row--external-dept' : null,
-                        $viewer->hasAnyRole(['driver', 'department_head']) && ! $slip->isDeclined() && ! $slip->isUsedInRecord()
-                            && in_array($slip->date?->toDateString(), $upcomingTripDates, true) ? 'ws-slip-row--upcoming' : null,
+                        $viewer->hasAnyRole(['driver', 'department_head']) && $slip->needsTripReminder() ? 'ws-slip-row--upcoming' : null,
                     ])->filter()->implode(' ');
                     $driverLockReason = $slip->isDeclined()
                         ? 'This ticket was declined. Your Department Head must correct and resubmit it first.'

@@ -265,7 +265,7 @@ class SidebarCountsTest extends TestCase
 
         return FuelWithdrawalSlip::create(array_merge([
             'slip_number' => str_pad((string) $number++, 4, '0', STR_PAD_LEFT),
-            'date' => '2026-11-18',
+            'date' => today()->toDateString(),
             'driver_name' => $driver->name,
             'issued_by' => 'Test issuer',
             'quantity' => 10,

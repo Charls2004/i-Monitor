@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class FuelWithdrawalSlip extends Model
 {
+    public const TRIP_REMINDER_DAYS = 3;
+
     public const DRIVER_SECTION_FIELDS = [
         'time_departure_office', 'time_issued_office', 'time_departure_from',
         'time_arrival_office', 'approx_distance', 'gas_balance_a', 'gas_issued_b',
@@ -190,6 +192,19 @@ class FuelWithdrawalSlip extends Model
     public function isApproved(): bool
     {
         return $this->status === 'approved';
+    }
+
+    public function needsTripReminder(): bool
+    {
+        if (! $this->isPending() || $this->is_archived || ! $this->date) {
+            return false;
+        }
+
+        $today = today(config('app.timezone'));
+        $tripDate = $this->date->toDateString();
+
+        return $tripDate >= $today->toDateString()
+            && $tripDate <= $today->addDays(self::TRIP_REMINDER_DAYS)->toDateString();
     }
 
     public function isDeclined(): bool

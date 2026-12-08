@@ -89,40 +89,53 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
         }
     }
 
-    public function test_sidebar_badge_matches_pending_tab_and_disappears_when_driver_tickets_are_approved(): void
+    public function test_pending_trip_reminders_cover_today_through_three_days_ahead_only(): void
     {
+        $this->travelTo(now()->setDate(2026, 12, 9)->startOfDay()->addMinutes(5));
         $department = Department::firstOrCreate(['name' => 'HR']);
         $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
         $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
         $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
-        $pending = collect();
-        foreach (['pending', 'pending_dept_head', 'pending_staff'] as $index => $status) {
-            $slip = $this->slip($driver, $department, 'PENDING-BADGE-'.$index, $status);
-            $slip->update(['date' => today()->addDays(($index - 1) * 10)]);
-            $pending->push($slip);
+        $reminded = collect();
+        foreach ([-1, 0, 1, 2, 3, 4] as $offset) {
+            $status = ['pending', 'pending_dept_head', 'pending_staff'][($offset + 1) % 3];
+            $slip = $this->slip($driver, $department, 'REMINDER-'.$offset, $status);
+            $slip->update(['date' => today()->addDays($offset)]);
+            if ($offset >= 0 && $offset <= 3) $reminded->push($slip);
         }
-        $this->slip($driver, $department, 'APPROVED-BADGE', 'approved');
-        $this->slip($driver, $department, 'DECLINED-BADGE', 'declined');
-        $this->slip($driver, $department, 'ARCHIVED-BADGE', 'pending_staff')->update(['is_archived' => true]);
-        $this->slip($otherDriver, $department, 'OTHER-DRIVER-BADGE', 'pending_staff');
+        foreach (['approved', 'declined'] as $status) {
+            $this->slip($driver, $department, 'NO-REMINDER-'.$status, $status)->update(['date' => today()]);
+        }
+        $this->slip($driver, $department, 'ARCHIVED-REMINDER', 'pending_staff')->update(['date' => today(), 'is_archived' => true]);
+        $this->slip($otherDriver, $department, 'OTHER-DRIVER-REMINDER', 'pending_staff')->update(['date' => today()]);
 
-        foreach ([[$driver, 3], [$head, 4]] as [$viewer, $expected]) {
-            foreach (['pending_staff', 'approved'] as $tab) {
-                $this->actingAs($viewer)->get(route('fuel.withdrawal-slip.index', ['ws_status' => $tab]))
-                    ->assertOk()
-                    ->assertSee('aria-label="Pending trip tickets: '.$expected.'"', false)
-                    ->assertViewHas('statusCounts', fn ($counts) => $counts['pending_staff'] === $expected);
-                $this->assertSame($expected, app(SidebarCounts::class)->forUser($viewer)['pending_trip_tickets']);
-            }
+        foreach ([[$driver, 4, 6], [$head, 5, 7]] as [$viewer, $expected, $pendingTotal]) {
+            $response = $this->actingAs($viewer)->get(route('fuel.withdrawal-slip.index'))
+                ->assertOk()->assertSee('aria-label="Pending trip tickets: '.$expected.'"', false)
+                ->assertViewHas('statusCounts', fn ($counts) => $counts['pending_staff'] === $pendingTotal);
+            $this->assertSame($expected, app(SidebarCounts::class)->forUser($viewer)['pending_trip_tickets']);
+            $this->assertSame($expected, substr_count($response->getContent(), 'class="ws-slip-row--upcoming"'));
+            $this->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']))
+                ->assertOk()->assertDontSee('class="ws-slip-row--upcoming"', false);
         }
 
-        $pending->each(fn ($slip) => $slip->update(['status' => 'approved']));
-        $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']))
+        $reminded->each(fn ($slip) => $slip->update(['status' => 'approved']));
+        $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index'))
             ->assertOk()->assertSee('aria-label="Pending trip tickets: 0"', false)
-            ->assertViewHas('statusCounts', fn ($counts) => $counts['pending_staff'] === 0);
+            ->assertViewHas('statusCounts', fn ($counts) => $counts['pending_staff'] === 2);
         $this->assertSame(0, app(SidebarCounts::class)->forUser($driver)['pending_trip_tickets']);
-        $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
-            ->assertOk()->assertSee('aria-label="Pending trip tickets: 1"', false);
+    }
+
+    public function test_trip_reminder_becomes_active_at_manila_midnight_without_a_data_change(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 9)->endOfDay()->startOfSecond());
+        $department = Department::firstOrCreate(['name' => 'HR']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $this->slip($driver, $department, 'MIDNIGHT-REMINDER', 'pending_staff')->update(['date' => '2026-12-13']);
+        $service = app(SidebarCounts::class);
+        $this->assertSame(0, $service->forUser($driver)['pending_trip_tickets']);
+        $this->travel(1)->seconds();
+        $this->assertSame(1, $service->forUser($driver)['pending_trip_tickets']);
     }
 
     public function test_driver_sees_only_assigned_tickets_including_cross_department_tickets(): void

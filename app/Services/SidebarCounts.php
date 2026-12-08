@@ -20,7 +20,8 @@ class SidebarCounts
         $role = $user->currentRole();
         $generation = (int) Cache::get(self::CACHE_GENERATION_KEY, 1);
         $departmentKey = sha1((string) $user->department.'|'.(string) $user->department_id);
-        $cacheKey = "sidebar-counts:v2:{$generation}:{$user->user_id}:{$role}:{$departmentKey}";
+        $reminderDay = today(config('app.timezone'))->toDateString();
+        $cacheKey = "sidebar-counts:v3:{$generation}:{$user->user_id}:{$role}:{$departmentKey}:{$reminderDay}";
 
         return Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, fn (): array => [
             'maintenance' => $this->maintenanceCount($user, $role),
@@ -184,7 +185,14 @@ class SidebarCounts
             $query->where('user_id', $user->user_id);
         }
 
-        return $query->count();
+        $today = today(config('app.timezone'));
+        // Check the displayed local date after narrowing the database range,
+        // including a day either side for legacy date serialization.
+        return $query->whereDate('date', '>=', $today->copy()->subDay()->toDateString())
+            ->whereDate('date', '<=', $today->copy()->addDays(FuelWithdrawalSlip::TRIP_REMINDER_DAYS + 1)->toDateString())
+            ->get(['date', 'status', 'is_archived'])
+            ->filter(fn (FuelWithdrawalSlip $slip) => $slip->needsTripReminder())
+            ->count();
     }
 
     private function unpaidMaintenanceCount(string $role): int
