@@ -57,6 +57,38 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
         }
     }
 
+    public function test_approved_badge_matches_tickets_awaiting_fuel_records_for_drivers_and_heads(): void
+    {
+        $department = Department::firstOrCreate(['name' => 'HR']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
+        $staff = User::factory()->create(['role' => 'fuel_staff']);
+        $available = $this->slip($driver, $department, 'AWAITING-RECORD', 'approved');
+        $forwardLinked = $this->slip($driver, $department, 'LINKED-FROM-TICKET', 'approved');
+        $reverseLinked = $this->slip($driver, $department, 'LINKED-FROM-RECORD', 'approved');
+        foreach ([$forwardLinked, $reverseLinked] as $slip) {
+            $record = FuelRecord::create([
+                'user_id' => $staff->user_id, 'vehicle_id' => Vehicle::factory()->create()->vehicle_id,
+                'record_year' => 2026, 'record_month' => 11, 'transaction_date' => '2026-11-25',
+                'liters' => 10, 'expense_amount' => 500,
+                'slip_id' => $slip->is($reverseLinked) ? $slip->getKey() : null,
+            ]);
+            if ($slip->is($forwardLinked)) {
+                $slip->update(['fuel_record_id' => $record->getKey()]);
+            }
+        }
+
+        foreach ([$driver, $head] as $viewer) {
+            foreach (['pending_staff', 'approved', 'declined'] as $tab) {
+                $response = $this->actingAs($viewer)->get(route('fuel.withdrawal-slip.index', ['ws_status' => $tab]))
+                    ->assertOk()->assertViewHas('statusCounts', fn ($counts) => $counts['approved'] === 1);
+                if ($tab === 'approved') {
+                    $response->assertViewHas('recentSlips', fn ($rows) => $rows->total() === 1 && $rows->first()->is($available));
+                }
+            }
+        }
+    }
+
     public function test_today_and_tomorrow_trips_update_driver_and_department_head_badges(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-11-27 10:00:00', 'Asia/Manila'));

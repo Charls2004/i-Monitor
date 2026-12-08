@@ -84,6 +84,8 @@ class SidebarCounts
             $counts['approved'] = FuelWithdrawalSlip::query()
                 ->availableForRecord()
                 ->count();
+        } else {
+            $counts['approved'] = (clone $query)->availableForRecord()->count();
         }
 
         return $counts;
