@@ -1,4 +1,5 @@
 /* Driver trip tickets: phone layout, with desktop tables preserved. */
+.driver-trip-page .ws-view-ticket-label { display: none; }
 @media (max-width: 639px) {
     .driver-trip-page .ws-page-header { margin-bottom: 1rem; }
     .driver-trip-page .ws-page-header__left h2 { font-size: 1.25rem; }
@@ -54,8 +55,17 @@
     .driver-trip-page .ws-slip-table.im-mobile-cards tbody td:is([data-label="Request Ref. #"], [data-label="Date"])::before { flex: none; }
     .driver-trip-page .ws-slip-table.im-mobile-cards tbody td[data-label="Plate / Body No."] { order: -2; font-weight: 700; }
     .driver-trip-page .ws-slip-table.im-mobile-cards tbody td[data-label="Actions"] > .maint-row-actions { max-width: 100%; }
-    .driver-trip-page .ws-slip-table.im-mobile-cards .maint-icon-btn--view { width: auto !important; padding-inline: 0.85rem !important; gap: 0.4rem; }
-    .driver-trip-page .ws-slip-table.im-mobile-cards .maint-icon-btn--view::after { content: 'View ticket'; font-size: 0.8rem; font-weight: 600; }
+    .driver-trip-page .ws-slip-table.im-mobile-cards .maint-icon-btn--view {
+        display: inline-flex;
+        flex-direction: row;
+        width: auto !important;
+        min-width: max-content !important;
+        padding-inline: 0.85rem !important;
+        gap: 0.4rem;
+        white-space: nowrap !important;
+        overflow-wrap: normal;
+    }
+    .driver-trip-page .ws-slip-table.im-mobile-cards .ws-view-ticket-label { display: inline; font-size: 0.8rem; font-weight: 600; white-space: nowrap !important; }
     .driver-trip-page .vehicle-pagination { padding: 0.75rem; gap: 0.65rem; }
     .driver-trip-page .vehicle-pagination__links { width: 100%; justify-content: center; }
     .driver-trip-page .vehicle-pagination__link { min-width: 44px; min-height: 44px; }

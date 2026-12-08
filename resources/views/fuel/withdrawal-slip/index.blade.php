@@ -1126,7 +1126,7 @@
                     <td data-label="Actions" style="text-align:right; white-space:nowrap;">
                         <div class="maint-row-actions">
                             @if(auth()->user()->hasRole('driver'))
-                                <button type="button" class="maint-icon-btn maint-icon-btn--view" aria-label="View trip ticket" title="View trip ticket"
+                                <button type="button" class="maint-icon-btn maint-icon-btn--view ws-view-ticket-btn" aria-label="View trip ticket" title="View trip ticket"
                                         data-id="{{ $slip->fuel_withdrawal_slip_id }}"
                                         data-date_display="{{ $slip->date?->format('M d, Y') ?? '—' }}"
                                         data-driver_name="{{ $slip->driver_name }}"
@@ -1149,6 +1149,7 @@
                                         data-can_approve="0"
                                         onclick="openPreviewWsModal(this.dataset)">
                                     <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    <span class="ws-view-ticket-label" aria-hidden="true">View ticket</span>
                                 </button>
                             @else
                                 {{-- Non-Driver Roles: Department Head, Admin, Fuel Staff --}}
@@ -2323,7 +2324,7 @@ function closeModal() {
     document.body.style.overflow = '';
 }
 
-document.getElementById('openWsModalBtn').addEventListener('click', function() {
+document.getElementById('openWsModalBtn')?.addEventListener('click', function() {
     resetModalToCreate();
     openModal();
 });
