@@ -1,6 +1,15 @@
 @extends('layouts.app')
 @section('title', 'Managed Assets')
 
+@section('page_css')
+<style>
+    .fuel-asset-category-filter { text-decoration: none; cursor: pointer; }
+    .fuel-asset-category-filter:hover { filter: brightness(0.95); }
+    .fuel-asset-category-filter:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+    .fuel-asset-category-filter[aria-current="page"] { background: #1e3a5f; border-color: #1e3a5f; color: #fff; }
+</style>
+@endsection
+
 @section('content')
 @if($errors->any())
     <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -17,7 +26,8 @@
         <button type="button" id="openAssignAssetModal" class="maint-btn-submit" style="background-color: #0369a1; border-color: #0369a1; white-space: nowrap;">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="inline-block mr-1"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg> Add to Managed List
         </button>
-        <button type="button" id="openAddAssetModal" class="maint-btn-submit" style="white-space: nowrap;">Add Machinery</button>
+        {{-- Temporarily hidden; keep the button and modal available for later. --}}
+        <button type="button" id="openAddAssetModal" class="maint-btn-submit" hidden style="display: none !important; white-space: nowrap;">Add Machinery</button>
     </div>
 </div>
 
@@ -35,6 +45,7 @@
         ])
             <select name="category" onchange="this.form.submit()" class="im-filter-select">
                 <option value="">All Categories</option>
+                <option value="__uncategorized" @selected(($categoryFilter ?? '') === '__uncategorized')>Uncategorized</option>
                 @foreach($categories as $cat)
                     <option value="{{ $cat }}" {{ ($categoryFilter ?? '') === $cat ? 'selected' : '' }}>{{ $cat }}</option>
                 @endforeach
@@ -82,14 +93,18 @@
     @endif
 </div>
 
-{{-- Category count badges (one row) --}}
-@if($categoryCounts->isNotEmpty())
-<div class="flex flex-wrap gap-2 mb-4 items-center">
+{{-- Category filters preserve the search, asset type, and sort selection. --}}
+<nav class="flex flex-wrap gap-2 mb-4 items-center" aria-label="Managed asset categories">
+    <a href="{{ route('fuel.assets.index', request()->except(['category', 'page'])) }}"
+       class="maint-badge maint-badge--info fuel-asset-category-filter" @if(blank($categoryFilter)) aria-current="page" @endif>All: {{ $categoryCounts->sum() }}</a>
     @foreach($categoryCounts->sortKeys() as $category => $count)
-        <span class="maint-badge maint-badge--info">{{ $category ?: 'Uncategorized' }}: {{ $count }}</span>
+        @php
+            $categoryValue = $category === '' ? '__uncategorized' : $category;
+        @endphp
+        <a href="{{ route('fuel.assets.index', array_merge(request()->except(['category', 'page']), ['category' => $categoryValue])) }}"
+           class="maint-badge maint-badge--info fuel-asset-category-filter" @if(($categoryFilter ?? '') === $categoryValue) aria-current="page" @endif>{{ $category ?: 'Uncategorized' }}: {{ $count }}</a>
     @endforeach
-</div>
-@endif
+</nav>
 
 <div class="w-full">
     <div class="maint-table-card" style="border: 1px solid #93b4d8;">

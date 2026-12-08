@@ -26,12 +26,10 @@ class FuelAssetController extends FuelController
 
         $managedQuery = $user->managedFuelAssets()->where('status', 'serviceable');
 
-        if ($categoryFilter) {
-            $managedQuery->where('fuel_service_category', $categoryFilter);
-        }
-
         if ($assetTypeFilter === 'vehicle') {
-            $managedQuery->where('fuel_service_category', '!=', FuelServiceCategories::MACHINERY)
+            $managedQuery->where(function ($query): void {
+                $query->whereNull('fuel_service_category')->orWhere('fuel_service_category', '!=', FuelServiceCategories::MACHINERY);
+            })
                 ->where('vehicle_type', '!=', 'floater');
         } elseif ($assetTypeFilter === 'machinery') {
             $managedQuery->where(function ($q) {
@@ -51,6 +49,19 @@ class FuelAssetController extends FuelController
             });
         }
 
+        // Keep all category filters available, with totals matching the active
+        // assets under the current search and asset-type filters.
+        $categoryCounts = (clone $managedQuery)
+            ->selectRaw("COALESCE(fuel_service_category, '') as category_name, COUNT(*) as total")
+            ->groupByRaw("COALESCE(fuel_service_category, '')")
+            ->pluck('total', 'category_name');
+
+        if ($categoryFilter === '__uncategorized') {
+            $managedQuery->where(fn ($query) => $query->whereNull('fuel_service_category')->orWhere('fuel_service_category', ''));
+        } elseif ($categoryFilter) {
+            $managedQuery->where('fuel_service_category', $categoryFilter);
+        }
+
         $managedAssets = $managedQuery->get();
 
         if ($sort === 'identifier_desc') {
@@ -61,17 +72,13 @@ class FuelAssetController extends FuelController
             $managedAssets = $managedAssets->sortBy(fn (Vehicle $v) => $v->fuel_identifier)->values();
         }
 
-        $categoryCounts = $user->managedFuelAssets()
-            ->selectRaw('fuel_service_category, COUNT(*) as total')
-            ->groupBy('fuel_service_category')
-            ->orderBy('fuel_service_category')
-            ->pluck('total', 'fuel_service_category');
-
         $availableQuery = Vehicle::query()
             ->where('status', 'serviceable')
             ->whereNotIn('vehicle_id', $managedIds);
 
-        if ($categoryFilter) {
+        if ($categoryFilter === '__uncategorized') {
+            $availableQuery->where(fn ($query) => $query->whereNull('fuel_service_category')->orWhere('fuel_service_category', ''));
+        } elseif ($categoryFilter) {
             $availableQuery->where('fuel_service_category', $categoryFilter);
         }
 
