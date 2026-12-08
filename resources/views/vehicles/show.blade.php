@@ -494,7 +494,7 @@
             </div>
         </div>
         <div class="maint-table-card vehicle-profile__history-card">
-            <div class="maint-table-card__header"><h3>Service Status History</h3></div>
+            <div class="maint-table-card__header"><h3>Serviceability History</h3></div>
             <div class="maint-table-card__scroll vehicle-profile__history-scroll vehicle-profile__history-scroll--status w-full">
                 <table data-auto-refresh-table class="vehicle-profile__history-table vehicle-profile__history-table--status divide-y divide-gray-200" data-sticky-table="off">
                     <thead><tr>
