@@ -336,6 +336,10 @@
             setOpenState(manager, false);
 
             toggle?.addEventListener('click', function () {
+                if (isOpen(manager) && !(searchInput instanceof HTMLInputElement)) {
+                    setOpenState(manager, false);
+                    return;
+                }
                 if (!isOpen(manager)) {
                     document.querySelectorAll('.vehicle-option-manager.is-open').forEach(other => {
                         if (other !== manager) setOpenState(other, false);
