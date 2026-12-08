@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', "Driver's Trip Ticket")
+@section('body_class', auth()->user()->hasRole('driver') ? 'driver-trip-page bg-[#F5F6F8]' : 'bg-[#F5F6F8]')
 
 @section('page_css')
 <style>
@@ -915,6 +916,9 @@
 
 /* Alert */
 </style>
+@if(auth()->user()->hasRole('driver'))
+<link rel="stylesheet" href="{{ asset('css/driver-trip-tickets.css') }}?v={{ filemtime(public_path('css/driver-trip-tickets.css')) }}">
+@endif
 @endsection
 
 @section('content')
@@ -947,7 +951,7 @@
     <input type="hidden" name="ws_status" value="{{ $wsStatus ?? 'pending_staff' }}">
     <div style="position:relative;flex:1;min-width:180px;">
         <svg style="position:absolute;left:0.6rem;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#9ca3af;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-        <input type="text" name="ws_search" value="{{ $wsSearch ?? '' }}" placeholder="Search slip #, driver, plate..." data-manual-live-search="true"
+        <input type="text" name="ws_search" value="{{ $wsSearch ?? '' }}" aria-label="Search trip tickets" placeholder="Search slip #, driver, plate..." data-manual-live-search="true"
                style="width:100%;padding:0.45rem 0.75rem 0.45rem 2rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;outline:none;">
     </div>
     @if(($wsStatus ?? 'pending_staff') === 'approved')
@@ -957,7 +961,7 @@
         <option value="created" {{ ($wsSlipFilter ?? 'all') === 'created' ? 'selected' : '' }}>Slip Created</option>
     </select>
     @endif
-    <select name="ws_sort" onchange="this.form.submit()" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;background:#fff;">
+    <select name="ws_sort" aria-label="Sort trip tickets" onchange="this.form.requestSubmit()" style="padding:0.45rem 0.75rem;border:1px solid #d1d5db;border-radius:0.5rem;font-size:0.82rem;background:#fff;">
         <option value="latest"      {{ ($wsSort ?? 'latest') === 'latest'      ? 'selected' : '' }}>Latest First</option>
         <option value="oldest"      {{ ($wsSort ?? '') === 'oldest'            ? 'selected' : '' }}>Oldest First</option>
         <option value="slip_number" {{ ($wsSort ?? '') === 'slip_number'       ? 'selected' : '' }}>Slip Number</option>
