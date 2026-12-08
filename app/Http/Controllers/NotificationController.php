@@ -247,7 +247,11 @@ class NotificationController extends Controller
             'description' => 'Description', 'quantity' => 'Quantity', 'charged_to' => 'Charged to', 'status' => 'Status',
         ] as $key => $label) {
             if (is_scalar($details[$key] ?? null) && filled($details[$key])) {
-                $fields[] = ['label' => $label, 'value' => $key === 'status' ? Str::headline($details[$key]) : (string) $details[$key]];
+                $value = (string) $details[$key];
+                if ($key === 'status') {
+                    $value = $value === 'pending_staff' ? 'Pending for Withdrawal Slip' : Str::headline($value);
+                }
+                $fields[] = ['label' => $label, 'value' => $value];
             }
         }
         foreach (is_array($data['changes'] ?? null) ? $data['changes'] : [] as $change) {
@@ -260,7 +264,8 @@ class NotificationController extends Controller
         return response()->json([
             'id' => $notification->getKey(), 'title' => $notification->title,
             'time' => $notification->created_at?->format('M d, Y g:i A'),
-            'message' => html_entity_decode(strip_tags((string) $notification->message), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'message' => preg_replace('/\bpending_staff\b/i', 'Pending for Withdrawal Slip',
+                html_entity_decode(strip_tags((string) $notification->message), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
             'fields' => $fields,
         ])->header('Cache-Control', 'private, no-store');
     }

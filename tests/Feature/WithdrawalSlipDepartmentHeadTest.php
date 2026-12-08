@@ -499,7 +499,10 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
             ->assertOk()->assertJsonPath('id', $ownerNotification->getKey())
             ->assertJsonFragment(['label' => 'Vehicle', 'value' => 'PESO-200'])
             ->assertJsonFragment(['label' => 'Purpose', 'value' => $slip->purpose])
-            ->assertJsonFragment(['label' => 'Requesting department', 'value' => 'HR']);
+            ->assertJsonFragment(['label' => 'Requesting department', 'value' => 'HR'])
+            ->assertJsonFragment(['label' => 'Status', 'value' => 'Pending for Withdrawal Slip'])
+            ->assertJsonPath('message', 'Withdrawal slip #'.$slip->slip_number.': Pending for Withdrawal Slip');
+        $this->assertSame('pending_staff', $slip->fresh()->status);
         $this->assertFalse($ownerNotification->fresh()->is_read);
         $this->actingAs($vehicleHead)->getJson(route('notifications.dropdown'))
             ->assertOk()->assertJsonPath('count', 1)
