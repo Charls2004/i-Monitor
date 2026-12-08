@@ -917,9 +917,7 @@ document.addEventListener('keydown', function(e) {
             <line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg>
         Defect Records
-        @if(($sidebarCounts['maintenance'] ?? 0) > 0)
-            <span class="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-slate-950" aria-label="{{ $sidebarCounts['maintenance'] }} pending defect requests">{{ $sidebarCounts['maintenance'] > 99 ? '99+' : $sidebarCounts['maintenance'] }}</span>
-        @endif
+        <span id="pending-defect-badge" class="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-slate-950 {{ ($sidebarCounts['maintenance'] ?? 0) > 0 ? '' : 'hidden' }}" aria-label="{{ $sidebarCounts['maintenance'] ?? 0 }} pending defect requests">{{ ($sidebarCounts['maintenance'] ?? 0) > 99 ? '99+' : ($sidebarCounts['maintenance'] ?? 0) }}</span>
     </a>
 
     {{-- ── Fuel Management ────────────────────────── --}}

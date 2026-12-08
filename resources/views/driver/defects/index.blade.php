@@ -211,6 +211,15 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('live-search:updated', function (event) {
+        const badge = document.getElementById('pending-defect-badge');
+        const updatedBadge = event.detail?.responseDocument?.getElementById('pending-defect-badge');
+        if (!badge || !updatedBadge) return;
+
+        badge.textContent = updatedBadge.textContent;
+        badge.setAttribute('aria-label', updatedBadge.getAttribute('aria-label'));
+        badge.classList.toggle('hidden', updatedBadge.classList.contains('hidden'));
+    });
     const isDeptHead = {{ !empty($isDepartmentHead) ? 'true' : 'false' }};
     const driverVehicleMap = @json($driverVehicleMap ?? []);
 

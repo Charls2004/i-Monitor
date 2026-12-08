@@ -143,6 +143,7 @@ class SidebarCounts
                 ->where('department', $user->department)
                 ->where('role', 'driver')
                 ->pluck('user_id');
+            $departmentUserIds->push($user->user_id);
 
             return DefectReport::query()
                 ->where('status', 'pending_approval')

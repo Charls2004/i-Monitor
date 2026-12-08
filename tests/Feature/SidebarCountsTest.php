@@ -16,6 +16,35 @@ class SidebarCountsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_department_head_defect_badge_matches_pending_records_and_updates_after_approval(): void
+    {
+        $head = User::factory()->create(['role' => 'department_head', 'department' => 'Engineering']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'Engineering']);
+        $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $pending = $this->defect('pending_approval', $driver, 'Engineering');
+        $ownPending = $this->defect('pending_approval', $head, 'HR');
+        $this->defect('pending_approval', $otherDriver, 'HR');
+        $this->defect('awaiting_signature', $driver, 'Engineering');
+        $this->defect('maintenance_created', $driver, 'Engineering');
+        $this->defect('pending_approval', $driver, 'Engineering')->update(['is_archived' => true]);
+
+        $this->actingAs($head)->get(route('driver.defects.index'))
+            ->assertOk()
+            ->assertViewHas('pendingCount', 2)
+            ->assertSee('id="pending-defect-badge"', false)
+            ->assertSee('bg-amber-400')
+            ->assertSee('2 pending defect requests');
+
+        $pending->update(['status' => 'awaiting_signature']);
+        $this->assertSame(1, app(SidebarCounts::class)->forUser($head)['maintenance']);
+        $ownPending->update(['status' => 'rejected']);
+
+        $response = $this->get(route('driver.defects.index'))
+            ->assertOk()->assertViewHas('pendingCount', 0);
+        $this->assertSame(0, app(SidebarCounts::class)->forUser($head)['maintenance']);
+        $this->assertMatchesRegularExpression('/id="pending-defect-badge"[^>]*class="[^"]*hidden/', $response->getContent());
+    }
+
     public function test_withdrawal_slip_page_preserves_role_scoped_pill_counts(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'department' => 'GSO']);
