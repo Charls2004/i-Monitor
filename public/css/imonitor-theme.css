@@ -3748,3 +3748,86 @@ select.maint-field__input:focus {
     .defect-evidence-upload__card { grid-template-columns: 52px minmax(0,1fr) auto; }
     .defect-evidence-upload__thumb { width: 52px; height: 52px; }
 }
+
+
+/* Shared numbered list pagination */
+    .vehicle-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        padding: 1rem 1.25rem;
+        border-top: 1px solid #e2e8f0;
+        background: #fff;
+    }
+
+    .vehicle-pagination__summary {
+        margin: 0;
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+
+    .vehicle-pagination__links {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+    }
+
+    .vehicle-pagination__link,
+    .vehicle-pagination__ellipsis {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.25rem;
+        height: 2.25rem;
+        padding: 0 0.75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.45rem;
+        background: #fff;
+        color: #334155;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1;
+        text-decoration: none;
+    }
+
+    .vehicle-pagination__link:hover {
+        border-color: #2563eb;
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+
+    .vehicle-pagination__link.is-current {
+        border-color: #2563eb;
+        background: #2563eb;
+        color: #fff;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .vehicle-pagination__link.is-disabled {
+        cursor: not-allowed;
+        border-color: #e2e8f0;
+        background: #f8fafc;
+        color: #94a3b8;
+    }
+
+    .vehicle-pagination__ellipsis {
+        min-width: 1.5rem;
+        padding: 0 0.25rem;
+        border-color: transparent;
+        color: #64748b;
+    }
+
+    @media (max-width: 639px) {
+        .vehicle-pagination {
+            justify-content: center;
+        }
+
+        .vehicle-pagination__summary {
+            width: 100%;
+            text-align: center;
+        }
+    }

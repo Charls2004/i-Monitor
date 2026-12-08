@@ -244,86 +244,7 @@
         }
     }
 
-    .vehicle-pagination {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        flex-wrap: wrap;
-        padding: 1rem 1.25rem;
-        border-top: 1px solid #e2e8f0;
-        background: #fff;
-    }
 
-    .vehicle-pagination__summary {
-        margin: 0;
-        color: #64748b;
-        font-size: 0.75rem;
-        font-weight: 500;
-    }
-
-    .vehicle-pagination__links {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        flex-wrap: wrap;
-    }
-
-    .vehicle-pagination__link,
-    .vehicle-pagination__ellipsis {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 2.25rem;
-        height: 2.25rem;
-        padding: 0 0.75rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 0.45rem;
-        background: #fff;
-        color: #334155;
-        font-size: 0.75rem;
-        font-weight: 600;
-        line-height: 1;
-        text-decoration: none;
-    }
-
-    .vehicle-pagination__link:hover {
-        border-color: #2563eb;
-        background: #eff6ff;
-        color: #1d4ed8;
-    }
-
-    .vehicle-pagination__link.is-current {
-        border-color: #2563eb;
-        background: #2563eb;
-        color: #fff;
-        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
-    }
-
-    .vehicle-pagination__link.is-disabled {
-        cursor: not-allowed;
-        border-color: #e2e8f0;
-        background: #f8fafc;
-        color: #94a3b8;
-    }
-
-    .vehicle-pagination__ellipsis {
-        min-width: 1.5rem;
-        padding: 0 0.25rem;
-        border-color: transparent;
-        color: #64748b;
-    }
-
-    @media (max-width: 639px) {
-        .vehicle-pagination {
-            justify-content: center;
-        }
-
-        .vehicle-pagination__summary {
-            width: 100%;
-            text-align: center;
-        }
-    }
 
     .vd-type-row {
         display: grid;
@@ -648,7 +569,7 @@
                         <option value="insurance" {{ ($sort ?? '') == 'insurance' ? 'selected' : '' }}>Insurance Expiry</option>
                     </select>
                     <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 whitespace-nowrap">
-                        <input type="checkbox" name="incomplete_only" value="1" @checked($incompleteOnly) onchange="this.form.requestSubmit()">
+                        <input type="checkbox" name="incomplete_only" value="1" data-live-search-ignore-clear @checked($incompleteOnly) onchange="this.form.requestSubmit()">
                         Incomplete records
                     </label>
                 @include('partials.list-filter-close', [
@@ -1143,6 +1064,28 @@
         const closeBtn = document.getElementById('closeAddVehicleModal');
         const cancelBtn = document.getElementById('cancelAddVehicleModal');
         const backdrop = document.getElementById('addVehicleBackdrop');
+        let confirmationPending = false;
+
+        async function requestCloseModal() {
+            if (confirmationPending || document.getElementById('saveAddVehicleBtn')?.disabled) return;
+
+            confirmationPending = true;
+            try {
+                const confirmed = await window.AppDialog.confirm({
+                    title: 'Discard this vehicle?',
+                    message: 'The information and documents entered for this vehicle will be discarded.',
+                    confirmText: 'Discard',
+                    cancelText: 'Keep editing',
+                    variant: 'warning',
+                });
+                if (!confirmed) return;
+
+                resetAddVehicleForm();
+                closeModal();
+            } finally {
+                confirmationPending = false;
+            }
+        }
 
         function openModal() {
             modal.classList.remove('hidden');
@@ -1911,7 +1854,7 @@
                 closeCameraModal();
                 return;
             }
-            if (modal && !modal.classList.contains('hidden')) closeModal();
+            if (modal && !modal.classList.contains('hidden')) requestCloseModal();
         });
 
         if (vehicleTypeSelect) {
@@ -1945,6 +1888,7 @@
             });
 
             form.addEventListener('submit', async function (e) {
+                e.preventDefault();
                 if (!form.reportValidity()) {
                     const firstInvalid = form.querySelector(':invalid');
                     if (firstInvalid) {
@@ -1954,9 +1898,24 @@
                     return;
                 }
 
-                e.preventDefault();
-
                 const submitBtn = document.getElementById('saveAddVehicleBtn');
+                if (confirmationPending || submitBtn?.disabled) return;
+
+                confirmationPending = true;
+                let confirmed;
+                try {
+                    confirmed = await window.AppDialog.confirm({
+                        title: 'Save this vehicle?',
+                        message: 'Please confirm that the vehicle details and uploaded documents are ready to save.',
+                        confirmText: 'Save vehicle',
+                        cancelText: 'Keep editing',
+                        variant: 'info',
+                    });
+                } finally {
+                    confirmationPending = false;
+                }
+                if (!confirmed) return;
+
                 if (submitBtn) {
                     if (submitBtn.disabled) {
                         return;
@@ -2074,14 +2033,9 @@
                 loadFileNoSuggestion();
             });
         }
-        if (closeBtn) closeBtn.addEventListener('click', closeModal);
-        if (cancelBtn) {
-            cancelBtn.addEventListener('click', function () {
-                resetAddVehicleForm();
-                closeModal();
-            });
-        }
-        if (backdrop) backdrop.addEventListener('click', closeModal);
+        if (closeBtn) closeBtn.addEventListener('click', requestCloseModal);
+        if (cancelBtn) cancelBtn.addEventListener('click', requestCloseModal);
+        if (backdrop) backdrop.addEventListener('click', requestCloseModal);
 
         if (cameraCaptureBtn) cameraCaptureBtn.addEventListener('click', captureCameraPhoto);
         if (cameraCancelBtn) cameraCancelBtn.addEventListener('click', closeCameraModal);

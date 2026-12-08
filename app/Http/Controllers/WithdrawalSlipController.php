@@ -238,7 +238,7 @@ class WithdrawalSlipController extends FuelController
             default       => $query->latest(),
         };
 
-        $recentSlips = $query->paginate(20)->withQueryString();
+        $recentSlips = $query->orderBy('fuel_withdrawal_slip_id', 'desc')->paginate(10)->withQueryString();
 
         // Drivers list for the "New Slip" modal (non-driver roles only)
         $selectableDrivers = collect();

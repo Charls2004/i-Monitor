@@ -12,6 +12,46 @@ class MaintenanceFilterTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_maintenance_pagination_preserves_filters_and_has_no_duplicate_records(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff2']);
+        $vehicle = Vehicle::factory()->create();
+        $ids = collect();
+
+        for ($index = 0; $index < 12; $index++) {
+            $record = Maintenance::create([
+                'vehicle_id' => $vehicle->vehicle_id,
+                'requested_by' => $staff->user_id,
+                'description' => 'Paginated repair',
+                'maintenance_date' => '2026-11-25',
+                'service_provider' => 'Partner Shop A',
+                'is_paid' => false,
+            ]);
+            $ids->push($record->maintenance_id);
+        }
+
+        $filters = ['sort' => 'unpaid', 'service_provider' => 'Partner Shop A'];
+        $expected = $ids->reverse()->values();
+
+        $this->actingAs($staff)->get(route('maintenance.index', $filters))
+            ->assertOk()
+            ->assertSee('Maintenance records pagination')
+            ->assertSee('Showing 1 to 10 of 12 maintenance records')
+            ->assertViewHas('maintenances', function ($rows) use ($expected) {
+                parse_str(parse_url($rows->nextPageUrl(), PHP_URL_QUERY), $query);
+
+                return $rows->getCollection()->pluck('maintenance_id')->all() === $expected->take(10)->all()
+                    && $query['sort'] === 'unpaid'
+                    && $query['service_provider'] === 'Partner Shop A'
+                    && (int) $query['page'] === 2;
+            });
+
+        $this->get(route('maintenance.index', $filters + ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Showing 11 to 12 of 12 maintenance records')
+            ->assertViewHas('maintenances', fn ($rows) => $rows->getCollection()->pluck('maintenance_id')->all() === $expected->slice(10)->values()->all());
+    }
+
     public function test_repaired_sort_shows_only_repaired_unpaid_records(): void
     {
         $staff = User::factory()->create(['role' => 'staff2']);

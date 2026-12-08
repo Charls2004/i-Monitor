@@ -18,6 +18,45 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_all_trip_ticket_tabs_paginate_and_preserve_filters(): void
+    {
+        $department = Department::firstOrCreate(['name' => 'HR']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $department->getKey()]);
+        $this->actingAs($driver);
+
+        foreach (['pending_staff', 'approved', 'declined'] as $status) {
+            $ids = collect();
+            for ($index = 0; $index < 12; $index++) {
+                $slip = $this->slip($driver, $department, strtoupper($status).'-PAGE-'.$index, $status);
+                $slip->forceFill(['created_at' => '2026-11-20 10:00:00'])->save();
+                $ids->push($slip->getKey());
+            }
+
+            $filters = ['ws_status' => $status, 'ws_search' => 'PAGE', 'ws_sort' => 'latest'];
+            if ($status === 'approved') {
+                $filters['ws_slip_filter'] = 'created';
+            }
+            $expected = $ids->reverse()->values();
+
+            $this->get(route('fuel.withdrawal-slip.index', $filters))
+                ->assertOk()
+                ->assertSee('Driver trip tickets pagination')
+                ->assertSee('Showing 1 to 10 of 12 trip tickets')
+                ->assertViewHas('recentSlips', function ($rows) use ($filters, $expected) {
+                    parse_str(parse_url($rows->nextPageUrl(), PHP_URL_QUERY), $query);
+
+                    return $rows->getCollection()->modelKeys() === $expected->take(10)->all()
+                        && collect($filters)->every(fn ($value, $key) => ($query[$key] ?? null) === $value)
+                        && (int) $query['page'] === 2;
+                });
+
+            $this->get(route('fuel.withdrawal-slip.index', $filters + ['page' => 2]))
+                ->assertOk()
+                ->assertSee('Showing 11 to 12 of 12 trip tickets')
+                ->assertViewHas('recentSlips', fn ($rows) => $rows->getCollection()->modelKeys() === $expected->slice(10)->values()->all());
+        }
+    }
+
     public function test_today_and_tomorrow_trips_update_driver_and_department_head_badges(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-11-27 10:00:00', 'Asia/Manila'));

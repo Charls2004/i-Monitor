@@ -108,6 +108,18 @@
 }
 
 /* Table */
+#withdrawalSlipsLiveResults > .ws-table-wrap {
+    max-height: clamp(15rem, calc(100dvh - 26rem), 32rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+#withdrawalSlipsLiveResults thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #162d4a;
+}
 .ws-table-wrap {
     overflow-x: auto;
     padding-right: 0;
@@ -982,7 +994,7 @@
         <span class="ws-slip-count">{{ $recentSlips->total() }} {{ Str::plural('Slip', $recentSlips->total()) }}</span>
     </div>
 
-    <div class="ws-table-wrap">
+    <div class="ws-table-wrap" tabindex="0" role="region" aria-label="Driver trip tickets table">
         @if($recentSlips->isEmpty())
         <div class="ws-empty">
             <svg class="ws-empty__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -1259,9 +1271,12 @@
         </table>
         @endif
     </div>
-    @if($recentSlips->hasPages())
-        <div class="mt-5">{{ $recentSlips->links() }}</div>
-    @endif
+    @include('partials.numbered-pagination', [
+        'paginator' => $recentSlips,
+        'paginationLabel' => 'Driver trip tickets pagination',
+        'itemLabel' => 'trip tickets',
+        'showAlways' => true,
+    ])
 </div>
 
 {{-- ===== NEW / EDIT WITHDRAWAL SLIP MODAL ===== --}}

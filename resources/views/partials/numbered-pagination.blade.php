@@ -1,4 +1,4 @@
-@if($paginator->hasPages())
+@if($paginator->hasPages() || ($showAlways ?? false))
     @php
         $currentPage = $paginator->currentPage();
         $lastPage = $paginator->lastPage();
@@ -17,9 +17,9 @@
         $previousVisiblePage = null;
     @endphp
 
-    <nav class="vehicle-pagination" role="navigation" aria-label="Vehicle list pagination">
+    <nav class="vehicle-pagination" role="navigation" aria-label="{{ $paginationLabel ?? 'Vehicle list pagination' }}">
         <p class="vehicle-pagination__summary">
-            Showing {{ $paginator->firstItem() }} to {{ $paginator->lastItem() }} of {{ $paginator->total() }} vehicles
+            Showing {{ $paginator->firstItem() ?? 0 }} to {{ $paginator->lastItem() ?? 0 }} of {{ $paginator->total() }} {{ $itemLabel ?? 'vehicles' }}
         </p>
 
         <div class="vehicle-pagination__links">

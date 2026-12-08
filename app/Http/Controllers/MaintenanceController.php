@@ -144,7 +144,7 @@ class MaintenanceController extends Controller
         $serviceProviders = $this->maintenanceServiceProviders();
 
         return view('maintenance.index', [
-            'maintenances' => $query->paginate(20)->withQueryString(),
+            'maintenances' => $query->orderBy('maintenances.maintenance_id', 'desc')->paginate(10)->withQueryString(),
             'search' => $search ?? '',
             'sort' => $sort,
             'dateFrom' => $dateFrom,

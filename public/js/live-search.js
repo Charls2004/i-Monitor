@@ -38,7 +38,7 @@
 
         function hasActiveFilters() {
             return Array.from(form.elements).some(function (field) {
-                if (!field.name || field.disabled || field.type === 'submit' || field.type === 'button') {
+                if (!field.name || field.disabled || field.type === 'submit' || field.type === 'button' || field.hasAttribute('data-live-search-ignore-clear')) {
                     return false;
                 }
 

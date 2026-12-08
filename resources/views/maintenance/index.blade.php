@@ -3,6 +3,20 @@
 
 @section('page_css')
 <style>
+    #maintenanceLiveResults > .maint-table-card__scroll {
+        max-height: clamp(15rem, calc(100dvh - 22rem), 32rem);
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-gutter: stable;
+    }
+
+    #maintenanceLiveResults thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #162d4a;
+    }
+
     .im-page-action-row .maint-search-btn {
         background: #1e3a5f !important;
         border-color: #1e3a5f !important;
@@ -81,7 +95,7 @@
 </div>
 
 <div id="maintenanceLiveResults" class="maint-table-card">
-            <div class="maint-table-card__scroll overflow-x-auto w-full">
+            <div class="maint-table-card__scroll overflow-x-auto w-full" tabindex="0" role="region" aria-label="Maintenance records table">
                 <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
                     <thead>
                         <tr>
@@ -197,9 +211,12 @@
                     </tbody>
                 </table>
             </div>
-            @if($maintenances->hasPages())
-                <div class="mt-5">{{ $maintenances->links() }}</div>
-            @endif
+            @include('partials.numbered-pagination', [
+                'paginator' => $maintenances,
+                'paginationLabel' => 'Maintenance records pagination',
+                'itemLabel' => 'maintenance records',
+                'showAlways' => true,
+            ])
 </div>
 
 @include('maintenance._report-defect-modal')
