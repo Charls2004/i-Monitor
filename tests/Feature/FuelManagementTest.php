@@ -28,6 +28,49 @@ class FuelManagementTest extends TestCase
         return User::factory()->create(['role' => 'fuel_staff', 'is_active' => true]);
     }
 
+    public function test_transaction_records_paginate_with_filters_and_stable_order(): void
+    {
+        $staff = $this->createFuelStaff();
+        $vehicle = Vehicle::factory()->create(['plate_number' => 'PAGE-001']);
+        FuelStaffAsset::create([
+            'user_id' => $staff->user_id,
+            'vehicle_id' => $vehicle->vehicle_id,
+            'assigned_by_user_id' => $staff->user_id,
+        ]);
+        $ids = collect();
+        for ($index = 0; $index < 12; $index++) {
+            $record = FuelRecord::create([
+                'user_id' => $staff->user_id,
+                'vehicle_id' => $vehicle->vehicle_id,
+                'record_year' => 2026,
+                'record_month' => $index + 1,
+                'transaction_date' => '2026-11-15',
+                'liters' => 5,
+                'expense_amount' => 100,
+                'approval_status' => 'approved',
+            ]);
+            $record->forceFill(['created_at' => '2026-11-15 10:00:00'])->save();
+            $record->receipt()->create(['receipt_date' => '2026-11-15', 'liters' => 5, 'amount' => 100]);
+            $ids->push($record->getKey());
+        }
+        $filters = ['search' => 'PAGE', 'year' => '2026', 'month' => '11', 'sort' => 'newest'];
+        $expected = $ids->reverse()->values();
+        $this->actingAs($staff)->get(route('fuel.records.index', $filters))
+            ->assertOk()
+            ->assertSee('Showing 1 to 10 of 12 transaction records')
+            ->assertViewHas('records', function ($rows) use ($filters, $expected) {
+                parse_str(parse_url($rows->nextPageUrl(), PHP_URL_QUERY), $query);
+
+                return $rows->getCollection()->modelKeys() === $expected->take(10)->all()
+                    && collect($filters)->every(fn ($value, $key) => ($query[$key] ?? null) === $value)
+                    && (int) $query['page'] === 2;
+            });
+        $this->get(route('fuel.records.index', $filters + ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Showing 11 to 12 of 12 transaction records')
+            ->assertViewHas('records', fn ($rows) => $rows->getCollection()->modelKeys() === $expected->slice(10)->values()->all());
+    }
+
     private function createAdmin(): User
     {
         return User::factory()->create(['role' => 'admin', 'is_active' => true]);

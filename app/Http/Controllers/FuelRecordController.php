@@ -123,7 +123,7 @@ class FuelRecordController extends FuelController
             default: $query->orderBy(FuelReceipt::select('receipt_date')->whereColumn('fuel_receipts.fuel_record_id', 'fuel_records.fuel_record_id'), 'desc')->orderBy('created_at', 'desc'); break;
         }
 
-        $records = $query->paginate(20)->withQueryString();
+        $records = $query->orderBy('fuel_records.fuel_record_id', 'desc')->paginate($archived ? 20 : 10)->withQueryString();
 
         if ($user->hasRole('department_head')) {
             $managedVehicles = \App\Models\Vehicle::where('department', $user->department)

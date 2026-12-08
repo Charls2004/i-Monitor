@@ -95,7 +95,7 @@
 </div>
 
 <div id="maintenanceLiveResults" class="maint-table-card">
-            <div class="maint-table-card__scroll overflow-x-auto w-full" tabindex="0" role="region" aria-label="Maintenance records table">
+            <div class="maint-table-card__scroll table-body-scroll overflow-x-auto w-full" tabindex="0" role="region" aria-label="Maintenance records table">
                 <table class="im-mobile-cards min-w-full divide-y divide-gray-200">
                     <thead>
                         <tr>

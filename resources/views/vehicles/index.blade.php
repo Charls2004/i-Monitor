@@ -1770,6 +1770,7 @@
         }
 
         function resetAddVehicleForm() {
+            clearRequiredFieldErrors();
             if (!form) return;
             closeCameraModal();
             form.reset();
@@ -1848,6 +1849,61 @@
             feedbackContainer.className = 'hidden mb-4 rounded-md border px-3 py-2 text-sm';
         }
 
+        function clearRequiredFieldErrors(field = form) {
+            field.querySelectorAll('.vehicle-required-error').forEach(error => {
+                error.closest('.maint-field')?.classList.remove('maint-field--invalid');
+                const control = field.querySelector(`[aria-describedby="${error.id}"]`);
+                control?.removeAttribute('aria-invalid');
+                control?.removeAttribute('aria-describedby');
+                error.remove();
+            });
+            if (field !== form) field.classList.remove('maint-field--invalid');
+        }
+
+        function validateRequiredFields() {
+            clearRequiredFieldErrors();
+            const requiredNames = new Set([
+                'specific_vehicle_type', 'classification_model', 'assigned_to', 'vehicle_image',
+                ...(!isFloaterType() ? ['or_document', 'cr_document', 'or_number', 'cr_number',
+                    'registration_issue_date', 'registration_expiry_date'] : []),
+            ]);
+            // Form controls follow the visible form order, including the stored
+            // values behind custom dropdowns and the hidden upload controls.
+            const invalid = Array.from(form.elements).find(control => {
+                if (!control.name || control.disabled) return false;
+                const required = control.required || requiredNames.has(control.name);
+                const missing = required && (control.type === 'file'
+                    ? !fileFieldComplete(control.name)
+                    : !String(control.value || '').trim());
+                return missing || (control.willValidate && !control.validity.valid);
+            });
+            if (!invalid) return true;
+
+            const field = invalid.closest('.maint-field');
+            const target = invalid.type === 'hidden'
+                ? field?.querySelector('.vehicle-option-manager__toggle-value')
+                : invalid.type === 'file'
+                    ? field?.querySelector('label[for]')
+                    : invalid;
+            const label = field?.querySelector('.maint-field__label')?.textContent.replace(/\*/g, '').trim() || 'this field';
+            const error = document.createElement('p');
+            error.id = `add-vehicle-required-${invalid.name}`;
+            error.className = 'vehicle-field__error vehicle-required-error';
+            error.setAttribute('role', 'alert');
+            error.textContent = invalid.validity?.valid === false && invalid.validationMessage
+                ? invalid.validationMessage
+                : `Please ${invalid.type === 'file' ? 'upload' : invalid.type === 'hidden' ? 'select' : 'fill out'} ${label}.`;
+            field?.classList.add('maint-field--invalid');
+            field?.appendChild(error);
+            target?.setAttribute('aria-invalid', 'true');
+            target?.setAttribute('aria-describedby', error.id);
+            // Scroll immediately before focusing, so the warning belongs to the
+            // earliest missing field rather than the currently visible section.
+            (field || invalid).scrollIntoView({ behavior: 'instant', block: 'center' });
+            target?.focus({ preventScroll: true });
+            return false;
+        }
+
         document.addEventListener('keydown', function (e) {
             if (e.key !== 'Escape') return;
             if (isCameraModalOpen()) {
@@ -1863,6 +1919,13 @@
         }
 
         if (form) {
+            // Handle validation ourselves so native validation cannot skip the
+            // required values held by custom dropdowns and upload widgets.
+            form.noValidate = true;
+            ['input', 'change'].forEach(eventName => form.addEventListener(eventName, event => {
+                const field = event.target.closest('.maint-field');
+                if (field) clearRequiredFieldErrors(field);
+            }));
             form.addEventListener('click', function (e) {
                 const pickBtn = e.target.closest('[data-file-action]');
                 if (!pickBtn || !form.contains(pickBtn)) return;
@@ -1889,14 +1952,7 @@
 
             form.addEventListener('submit', async function (e) {
                 e.preventDefault();
-                if (!form.reportValidity()) {
-                    const firstInvalid = form.querySelector(':invalid');
-                    if (firstInvalid) {
-                        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        firstInvalid.focus();
-                    }
-                    return;
-                }
+                if (!validateRequiredFields()) return;
 
                 const submitBtn = document.getElementById('saveAddVehicleBtn');
                 if (confirmationPending || submitBtn?.disabled) return;

@@ -32,6 +32,21 @@
 
         table.classList.add('sticky-table__table');
         table.dataset.stickyTableReady = 'true';
+        const scrollArea = table.closest('.table-body-scroll');
+        if (scrollArea && table.tHead) {
+            const updateHeaderHeight = () => {
+                scrollArea.style.setProperty('--table-scroll-header-height', `${table.tHead.getBoundingClientRect().height}px`);
+            };
+            updateHeaderHeight();
+            const headerObserver = new ResizeObserver(() => {
+                if (!table.isConnected) {
+                    headerObserver.disconnect();
+                    return;
+                }
+                updateHeaderHeight();
+            });
+            headerObserver.observe(table.tHead);
+        }
     }
 
     function prepareAll(root) {

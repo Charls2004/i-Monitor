@@ -3437,6 +3437,28 @@ select.maint-field__input:focus {
     top: 0;
 }
 
+/* Keep the vertical scrollbar track below the fixed column headings. */
+.table-body-scroll {
+    background: linear-gradient(to bottom, #162d4a var(--table-scroll-header-height, 0px), #fff var(--table-scroll-header-height, 0px));
+}
+
+@supports selector(::-webkit-scrollbar) {
+    .table-body-scroll.sticky-table {
+        scrollbar-width: auto;
+        scrollbar-color: auto;
+    }
+
+    .table-body-scroll::-webkit-scrollbar-track:vertical {
+        margin-top: var(--table-scroll-header-height, 0px);
+    }
+
+    .table-body-scroll::-webkit-scrollbar-button {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+}
+
 .maint-modal__body .sticky-table,
 .defect-modal__body .sticky-table,
 .ws-modal-body .sticky-table {

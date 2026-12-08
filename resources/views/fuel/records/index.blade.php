@@ -1,6 +1,17 @@
 @extends('layouts.app')
 @section('title', 'Fuel Records')
 
+@section('page_css')
+<style>
+    #fuelRecordsLiveResults > .maint-table-card__scroll {
+        max-height: clamp(15rem, calc(100dvh - 22rem), 32rem);
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-gutter: stable;
+    }
+</style>
+@endsection
+
 @section('content')
 @if($errors->any())
     <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -117,7 +128,7 @@
         <h3>Transaction Records</h3>
         <span class="maint-badge maint-badge--info">{{ $records->total() }} records</span>
     </div>
-    <div class="maint-table-card__scroll overflow-x-auto">
+    <div class="maint-table-card__scroll table-body-scroll overflow-x-auto" tabindex="0" role="region" aria-label="Fuel transaction records table">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
@@ -189,8 +200,11 @@
             </tbody>
         </table>
     </div>
-    @if($records->hasPages())
-        <div class="mt-5">{{ $records->links() }}</div>
-    @endif
+    @include('partials.numbered-pagination', [
+        'paginator' => $records,
+        'paginationLabel' => 'Fuel transaction records pagination',
+        'itemLabel' => 'transaction records',
+        'showAlways' => true,
+    ])
 </div>
 @endsection
