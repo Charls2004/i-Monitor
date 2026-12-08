@@ -10,6 +10,10 @@
 .account-settings-summary h3, .account-settings-summary p { overflow-wrap: anywhere; }
 .account-settings-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; font-size: 0.8rem; }
 .account-settings-facts dd { text-align: right; overflow-wrap: anywhere; }
+.account-settings-status--active { color: #15803d; font-weight: 600; }
+.account-settings-status--inactive { color: #b91c1c; font-weight: 600; }
+.account-settings-locked-label { display: inline-flex; align-items: center; gap: 0.35rem; }
+.account-settings-locked-label svg { width: 0.85rem; height: 0.85rem; flex-shrink: 0; }
 .account-settings-form { display: grid; gap: 1rem; }
 .account-settings-form .maint-form-section { margin: 0; padding-top: 0; border-top: 0; }
 .account-settings-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
@@ -69,7 +73,15 @@
         <div class="maint-panel-card__body">
             <dl class="account-settings-facts">
                 <dt>Department</dt><dd>{{ $departmentName ?: '—' }}</dd>
-                <dt>Status</dt><dd>{{ $user->is_active ? 'Active' : 'Inactive' }}</dd>
+                <dt>Status</dt><dd class="account-settings-status--{{ $user->is_active ? 'active' : 'inactive' }}">{{ $user->is_active ? 'Active' : 'Inactive' }}</dd>
+                <dt>Last login</dt>
+                <dd>
+                    @if($user->last_login_at)
+                        <time datetime="{{ $user->last_login_at->toIso8601String() }}">{{ $user->last_login_at->format('M d, Y g:i A') }} PHT</time>
+                    @else
+                        Not recorded
+                    @endif
+                </dd>
             </dl>
         </div>
     </aside>
@@ -101,13 +113,13 @@
                         @enderror
                     </div>
                     <div class="maint-field">
-                        <label class="maint-field__label">Role</label>
+                        <label class="maint-field__label account-settings-locked-label"><x-icon name="lock" size="sm" /> Role</label>
                         <div class="maint-field__box">
                             <input type="text" disabled value="{{ $roleLabel }}">
                         </div>
                     </div>
                     <div class="maint-field">
-                        <label class="maint-field__label">Department</label>
+                        <label class="maint-field__label account-settings-locked-label"><x-icon name="lock" size="sm" /> Department</label>
                         <div class="maint-field__box">
                             <input type="text" disabled value="{{ $departmentName ?: '—' }}">
                         </div>

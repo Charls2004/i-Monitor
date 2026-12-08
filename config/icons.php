@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'lock' => '<rect x="5" y="10" width="14" height="11" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
     'add' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>',
     'approve' => '<path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/>',
     'archive' => '<path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 1 0 0-4h14a2 2 0 1 0 0 4M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/>',

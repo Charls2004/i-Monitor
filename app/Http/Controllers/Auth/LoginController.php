@@ -97,6 +97,8 @@ class LoginController extends Controller
 
         $user = $request->user();
 
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+
         if ($user->must_change_password) {
             return redirect()
                 ->route('settings.index')
