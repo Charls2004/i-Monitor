@@ -435,14 +435,18 @@ class VehicleControllerTest extends TestCase
                 'department' => 'GSO Carmen',
             ]);
 
-            $this->actingAs($user)->get(route('vehicle.profile', $this->serviceableVehicle))
+            $response = $this->actingAs($user)->get(route('vehicle.profile', $this->serviceableVehicle))
                 ->assertOk()
                 ->assertSee('OR-PRIVATE-123')
                 ->assertSee('CR-PRIVATE-456')
-                ->assertDontSee('Test Insurer')
                 ->assertDontSee('POLICY-PRIVATE-789')
-                ->assertDontSee('Insurance History')
                 ->assertDontSee('View all documents');
+
+            if (in_array($role, ['driver', 'department_head'], true)) {
+                $response->assertSee('Test Insurer')->assertSee('Insurance History');
+            } else {
+                $response->assertDontSee('Test Insurer')->assertDontSee('Insurance History');
+            }
         }
     }
 

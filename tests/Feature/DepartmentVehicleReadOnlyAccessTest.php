@@ -7,6 +7,7 @@ use App\Models\DriverVehicleAssignment;
 use App\Models\Department;
 use App\Models\FuelWithdrawalSlip;
 use App\Models\Registration;
+use App\Models\Insurance;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -96,6 +97,13 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
             'expiry_date' => '2027-01-01',
             'amount' => 0,
         ]);
+        foreach (['Previous Insurer' => 2025, 'Current Insurer' => 2026] as $provider => $year) {
+            Insurance::create([
+                'vehicle_id' => $vehicle->vehicle_id, 'provider' => $provider,
+                'policy_number' => 'PRIVATE-POLICY-'.$year,
+                'issue_date' => $year.'-01-01', 'expiry_date' => ($year + 1).'-01-01', 'amount' => 1200,
+            ]);
+        }
         $department = Department::firstOrCreate(['name' => 'HR']);
         FuelWithdrawalSlip::create([
             'slip_number' => '0099',
@@ -143,6 +151,12 @@ class DepartmentVehicleReadOnlyAccessTest extends TestCase
                 ->assertSee('HR-002')
                 ->assertSee('OR-002')
                 ->assertSee('CR-002')
+                ->assertSee('Insurance History')
+                ->assertSee('Previous Insurer')
+                ->assertSee('Current Insurer')
+                ->assertSee('1,200.00')
+                ->assertDontSee('PRIVATE-POLICY-2025')
+                ->assertDontSee('PRIVATE-POLICY-2026')
                 ->assertDontSee('View all documents')
                 ->assertDontSee('Certificate of Registration (CR)')
                 ->assertDontSee('Insurance Document')

@@ -115,6 +115,7 @@
         @php
             $isDepartmentViewer = auth()->user()->hasAnyRole(['driver', 'department_head']);
             $canViewDocumentNumbers = auth()->user()->hasAnyRole(['admin', 'staff1']);
+            $canViewInsuranceHistory = $canViewDocumentNumbers || $isDepartmentViewer;
             $profileBackUrl = $isDepartmentViewer ? route('driver.my-vehicles') : (auth()->user()->hasRole('staff2') ? route('maintenance.index') : (auth()->user()->hasRole('fuel_staff') ? route('fuel.assets.index') : route('vehicles.index')));
             $profileBackLabel = $isDepartmentViewer ? 'Back to My Vehicles' : (auth()->user()->hasRole('staff2') ? 'Back to Maintenance' : (auth()->user()->hasRole('fuel_staff') ? 'Back to Fuel Assets' : 'Back to Vehicles'));
         @endphp
@@ -315,7 +316,7 @@
             </div>
         </div>
 
-        @if($canViewDocumentNumbers)
+        @if($canViewInsuranceHistory)
         <div class="maint-table-card vehicle-profile__history-card">
             <div class="maint-table-card__header">
                 <h3>Insurance History</h3>
