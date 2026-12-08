@@ -97,22 +97,22 @@ class SidebarCountsTest extends TestCase
         $service = app(SidebarCounts::class);
 
         $this->actingAs($admin);
-        $this->assertSame(['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 3], $service->forUser($admin));
+        $this->assertSame(['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 3, 'pending_trip_tickets' => 0], $service->forUser($admin));
 
         $this->actingAs($staff);
-        $this->assertSame(['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 0], $service->forUser($staff));
+        $this->assertSame(['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 0, 'pending_trip_tickets' => 0], $service->forUser($staff));
 
         $this->actingAs($fuelStaff);
-        $this->assertSame(['maintenance' => 0, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 1], $service->forUser($fuelStaff));
+        $this->assertSame(['maintenance' => 0, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 1, 'pending_trip_tickets' => 0], $service->forUser($fuelStaff));
 
         $this->actingAs($head);
-        $this->assertSame(['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 1], $service->forUser($head));
+        $this->assertSame(['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 1, 'pending_trip_tickets' => 2], $service->forUser($head));
 
         $this->actingAs($otherHead);
-        $this->assertSame(['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 1], $service->forUser($otherHead));
+        $this->assertSame(['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 1, 'pending_trip_tickets' => 1], $service->forUser($otherHead));
 
         $this->actingAs($driver);
-        $this->assertSame(['maintenance' => 0, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 0], $service->forUser($driver));
+        $this->assertSame(['maintenance' => 0, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 0, 'pending_trip_tickets' => 2], $service->forUser($driver));
     }
 
     public function test_legacy_session_role_does_not_change_administrator_counts(): void
@@ -133,7 +133,7 @@ class SidebarCountsTest extends TestCase
 
         $this->actingAs($admin)->withSession(['active_role' => 'department_head']);
         $this->assertSame(
-            ['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 3, 'upcoming_trip_tickets' => 0],
+            ['maintenance' => 1, 'unpaid_maintenance' => 0, 'withdrawal_slips' => 3, 'pending_trip_tickets' => 0],
             app(SidebarCounts::class)->forUser($admin),
         );
     }

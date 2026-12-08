@@ -1556,8 +1556,8 @@
 @section('scripts')
 <script>
 document.querySelector('.ws-filter-bar')?.addEventListener('live-search:updated', (event) => {
-    const currentBadge = document.getElementById('upcoming-trip-ticket-badge');
-    const newBadge = event.detail.responseDocument.getElementById('upcoming-trip-ticket-badge');
+    const currentBadge = document.getElementById('pending-trip-ticket-badge');
+    const newBadge = event.detail.responseDocument.getElementById('pending-trip-ticket-badge');
     if (!currentBadge || !newBadge) return;
 
     currentBadge.textContent = newBadge.textContent;

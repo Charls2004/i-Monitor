@@ -10,7 +10,7 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\FuelWorkflowNotificationService;
-use Carbon\Carbon;
+use App\Services\SidebarCounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -89,54 +89,40 @@ class WithdrawalSlipDriverVisibilityTest extends TestCase
         }
     }
 
-    public function test_today_and_tomorrow_trips_update_driver_and_department_head_badges(): void
+    public function test_sidebar_badge_matches_pending_tab_and_disappears_when_driver_tickets_are_approved(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-11-27 10:00:00', 'Asia/Manila'));
-
-        try {
-            $hr = Department::firstOrCreate(['name' => 'HR']);
-            $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $hr->getKey()]);
-            $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR', 'department_id' => $hr->getKey()]);
-            $tomorrow = $this->slip($driver, $hr, 'TOMORROW-TRIP', 'approved');
-            $tomorrow->update(['date' => '2026-11-28']);
-            $today = $this->slip($driver, $hr, 'TODAY-TRIP', 'pending_staff');
-            $today->update(['date' => '2026-11-27']);
-            $past = $this->slip($driver, $hr, 'PAST-TRIP', 'approved');
-            $past->update(['date' => '2026-11-26']);
-            $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR', 'department_id' => $hr->getKey()]);
-            $otherTrip = $this->slip($otherDriver, $hr, 'OTHER-TRIP', 'approved');
-            $otherTrip->update(['date' => '2026-11-28']);
-
-            $driverPage = $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']));
-            $driverPage->assertOk();
-            $this->assertStringContainsString('Nov 28, 2026', $driverPage->getContent());
-            preg_match('/aria-label="Trip tickets for today or tomorrow: (\d+)"/', $driverPage->getContent(), $driverBadge);
-            $this->assertSame('2', $driverBadge[1] ?? null, 'Driver badge should count today and tomorrow.');
-            $this->assertFalse(str_contains($driverPage->getContent(), $otherTrip->slip_number));
-            $this->assertFalse(str_contains($driverPage->getContent(), 'class="ws-tomorrow-badge"'));
-            $this->assertSame(1, substr_count($driverPage->getContent(), 'class="ws-slip-row--upcoming"'));
-            $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'pending_staff']))
-                ->assertOk()->assertSee($today->slip_number)
-                ->assertSee('class="ws-slip-row--upcoming"', false);
-
-            $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
-                ->assertOk()->assertSee('aria-label="Trip tickets for today or tomorrow: 3"', false)
-                ->assertDontSee('class="ws-slip-row--tomorrow"', false);
-
-            Carbon::setTestNow(Carbon::parse('2026-11-28 10:00:00', 'Asia/Manila'));
-            $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']))
-                ->assertOk()->assertSee('aria-label="Trip tickets for today or tomorrow: 1"', false)
-                ->assertSee('class="ws-slip-row--upcoming"', false);
-            $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
-                ->assertOk()->assertSee('aria-label="Trip tickets for today or tomorrow: 2"', false);
-
-            Carbon::setTestNow(Carbon::parse('2026-11-29 10:00:00', 'Asia/Manila'));
-            $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']))
-                ->assertOk()->assertDontSee('class="ws-slip-row--upcoming"', false)
-                ->assertSee('aria-label="Trip tickets for today or tomorrow: 0"', false);
-        } finally {
-            Carbon::setTestNow();
+        $department = Department::firstOrCreate(['name' => 'HR']);
+        $driver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $head = User::factory()->create(['role' => 'department_head', 'department' => 'HR']);
+        $otherDriver = User::factory()->create(['role' => 'driver', 'department' => 'HR']);
+        $pending = collect();
+        foreach (['pending', 'pending_dept_head', 'pending_staff'] as $index => $status) {
+            $slip = $this->slip($driver, $department, 'PENDING-BADGE-'.$index, $status);
+            $slip->update(['date' => today()->addDays(($index - 1) * 10)]);
+            $pending->push($slip);
         }
+        $this->slip($driver, $department, 'APPROVED-BADGE', 'approved');
+        $this->slip($driver, $department, 'DECLINED-BADGE', 'declined');
+        $this->slip($driver, $department, 'ARCHIVED-BADGE', 'pending_staff')->update(['is_archived' => true]);
+        $this->slip($otherDriver, $department, 'OTHER-DRIVER-BADGE', 'pending_staff');
+
+        foreach ([[$driver, 3], [$head, 4]] as [$viewer, $expected]) {
+            foreach (['pending_staff', 'approved'] as $tab) {
+                $this->actingAs($viewer)->get(route('fuel.withdrawal-slip.index', ['ws_status' => $tab]))
+                    ->assertOk()
+                    ->assertSee('aria-label="Pending trip tickets: '.$expected.'"', false)
+                    ->assertViewHas('statusCounts', fn ($counts) => $counts['pending_staff'] === $expected);
+                $this->assertSame($expected, app(SidebarCounts::class)->forUser($viewer)['pending_trip_tickets']);
+            }
+        }
+
+        $pending->each(fn ($slip) => $slip->update(['status' => 'approved']));
+        $this->actingAs($driver)->get(route('fuel.withdrawal-slip.index', ['ws_status' => 'approved']))
+            ->assertOk()->assertSee('aria-label="Pending trip tickets: 0"', false)
+            ->assertViewHas('statusCounts', fn ($counts) => $counts['pending_staff'] === 0);
+        $this->assertSame(0, app(SidebarCounts::class)->forUser($driver)['pending_trip_tickets']);
+        $this->actingAs($head)->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()->assertSee('aria-label="Pending trip tickets: 1"', false);
     }
 
     public function test_driver_sees_only_assigned_tickets_including_cross_department_tickets(): void
