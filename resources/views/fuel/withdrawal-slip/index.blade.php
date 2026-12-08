@@ -1698,9 +1698,7 @@ function chooseMayorRequestFile() {
 }
 
 function takeMayorRequestPhoto() {
-    mayorRequestFileInput.accept = 'image/*';
-    mayorRequestFileInput.setAttribute('capture', 'environment');
-    mayorRequestFileInput.click();
+    iMonitorTakePhoto('mayor_request_document', 'mayor_request_document', 'Mayor-signed request document');
 }
 
 function setMayorRequestError(message = '') {
@@ -1861,6 +1859,7 @@ const mayorRequestUploadZone = document.getElementById('mayorRequestUploadZone')
 }));
 mayorRequestUploadZone.addEventListener('drop', event => handleMayorRequestFile(event.dataTransfer.files[0]));
 mayorRequestUploadZone.addEventListener('keydown', event => {
+    if (event.target !== mayorRequestUploadZone) return;
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); chooseMayorRequestFile(); }
 });
 document.getElementById('withdrawalSlipForm').addEventListener('submit', event => {

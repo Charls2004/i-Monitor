@@ -348,6 +348,7 @@ var _iMonitorCamStream  = null;
 var _iMonitorCamInputId = null;
 var _iMonitorCamName    = null;
 var _iMonitorCapturedBlob = null;
+var _iMonitorCamPreviousOverflow = '';
 
 function iMonitorFileChanged(input, name) {
     if (!input.files || !input.files.length) {
@@ -414,14 +415,13 @@ function iMonitorTakePhoto(inputId, name, label) {
     if (video) { video.style.display = 'block'; }
     if (canvas) canvas.style.display = 'none';
 
+    if (modal.style.display !== 'flex') _iMonitorCamPreviousOverflow = document.body.style.overflow;
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        // Fallback: just open file picker
-        iMonitorCloseCamera();
-        var fi = document.getElementById(inputId);
-        if (fi) { fi.accept = 'image/*'; fi.click(); }
+        if (errorEl) { errorEl.textContent = 'Camera is not available in this browser. Use Upload File to attach an existing document.'; errorEl.style.display = 'block'; }
+        if (captureBtn) captureBtn.style.display = 'none';
         return;
     }
 
@@ -432,6 +432,10 @@ function iMonitorTakePhoto(inputId, name, label) {
 
     navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
         .then(function(stream) {
+            if (modal.style.display !== 'flex') {
+                stream.getTracks().forEach(function(track) { track.stop(); });
+                return;
+            }
             _iMonitorCamStream = stream;
             var v = document.getElementById('iMonitorCameraVideo');
             if (v) { v.srcObject = stream; v.play(); }
@@ -489,7 +493,7 @@ function iMonitorUsePhoto() {
     var input = document.getElementById(_iMonitorCamInputId);
     if (input) {
         input.files = dt.files;
-        iMonitorFileChanged(input, _iMonitorCamName);
+        input.dispatchEvent(new Event('change', { bubbles: true }));
     }
     iMonitorCloseCamera();
 }
@@ -501,7 +505,7 @@ function iMonitorCloseCamera() {
     }
     var modal = document.getElementById('iMonitorCameraModal');
     if (modal) modal.style.display = 'none';
-    document.body.style.overflow = '';
+    document.body.style.overflow = _iMonitorCamPreviousOverflow;
     _iMonitorCapturedBlob = null;
 }
 
