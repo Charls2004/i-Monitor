@@ -1,7 +1,7 @@
 @extends('layouts.auth')
 
 @section('title', 'Login')
-@section('css_file', asset('css/login.css'))
+@section('css_file', asset('css/login.css') . '?v=' . filemtime(public_path('css/login.css')))
 @section('body_class', 'auth-page-login')
 @section('wrapper_class', 'auth-wrapper--split')
 @section('hide_card_branding', true)
