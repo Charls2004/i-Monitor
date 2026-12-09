@@ -3,6 +3,19 @@
 
 @section('page_css')
 <style>
+    #maintenanceDetailsModal .maint-table-card table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    #maintenanceDetailsModal .maint-table-card th,
+    #maintenanceDetailsModal .maint-table-card td {
+        padding: 0.5rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
     #paidForm #partsList .part-price {
         background: #fffbeb;
         border-color: #d9a441;
@@ -408,6 +421,12 @@
                 <div class="maint-table-card" style="box-shadow: none;">
                     <div class="overflow-x-auto">
                         <table class="min-w-full divide-y divide-gray-200">
+                            <colgroup>
+                                <col style="width: 36%;">
+                                <col style="width: 12%;">
+                                <col style="width: 26%;">
+                                <col style="width: 26%;">
+                            </colgroup>
                             <thead>
                                 <tr>
                                     <th scope="col" class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider">Parts</th>
