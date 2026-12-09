@@ -11,6 +11,28 @@ class ReportVehicleFileNumberTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_vehicle_report_excludes_unserviceable_vehicles_unless_requested(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff1']);
+        Vehicle::factory()->create(['file_no' => '001', 'status' => 'serviceable']);
+        Vehicle::factory()->create(['file_no' => '002', 'status' => 'unserviceable']);
+        $this->actingAs($staff);
+
+        foreach (['four_wheels', 'all'] as $category) {
+            foreach ([null, '0', '1'] as $includeUnserviceable) {
+                $filters = ['type' => 'vehicle', 'period' => 'all', 'category' => $category];
+                if ($includeUnserviceable !== null) {
+                    $filters['include_unserviceable'] = $includeUnserviceable;
+                }
+                $response = $this->getJson(route('reports.preview', $filters))->assertOk();
+                $rows = $category === 'all'
+                    ? $response->json('groups.1.rows')
+                    : $response->json('rows');
+                $this->assertSame($includeUnserviceable === '1' ? ['001', '002'] : ['001'], array_column($rows, 0));
+            }
+        }
+    }
+
     public function test_registration_and_insurance_previews_use_the_vehicle_file_number(): void
     {
         $staff = User::factory()->create(['role' => 'staff1']);

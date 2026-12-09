@@ -247,6 +247,10 @@ class ReportController extends Controller
             default => collect(),
         };
 
+        if ($type === 'vehicle' && ! request()->boolean('include_unserviceable')) {
+            $query->where('status', '!=', 'unserviceable');
+        }
+
         if ($type === 'vehicle' && $category !== 'all') {
             if ($category === 'motorcycle') $query->where('vehicle_type', 'motorcycle');
             if ($category === 'four_wheels') $query->where('vehicle_type', 'four_wheels');

@@ -237,6 +237,10 @@
                 <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                 Download Excel Report
             </button>
+            <label id="vehicle-unserviceable-field" for="include-unserviceable" class="hidden inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+                <input id="include-unserviceable" type="checkbox" onchange="previewReport()" class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                <span>Include unserviceable</span>
+            </label>
             <label id="maintenance-unpaid-field" for="include-unpaid" class="hidden inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
                 <input id="include-unpaid" type="checkbox" checked onchange="previewReport()" class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                 <span>Include unpaid requests</span>
@@ -281,7 +285,8 @@
         const category = document.getElementById('vehicle-category').value;
         const sort = document.getElementById('vehicle-sort').value;
         const includeUnpaid = document.getElementById('include-unpaid').checked ? '1' : '0';
-        window.location.href = `{{ url('/reports') }}/${type}?period=${period}&category=${category}&sort=${sort}&include_unpaid=${includeUnpaid}`;
+        const includeUnserviceable = document.getElementById('include-unserviceable').checked ? '1' : '0';
+        window.location.href = `{{ url('/reports') }}/${type}?period=${period}&category=${category}&sort=${sort}&include_unpaid=${includeUnpaid}&include_unserviceable=${includeUnserviceable}`;
     }
 
     function appendPreviewMessage(target, message, className, colspan = 1) {
@@ -343,6 +348,7 @@
             sortField.style.display = 'none';
         }
         unpaidField.classList.toggle('hidden', type !== 'maintenance');
+        document.getElementById('vehicle-unserviceable-field').classList.toggle('hidden', type !== 'vehicle');
 
         container.classList.remove('hidden');
         head.innerHTML = '<tr><th class="px-6 py-4 text-center text-sm text-gray-400">Loading preview…</th></tr>';
@@ -350,7 +356,8 @@
 
         try {
             const includeUnpaid = document.getElementById('include-unpaid').checked ? '1' : '0';
-            const response = await fetch(`{{ url('/reports/preview') }}/${type}?period=${period}&category=${category}&sort=${sort}&include_unpaid=${includeUnpaid}`);
+            const includeUnserviceable = document.getElementById('include-unserviceable').checked ? '1' : '0';
+            const response = await fetch(`{{ url('/reports/preview') }}/${type}?period=${period}&category=${category}&sort=${sort}&include_unpaid=${includeUnpaid}&include_unserviceable=${includeUnserviceable}`);
             const data = await response.json();
             body.replaceChildren();
 
