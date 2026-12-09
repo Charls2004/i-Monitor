@@ -51,7 +51,7 @@ class DriverReportTest extends TestCase
             ->assertJsonPath('rows.1.3', '2026-12-15')
             ->assertJsonPath('headings.4', 'Assigned To')
             ->assertJsonPath('rows.1.4', 'Road Unit')
-            ->assertJsonPath('rows.1.5', '/')
+            ->assertJsonPath('rows.1.5', 'To be renewed')
             ->assertJsonPath('totals.vehicles', 2)
             ->assertJsonPath('totals.renewed', 1)
             ->assertJsonPath('totals.due', 1);
@@ -123,7 +123,7 @@ class DriverReportTest extends TestCase
             ->assertJsonPath('rows.0.1', 'Scooter')
             ->assertJsonPath('rows.0.3', '2026-12-10')
             ->assertJsonPath('rows.0.4', 'Transport Unit')
-            ->assertJsonPath('rows.0.5', '/')
+            ->assertJsonPath('rows.0.5', 'To be renewed')
             ->assertJsonPath('totals.vehicles', 2)
             ->assertJsonPath('totals.renewed', 0)
             ->assertJsonPath('totals.due', 2);
@@ -137,12 +137,12 @@ class DriverReportTest extends TestCase
         ]);
         $this->actingAs($staff)->getJson(route('reports.preview', ['type' => 'insurance_due', 'period' => 'monthly']))
             ->assertJsonPath('totals.vehicles', 2)
-            ->assertJsonPath('totals.records', 3)
+            ->assertJsonPath('totals.records', 2)
             ->assertJsonPath('totals.renewed', 1)
-            ->assertJsonPath('totals.due', 2);
+            ->assertJsonPath('totals.due', 1);
     }
 
-    public function test_due_report_periods_include_historical_expiries_and_renewals_for_both_document_types(): void
+    public function test_due_reports_use_only_latest_documents_and_show_renewal_status(): void
     {
         $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
         $this->travelTo(\Carbon\Carbon::parse('2026-12-03 10:00:00'));
@@ -150,39 +150,48 @@ class DriverReportTest extends TestCase
         $this->actingAs($staff);
 
         foreach (['driver' => 'registrations', 'insurance_due' => 'insurances'] as $type => $relation) {
-            $vehicle = Vehicle::factory()->create();
             $dates = [
-                ['2025-01-01', '2026-01-31'], // Year only: historical expiry.
-                ['2025-10-01', '2026-10-31'], // Quarter: historical expiry.
-                ['2025-12-01', '2026-12-01'], // Month: already expired.
-                ['2025-12-31', '2026-12-31'], // Month: still expiring.
-                ['2026-12-02', '2027-12-02'], // Month: renewal.
-                ['2026-11-01', '2027-11-01'], // Quarter: renewal.
-                ['2026-02-01', '2027-02-01'], // Year: renewal.
-                ['2025-01-01', '2025-12-31'], // Outside this year.
-                ['2027-01-01', '2028-01-01'], // Outside this year.
+                ['2025-12-01', '2026-12-01', 'Expired'],
+                ['2025-12-31', '2026-12-31', 'To be renewed'],
+                ['2026-12-02', '2027-12-02', 'Renewed (2026-12-02)'],
             ];
-            foreach ($dates as $index => [$issue, $expiry]) {
+            foreach ($dates as $index => [$issue, $expiry, $status]) {
+                $vehicle = Vehicle::factory()->create(['remarks' => 'To Repair']);
                 $identity = $relation === 'registrations'
                     ? ['or_number' => "OR-{$index}", 'cr_number' => "CR-{$index}"]
                     : ['provider' => 'Test insurer', 'policy_number' => "POL-{$index}"];
                 $vehicle->{$relation}()->create($identity + [
+                    'issue_date' => '2024-12-01', 'expiry_date' => '2026-11-20', 'amount' => 500,
+                ]);
+                $vehicle->{$relation}()->create($identity + [
                     'issue_date' => $issue, 'expiry_date' => $expiry, 'amount' => 500,
                 ]);
             }
-            foreach (['monthly' => [3, 1, 2], 'quarterly' => [5, 2, 3], 'yearly' => [7, 3, 4]] as $period => [$records, $renewed, $due]) {
+            // An old expiry in the period must not bring back a superseded document.
+            $outsideVehicle = Vehicle::factory()->create();
+            foreach ([['2025-01-01', '2026-12-01'], ['2027-01-01', '2028-01-01']] as [$issue, $expiry]) {
+                $outsideVehicle->{$relation}()->create($identity + [
+                    'issue_date' => $issue, 'expiry_date' => $expiry, 'amount' => 500,
+                ]);
+            }
+
+            foreach (['monthly', 'quarterly', 'yearly'] as $period) {
                 $response = $this->getJson(route('reports.preview', ['type' => $type, 'period' => $period]));
-                $response->assertOk()->assertJsonPath('totals.vehicles', 1)
-                    ->assertJsonPath('totals.records', $records)
-                    ->assertJsonPath('totals.renewed', $renewed)
-                    ->assertJsonPath('totals.due', $due)
+                $response->assertOk()->assertJsonPath('totals.vehicles', 3)
+                    ->assertJsonPath('totals.records', 3)
+                    ->assertJsonPath('totals.renewed', 1)
+                    ->assertJsonPath('totals.due', 2)
+                    ->assertJsonCount(3, 'rows')
                     ->assertJsonCount(6, 'headings');
-                foreach ($response->json('rows') as $row) {
+                foreach ($response->json('rows') as $index => $row) {
                     $this->assertCount(6, $row);
+                    $this->assertSame($dates[$index][1], $row[3]);
+                    $this->assertSame('To Repair; ' . $dates[$index][2], $row[5]);
                 }
                 $this->get(route('reports.export', ['type' => $type, 'period' => $period]))
                     ->assertOk()->assertDownload("{$type}_{$period}_report.xlsx");
             }
+            $this->assertSame('To Repair', $vehicle->fresh()->remarks);
         }
     }
 

@@ -59,7 +59,7 @@ class DriverReportExport implements FromArray, WithEvents, WithTitle
                 $sheet->setCellValue('F'.($summaryRow + 3), $due);
                 $noteRow = $summaryRow + 5;
                 $sheet->mergeCells("A{$noteRow}:F{$noteRow}");
-                $sheet->setCellValue("A{$noteRow}", 'One row per document record. A record may be issued and expiring in the same period.');
+                $sheet->setCellValue("A{$noteRow}", 'Latest document only per vehicle. Remarks show renewal status. A record may be issued and expiring in the same period.');
                 $sheet->getStyle("A{$noteRow}")->getAlignment()->setWrapText(true);
                 $sheet->getRowDimension($noteRow)->setRowHeight(30);
 

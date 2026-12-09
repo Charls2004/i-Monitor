@@ -404,9 +404,12 @@ class ReportController extends Controller
         };
 
         $model = $dueType === 'insurance' ? Insurance::class : Registration::class;
+        $relation = $dueType === 'insurance' ? 'insurances' : 'registrations';
+        $primaryKey = (new $model)->getKeyName();
 
-        return $model::with('vehicle')
+        return $model::with(['vehicle' => fn ($query) => $query->withCount($relation)])
             ->whereHas('vehicle')
+            ->whereIn($primaryKey, $model::selectRaw("MAX({$primaryKey})")->groupBy('vehicle_id'))
             ->where(function ($query) use ($start, $end) {
                 $query->whereBetween('expiry_date', [$start->toDateString(), $end->toDateString()])
                     ->orWhereBetween('issue_date', [$start->toDateString(), $end->toDateString()]);
@@ -416,12 +419,19 @@ class ReportController extends Controller
             ->orderBy((new $model)->getKeyName())
             ->get()
             ->values()
-            ->map(function ($policy, int $index) use ($start, $end): array {
+            ->map(function ($policy, int $index) use ($start, $end, $now, $relation): array {
                 $vehicle = $policy->vehicle;
                 $issueDate = $policy->issue_date ? \Carbon\Carbon::parse($policy->issue_date) : null;
                 $expiryDate = $policy->expiry_date ? \Carbon\Carbon::parse($policy->expiry_date) : null;
                 $renewed = $issueDate?->between($start, $end, true) ?? false;
                 $due = $expiryDate?->between($start, $end, true) ?? false;
+                $status = 'To be renewed';
+                if ($expiryDate && $expiryDate->lt($now->copy()->startOfDay())) {
+                    $status = 'Expired';
+                } elseif (! $due && $vehicle->{$relation . '_count'} > 1 && $issueDate && $issueDate->lte($now)) {
+                    $status = 'Renewed (' . $issueDate->format('Y-m-d') . ')';
+                }
+                $remarks = trim((string) $vehicle->remarks);
 
                 return [
                     $index + 1,
@@ -429,7 +439,7 @@ class ReportController extends Controller
                     $vehicle->plate_number ?: '',
                     $expiryDate?->format('Y-m-d') ?? '',
                     $vehicle->assigned_to ?: '',
-                    trim((string) $vehicle->remarks) !== '' ? $vehicle->remarks : '/',
+                    $remarks !== '' ? $remarks . '; ' . $status : $status,
                     'vehicle_id' => $vehicle->vehicle_id,
                     'renewed' => $renewed,
                     'due' => $due,
