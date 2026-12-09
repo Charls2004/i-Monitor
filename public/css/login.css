@@ -476,11 +476,7 @@ body.auth-page-login .auth-wrapper--split .auth-card > h1 {
     font-weight: 600;
     color: #fff;
     cursor: pointer;
-    background: linear-gradient(
-        135deg,
-        var(--primary) 0%,
-        var(--secondary) 100%
-    );
+    background: var(--primary);
     box-shadow: 0 4px 14px rgba(11, 60, 109, 0.28);
     transition:
         transform 0.15s ease,
