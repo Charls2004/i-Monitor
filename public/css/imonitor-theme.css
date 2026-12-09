@@ -1241,8 +1241,8 @@
 }
 
 .maint-modal__review {
-    border-color: #86efac;
-    background: linear-gradient(180deg, #ecfdf5 0%, #fff 100%);
+    border-color: #93c5fd;
+    background: #eff6ff;
 }
 
 .maint-modal__review.hidden {
