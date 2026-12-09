@@ -3,6 +3,17 @@
 
 @section('page_css')
 <style>
+    #paidForm #partsList .part-price {
+        background: #fffbeb;
+        border-color: #d9a441;
+        box-shadow: 0 0 0 1px rgba(217, 164, 65, 0.12);
+    }
+
+    #paidForm #partsList .part-price:focus {
+        border-color: #b7791f;
+        box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.2);
+    }
+
     #maintenanceLiveResults > .maint-table-card__scroll {
         max-height: clamp(15rem, calc(100dvh - 22rem), 32rem);
         overflow: auto;
