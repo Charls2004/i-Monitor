@@ -42,7 +42,7 @@ class MaintenanceFilterTest extends TestCase
             'maintenance_date' => '2026-11-25',
         ]);
 
-        foreach (['MRF-0002', 'mrf-0002', ' MRF-0002 '] as $search) {
+        foreach (['MRF-0002', 'mrf-0002', ' MRF-0002 ', 'mrf', 'MRF', 'mrf-', 'mrf-0', 'mrf-000', '000'] as $search) {
             $this->actingAs($staff)->get(route('maintenance.index', ['search' => $search]))
                 ->assertOk()
                 ->assertViewHas('maintenances', fn ($rows) => $rows->getCollection()->pluck('maintenance_id')->all() === [$matching->maintenance_id]);

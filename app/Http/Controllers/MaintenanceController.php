@@ -50,11 +50,12 @@ class MaintenanceController extends Controller
           });
 
         if ($search = ($filters['search'] ?? null)) {
-            $referenceId = preg_match('/^(?:MRF-?)?0*(\d+)$/i', trim($search), $matches)
-                ? (int) $matches[1]
-                : null;
+            // Match the displayed reference, including its prefix and zero padding.
+            $referenceExpression = $query->getConnection()->getDriverName() === 'sqlite'
+                ? "printf('MRF-%04d', defect_report_id)"
+                : "CONCAT('MRF-', LPAD(defect_report_id, GREATEST(4, CHAR_LENGTH(defect_report_id)), '0'))";
 
-            $query->where(function ($q) use ($search, $referenceId) {
+            $query->where(function ($q) use ($search, $referenceExpression) {
                 $q->whereHas('vehicle', function ($vq) use ($search) {
                     $vq->where('plate_number', 'like', "%{$search}%")
                        ->orWhere('specifications', 'like', "%{$search}%")
@@ -63,9 +64,9 @@ class MaintenanceController extends Controller
                 })->orWhere('description', 'like', "%{$search}%")
                   ->orWhere('maintenance_id', $search);
 
-                if ($referenceId !== null) {
-                    $q->orWhere('maintenances.defect_report_id', $referenceId);
-                }
+                $q->orWhereHas('defectReport', function ($dq) use ($search, $referenceExpression) {
+                    $dq->whereRaw("LOWER({$referenceExpression}) LIKE ?", ['%' . strtolower(trim($search)) . '%']);
+                });
             });
         }
 
