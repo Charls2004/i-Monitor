@@ -211,7 +211,7 @@ class ReportController extends Controller
         $formattedRows = $rows->take(5)->values()->map(fn($row, $idx) => $this->formatRow($row, $config, $idx));
         
         return response()->json([
-            'fileNoColumn' => ($config['type'] ?? null) === 'vehicle',
+            'fileNoColumn' => in_array($config['type'] ?? null, ['vehicle', 'registration', 'insurance'], true),
             'headings' => $config['headings'],
             'rows' => $formattedRows,
         ]);
@@ -632,6 +632,9 @@ class ReportController extends Controller
         foreach ($config['columns'] as $column) {
             if ($column === 'index') {
                 $flat[] = $idx + 1;
+            } elseif ($column === 'file_no' && in_array($config['type'], ['registration', 'insurance'], true)) {
+                $fileNo = $row->vehicle?->file_no;
+                $flat[] = filled($fileNo) ? (string) $fileNo : '-';
             } elseif ($column === 'vehicle_id' && isset($row->vehicle)) {
                 $flat[] = $row->vehicle->vehicle_display_identifier;
             } elseif ($config['type'] === 'expense') {

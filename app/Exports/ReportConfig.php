@@ -59,13 +59,13 @@ class ReportConfig
 
         return match ($type) {
             'registration' => [
-                'headings' => ['ID', 'Plate Number', 'OR', 'CR', 'Issue Date', 'Expiry Date'],
-                'columns' => ['id', 'vehicle_id', 'or_number', 'cr_number', 'issue_date', 'expiry_date'],
+                'headings' => ['FILE NO.', 'Plate Number', 'OR', 'CR', 'Issue Date', 'Expiry Date'],
+                'columns' => ['file_no', 'vehicle_id', 'or_number', 'cr_number', 'issue_date', 'expiry_date'],
                 'type' => 'registration',
             ],
             'insurance' => [
-                'headings' => ['ID', 'Plate Number', 'Provider', 'Policy Number', 'Issue Date', 'Expiry Date'],
-                'columns' => ['id', 'vehicle_id', 'provider', 'policy_number', 'issue_date', 'expiry_date'],
+                'headings' => ['FILE NO.', 'Plate Number', 'Provider', 'Policy Number', 'Issue Date', 'Expiry Date'],
+                'columns' => ['file_no', 'vehicle_id', 'provider', 'policy_number', 'issue_date', 'expiry_date'],
                 'type' => 'insurance',
             ],
             'maintenance' => [

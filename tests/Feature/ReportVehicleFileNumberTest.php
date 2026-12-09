@@ -11,6 +11,36 @@ class ReportVehicleFileNumberTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_registration_and_insurance_previews_use_the_vehicle_file_number(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff1']);
+        $vehicle = Vehicle::factory()->create(['file_no' => '007']);
+        $vehicle->registrations()->create([
+            'or_number' => 'OR-007',
+            'cr_number' => 'CR-007',
+            'issue_date' => '2026-01-01',
+            'expiry_date' => '2027-01-01',
+            'amount' => 0,
+        ]);
+        $vehicle->insurances()->create([
+            'provider' => 'Test Provider',
+            'policy_number' => 'POL-007',
+            'issue_date' => '2026-01-01',
+            'expiry_date' => '2027-01-01',
+            'amount' => 0,
+        ]);
+
+        foreach (['registration', 'insurance'] as $type) {
+            $this->actingAs($staff)->getJson(route('reports.preview', [
+                'type' => $type,
+                'period' => 'all',
+            ]))->assertOk()
+                ->assertJsonPath('fileNoColumn', true)
+                ->assertJsonPath('headings.0', 'FILE NO.')
+                ->assertJsonPath('rows.0.0', '007');
+        }
+    }
+
     public function test_vehicle_preview_uses_file_numbers_in_natural_order(): void
     {
         $admin = User::create([
