@@ -39,6 +39,8 @@ class MaintenanceLogsExportTest extends TestCase
         $export->registerEvents()[AfterSheet::class](new AfterSheet(new Sheet($spreadsheet->getActiveSheet()), $export));
         $sheet = $spreadsheet->getActiveSheet();
 
+        $this->assertSame('SEVERITY', $sheet->getCell('B4')->getValue());
+        $this->assertSame('MEDIUM', $sheet->getCell('B5')->getValue());
         $this->assertSame('MRF-0010', $sheet->getCell('A5')->getValue());
         $this->assertNull($sheet->getCell('A6')->getValue());
         $this->assertNull($sheet->getCell('A7')->getValue());
@@ -58,7 +60,7 @@ class MaintenanceLogsExportTest extends TestCase
         return [
             'request_key' => $reference,
             'reference' => $reference,
-            'type' => 'DEFECT',
+            'severity' => 'MEDIUM',
             'plate_number' => 'TEST-001',
             'driver' => 'TEST DRIVER - HR',
             'description' => $description,
