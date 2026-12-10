@@ -1060,7 +1060,7 @@
                     $driverLockReason = $slip->isDeclined()
                         ? 'This ticket was declined. Your Department Head must correct and resubmit it first.'
                         : ($slip->isUsedInRecord() ? 'This ticket is already linked to a Fuel Record.' : '');
-                    $driverCanEdit = $viewer->hasRole('driver') && $driverLockReason === '';
+                    $driverCanEdit = $viewer->can('updateDriverSection', $slip) && $driverLockReason === '';
                     $vehicleType = $slip->vehicle?->specific_vehicle_type
                         ?: ($slip->vehicle?->vehicle_type ? ucwords(str_replace('_', ' ', $slip->vehicle->vehicle_type)) : null);
                     $vehicleDisplay = $slip->plate_number.($vehicleType ? ' - '.$vehicleType : '');
@@ -1150,6 +1150,13 @@
                                     <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                     <span class="ws-view-ticket-label" aria-hidden="true">View ticket</span>
                                 </button>
+                                @if($driverCanEdit)
+                                    <button type="button" class="maint-icon-btn maint-icon-btn--edit ws-update-ticket-btn"
+                                            aria-label="Update trip details" title="Update trip details"
+                                            onclick="openPreviewWsModal(this.closest('tr').querySelector('.ws-view-ticket-btn').dataset, true)">
+                                        @include('partials.action-icons', ['name' => 'edit'])
+                                    </button>
+                                @endif
                             @else
                                 {{-- Non-Driver Roles: Department Head, Admin, Fuel Staff --}}
                                 @if($canEditDeclined)
@@ -2661,7 +2668,7 @@ document.querySelectorAll('.ws-dropdown-wrap').forEach(function(wrap) {
 </div>
 
 <script>
-function openPreviewWsModal(data) {
+function openPreviewWsModal(data, editDriver = false) {
     document.getElementById('pvWsDate').textContent = data.date_display || data.date || '—';
     document.getElementById('pvWsDriver').textContent = data.driver_name || '—';
     document.getElementById('pvWsPassenger').textContent = data.passenger_name || '—';
@@ -2741,7 +2748,7 @@ function openPreviewWsModal(data) {
             approveForm.style.display = editing ? 'none' : (data.can_approve === '1' ? 'inline' : 'none');
             declineBtn.style.display = editing ? 'none' : (data.can_approve === '1' ? 'inline' : 'none');
         };
-        setDriverEditing(false);
+        setDriverEditing(canEditDriver && editDriver);
         editDriverBtn.onclick = () => setDriverEditing(saveDriverBtn.style.display === 'none');
     }
 
