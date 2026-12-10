@@ -1158,7 +1158,7 @@ class WithdrawalSlipController extends FuelController
     public function print(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
-        abort_if($request->user()->hasRole('driver'), 403, 'Get the trip ticket from the person who created the request.');
+        Gate::authorize('print', $withdrawalSlip);
 
         $withdrawalSlip->load([
             'homeDepartment',
@@ -1179,7 +1179,7 @@ class WithdrawalSlipController extends FuelController
     public function download(Request $request, FuelWithdrawalSlip $withdrawalSlip)
     {
         $this->ensureCanAccessWithdrawalSlip($request, $withdrawalSlip);
-        abort_if($request->user()->hasRole('driver'), 403, 'Get the trip ticket from the person who created the request.');
+        Gate::authorize('print', $withdrawalSlip);
 
         $withdrawalSlip->load(['homeDepartment', 'requestingDepartment', 'departmentHead', 'creator', 'createdBy']);
         $reference = $withdrawalSlip->slip_number ?: str_pad((string) $withdrawalSlip->getKey(), 4, '0', STR_PAD_LEFT);

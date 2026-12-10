@@ -117,7 +117,7 @@
     max-height: clamp(15rem, calc(100dvh - 26rem), 32rem);
     overflow: auto;
     overscroll-behavior: contain;
-    scrollbar-gutter: stable;
+    scrollbar-gutter: auto;
 }
 #withdrawalSlipsLiveResults thead th {
     position: sticky;
@@ -1224,7 +1224,7 @@
                                     </button>
                                     @endif
 
-                                    @if(auth()->user()->hasRole('department_head') && $slip->isPendingStaff())
+                                    @if(auth()->user()->hasRole('department_head') && $slip->isPendingStaff() && auth()->user()->can('print', $slip))
                                         <a href="{{ route('fuel.withdrawal-slip.print', $slip->fuel_withdrawal_slip_id) }}"
                                            class="maint-icon-btn maint-icon-btn--print" title="Print Driver's Trip Ticket" aria-label="Print Driver's Trip Ticket" target="_blank">
                                             @include('partials.action-icons', ['name' => 'print'])

@@ -171,7 +171,7 @@
                     'inputPlaceholder' => 'Add a new classification / model',
                 ])
 
-                @if(auth()->user()->hasRole('admin'))
+                @if(auth()->user()->hasAnyRole(['admin', 'staff1']))
                     @include('vehicles._managed_option_field', [
                         'name' => 'assigned_to',
                         'id' => 'editVehicleAssignedToSelect',
@@ -187,7 +187,7 @@
                     <div data-missing-field="assigned_to">
                         <label class="block text-sm font-medium text-gray-700">Assigned To (Department)</label>
                         <input type="text" value="{{ $vehicle->assigned_to }}" readonly class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 text-gray-600 shadow-sm cursor-not-allowed">
-                        <p class="text-xs text-gray-500 mt-1">Only Administrators can change vehicle department assignments.</p>
+                        <p class="text-xs text-gray-500 mt-1">Only Administrators and Registration Staff can change vehicle department assignments.</p>
                     </div>
                 @endif
             </div>

@@ -594,8 +594,8 @@ class VehicleController extends Controller
             'remarks',
         ])->all();
 
-        // Only Admin can assign/change vehicle department
-        if (! $request->user()->hasRole('admin')) {
+        // Administrators and Registration Staff can change vehicle departments.
+        if (! $request->user()->hasAnyRole(['admin', 'staff1'])) {
             $updatePayload['assigned_to'] = $vehicle->assigned_to;
             $updatePayload['department']  = $vehicle->department;
         }

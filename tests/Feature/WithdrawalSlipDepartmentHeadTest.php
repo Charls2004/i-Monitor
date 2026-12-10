@@ -220,6 +220,56 @@ class WithdrawalSlipDepartmentHeadTest extends TestCase
         $this->actingAs($head)->get(route('fuel.withdrawal-slip.download', $slip))->assertOk();
     }
 
+    public function test_department_head_cannot_print_or_download_another_heads_request_for_their_driver(): void
+    {
+        $head = $this->user('department_head', 'HR');
+        $requester = $this->user('department_head', 'PESO');
+        $driver = $this->user('driver', 'HR');
+        $slip = $this->slip($driver, $head, $requester, 'department_head');
+        $slip->update([
+            'status' => 'pending_staff',
+            'driver_home_department_id' => $driver->department_id,
+            'requesting_department_id' => $requester->department_id,
+        ]);
+
+        $this->actingAs($head)
+            ->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertSee($slip->slip_number)
+            ->assertDontSee('href="'.route('fuel.withdrawal-slip.print', $slip).'"', false)
+            ->assertDontSee('href="'.route('fuel.withdrawal-slip.download', $slip).'"', false);
+
+        foreach (['print', 'download'] as $action) {
+            $this->get(route('fuel.withdrawal-slip.'.$action, $slip))->assertForbidden();
+        }
+
+        $this->actingAs($requester)
+            ->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertSee('href="'.route('fuel.withdrawal-slip.print', $slip).'"', false)
+            ->assertSee('href="'.route('fuel.withdrawal-slip.download', $slip).'"', false);
+    }
+
+    public function test_department_head_cannot_print_another_users_request_in_the_same_department(): void
+    {
+        $head = $this->user('department_head', 'HR');
+        $requester = $this->user('department_head', 'HR');
+        $driver = $this->user('driver', 'HR');
+        $slip = $this->slip($driver, $head, $requester, 'department_head');
+        $slip->update(['status' => 'pending_staff', 'requesting_department_id' => $head->department_id]);
+
+        $this->actingAs($head)
+            ->get(route('fuel.withdrawal-slip.index'))
+            ->assertOk()
+            ->assertSee($slip->slip_number)
+            ->assertDontSee('href="'.route('fuel.withdrawal-slip.print', $slip).'"', false)
+            ->assertDontSee('href="'.route('fuel.withdrawal-slip.download', $slip).'"', false);
+
+        foreach (['print', 'download'] as $action) {
+            $this->get(route('fuel.withdrawal-slip.'.$action, $slip))->assertForbidden();
+        }
+    }
+
     public function test_admin_can_change_the_head_on_a_staff_created_slip(): void
     {
         $admin = $this->user('admin');

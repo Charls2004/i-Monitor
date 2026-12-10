@@ -7,6 +7,16 @@ use App\Models\User;
 
 class FuelWithdrawalSlipPolicy
 {
+    public function print(User $user, FuelWithdrawalSlip $slip): bool
+    {
+        if ($user->hasAnyRole(['admin', 'fuel_staff'])) {
+            return true;
+        }
+
+        return $user->hasRole('department_head')
+            && (int) $slip->created_by === (int) $user->user_id;
+    }
+
     public function view(User $user, FuelWithdrawalSlip $slip): bool
     {
         if ($user->hasAnyRole(['admin', 'fuel_staff'])) {
