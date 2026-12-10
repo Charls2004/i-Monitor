@@ -155,10 +155,10 @@ class ReportController extends Controller
 
             return response()->json([
                 'fileNoColumn' => false,
-                'headings' => ['REFERENCE NO.', 'TYPE', 'PLATE NUMBER', 'DRIVER', 'DESCRIPTION', 'DATE', 'STATUS', 'ITEM COST', 'REQUEST TOTAL'],
+                'headings' => ['REFERENCE NO.', 'SEVERITY', 'PLATE NUMBER', 'DRIVER', 'DESCRIPTION', 'DATE', 'STATUS', 'ITEM COST', 'REQUEST TOTAL'],
                 'rows' => $rows->take(5)->map(fn (array $row) => [
                     $row['reference'],
-                    $row['type'],
+                    $row['severity'],
                     $row['plate_number'],
                     $row['driver'],
                     $row['description'],
@@ -291,7 +291,7 @@ class ReportController extends Controller
             $base = [
                 'request_key' => $maintenance->maintenance_id,
                 'reference' => $defect?->ref_number ?? 'Manual',
-                'type' => $defect ? 'DEFECT' : 'MAINTENANCE',
+                'severity' => $defect ? strtoupper($defect->severity_label) : '',
                 'plate_number' => $maintenance->vehicle?->vehicle_display_identifier ?? '',
                 'driver' => $driver ? $driver->name.' - '.($driver->department ?: 'No Department') : '',
                 'date' => $date,

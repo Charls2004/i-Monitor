@@ -39,7 +39,7 @@ class MaintenanceLogsExport implements FromArray, WithEvents, WithTitle
         return [
             AfterSheet::class => function (AfterSheet $event): void {
                 $sheet = $event->sheet->getDelegate();
-                $headings = ['REFERENCE NO.', 'TYPE', 'PLATE NUMBER', 'DRIVER', 'DESCRIPTION', 'DATE', 'STATUS', 'ITEM COST', 'REQUEST TOTAL'];
+                $headings = ['REFERENCE NO.', 'SEVERITY', 'PLATE NUMBER', 'DRIVER', 'DESCRIPTION', 'DATE', 'STATUS', 'ITEM COST', 'REQUEST TOTAL'];
 
                 $sheet->mergeCells('A1:I1');
                 $sheet->mergeCells('A2:I2');
@@ -54,7 +54,7 @@ class MaintenanceLogsExport implements FromArray, WithEvents, WithTitle
                     if ($row['reference'] !== '') {
                         $sheet->setCellValueExplicit("A{$rowNumber}", (string) $row['reference'], DataType::TYPE_STRING);
                     }
-                    $sheet->setCellValue("B{$rowNumber}", $row['type']);
+                    $sheet->setCellValue("B{$rowNumber}", $row['severity']);
                     $sheet->setCellValue("C{$rowNumber}", $row['plate_number']);
                     $sheet->setCellValue("D{$rowNumber}", $row['driver']);
                     $sheet->setCellValue("E{$rowNumber}", $row['description']);
